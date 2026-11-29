@@ -619,48 +619,13 @@ body::after{content:"";position:fixed;left:-30vmax;top:-30vmax;right:-30vmax;bot
 
 ul.pts{margin:4px 0 2px;padding-left:18px}ul.pts li{margin:5px 0;line-height:1.45}ul.pts li::marker{color:var(--lime)}
 
-/* versie 56: de gloed loopt door tot in de statusbalk (doorzichtige statusbalk op het beginscherm) */
+/* versie 60: statusbalk en bovenkant van de pagina hebben exact dezelfde kleur, daarna een zachte overgang naar de gloed */
 html,body{min-height:100%}
-@media (display-mode: standalone){
-  body::after{top:calc(-30vmax - env(safe-area-inset-top,0px))}
-  /* de klok en de iconen zijn hier wit: bovenaan een vollere sportkleur die zacht overloopt in de gloed */
-  body::after{z-index:-2!important}
-  body::before{display:block!important;content:"";position:fixed;left:-24px;right:-24px;top:-24px;height:calc(env(safe-area-inset-top,0px) + 144px);z-index:-1;pointer-events:none;
-    background:linear-gradient(180deg, color-mix(in srgb, var(--topk,#2f7bff) 78%, #000 6%) 0%, color-mix(in srgb, var(--topk,#2f7bff) 40%, transparent) 45%, transparent 100%)!important;
-    filter:blur(8px);transform:translateY(-8px) scaleY(1.08)}
-}
-
-/* ===== versie 57: eerst inloggen, en een rustig, minimalistisch profiel ===== */
-.gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 22px calc(24px + env(safe-area-inset-bottom,0px));overflow:auto}
-.gate::before{content:"";position:fixed;inset:-30vmax;z-index:-1;background:radial-gradient(closest-side at 72% 25%, color-mix(in srgb, var(--topk,#2f7bff) 34%, transparent), transparent),radial-gradient(closest-side at 25% 70%, color-mix(in srgb, var(--topk,#2f7bff) 18%, transparent), transparent),var(--topc,var(--bg));filter:blur(48px)}
-.gate-in{width:100%;max-width:380px;padding:28px 22px 22px;border-radius:30px;background-color:var(--lg2-tint);background-image:var(--lg2-fill);border:1px solid var(--lg2-rand);box-shadow:var(--lg2-rim),0 20px 50px -24px rgba(0,14,44,.4);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);text-align:center}
-.gate-logo{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 20px -10px rgba(0,0,0,.4)}
-.gate h1{font-size:26px;margin:14px 0 4px}.gate-sub{margin:0 0 18px;color:var(--ink2);font-size:14px}
-.gate form{display:flex;flex-direction:column;gap:12px;text-align:left}
-.gate .fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--ink2)}
-.gate .fld input{padding:14px;font-size:16px;border-radius:14px}
-.gate .fldrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.gate .start{margin-top:6px}
-.gate .start.done{background:#2fbf5b!important;color:#fff!important;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
-.gate .textbtn{margin-top:12px;background:none;color:var(--ink2);font-size:14px}
-.gate-small{margin:16px 0 0;font-size:13px;color:var(--ink2)}
-.linkbtn{background:none;padding:0;color:var(--lime);font-weight:700;font-size:13px;text-decoration:underline;text-underline-offset:3px}
-body.gated .tabbalk,body.gated .tabbar{display:none!important}
-/* profiel: rustig en minimalistisch */
-#view-profile .pf-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;margin:6px 0 22px}
-#view-profile .pf-head .avatar.big{width:96px!important;height:96px!important;font-size:32px}
-#view-profile .pf-headtxt{display:flex;flex-direction:column;align-items:center;gap:8px;order:1}
-#view-profile #pfDivision{order:2;width:100%}#view-profile #pfInvites{order:3;width:100%}
-#view-profile .pf-name{font-size:24px;font-weight:800;line-height:1.15;margin-top:6px}
-#view-profile .pf-code{padding:6px 14px;border-radius:99px;font-size:13px;font-weight:700;background:var(--lg2-tint);box-shadow:var(--lg2-rim)}
-#view-profile .pf-sync{font-size:12px;color:var(--ink3)}
-#view-profile>div>details,#view-profile details{margin:12px 0!important}
-#view-profile details>summary{padding:16px 18px!important;font-size:16px;font-weight:700}
-#view-profile .dbody{padding:2px 16px 16px}
-#view-profile .inline{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
-#view-profile .pill{margin:6px 6px 0 0}
-
-#view-profile .pf-sync.err{color:#e5484d;font-weight:600;cursor:pointer;max-width:320px;line-height:1.4}
+html{background:var(--topband,var(--topc,var(--bg)))!important}
+body::after{z-index:-2!important}
+body::before{display:block!important;content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 190px);z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg, var(--topband,var(--topc)) 0%, var(--topband,var(--topc)) calc(env(safe-area-inset-top,0px) + 4px), color-mix(in srgb, var(--topband,var(--topc)) 55%, transparent) calc(env(safe-area-inset-top,0px) + 70px), transparent 100%)!important;
+  filter:none!important;transform:none!important}
 </style>
 </head>
 <body>
@@ -793,7 +758,7 @@ body.gated .tabbalk,body.gated .tabbar{display:none!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 58</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 60</span></p>
   </section>
 </main>
 
@@ -892,13 +857,14 @@ body.gated .tabbalk,body.gated .tabbar{display:none!important}
         <div class="inline"><input id="meFirst" type="text" maxlength="20" placeholder="Voornaam"><input id="meLast" type="text" maxlength="30" placeholder="Achternaam"></div>
         <input id="meName" type="hidden"><button type="button" class="pill" id="meSave">Opslaan</button>
         <label class="pill photo">Profielfoto kiezen<input id="mePhoto" type="file" accept="image/*" hidden></label>
-        <button type="button" class="pill ghost danger-txt" id="meDelete">Account verwijderen</button>
         <p class="pf-small" id="meEmail"></p>
-        <button type="button" class="pill ghost" id="meLogout">Uitloggen</button>
         <button type="button" class="pill" id="btnAdmin" hidden>Beheer (alle accounts)</button>
-        <button type="button" class="danger" id="meDelete">Account verwijderen</button>
       </div>
     </details>
+    <section class="pf-actions">
+      <button type="button" class="pf-act" id="meLogout">Uitloggen</button>
+      <button type="button" class="pf-act danger" id="meDelete">Account verwijderen</button>
+    </section>
   </div>
 </main>
 
@@ -3033,9 +2999,11 @@ function setTopColor() {
     var dark = matchMedia('(prefers-color-scheme: dark)').matches, base = dark ? [11, 13, 16] : [236, 239, 241];
     var hex = (typeof SPORT_COL !== 'undefined' && SPORT_COL[data.settings.sport]) || '#2f7bff', m = /^#?([0-9a-f]{6})$/i.exec(hex);
     var c = m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)] : base, k = dark ? 0.16 : 0.13;
-    var mix = base.map(function (v, i) { return Math.round(v * (1 - k) + c[i] * k); }), out = '#' + mix.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
-    document.documentElement.style.setProperty('--topc', out); document.documentElement.style.setProperty('--topk', hex);
-    var t = document.getElementById(dark ? 'themeDark' : 'themeLight'); if (t) t.setAttribute('content', out);
+    var hx = function (arr) { return '#' + arr.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); };
+    var mix = base.map(function (v, i) { return v * (1 - k) + c[i] * k; }), out = hx(mix);
+    var kb = dark ? 0.4 : 0.42, band = hx(base.map(function (v, i) { return v * (1 - kb) + c[i] * kb; }));   // heldere sporttint: zwarte klok blijft leesbaar
+    document.documentElement.style.setProperty('--topc', out); document.documentElement.style.setProperty('--topk', hex); document.documentElement.style.setProperty('--topband', band);
+    ['themeLight', 'themeDark'].forEach(function (id) { var t = document.getElementById(id); if (t) t.setAttribute('content', band); });
   } catch (e) {}
 }
 function myFirst() { var p = (typeof ME !== 'undefined' && ME && ME.profile) || {}; return (p.first_name || String(myName()).trim().split(/\s+/)[0] || 'Speler').slice(0, 14); }
@@ -3355,11 +3323,17 @@ function uploadPhoto(file) {
     return q(SB.from('profiles').update({ avatar_version: v }).eq('id', ME.id)).then(function () { ME.profile.avatar_version = v; if (CLOUD.profiles[ME.id]) CLOUD.profiles[ME.id].avatar_version = v; renderProfile(); renderHome(); toast('Foto staat erop.'); });
   }).catch(function (e) { toast(cloudErr(e)); });
 }
+function wipeLocal() {
+  try { Object.keys(localStorage).forEach(function (k) { if (/^swinglab/i.test(k)) localStorage.removeItem(k); }); sessionStorage.clear(); } catch (e) {}
+}
 function deleteAccount() {
-  if (!loggedIn() || !confirm('Account en alle gegevens definitief verwijderen?')) return;
+  if (!loggedIn()) return;
+  if (!confirm('Account verwijderen? Al je gegevens worden gewist en de app begint opnieuw.')) return;
+  var btn = $('meDelete'); btn.disabled = true; btn.textContent = 'Bezig met verwijderen…';
   SB.storage.from('avatars').remove([ME.id + '/avatar.jpg']).catch(function () {}).then(function () { return SB.rpc('delete_my_account'); }).then(function (r) {
-    if (r && r.error) throw r.error; return SB.auth.signOut();
-  }).then(function () { toast('Account verwijderd.'); location.reload(); }).catch(function (e) { toast(cloudErr(e)); });
+    if (r && r.error) throw r.error; return SB.auth.signOut().catch(function () {});
+  }).then(function () { wipeLocal(); location.reload(); })
+    .catch(function (e) { btn.disabled = false; btn.textContent = 'Account verwijderen'; toast(cloudErr(e)); });
 }
 function nameOf(id) { var p = CLOUD.profiles[id]; return p ? p.display_name : 'Speler'; }
 function drillName(sport, id) { var l = TV_DRILLS[sport] || []; for (var i = 0; i < l.length; i++) if (l[i][0] === id) return l[i][1]; return id; }
@@ -3691,7 +3665,6 @@ function bindProfile() {
     showView('home'); openTv();
   });
   $('mePhoto').addEventListener('change', function (e) { var f = e.target.files && e.target.files[0]; if (f) uploadPhoto(f); e.target.value = ''; });
-  $('meDelete').addEventListener('click', deleteAccount);
   $('meSave').addEventListener('click', function () {
     var fn = $('meFirst').value.trim().slice(0, 20), ln = $('meLast').value.trim().slice(0, 30), n = (fn + ' ' + ln).trim();
     if (!fn) { toast('Vul je voornaam in.'); return; }
@@ -3702,14 +3675,11 @@ function bindProfile() {
     }, function (e) { toast(cloudErr(e)); });
   });
   $('meLogout').addEventListener('click', function () {
-    SB.auth.signOut().then(function () { toast('Uitgelogd. Je statistieken op dit toestel blijven bewaard.'); });
+    if (!confirm('Uitloggen?')) return;
+    SB.auth.signOut().then(function () { toast('Uitgelogd.'); gateShow(true); gatePage(false); });
   });
-  $('meDelete').addEventListener('click', function () {
-    if (!confirm('Account, scores en vrienden worden gewist. Gegevens op dit toestel blijven. Doorgaan?')) return;
-    SB.storage.from('avatars').remove([ME.id + '/avatar.jpg']).then(function () {}, function () {}).then(function () {
-      return q(SB.rpc('delete_my_account'));
-    }).then(function () { return SB.auth.signOut(); }).then(function () { toast('Je account is verwijderd.'); }, function (e) { toast(cloudErr(e)); });
-  });
+  $('meDelete').addEventListener('click', deleteAccount);
+
   ['bdKind', 'bdScope', 'bdLevel', 'bdPeriod', 'bdDrill'].forEach(function (id) { $(id).addEventListener('change', function () { $('bdTvOpts').hidden = $('bdKind').value !== 'tv'; loadBoard(); }); });
   $('bdSport').addEventListener('change', function () { fillBoardDrills(); loadBoard(); });
 }
@@ -3864,7 +3834,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 58, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 60, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 if (!data.settings.onboarded) $('onboard').hidden = false;
 

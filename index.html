@@ -450,6 +450,59 @@ summary .badge{margin-right:auto}
   .dial.hit .flash,.dial.fast .flash{animation-duration:.01s}
 }
 @media (min-width:700px){.view{padding-top:40px}}
+
+/* =====================================================================
+   LIQUID GLASS OVERAL (versie 49): halfdoorzichtig glas met wazige achtergrond,
+   lichtranden en zachte diepte, op een achtergrond in de kleur van je sport.
+   ===================================================================== */
+html{background:var(--bg)}
+body{background:transparent}
+body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 40% at 90% 0%, color-mix(in srgb, var(--lime) 34%, transparent) 0%, transparent 70%),
+             radial-gradient(70% 45% at 0% 35%, color-mix(in srgb, var(--lime) 18%, transparent) 0%, transparent 72%),
+             radial-gradient(70% 40% at 100% 85%, rgba(120,200,255,.20) 0%, transparent 72%), var(--bg)}
+.card,.today,details,.sheet,.facts,.items button,.rk-opts button,.rk-sw button,.chips button,.lobbylist span,.brow,.adcard,.mainmodes button,.urlbox,.keypad button,.codeboxes span,.ana-grid div,.tv-step,.iostip{
+  background-color:var(--lg2-tint)!important;background-image:var(--lg2-fill)!important;
+  border:1px solid var(--lg2-rand)!important;box-shadow:var(--lg2-rim),0 10px 28px -16px rgba(0,14,44,.35)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%)}
+.facts{border-radius:22px;padding:6px 4px;margin-top:14px}
+.seg{background-color:var(--lg2-tint)!important;background-image:var(--lg2-fill)!important;border:1px solid var(--lg2-rand);box-shadow:var(--lg2-rim);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%)}
+.seg button[aria-pressed="true"]{background:rgba(255,255,255,.55)!important;box-shadow:inset 1.5px 1.5px 1px -1px #fff,0 3px 10px -6px rgba(0,14,44,.35)}
+@media (prefers-color-scheme:dark){.seg button[aria-pressed="true"]{background:rgba(255,255,255,.16)!important}}
+.start,.tvbtn{position:relative;overflow:hidden;box-shadow:inset 1.5px 1.5px 1px -1px rgba(255,255,255,.75),inset 0 -14px 24px -16px rgba(0,0,0,.35),0 12px 26px -14px color-mix(in srgb, var(--lime) 70%, transparent)!important}
+.start::after,.tvbtn::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%)}
+.pill{background-color:var(--lg2-tint);background-image:var(--lg2-fill);border:1px solid var(--lg2-rand);box-shadow:var(--lg2-rim);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.backdrop{background:rgba(0,0,0,.28)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sheet{border-radius:30px 30px 0 0!important}
+.train,.tvp{background:radial-gradient(60% 40% at 90% 0%, color-mix(in srgb, var(--lime) 26%, transparent) 0%, transparent 70%), radial-gradient(70% 40% at 0% 100%, rgba(120,200,255,.16) 0%, transparent 72%), var(--bg)!important}
+.sheet{background-color:rgba(250,250,252,.82)!important;-webkit-backdrop-filter:blur(30px) saturate(180%)!important;backdrop-filter:blur(30px) saturate(180%)!important}
+@media (prefers-color-scheme:dark){.sheet{background-color:rgba(24,26,32,.84)!important}}
+.online-btn{background:color-mix(in srgb, var(--lime) 18%, transparent)!important;border-color:color-mix(in srgb, var(--lime) 55%, transparent)!important;color:var(--ink)!important;font-weight:700}
+input,select,textarea{background-color:var(--lg2-tint);border:1px solid var(--lg2-rand);border-radius:12px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:inherit}
+/* nieuwe onderdelen */
+.mainmodes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mainmodes button{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;padding:14px;border-radius:18px;color:inherit}
+.mainmodes button b{font-size:15px}.mainmodes button span{font-size:12px;color:var(--ink2);line-height:1.35}
+.mainmodes button[aria-pressed="true"]{outline:2.5px solid var(--lime);outline-offset:-2.5px}
+.divbadge{display:inline-block;padding:3px 10px;border-radius:99px;color:#fff;font-size:15px;font-weight:800;vertical-align:middle;box-shadow:inset 1px 1px 1px -1px rgba(255,255,255,.8)}
+.rk-title{font-weight:800;margin:4px 0 8px}
+.rk-row{margin:10px 0}.rk-row b{display:block;font-size:13px;margin-bottom:6px}
+.rk-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rk-sw{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rk-opts button,.rk-sw button{position:relative;padding:9px 4px;border-radius:12px;font-size:12px;font-weight:600;color:inherit;display:flex;flex-direction:column;align-items:center;gap:4px}
+.rk-sw i{font-style:normal;font-size:11px}
+.rk-opts button[aria-pressed="true"],.rk-sw button[aria-pressed="true"]{outline:2.5px solid var(--lime);outline-offset:-2.5px}
+.rk-opts .locked,.rk-sw .locked{opacity:.62}
+.online-btn{width:100%;margin:6px 0 2px}
+.adsearch{width:100%;padding:10px 12px;margin:8px 0;box-sizing:border-box}
+.adlist{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;margin-bottom:10px}
+.adcard{border-radius:16px;padding:8px 10px}
+.adcard summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.adcard summary span{margin-left:auto;font-size:12px;color:var(--ink2)}
+.adcard label{display:flex;flex-direction:column;font-size:12px;color:var(--ink2);margin:6px 0;gap:3px}
+.adcard input,.adcard select,.adcard textarea{padding:8px;font-size:14px}
+.adrow{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;background:none;color:inherit;text-align:left}
+.invites{margin-top:10px;display:flex;flex-direction:column;gap:8px}
 </style>
 </head>
 <body>
@@ -486,7 +539,7 @@ summary .badge{margin-right:auto}
 
   <button type="button" class="tvbtn top" id="btnTv">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg>
-    Speel op tv
+    Speel met laptop/computer
   </button>
 
   <div class="cards2">
@@ -591,13 +644,13 @@ summary .badge{margin-right:auto}
     </div>
   </details>
   <details>
-    <summary>Spelen op je tv</summary>
+    <summary>Spelen met je laptop of computer</summary>
     <div class="dbody">
-      <p><b>1.</b> Open op je tv of laptop het adres van SwingLab met <b>/tv.html</b> erachter. Je ziet een code van 4 cijfers.</p>
-      <p><b>2.</b> Tik op je telefoon op <b>Speel op tv</b> en tik de code in.</p>
+      <p><b>1.</b> Open op je laptop of computer het adres van SwingLab met <b>/play.html</b> erachter. Je ziet een code van 4 cijfers. Liever op een groot scherm? Sluit je laptop via <b>HDMI</b> of <b>AirPlay</b> aan op je tv. Smart-tv's zelf ondersteunen we niet meer: hun browsers zijn te traag voor vloeiende 3D.</p>
+      <p><b>2.</b> Tik op je telefoon op <b>Speel met laptop/computer</b> en tik de code in.</p>
       <p><b>3.</b> Kies de speelvorm: <b>Training</b>, <b>Wedstrijd</b> of <b>Ranking</b>, en tik op Verder.</p>
-      <p><b>4. Wachthouding</b>: sta met je gezicht naar de tv, houd je telefoon als je racket op navelhoogte voor je, recht naar voren naar de tv en loodrecht op je buik (niet al in forehandpositie). Tik dan op het scherm. Zo weet SwingLab waar de tv staat.</p>
-      <p><b>5.</b> Sla de bal op het moment dat hij bij je racket op de tv komt. Het doorzichtige racket toont waar en wanneer.</p>
+      <p><b>4. Wachthouding</b>: sta met je gezicht naar het scherm, houd je telefoon als je racket op navelhoogte voor je, recht naar voren naar het scherm en loodrecht op je buik (niet al in forehandpositie). Tik dan op het scherm. Zo weet SwingLab waar de tv staat.</p>
+      <p><b>5.</b> Sla de bal op het moment dat hij bij je racket op het scherm komt. Het doorzichtige racket toont waar en wanneer.</p>
       <p>Klopt de richting niet meer? <b>Tik drie keer snel</b> op je scherm terwijl je in de wachthouding staat: dan meet SwingLab opnieuw.</p>
     </div>
   </details>
@@ -610,7 +663,7 @@ summary .badge{margin-right:auto}
       <p><b>Korte bal</b>: sla zacht. Speel je kort, dan loopt je speler naar het net en volley je daar.</p>
       <p><b>Opslag</b>: in een wedstrijd serveer je zelf als je aan de beurt bent. Zwaai wanneer je klaar bent; de bal moet in het diagonale servicevak landen. Mis je, dan krijg je bij tennis en padel een tweede opslag; bij pickleball is er één opslag. Oefenen kan met de training Opslag.</p>
       <p><b>Volleys</b> zijn makkelijker dan gewone slagen: je timing mag ruimer zijn, een kort tikje is genoeg, en een geraakte volley gaat bijna altijd binnen.</p>
-      <p><b>Volley blokken</b>: aan het net hoef je niet te slaan. Houd je racket stil voor je met het blad naar de tv, dan kaatst de bal er gewoon tegen terug. Kantel je het blad een beetje, dan stuur je de bal naar links, rechts of hoger.</p>
+      <p><b>Volley blokken</b>: aan het net hoef je niet te slaan. Houd je racket stil voor je met het blad naar het scherm, dan kaatst de bal er gewoon tegen terug. Kantel je het blad een beetje, dan stuur je de bal naar links, rechts of hoger.</p>
       <p>Bij <b>padel</b> kaatst de bal via het glas terug: wacht tot hij van de wand komt en sla dan.</p>
     </div>
   </details>
@@ -628,13 +681,13 @@ summary .badge{margin-right:auto}
       <p><b>Tennis</b> (regels van Tennis Vlaanderen): 15, 30, 40, spel; bij 40-40 gelijk en voordeel. Sets tot 6 games met 2 games verschil en een tie-break bij 6-6 (tot 7, met 2 punten verschil). Een korte set gaat tot 4 met een tie-break bij 4-4. Bij 2 gewonnen sets is de derde set een beslissende tie-break tot 10. Opslag van achter de baseline, afwisselend van rechts en links, beginnend rechts, in het diagonale servicevak; een tweede opslag na een fout; twee fouten is een dubbele fout. Raakt de opslag het net en valt hij in het vak, dan is het een let en serveer je opnieuw. In de tie-break serveert de eerste 1 punt, daarna serveert elk team om beurt 2 punten. Een bal op de lijn is in. Enkelspel gebruikt de enkellijnen; het servicevak is altijd dat van het enkelspel. Na elke oneven game en elke 6 punten in een tie-break wissel je van kant.</p>
       <p><b>Padel</b> (regels van Padel Vlaanderen): telling zoals tennis. Bij 40-40 kies je zelf: gouden punt (het volgende punt beslist), voordeel, of star point (na de derde deuce beslist één punt). Sets tot 6 met een tie-break bij 6-6, of 1 set tot 9 met een tie-break bij 8-8; bij 1-1 in sets volgt een super tie-break tot 10. De opslag gebeurt onderhands, na een stuit, van achter de servicelijn, diagonaal in het vak. Een opslag die na de stuit het gaas raakt, is fout; het glas mag wel. Een let wordt overgedaan. Tijdens de rally moet de bal eerst stuiten voor hij een wand raakt; daarna mag hij via het glas terugkomen.</p>
       <p><b>Pickleball</b>: alleen het serverende team kan punten maken. Een game gaat tot 11 met 2 punten verschil. Opslag onderhands van achter de baseline, diagonaal, voorbij de kitchen (de kitchenlijn is fout); één opslag per beurt, een net-opslag speelt gewoon door. In het dubbel serveren beide spelers (server 1 en 2), behalve bij de start van een game (0-0-2). Na een side-out begint het andere team van rechts. De return en de derde bal moeten eerst stuiten (twee-stuitsregel); in de kitchen volleer je niet. De stand roep je af als: eigen punten, punten tegenstander, servernummer.</p>
-      <p>Wat een spel op je tv niet kan nagaan, zoals voetfouten, het net aanraken, de bal tegen je lichaam of de tijdregels, zit er niet in.</p>
+      <p>Wat een spel op je scherm niet kan nagaan, zoals voetfouten, het net aanraken, de bal tegen je lichaam of de tijdregels, zit er niet in.</p>
     </div>
   </details>
   <details>
     <summary>Punten en je speler</summary>
     <div class="dbody">
-      <p>Met trainingen en wedstrijden verdien je <b>punten</b>. Daarmee speel je bij <b>Jouw speler</b> kleren en extra's vrij. Je speler is dezelfde bij elke sport, en je ziet hem zoals hij op de tv speelt.</p>
+      <p>Met trainingen en wedstrijden verdien je <b>punten</b>. Daarmee speel je bij <b>Jouw speler</b> kleren en extra's vrij. Je speler is dezelfde bij elke sport, en je ziet hem zoals hij op je laptop speelt.</p>
     </div>
   </details>
   <details>
@@ -647,7 +700,7 @@ summary .badge{margin-right:auto}
   <details>
     <summary>Het werkt niet: wat nu?</summary>
     <div class="dbody">
-      <p><b>De code werkt niet</b>: zorg dat zowel je telefoon als je tv met het internet verbonden zijn, en tik de code opnieuw in.</p>
+      <p><b>De code werkt niet</b>: zorg dat zowel je telefoon als je laptop met het internet verbonden zijn, en tik de code opnieuw in.</p>
       <p><b>Geen geluid</b>: zet de stille schakelaar van je iPhone uit en het volume hoger.</p>
       <p><b>Er worden geen slagen gemeten</b>: geef toestemming voor de bewegingssensoren en zwaai als een echte slag, met je hele arm.</p>
     </div>
@@ -670,7 +723,7 @@ summary .badge{margin-right:auto}
   </details>
 
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 48</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 49</span></p>
 </main>
 
 <!-- ============ PROFIEL ============ -->
@@ -705,6 +758,7 @@ summary .badge{margin-right:auto}
   <div id="pfLoggedIn" hidden>
     <div class="pf-head">
       <div class="avatar big" id="pfAvatar"></div>
+      <div id="pfInvites" class="invites"></div>
       <div class="pf-headtxt">
         <div class="pf-name" id="pfName"></div>
         <button type="button" class="pf-code" id="pfCode"></button>
@@ -765,9 +819,10 @@ summary .badge{margin-right:auto}
       <summary>Profiel bewerken</summary>
       <div class="dbody">
         <div class="inline"><input id="meName" type="text" maxlength="40" placeholder="Naam"><button type="button" class="pill" id="meSave">Opslaan</button></div>
-        <label class="pill photo">Profielfoto kiezen<input id="mePhoto" type="file" accept="image/*" hidden></label>
+        <p class="pf-small">Je profielafbeelding is je eigen 3D-speler. Pas hem aan bij <b>Jouw speler</b>.</p>
         <p class="pf-small" id="meEmail"></p>
         <button type="button" class="pill ghost" id="meLogout">Uitloggen</button>
+        <button type="button" class="pill" id="btnAdmin" hidden>Beheer (alle accounts)</button>
         <button type="button" class="danger" id="meDelete">Account verwijderen</button>
       </div>
     </details>
@@ -836,14 +891,14 @@ summary .badge{margin-right:auto}
 </section>
 
 <!-- ============ SPEEL OP TV ============ -->
-<section id="tvplay" class="train tvp" hidden aria-label="Speel op tv">
-  <div class="t-head"><span><b>Speel op tv</b></span><button type="button" class="tclose" id="tvClose">Sluiten</button></div>
+<section id="tvplay" class="train tvp" hidden aria-label="Speel met laptop/computer">
+  <div class="t-head"><span><b>Speel met laptop/computer</b></span><button type="button" class="tclose" id="tvClose">Sluiten</button></div>
 
   <div class="tv-step" id="tvSetup">
     <p class="iostip" id="iosTip" hidden>Zet SwingLab op je beginscherm via Delen en Zet op beginscherm, en open hem daar. In Safari kan iOS bij een zwaai "Herstel typen" tonen.</p>
-    <p class="tv-lead">Open deze pagina op je tv of laptop:</p>
+    <p class="tv-lead">Open deze pagina op je laptop of computer:</p>
     <button type="button" class="urlbox" id="tvUrl" aria-label="Link kopiëren"></button>
-    <div class="tv-lbl" id="lblCode">Tik de code van je tv in</div>
+    <div class="tv-lbl" id="lblCode">Tik de code van je laptop in</div>
     <div class="codeboxes num" id="tvCode" role="status" aria-labelledby="lblCode"><span></span><span></span><span></span><span></span></div>
     <div class="keypad" id="tvKeys" aria-label="Cijfers">
       <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
@@ -855,11 +910,18 @@ summary .badge{margin-right:auto}
 
   <div class="tv-step" id="tvSettings" hidden>
     <div class="sportbadge" id="tvSportBadge">Padel</div>
-    <div class="tv-big">Verbonden met je tv</div>
-    <p class="tv-sub">Kies wat je wil spelen. Je ziet het meteen op je tv.</p>
+    <div class="tv-big">Verbonden met je laptop</div>
+    <p class="tv-sub">Kies wat je wil spelen. Je ziet het meteen op je scherm.</p>
     <div class="lobbylist" id="tvLobby"></div>
+    <button type="button" class="pill online-btn" id="btnInvite">Iemand online uitnodigen</button>
+    <p class="tv-sub small">Online spelen kan met iemand op een ander netwerk: die tikt jouw code in op zijn of haar telefoon en kijkt live mee op een eigen laptop.</p>
+    <div class="tv-lbl" id="lblMain">Kies je spel</div>
+    <div class="mainmodes" role="group" aria-labelledby="lblMain" id="segMain">
+      <button type="button" data-main="punten"><b>Training &amp; wedstrijd</b><span>Verdien punten voor kleding, rackets en banen</span></button>
+      <button type="button" data-main="ranking"><b>Ranking</b><span>Divisies van Brons tot Legende, titels en exclusieve items</span></button>
+    </div>
     <div class="tv-lbl" id="lblPlayMode">Speelvorm</div>
-    <div class="seg" role="group" aria-labelledby="lblPlayMode" id="segPlayMode"><button type="button" data-pm="train">Training</button><button type="button" data-pm="match">Wedstrijd</button><button type="button" data-pm="ranked">Ranking</button></div>
+    <div class="seg" role="group" aria-labelledby="lblPlayMode" id="segPlayMode"><button type="button" data-pm="train">Training</button><button type="button" data-pm="match">Wedstrijd</button><button type="button" data-pm="ranked" hidden>Ranking</button></div>
     <div id="rankOpts" hidden><p class="sheet-p" id="rankOptsTxt" style="margin-top:14px"></p></div>
     <div id="trainOpts">
     <div class="tv-lbl" id="lblDrill">Training</div>
@@ -878,6 +940,7 @@ summary .badge{margin-right:auto}
       <div class="seg" role="group" aria-labelledby="lblLen" id="segLen"><button type="button" data-len="kort">Kort</button><button type="button" data-len="middel">Middel</button><button type="button" data-len="lang">Lang</button></div>
       <p class="tv-sub small" id="lineupHint"></p>
     </div>
+    <div id="venueBox"><div class="tv-lbl" id="lblVenue">Baan</div><div class="chips" role="group" aria-labelledby="lblVenue" id="tvVenues"></div></div>
     <div class="tv-lbl" id="lblHand">Ik speel met</div>
     <div class="seg" role="group" aria-labelledby="lblHand" id="segHand"><button type="button" data-hand="left">Links</button><button type="button" data-hand="right">Rechts</button></div>
     <div class="tv-lbl" id="lblLevel">Tempo</div>
@@ -901,7 +964,7 @@ summary .badge{margin-right:auto}
       <path d="M66 58h30" stroke="#B9E631" stroke-width="5"/><ellipse cx="104" cy="58" rx="9" ry="6" stroke="#B9E631"/>
     </svg>
     <div class="tv-big">Neem de wachthouding aan</div>
-    <p class="tv-sub">Houd je telefoon als je racket op navelhoogte voor je, recht naar voren naar de tv, loodrecht op je buik.</p>
+    <p class="tv-sub">Houd je telefoon als je racket op navelhoogte voor je, recht naar voren naar het scherm, loodrecht op je buik.</p>
     <div class="tapbig">Tik dan ergens op het scherm</div>
     <p class="tv-sub small" id="tvReadyHint">Begin ook elke slag vanuit deze houding.</p>
   </div>
@@ -914,7 +977,7 @@ summary .badge{margin-right:auto}
 
   <div class="tv-step" id="tvPlay" hidden>
     <div class="scoreline" id="tvScore" hidden></div>
-    <div class="tv-verdict num" id="tvVerdict">Kijk naar je tv</div>
+    <div class="tv-verdict num" id="tvVerdict">Kijk naar je scherm</div>
     <p class="tv-sub" id="tvSub">Raak de bal: forehand of backhand kies je zelf. Je speler gaat naast de bal staan.</p>
     <p class="tv-sub small">Mist het een beetje? Neem de wachthouding aan en tik 3 keer snel op het scherm.</p>
     <div class="tv-lbl" id="lblNextDrill">Training voor de volgende ronde</div>
@@ -927,6 +990,25 @@ summary .badge{margin-right:auto}
   <button type="button" class="hold" id="tvStop" hidden><i></i><span>Houd ingedrukt om te stoppen</span></button>
 </section>
 
+<!-- ============ BEHEER (alleen voor de eigenaar) ============ -->
+<div class="backdrop" id="adminSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="adTitle">
+    <h2 id="adTitle">Beheer</h2>
+    <p class="sheet-p">Alle accounts. Wat je hier aanpast, wordt ook in de app van die speler overgenomen.</p>
+    <input type="search" id="adSearch" placeholder="Zoek op naam" class="adsearch">
+    <div id="adList" class="adlist"></div>
+    <button type="button" class="start" id="adClose">Sluiten</button>
+  </div>
+</div>
+<div class="backdrop" id="inviteSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="invTitle">
+    <h2 id="invTitle">Online uitnodigen</h2>
+    <p class="sheet-p" id="invText"></p>
+    <button type="button" class="start" id="invShare">Delen (WhatsApp, Berichten…)</button>
+    <div id="invFriends" class="adlist"></div>
+    <button type="button" class="pill ghost" id="invClose" style="margin-top:12px">Sluiten</button>
+  </div>
+</div>
 <!-- ============ ANALYSE NA DE TRAINING ============ -->
 <div class="backdrop" id="anaSheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="anaTitle">
@@ -948,7 +1030,7 @@ summary .badge{margin-right:auto}
     <h2 id="rkTitle">Competitie</h2>
     <div class="rankhead"><b id="rkRank">–</b><div><div id="rkPts" style="font-weight:700"></div><div class="pf-small" id="rkRecord"></div></div></div>
     <p class="sheet-p" id="rkNext"></p>
-    <button type="button" class="start" id="rkPlay">Speel deze wedstrijd op tv</button>
+    <button type="button" class="start" id="rkPlay">Speel deze wedstrijd met je laptop</button>
     <h3>Ranking</h3>
     <div id="rkList"></div>
     <button type="button" class="textbtn pf-center" id="rkClose">Sluiten</button>
@@ -963,7 +1045,7 @@ summary .badge{margin-right:auto}
     <div class="avstage"><iframe id="avFrame" title="Jouw speler in 3D" loading="lazy"></iframe><span class="avhint">Sleep om te draaien</span></div>
     <p class="sheet-p" style="text-align:center">Je hebt <b id="avCoins">0</b> punten. Verdien er meer met trainingen en wedstrijden.</p>
     <div class="seg" role="group" aria-label="Onderdeel" id="avCats" style="overflow-x:auto">
-      <button type="button" data-cat="gender">Wie</button><button type="button" data-cat="skin">Huid</button><button type="button" data-cat="hair">Haar</button><button type="button" data-cat="hairCol">Kleur</button>
+      <button type="button" data-cat="gender">Wie</button><button type="button" data-cat="skin">Huid</button><button type="button" data-cat="beard" id="catBeard">Baard</button><button type="button" data-cat="racket">Racket</button><button type="button" data-cat="hair">Haar</button><button type="button" data-cat="hairCol">Kleur</button>
       <button type="button" data-cat="shirt">Shirt</button><button type="button" data-cat="shorts">Broek</button><button type="button" data-cat="shoes">Schoen</button><button type="button" data-cat="extra">Extra</button>
     </div>
     <div class="items" id="avItems"></div>
@@ -1044,7 +1126,7 @@ var MODE_HINTS = {
   }
 };
 var ONSET_KMH = 15;
-/* Trainingen op de tv (zelfde ids als in tv.html) */
+/* Trainingen op je laptop (zelfde ids als in tv.html) */
 var TV_DRILLS = {
   padel:      [['basis', 'Slagen vanaf achter'], ['volley', 'Volleys aan het net'], ['bandeja', 'Bandeja en smash'], ['glas', 'Spelen met het glas'], ['kort', 'Korte ballen, naar het net'], ['opslag', 'Opslag'], ['mix', 'Mix van alles']],
   tennis:     [['basis', 'Rally vanaf de baseline'], ['return', 'Return van service'], ['volley', 'Volleys aan het net'], ['smash', 'Smash op lobs'], ['kort', 'Korte ballen, naar het net'], ['opslag', 'Opslag'], ['mix', 'Mix van alles']],
@@ -1068,7 +1150,7 @@ var DEFAULTS = {
 /* Bewaarde waarden winnen altijd; standaardwaarden vullen alleen aan wat ontbreekt. */
 function defaultAvatar() {
   // altijd de eerste keuze van elk onderdeel
-  return { gender: 'm', skin: 's0', hair: 'eigen', hairCol: 'zwart', shirt: 'sport', shorts: 'zwart', shoes: 'wit', extra: 'geen' };
+  return { gender: 'm', skin: 's0', hair: 'eigen', beard: 'geen', hairCol: 'zwart', shirt: 'sport', shorts: 'zwart', shoes: 'wit', extra: 'geen', racket: {} };
 }
 function mergeDefaults(def, saved) {
   if (!isObj(saved)) return clone(def);
@@ -1996,7 +2078,7 @@ var TV_TH = { power: 0, ctrlMin: 0, ctrlMax: 999 };
 
 function tvPageUrl() {
   var path = location.pathname.replace(/[^\/]*$/, '');
-  return location.origin + path + 'tv.html';
+  return location.origin + path + 'play.html';
 }
 function loadPeer() {
   if (window.Peer) return Promise.resolve();
@@ -2053,7 +2135,7 @@ function lobbyHTML() {
     return '<span class="' + (q.host ? 'host' : '') + (TVS && q.id === TVS.you ? ' me' : '') + '">' + esc(q.name) + (TVS && q.id === TVS.you ? ' (jij)' : '') + '</span>';
   }).join('');
 }
-/* wie speelt met wie: dezelfde verdeling als op de tv */
+/* wie speelt met wie: dezelfde verdeling als op je laptop */
 function lineupText() {
   var mt = data.settings.match, n = lobbyCount(), names = (TVS && TVS.lobby ? TVS.lobby : [{ name: 'Jij' }]).map(function (q) { return q.name; });
   var dbl = data.settings.sport !== 'tennis' || mt.tennis === 'dubbel' || n > 2, A, B;
@@ -2070,15 +2152,41 @@ function renderWait() {
   $('tvWaitMsg').textContent = (hp ? hp.name : 'De eerste speler') + ' kiest de sport en de speelvorm. Daarna neem je de wachthouding aan.';
   Array.prototype.forEach.call(document.querySelectorAll('#segHand2 button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-hand') === data.settings.hand)); });
 }
+var VENUE_PRICE = { wimbledon: 20000, rolandgarros: 20000 };
+function renderVenuePick() {
+  var box = $('tvVenues'); if (!box) return;
+  var sp = data.settings.sport, list = (TVS && TVS.venues && TVS.venues.sport === sp) ? TVS.venues.list : [], cur = (data.settings.venue || {})[sp] || '';
+  $('venueBox').hidden = !list.length;
+  box.innerHTML = '<button type="button" data-v="" aria-pressed="' + (!cur) + '">Verrassing</button>' + list.map(function (v) {
+    var own = !v.i || data.settings.owned.indexOf('venue:' + v.n) >= 0, price = VENUE_PRICE[v.i] || 0;
+    return '<button type="button" data-v="' + esc(v.n) + '" data-i="' + (v.i || '') + '" aria-pressed="' + (cur === v.n) + '" class="' + (own ? '' : 'locked') + '">' + (v.i ? '★ ' : '') + esc(v.n) + (own ? '' : '<span class="price">' + fmt(price) + ' punten</span>') + '</button>';
+  }).join('');
+}
+function venuePick(name, iconic) {
+  var sp = data.settings.sport; data.settings.venue = data.settings.venue || {};
+  if (name && iconic && data.settings.owned.indexOf('venue:' + name) < 0) {
+    var price = VENUE_PRICE[iconic] || 0;
+    if ((data.settings.points || 0) < price) { toast('Je hebt nog ' + fmt(price - (data.settings.points || 0)) + ' punten nodig voor ' + name + '.'); return; }
+    if (!confirm(name + ' vrijspelen voor ' + fmt(price) + ' punten?')) return;
+    data.settings.points -= price; data.settings.owned.push('venue:' + name);
+  }
+  data.settings.venue[sp] = name; save(); renderVenuePick(); tvSendConfig();
+  try { if (typeof cloudPushSettings === 'function') cloudPushSettings(); } catch (e) {}
+}
 function renderTvSettings() {
   var s = data.settings, mt = s.match, n = lobbyCount(), pm = playMode();
   $('tvLobby').innerHTML = n > 1 ? lobbyHTML() : '';
   Array.prototype.forEach.call(document.querySelectorAll('#segPlayMode button'), function (b) { var v = b.getAttribute('data-pm'); b.setAttribute('aria-pressed', String(v === pm)); b.disabled = (v === 'train' || v === 'ranked') && n > 1; });
   $('trainOpts').hidden = pm !== 'train'; $('matchOpts').hidden = pm !== 'match'; $('rankOpts').hidden = pm !== 'ranked';
+  Array.prototype.forEach.call(document.querySelectorAll('#segMain button'), function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-main') === 'ranking') === (pm === 'ranked'))); b.disabled = b.getAttribute('data-main') === 'ranking' && n > 1; });
+  $('lblPlayMode').hidden = pm === 'ranked'; $('segPlayMode').hidden = pm === 'ranked';
+  renderVenuePick();
   $('lblLevel').hidden = pm !== 'train'; $('segLevel').hidden = pm !== 'train';
   if (pm === 'ranked') {
     var o = nextOpponent(s.sport), r = myRank(s.sport);
-    $('rankOptsTxt').textContent = 'Jij' + (r ? ' (nummer ' + r + ')' : ' (nog geen ranking)') + ' tegen ' + o.name + ' (' + o.cc + ', nummer ' + o.rank + ')' +
+    var dv = divOf(s.sport), nx = DIVS[Math.min(DIVS.length - 1, dv.div + 1)];
+    $('rankOptsTxt').textContent = 'Divisie ' + DIVS[dv.div][1] + (dv.div < DIVS.length - 1 ? ', ' + dv.lp + ' van 100 promotiepunten (winst +25, verlies -15). Volgende: ' + nx[1] + ' met de titel ' + nx[2] + ', het ' + nx[1] + '-shirt en -racketframe. ' : ': de hoogste divisie. ') +
+      'Je speelt hier alleen voor je ranking, niet voor punten. Jij' + (r ? ' (nummer ' + r + ')' : ' (nog geen ranking)') + ' tegen ' + o.name + ' (' + o.cc + ', nummer ' + o.rank + ')' +
       (s.sport !== 'tennis' ? ', met een bot als partner tegen ' + o.name + ' en ' + o.partner : '') + '. Win je, dan sta je daarna ongeveer op plaats ' + rankAfter(s.sport, data.settings.career[s.sport].pts + o.win) + '.';
   }
   $('fmtBox').hidden = s.sport !== 'tennis';
@@ -2160,7 +2268,7 @@ function tvKey(k) {
 }
 function tvConnect() {
   var code = tvDigits;
-  if (!/^\d{4}$/.test(code)) { toast('Tik de 4 cijfers in die op je tv staan.'); return; }
+  if (!/^\d{4}$/.test(code)) { toast('Tik de 4 cijfers in die op je laptop staan.'); return; }
   unlockAudio();
   var perm = requestMotion(); // moet binnen de tik gebeuren
   tvStep('busy');
@@ -2178,7 +2286,7 @@ function tvStartSession(code) {
   try { peer = new Peer(undefined, { debug: 0 }); } catch (e) { tvFail('Je browser ondersteunt geen rechtstreekse verbinding.'); return; }
   me.peer = peer;
   me.timeout = setTimeout(function () {
-    if (TVS === me && !(me.conn && me.conn.open)) tvFail('Verbinden lukt niet. Controleer de code en of je tv en telefoon internet hebben.');
+    if (TVS === me && !(me.conn && me.conn.open)) tvFail('Verbinden lukt niet. Controleer de code en of je laptop en telefoon internet hebben.');
   }, 12000);
   peer.on('open', function () {
     if (TVS !== me) return;
@@ -2198,12 +2306,12 @@ function tvStartSession(code) {
       tvSend({ type: 'step', step: 'settings' });
     });
     c.on('data', tvOnData);
-    c.on('close', function () { if (TVS === me && me.step !== 'busy') tvEnd('Verbinding met de tv verbroken.'); });
+    c.on('close', function () { if (TVS === me && me.step !== 'busy') tvEnd('Verbinding met je laptop verbroken.'); });
   });
   peer.on('error', function (err) {
     if (TVS !== me) return;
     var t = err && err.type;
-    if (t === 'peer-unavailable') tvFail('Code niet gevonden. Controleer de code op je tv.');
+    if (t === 'peer-unavailable') tvFail('Code niet gevonden. Controleer de code op je laptop.');
     else if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') tvFail('Geen verbinding met de koppelserver. Controleer je internet.');
     else if (t === 'browser-incompatible') tvFail('Je browser ondersteunt geen rechtstreekse verbinding.');
   });
@@ -2258,18 +2366,18 @@ function tvBeginReady() {
 }
 function tvReadyCheck(R) {
   var level = Math.abs(R[7]) < 0.6; // ongeveer horizontaal naar voren, niet naar boven of beneden
-  $('tvReadyHint').textContent = level ? 'Goed zo. Tik ergens op het scherm.' : 'Richt je telefoon meer recht naar voren, naar de tv.';
+  $('tvReadyHint').textContent = level ? 'Goed zo. Tik ergens op het scherm.' : 'Richt je telefoon meer recht naar voren, naar het scherm.';
 }
 /* Tik in de wachthouding: nu weet SwingLab precies hoe je staat */
 function tvReadyTap() {
   if (!TVS) return;
   if (!TVS.R) { tvBeginCalib(); return; }   // toestel zonder standsensor
   var R = TVS.R, y = [R[1], R[4], R[7]];
-  if (Math.abs(y[2]) > 0.85) { toast('Richt je telefoon meer naar voren, naar de tv, en tik opnieuw.'); return; }
+  if (Math.abs(y[2]) > 0.85) { toast('Richt je telefoon meer naar voren, naar het scherm, en tik opnieuw.'); return; }
   tvCaptureReady(y);
 }
 function tvCaptureReady(y) {
-  TVS.yaw = heading(y);          // de telefoon wijst recht naar de tv: dat is "naar voren"
+  TVS.yaw = heading(y);          // de telefoon wijst recht naar het scherm: dat is "naar voren"
   TVS.mode = 'ready';
   TVS.liftCal = LIFT_NEUTRAL;
   tvGoPlay();
@@ -2279,7 +2387,7 @@ function tvQuickRecal() {
   if (!TVS) return;
   if (TVS.mode !== 'ready' || !TVS.R) { toast('Opnieuw kalibreren kan via Wachthouding opnieuw instellen.'); return; }
   var R = TVS.R, y = [R[1], R[4], R[7]];
-  if (Math.abs(y[2]) > 0.85) { toast('Richt je telefoon naar voren, naar de tv, en tik opnieuw 3 keer.'); return; }
+  if (Math.abs(y[2]) > 0.85) { toast('Richt je telefoon naar voren, naar het scherm, en tik opnieuw 3 keer.'); return; }
   TVS.yaw = heading(y);
   buzz([30, 40, 30]);
   toast('Opnieuw gekalibreerd.');
@@ -2289,7 +2397,7 @@ function tvConfigMsg(type) {
   var s = data.settings, mt = s.match;
   return Object.assign({ type: type || 'config', sport: s.sport, hand: s.hand, level: s.level, drill: curTvDrill(),
     mode: playMode(), team: mt.team, bots: mt.bots, length: playMode() === 'ranked' ? 'kort' : mt.length, tennis: lobbyCount() > 2 ? 'dubbel' : mt.tennis, deuce: mt.deuce || 'golden',
-    opp: playMode() === 'ranked' ? nextOpponent(s.sport) : null, av: myAv() }, tvPlayerInfo());
+    opp: playMode() === 'ranked' ? nextOpponent(s.sport) : null, av: myAv(), venue: (s.venue || {})[s.sport] || '' }, tvPlayerInfo());
 }
 function tvSendConfig() {
   if (TVS && TVS.isHost === false) { tvSend(Object.assign({ type: 'hello', hand: data.settings.hand, av: myAv() }, tvPlayerInfo())); return; }
@@ -2302,7 +2410,7 @@ function tvSettingsChanged() {
 function tvGoPlay() {
   tvStep('play');
   renderPlayDrills();
-  $('tvVerdict').textContent = 'Kijk naar je tv'; $('tvVerdict').className = 'tv-verdict num';
+  $('tvVerdict').textContent = 'Kijk naar je scherm'; $('tvVerdict').className = 'tv-verdict num';
   $('tvSub').textContent = 'Begin elke slag vanuit de wachthouding.';
   $('tvScore').hidden = playMode() === 'train';
   if (playMode() !== 'train') { $('tvVerdict').textContent = 'Klaar'; $('tvSub').textContent = 'De wedstrijd start zodra iedereen klaar is. Begin elke slag vanuit de wachthouding.'; }
@@ -2369,13 +2477,13 @@ function tvTrack(e) {
     TVS.pos[k] = clampNum((TVS.pos[k] + TVS.vel[k] * dt) * 0.965, -0.6, 0.6);
   }
 }
-/* Stand van de telefoon: nodig voor lobs en om je racket op de tv te laten meebewegen */
+/* Stand van de telefoon: nodig voor lobs en om je racket op je laptop te laten meebewegen */
 function tvOnOrient(e) {
   if (!TVS || e.beta == null) return;
   var R = TVS.R = rotMat(e.alpha, e.beta, e.gamma);
   (TVS.oriHist || (TVS.oriHist = [])).push({ t: performance.now(), R: R });
   if (TVS.oriHist.length > 40) TVS.oriHist.shift();
-  // voorlopige richting van de tv: terwijl je naar je scherm kijkt, wijst de achterkant naar de tv
+  // voorlopige richting van de tv: terwijl je naar je scherm kijkt, wijst de achterkant naar het scherm
   if (TVS.yaw == null && TVS.conn && TVS.conn.open) TVS.yaw = heading([-R[2], -R[5], -R[8]]);
   var now = performance.now();
   if (TVS.step === 'ready') tvReadyCheck(R);
@@ -2514,20 +2622,23 @@ function tvOnData(m) {
   }
   if (m.type === 'serveTurn') { SERVE_MODE = true; $('tvVerdict').textContent = m.second ? 'Tweede opslag' : 'Jouw opslag'; $('tvVerdict').className = 'tv-verdict num'; $('tvSub').textContent = 'Zwaai wanneer je klaar bent.'; buzz([30, 40, 30]); return; }
   if (m.type === 'goReady') { if (TVS.isHost === false && (TVS.step === 'wait' || TVS.step === 'play')) tvBeginReady(); return; }
-  if (m.type === 'full') { tvFail(m.reason === 'vol' ? 'Deze tv zit vol: er spelen al 4 spelers.' : 'Op deze tv wordt nu gespeeld. Wacht tot de ronde voorbij is en probeer opnieuw.'); return; }
+  if (m.type === 'full') { tvFail(m.reason === 'vol' ? 'Dit scherm zit vol: er spelen al 4 spelers.' : 'Op deze tv wordt nu gespeeld. Wacht tot de ronde voorbij is en probeer opnieuw.'); return; }
   if (m.type === 'score') { $('tvScore').hidden = false; $('tvScore').textContent = m.text; return; }
   if (m.type === 'matchEnd') {
     $('tvVerdict').textContent = m.won ? 'Gewonnen!' : 'Verloren';
     $('tvVerdict').className = 'tv-verdict num ' + (m.won ? 'good' : 'bad');
     $('tvSub').textContent = m.text + (m.st ? '. Jij: ' + m.st.hits + ' van ' + m.st.swings + ' slagen goed, ' + m.st.perfect + ' perfect.' : '');
     if (m.ranked) {
-      var rr = applyRankResult(data.settings.sport, m.won);
-      $('tvSub').textContent += ' ' + rankText(rr.before, rr.after);
+      var rr = applyRankResult(data.settings.sport, m.won), dm = applyDivision(data.settings.sport, m.won); save();
+      $('tvSub').textContent += ' ' + rankText(rr.before, rr.after) + ' ' + dm;
+      if (/^Promotie/.test(dm)) toast(dm);
+      try { if (typeof cloudPushSettings === 'function') cloudPushSettings(); } catch (e) {}
       tvSendConfig();
     } else if (m.st) addPoints((m.st.hits || 0) * 10 + (m.won ? 500 : 150), m.won ? 'wedstrijd gewonnen' : 'wedstrijd gespeeld');
     buzz(m.won ? [40, 60, 40, 60, 80] : 200);
     return;
   }
+  if (m.type === 'venues') { TVS.venues = { sport: m.sport, list: m.list || [] }; renderVenuePick(); return; }
   if (m.type === 'phase') { TVS.tvPhase = m.phase; if (TVS.step === 'play') renderPlayDrills(); return; }
   if (m.type === 'outcome') { if (m.text) $('tvSub').textContent = m.text + (m.points ? ', +' + m.points : ''); return; }
   if (m.type === 'result') {
@@ -2603,6 +2714,25 @@ function rankText(before, after) {
   if (after > before) return 'Je zakt ' + (after - before) + (after - before === 1 ? ' plaats' : ' plaatsen') + ' naar plaats ' + after + '.';
   return 'Je blijft op plaats ' + after + '.';
 }
+var DIVS = [['brons', 'Brons', 'Bronzen Rookie'], ['zilver', 'Zilver', 'Zilveren Strijder'], ['goud', 'Goud', 'Gouden Kampioen'], ['platina', 'Platina', 'Platina Ster'], ['diamant', 'Diamant', 'Diamanten Ace'], ['pro', 'Pro', 'Pro Tour Speler'], ['legende', 'Legende', 'Levende Legende']];
+var DIV_COL = { brons: '#b0703a', zilver: '#9aa3ab', goud: '#d9a521', platina: '#8fb3c9', diamant: '#3fb8e6', pro: '#15171c', legende: '#6a2cc8' };
+function divOf(sp) { var c = data.settings.career[sp]; if (c.div == null) { c.div = 0; c.lp = 0; } return c; }
+function divLabel(sp) { var c = divOf(sp); return DIVS[c.div][1] + (c.div < DIVS.length - 1 ? ' · ' + c.lp + '/100' : ''); }
+/* winst +25, verlies -15 promotiepunten; 100 = promotie met titel en exclusieve items, onder 0 terug naar de vorige divisie */
+function applyDivision(sp, won) {
+  var c = divOf(sp), before = c.div, msg = '';
+  c.ranked = true;
+  if (won) c.lp += 25; else c.lp -= 15;
+  if (c.lp >= 100 && c.div < DIVS.length - 1) { c.div++; c.lp = 0; }
+  else if (c.lp >= 100) c.lp = 100;
+  if (c.lp < 0) { if (c.div > 0) { c.div--; c.lp = 75; } else c.lp = 0; }
+  if (!Array.isArray(data.settings.titles)) data.settings.titles = [];
+  for (var i = 0; i <= c.div; i++) { var d = DIVS[i]; if (data.settings.titles.indexOf(d[2]) < 0) data.settings.titles.push(d[2]); if (data.settings.owned.indexOf('div:' + d[0]) < 0) data.settings.owned.push('div:' + d[0]); }
+  if (c.div > before) { data.settings.title = DIVS[c.div][2]; msg = 'Promotie naar ' + DIVS[c.div][1] + '! Nieuwe titel: ' + DIVS[c.div][2] + '. Vrijgespeeld: het ' + DIVS[c.div][1] + '-shirt en een ' + DIVS[c.div][1] + '-racketframe.'; }
+  else if (c.div < before) msg = 'Je zakt naar ' + DIVS[c.div][1] + '. Win twee keer en je staat er weer.';
+  else msg = DIVS[c.div][1] + ': ' + c.lp + ' van 100 promotiepunten.';
+  return msg;
+}
 function applyRankResult(sp, won) {
   var c = data.settings.career[sp], o = nextOpponent(sp), before = myRank(sp);
   if (won) { c.pts += o.win; c.w++; }
@@ -2616,6 +2746,7 @@ function applyRankResult(sp, won) {
 function renderRankCard() {
   var sp = data.settings.sport, r = myRank(sp), c = data.settings.career[sp];
   $('rankBig').textContent = r ? '#' + r : '–';
+  var dc = divOf(sp); $('rankBig').innerHTML = '<span class="divbadge" style="background:' + DIV_COL[DIVS[dc.div][0]] + '">' + DIVS[dc.div][1] + '</span>' + (r ? ' #' + r : '');
   $('rankSub').textContent = r ? c.w + ' gewonnen, ' + c.l + ' verloren' : 'Win je eerste wedstrijd';
   $('coinChip').textContent = fmt(data.settings.points || 0);
   renderPfp();
@@ -2623,7 +2754,7 @@ function renderRankCard() {
 function renderPfp() {
   var el = $('playerPfp'); if (!el) return;
   var p = (typeof ME !== 'undefined' && ME && ME.profile) ? ME.profile : { display_name: (data.settings.name || '') };
-  el.innerHTML = p.display_name || p.avatar_url ? avatarHTML(p, true) : '<div class="avatar big"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg></div>';
+  el.innerHTML = true ? avatarHTML(null, true) : '<div class="avatar big"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg></div>';
 }
 function openRank() {
   var sp = data.settings.sport, r = myRank(sp), c = data.settings.career[sp], o = nextOpponent(sp), pool = rankPool(sp);
@@ -2651,25 +2782,41 @@ function openRank() {
 var AV = {
   gender: [['m', 'Man', 0], ['v', 'Vrouw', 0]],
   skin: [['s0', 'Licht', 0, '#f1c9a5'], ['s1', 'Getint', 0, '#e0ac85'], ['s2', 'Midden', 0, '#c68863'], ['s3', 'Bruin', 0, '#8d5a3b'], ['s4', 'Donker', 0, '#5c3a26'], ['s5', 'Bleek', 0, '#f6d7bd']],
-  hair: [['eigen', 'Eigen kapsel', 0], ['kaal', 'Kaal', 0]],
+  hair: [['eigen', 'Eigen kapsel', 0], ['kaal', 'Kaal', 0], ['kort', 'Kort', 3000, null, null, 'm'], ['buzz', 'Buzzcut', 3000, null, null, 'm'], ['afro', 'Afro', 6000], ['hanenkam', 'Hanenkam', 15000, null, null, 'm'], ['cornrows', 'Cornrows', 8000, null, null, 'm'],
+    ['bob', 'Bob', 3000, null, null, 'v'], ['lang', 'Lang', 5000, null, null, 'v'], ['vlecht', 'Vlecht', 6000, null, null, 'v'], ['boxbraids', 'Box braids', 12000, null, null, 'v']],
+  beard: [['geen', 'Geen', 0], ['sik', 'Sik', 4000], ['kort', 'Korte baard', 6000], ['vol', 'Volle baard', 9000]],
   hairCol: [['zwart', 'Zwart', 0, '#1d1a17'], ['bruin', 'Bruin', 0, '#5a3a22'], ['blond', 'Blond', 0, '#d8b25a'], ['rood', 'Rood', 0, '#a8452a'], ['grijs', 'Grijs', 0, '#9a9a9a'], ['blauw', 'Blauw', 12000, '#2f7bff'], ['roze', 'Roze', 12000, '#ff5aa8']],
-  shirt: [['sport', 'Sportkleur', 0], ['wit', 'Wit', 0, '#f4f4f4'], ['zwart', 'Zwart', 0, '#1b1d22'], ['streep', 'Strepen', 8000], ['pro', 'Pro', 20000], ['camo', 'Camo', 30000], ['goud', 'Goud', 60000], ['regenboog', 'Regenboog', 80000]],
-  shorts: [['zwart', 'Zwart', 0, '#16181c'], ['wit', 'Wit', 0, '#f2f2f2'], ['navy', 'Marine', 0, '#1d2a4a'], ['rood', 'Rood', 6000, '#c43b3b'], ['camo', 'Camo', 25000, '#4a5a32']],
-  shoes: [['wit', 'Wit', 0, '#f4f4f4'], ['zwart', 'Zwart', 0, '#111111'], ['neon', 'Neon', 15000, '#c6ff3a'], ['goud', 'Goud', 50000, '#e6b53a']],
-  extra: [['geen', 'Niets', 0], ['zweetband', 'Zweetband', 6000], ['oorbellen', 'Oorbellen', 4000], ['pet', 'Pet', 10000], ['zonnebril', 'Zonnebril', 20000], ['kroon', 'Nummer 1', 0, null, 1]]
+  shirt: [['sport', 'Sportkleur', 0], ['wit', 'Wit', 0, '#f4f4f4'], ['zwart', 'Zwart', 0, '#1b1d22'], ['navy', 'Marine', 2000, '#1d2a4a'], ['rood', 'Rood', 2000, '#c43b3b'], ['groen', 'Groen', 2000, '#2f7d4a'], ['oranje', 'Oranje', 2000, '#e07a2a'], ['roze', 'Roze', 3000, '#ff5fa2'], ['paars', 'Paars', 3000, '#6a3fc8'],
+    ['streep', 'Strepen', 8000], ['hoepels', 'Hoepels', 8000], ['ruit', 'Ruit', 10000], ['stippen', 'Stippen', 10000], ['diagonaal', 'Diagonaal', 12000], ['pro', 'Pro', 20000], ['camo', 'Camo', 30000], ['goud', 'Goud', 60000, '#e6b53a'], ['regenboog', 'Regenboog', 80000],
+    ['div_brons', 'Brons', 0, '#b0703a', null, null, 'brons'], ['div_zilver', 'Zilver', 0, '#c4cad0', null, null, 'zilver'], ['div_goud', 'Goud (divisie)', 0, '#e6b53a', null, null, 'goud'], ['div_platina', 'Platina', 0, '#dfe9f2', null, null, 'platina'], ['div_diamant', 'Diamant', 0, '#7fd8ff', null, null, 'diamant'], ['div_pro', 'Pro (divisie)', 0, '#15171c', null, null, 'pro'], ['div_legende', 'Legende', 0, '#6a2cc8', null, null, 'legende']],
+  shorts: [['zwart', 'Zwart', 0, '#16181c'], ['wit', 'Wit', 0, '#f2f2f2'], ['navy', 'Marine', 0, '#1d2a4a'], ['grijs', 'Grijs', 1500, '#6b7078'], ['blauw', 'Blauw', 2000, '#2f6fd6'], ['groen', 'Groen', 2000, '#2f7d4a'], ['oranje', 'Oranje', 3000, '#e07a2a'], ['rood', 'Rood', 6000, '#c43b3b'], ['camo', 'Camo', 25000, '#4a5a32']],
+  shoes: [['wit', 'Wit', 0, '#f4f4f4'], ['zwart', 'Zwart', 0, '#111111'], ['rood', 'Rood', 4000, '#d63b3b'], ['blauw', 'Blauw', 4000, '#2f7bff'], ['neon', 'Neon', 15000, '#c6ff3a'], ['goud', 'Goud', 50000, '#e6b53a']],
+  extra: [['geen', 'Niets', 0], ['zweetband', 'Zweetband', 6000], ['pet', 'Pet', 10000], ['bril', 'Bril', 5000], ['zonnebril', 'Zonnebril', 20000], ['oorbellen', 'Oorbellen', 4000], ['kroon', 'Kroon', 0, null, null, null, 'legende']]
+};
+/* racketontwerp per sport: vorm en vier kleuren */
+var RK = {
+  shape: { padel: [['standaard', 'Standaard', 0], ['rond', 'Rond', 0], ['traan', 'Traan', 4000], ['diamant', 'Diamant', 8000]], tennis: [['standaard', 'Standaard', 0], ['oversize', 'Groot blad', 4000], ['compact', 'Compact', 4000]], pickleball: [['standaard', 'Standaard', 0], ['lang', 'Lang', 4000], ['breed', 'Breed', 4000]] },
+  col: [['sport', 'Sport', 0], ['zwart', 'Zwart', 0, '#1b1d22'], ['wit', 'Wit', 0, '#f2f2f2'], ['rood', 'Rood', 0, '#d63b3b'], ['blauw', 'Blauw', 0, '#2f7bff'], ['groen', 'Groen', 0, '#2fbf5b'], ['oranje', 'Oranje', 0, '#ff8a2a'], ['geel', 'Geel', 0, '#f2d43a'], ['roze', 'Roze', 1500, '#ff5fa2'], ['paars', 'Paars', 1500, '#7a4be0'], ['navy', 'Marine', 1500, '#1d2a4a'], ['neon', 'Neon', 6000, '#c6ff3a'], ['zilver', 'Zilver', 0, '#b9bec6', 'zilver'], ['goud', 'Goud', 0, '#e6b53a', 'goud'], ['brons', 'Brons', 0, '#b0703a', 'brons'], ['platina', 'Platina', 0, '#dfe9f2', 'platina'], ['diamant', 'Diamant', 0, '#7fd8ff', 'diamant'], ['pro', 'Pro', 0, '#0d0f13', 'pro'], ['legende', 'Legende', 0, '#6a2cc8', 'legende']],
+  parts: [['frame', 'Frame'], ['face', 'Blad'], ['grip', 'Grip'], ['strings', 'Snaren']]
 };
 function myAv() {
   var a = data.settings.avatar || (data.settings.avatar = defaultAvatar());
   Object.keys(AV).forEach(function (cat) { if (!AV[cat].some(function (it) { return it[0] === a[cat]; })) a[cat] = AV[cat][0][0]; });
+  var hi = avItem('hair', a.hair); if (hi[5] && hi[5] !== a.gender) a.hair = 'eigen';
+  if (a.gender !== 'm') a.beard = 'geen';
+  if (!a.racket || typeof a.racket !== 'object') a.racket = {};
+  ['padel', 'tennis', 'pickleball'].forEach(function (sp) { var r = a.racket[sp] || (a.racket[sp] = {}); r.shape = r.shape || 'standaard'; r.frame = r.frame || 'sport'; r.face = r.face || 'zwart'; r.grip = r.grip || 'zwart'; r.strings = r.strings || 'wit'; });
   return a;
 }
 var avCat = 'gender';
 function avItem(cat, id) { var l = AV[cat]; for (var i = 0; i < l.length; i++) if (l[i][0] === id) return l[i]; return l[0]; }
+function divReached(id) { var i = DIVS.map(function (d) { return d[0]; }).indexOf(id); return ['padel', 'tennis', 'pickleball'].some(function (sp) { var c = data.settings.career[sp]; return c && c.div != null && c.div >= i && c.ranked; }) || data.settings.owned.indexOf('div:' + id) >= 0; }
 function avOwned(cat, it) {
+  if (it[6]) return divReached(it[6]);
   if (it[4]) { var c = data.settings.career[data.settings.sport]; return !!(c.best && c.best <= it[4]); }
   return !it[2] || data.settings.owned.indexOf(cat + ':' + it[0]) >= 0;
 }
-/* tekent het figuurtje met racket van de sport (ook gebruikt op de tv in een andere vorm) */
+/* tekent het figuurtje met racket van de sport (ook gebruikt op je laptop in een andere vorm) */
 function drawAvatar(cv, av, sp) {
   if (!cv || !av) return;
   var c = cv.getContext('2d'), W2 = cv.width, H2 = cv.height, u = H2 / 24, cx = W2 / 2;
@@ -2733,32 +2880,73 @@ function drawAvatar(cv, av, sp) {
 function openAvatar() {
   $('avatarSheet').hidden = false;
   var fr = $('avFrame');
-  if (!fr.getAttribute('src')) { fr.addEventListener('load', function () { setTimeout(sendAvToFrame, 300); }); fr.setAttribute('src', 'tv.html?solo=1&sport=' + data.settings.sport); }
+  if (!fr.getAttribute('src')) { fr.addEventListener('load', function () { setTimeout(sendAvToFrame, 300); }); fr.setAttribute('src', 'play.html?solo=1&sport=' + data.settings.sport); }
   renderAvatarSheet();
 }
-function sendAvToFrame() { var fr = $('avFrame'); try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'swinglab-av', av: myAv(), sport: data.settings.sport }, location.origin); } catch (e) {} }
+function sendAvToFrame() { var fr = $('avFrame'); try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'swinglab-av', av: myAv(), sport: data.settings.sport, name: myName() }, location.origin); } catch (e) {} }
+function myName() { return (typeof ME !== 'undefined' && ME && ME.profile && ME.profile.display_name) || data.settings.name || 'Speler'; }
 window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'swinglab-solo-ready') sendAvToFrame(); });
+function priceTag(own, it, cost, div) {
+  if (own) return '';
+  if (div) return '<span class="price">Divisie ' + esc(DIVS.filter(function (d) { return d[0] === div; })[0][1]) + '</span>';
+  if (it && it[4]) return '<span class="price">' + (it[4] === 1 ? 'Word nummer 1' : 'Haal de top ' + it[4]) + '</span>';
+  return '<span class="price">' + fmt(cost) + ' punten</span>';
+}
 function renderAvatarSheet() {
   var sp = data.settings.sport, av = myAv();
   $('avCoins').textContent = fmt(data.settings.points || 0);
+  $('catBeard').hidden = av.gender !== 'm'; if (avCat === 'beard' && av.gender !== 'm') avCat = 'gender';
   sendAvToFrame();
   Array.prototype.forEach.call(document.querySelectorAll('#avCats button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-cat') === avCat)); });
-  $('avItems').innerHTML = AV[avCat].map(function (it) {
+  if (avCat === 'racket') {
+    var r = av.racket[sp], html = '<div class="rk-title">Racket voor ' + esc(SPORTS[sp].name) + '</div><div class="rk-row"><b>Vorm</b><div class="rk-opts">' +
+      RK.shape[sp].map(function (it) { var own = !it[2] || data.settings.owned.indexOf('rkshape:' + sp + ':' + it[0]) >= 0; return '<button type="button" data-rk="shape" data-id="' + it[0] + '" aria-pressed="' + (r.shape === it[0]) + '" class="' + (own ? '' : 'locked') + '">' + esc(it[1]) + priceTag(own, null, it[2]) + '</button>'; }).join('') + '</div></div>';
+    RK.parts.forEach(function (pt) {
+      if (pt[0] === 'strings' && sp !== 'tennis') return;
+      html += '<div class="rk-row"><b>' + pt[1] + '</b><div class="rk-sw">' + RK.col.map(function (it) {
+        var own = it[4] ? divReached(it[4]) : (!it[2] || data.settings.owned.indexOf('rkcol:' + it[0]) >= 0), col = it[0] === 'sport' ? SPORT_COL[sp] : it[3];
+        return '<button type="button" data-rk="' + pt[0] + '" data-id="' + it[0] + '" aria-pressed="' + (r[pt[0]] === it[0]) + '" class="' + (own ? '' : 'locked') + '" title="' + esc(it[1]) + '"><span class="sw" style="background:' + col + '"></span><i>' + esc(it[1]) + '</i>' + priceTag(own, null, it[2], it[4]) + '</button>';
+      }).join('') + '</div></div>';
+    });
+    $('avItems').innerHTML = html; return;
+  }
+  $('avItems').innerHTML = AV[avCat].filter(function (it) { return !(avCat === 'hair' && it[5] && it[5] !== av.gender); }).map(function (it) {
     var own = avOwned(avCat, it), col = avCat === 'shirt' && it[0] === 'sport' ? SPORT_COL[sp] : it[3];
-    var price = own ? '' : (it[4] ? '<span class="price">' + (it[4] === 1 ? 'Word nummer 1' : 'Haal de top ' + it[4]) + '</span>' : '<span class="price">' + fmt(it[2]) + ' punten</span>');
-    return '<button type="button" data-id="' + it[0] + '" aria-pressed="' + (av[avCat] === it[0]) + '" class="' + (own ? '' : 'locked') + '">' + (col ? '<span class="sw" style="background:' + col + '"></span>' : '') + esc(it[1]) + price + '</button>';
+    return '<button type="button" data-id="' + it[0] + '" aria-pressed="' + (av[avCat] === it[0]) + '" class="' + (own ? '' : 'locked') + '">' + (col ? '<span class="sw" style="background:' + col + '"></span>' : '') + esc(it[1]) + priceTag(own, it, it[2], it[6]) + '</button>';
   }).join('');
+}
+/* racketonderdeel kiezen; kopen kan meteen, en het nieuwe onderdeel wordt meteen gebruikt */
+function racketPick(part, id) {
+  var sp = data.settings.sport, av = myAv(), it, key;
+  if (part === 'shape') { it = RK.shape[sp].filter(function (x) { return x[0] === id; })[0]; key = 'rkshape:' + sp + ':' + id; }
+  else { it = RK.col.filter(function (x) { return x[0] === id; })[0]; key = 'rkcol:' + id; }
+  if (!it) return;
+  var div = part === 'shape' ? null : it[4], own = div ? divReached(div) : (!it[2] || data.settings.owned.indexOf(key) >= 0);
+  if (!own) {
+    if (div) { toast('Bereik divisie ' + DIVS.filter(function (d) { return d[0] === div; })[0][1] + ' in de ranking om dit vrij te spelen.'); return; }
+    if ((data.settings.points || 0) < it[2]) { toast('Je hebt nog ' + fmt(it[2] - (data.settings.points || 0)) + ' punten nodig.'); return; }
+    if (!confirm(it[1] + ' vrijspelen voor ' + fmt(it[2]) + ' punten?')) return;
+    data.settings.points -= it[2]; data.settings.owned.push(key);
+  }
+  av.racket[sp][part] = id; lookChanged();
+}
+/* na elke aanpassing: bewaren, meteen tonen op je 3D-speler, en naar de cloud (Supabase) */
+function lookChanged() {
+  save(); renderAvatarSheet(); renderRankCard(); sendAvToFrame();
+  try { if (typeof cloudPushSettings === 'function') cloudPushSettings(); } catch (e) {}
+  try { if (TVS && TVS.step && typeof tvSendConfig === 'function') tvSendConfig(); } catch (e) {}
 }
 function avatarPick(id) {
   var sp = data.settings.sport, it = avItem(avCat, id);
   if (!avOwned(avCat, it)) {
+    if (it[6]) { toast('Bereik divisie ' + DIVS.filter(function (d) { return d[0] === it[6]; })[0][1] + ' in de ranking om dit vrij te spelen.'); return; }
     if (it[4]) { toast(it[4] === 1 ? 'Word nummer 1 in de ranking om dit vrij te spelen.' : 'Haal de top ' + it[4] + ' van de ranking om dit vrij te spelen.'); return; }
     if ((data.settings.points || 0) < it[2]) { toast('Je hebt nog ' + fmt(it[2] - (data.settings.points || 0)) + ' punten nodig.'); return; }
     if (!confirm(it[1] + ' vrijspelen voor ' + fmt(it[2]) + ' punten?')) return;
     data.settings.points -= it[2]; data.settings.owned.push(avCat + ':' + it[0]);
   }
-  myAv()[avCat] = id; save();
-  renderAvatarSheet(); renderRankCard();
+  myAv()[avCat] = id;
+  lookChanged();   // gekocht of gekozen: meteen aan, meteen zichtbaar, meteen bewaard
 }
 
 /* ---------- Accounts (Supabase) ----------
@@ -2878,7 +3066,7 @@ function cloudSoon() { if (!ME) return; clearTimeout(cloudTimer); cloudTimer = s
 function cloudLoadSocial() {
   var me = ME;
   return Promise.all([
-    q(SB.from('profiles').select('id, display_name, avatar_url, friend_code')),
+    q(SB.from('profiles').select('id, display_name, avatar, friend_code')),
     q(SB.from('friendships').select('requester, addressee, status')),
     q(SB.from('groups').select('id, name, code')),
     q(SB.from('group_members').select('group_id, user_id')),
@@ -2930,15 +3118,88 @@ function tvPlayerInfo() {
 var AUTH_MODE = 'login';
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function initials(n) { return esc(String(n || '?').trim().split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase()); }
+/* profielafbeelding = je 3D-speler: een portretje dat een verborgen 3D-venster maakt en dat we bewaren */
+var PORTRAIT = { fr: null, ready: false, q: [], busy: false, cache: {} };
+try { PORTRAIT.cache = JSON.parse(localStorage.getItem('swinglab.portraits') || '{}'); } catch (e) {}
+function avKey(av) { var s = JSON.stringify({ g: av.gender, s: av.skin, h: av.hair, b: av.beard, c: av.hairCol, t: av.shirt, x: av.extra }), x = 2166136261; for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return 'p' + (x >>> 0).toString(36); }
+function guestAv(name) { var x = 0, n = String(name || '?'); for (var i = 0; i < n.length; i++) x = (x * 31 + n.charCodeAt(i)) >>> 0; var pick = function (a, k) { return a[(x >>> k) % a.length]; }; return { gender: pick(['m', 'v'], 1), skin: pick(['s0', 's1', 's2', 's3', 's4'], 3), hair: 'eigen', beard: 'geen', hairCol: pick(['zwart', 'bruin', 'blond'], 5), shirt: pick(['sport', 'wit', 'zwart', 'navy'], 7), extra: 'geen' }; }
+function portraitFrame() {
+  if (PORTRAIT.fr) return; var f = document.createElement('iframe');
+  f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = 'position:fixed;left:-400px;top:0;width:220px;height:220px;border:0;opacity:0;pointer-events:none';
+  f.src = 'play.html?solo=1&portrait=1'; document.body.appendChild(f); PORTRAIT.fr = f;
+}
+function portraitNext() {
+  if (!PORTRAIT.ready || PORTRAIT.busy || !PORTRAIT.q.length) return;
+  var j = PORTRAIT.q.shift(); if (PORTRAIT.cache[j.k]) { portraitNext(); return; }
+  PORTRAIT.busy = true; PORTRAIT.fr.contentWindow.postMessage({ type: 'swinglab-portrait', key: j.k, av: j.av }, location.origin);
+}
+window.addEventListener('message', function (e) {
+  if (e.origin !== location.origin || !e.data) return;
+  if (e.data.type === 'swinglab-portrait-ready') { PORTRAIT.ready = true; portraitNext(); }
+  if (e.data.type === 'swinglab-portrait' && e.data.url) {
+    PORTRAIT.cache[e.data.key] = e.data.url; PORTRAIT.busy = false;
+    var keys = Object.keys(PORTRAIT.cache); if (keys.length > 120) keys.slice(0, keys.length - 120).forEach(function (k) { delete PORTRAIT.cache[k]; });
+    try { localStorage.setItem('swinglab.portraits', JSON.stringify(PORTRAIT.cache)); } catch (er) {}
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pk="' + e.data.key + '"]'), function (el) { el.style.backgroundImage = 'url("' + e.data.url + '")'; el.textContent = ''; });
+    portraitNext();
+  }
+});
 function avatarHTML(p, big) {
-  var url = p && p.avatar_url && /^https:\/\//.test(p.avatar_url) ? p.avatar_url : '';
-  return '<div class="avatar' + (big ? ' big' : '') + '"' + (url ? ' style="background-image:url(&quot;' + esc(url) + '&quot;)"' : '') + '>' + (url ? '' : initials(p && p.display_name)) + '</div>';
+  var av = (p && ME && p.id === ME.id) || !p ? myAv() : (p.avatar && typeof p.avatar === 'object' ? p.avatar : guestAv(p.display_name)), k = avKey(av), url = PORTRAIT.cache[k];
+  if (!url) { portraitFrame(); if (!PORTRAIT.q.some(function (j) { return j.k === k; })) PORTRAIT.q.push({ k: k, av: av }); portraitNext(); }
+  return '<div class="avatar' + (big ? ' big' : '') + '" data-pk="' + k + '"' + (url ? ' style="background-image:url(&quot;' + url + '&quot;)"' : '') + '>' + (url ? '' : initials(p && p.display_name)) + '</div>';
 }
 function nameOf(id) { var p = CLOUD.profiles[id]; return p ? p.display_name : 'Speler'; }
 function drillName(sport, id) { var l = TV_DRILLS[sport] || []; for (var i = 0; i < l.length; i++) if (l[i][0] === id) return l[i][1]; return id; }
 var LEVEL_NAMES = { rustig: 'rustig', normaal: 'normaal', snel: 'snel' };
 
+/* ---------- online spelen: uitnodigen (delen of via een vriend in de app) ---------- */
+function inviteText(code) { var base = location.origin + location.pathname.replace(/[^/]*$/, ''); return 'Speel online mee met SwingLab! Mijn code is ' + code + '. Tik hem in bij "Speel met laptop/computer" in SwingLab (' + base + '), en kijk live mee op je laptop via ' + base + 'play.html?kijk=' + code + '.'; }
+function openInvite() {
+  var code = TVS && TVS.code; if (!code) { toast('Verbind eerst met je laptop.'); return; }
+  $('invText').textContent = inviteText(code);
+  var fl = (typeof CLOUD !== 'undefined' && ME) ? CLOUD.friends : [];
+  $('invFriends').innerHTML = fl.length ? '<div class="tv-lbl">Of nodig een vriend uit in de app</div>' + fl.map(function (id) { return '<button type="button" class="adrow" data-inv="' + id + '">' + avatarHTML(CLOUD.profiles[id]) + '<span>' + esc(nameOf(id)) + '</span></button>'; }).join('') : '';
+  $('inviteSheet').hidden = false;
+}
+function sendInvite(to) {
+  if (!SB || !ME || !TVS || !TVS.code) return;
+  q(SB.from('invites').insert({ from_user: ME.id, to_user: to, code: TVS.code, sport: data.settings.sport })).then(function () { toast('Uitnodiging verstuurd.'); }, function (e) { toast(cloudErr(e)); });
+}
+function loadInvites() {
+  if (!SB || !ME) return;
+  q(SB.from('invites').select('id, from_user, code, sport, created_at').eq('to_user', ME.id).gte('created_at', new Date(Date.now() - 6 * 3600e3).toISOString()).order('created_at', { ascending: false })).then(function (rows) {
+    var box = $('pfInvites'); if (!box) return;
+    box.innerHTML = (rows || []).map(function (r) { return '<div class="brow">' + avatarHTML(CLOUD.profiles[r.from_user]) + '<div class="who"><div>' + esc(nameOf(r.from_user)) + '</div><div>nodigt je uit voor ' + esc((SPORTS[r.sport] || {}).name || 'een match') + ' (code ' + esc(r.code) + ')</div></div><button type="button" class="pill" data-join="' + esc(r.code) + '">Meedoen</button></div>'; }).join('');
+  }, function () {});
+}
+function joinWithCode(code) {
+  openTv(); setTimeout(function () { tvDigits = String(code).slice(0, 4); tvRenderCode(); toast('Code ' + code + ' ingevuld. Tik op een cijfer of wacht even: we verbinden.'); setTimeout(tvConnect, 600); }, 300);
+}
+/* ---------- beheer: alle accounts inzien en aanpassen (alleen voor is_admin) ---------- */
+var ADMIN_ROWS = [];
+function openAdmin() {
+  $('adminSheet').hidden = false; $('adList').innerHTML = '<p class="sheet-p">Laden…</p>';
+  q(SB.from('profiles').select('id, username, display_name, points, is_admin, division_padel, division_tennis, division_pickleball, rank_points_padel, rank_points_tennis, rank_points_pickleball, shirt, shorts, shoes, hair, extra, unlocked, title').order('username')).then(function (rows) { ADMIN_ROWS = rows || []; renderAdmin(); }, function (e) { $('adList').innerHTML = '<p class="sheet-p">' + esc(cloudErr(e)) + '</p>'; });
+}
+function renderAdmin() {
+  var f = ($('adSearch').value || '').toLowerCase(), divOpts = function (v) { return DIVS.map(function (d, i) { return '<option value="' + i + '"' + (+v === i ? ' selected' : '') + '>' + d[1] + '</option>'; }).join(''); };
+  $('adList').innerHTML = ADMIN_ROWS.filter(function (r) { return !f || String(r.username || r.display_name || '').toLowerCase().indexOf(f) >= 0; }).map(function (r) {
+    return '<details class="adcard"><summary>' + avatarHTML(r) + '<b>' + esc(r.username || r.display_name || '?') + '</b><span>' + (r.points || 0) + ' p' + (r.is_admin ? ' · admin' : '') + '</span></summary>' +
+      '<label>Naam<input data-f="display_name" value="' + esc(r.display_name || '') + '"></label><label>Punten<input type="number" data-f="points" value="' + (r.points || 0) + '"></label>' +
+      ['padel', 'tennis', 'pickleball'].map(function (sp) { return '<label>Divisie ' + sp + '<select data-f="division_' + sp + '">' + divOpts(r['division_' + sp] || 0) + '</select></label><label>Rankingpunten ' + sp + '<input type="number" data-f="rank_points_' + sp + '" value="' + (r['rank_points_' + sp] || 0) + '"></label>'; }).join('') +
+      '<label>Titel<input data-f="title" value="' + esc(r.title || '') + '"></label><label>Vrijgespeeld (komma\'s)<textarea data-f="unlocked">' + esc((r.unlocked || []).join(', ')) + '</textarea></label>' +
+      '<p class="pf-small">Draagt: ' + esc([r.shirt, r.shorts, r.shoes, r.hair, r.extra].filter(Boolean).join(', ')) + '</p>' +
+      '<button type="button" class="pill" data-save="' + r.id + '">Opslaan</button></details>';
+  }).join('') || '<p class="sheet-p">Geen accounts gevonden.</p>';
+}
+function adminSave(id, card) {
+  var upd = {}; Array.prototype.forEach.call(card.querySelectorAll('[data-f]'), function (el) { var f = el.getAttribute('data-f'), v = el.value;
+    if (f === 'unlocked') v = v.split(',').map(function (x) { return x.trim(); }).filter(Boolean); else if (/^(points|division_|rank_points_)/.test(f)) v = parseInt(v, 10) || 0; upd[f] = v; });
+  q(SB.from('profiles').update(upd).eq('id', id)).then(function () { toast('Opgeslagen.'); }, function (e) { toast(cloudErr(e)); });
+}
 function renderProfile() {
+  try { $('btnAdmin').hidden = !(ME && ME.profile && ME.profile.is_admin); loadInvites(); } catch (e) {}
   var conf = !!sbConfig();
   $('pfNoConfig').hidden = conf;
   $('pfLoggedOut').hidden = !conf || !!ME || RECOVERING;
@@ -2988,7 +3249,7 @@ function renderGroups() {
 }
 function renderChallenges() {
   var s = data.settings;
-  $('chWhat').textContent = 'Training: ' + SPORTS[s.sport].name + ', ' + drillName(s.sport, curTvDrill()).toLowerCase() + ', tempo ' + s.level + '. Dat pas je aan bij Speel op tv.';
+  $('chWhat').textContent = 'Training: ' + SPORTS[s.sport].name + ', ' + drillName(s.sport, curTvDrill()).toLowerCase() + ', tempo ' + s.level + '. Dat pas je aan bij Speel met je laptop.';
   $('chFriend').innerHTML = CLOUD.friends.length ? CLOUD.friends.map(function (id) { return '<option value="' + id + '">' + esc(nameOf(id)) + '</option>'; }).join('') : '<option value="">Nog geen vrienden</option>';
   $('chSend').disabled = !CLOUD.friends.length;
   var list = CLOUD.challenges.map(function (c) {
@@ -3180,18 +3441,6 @@ function bindProfile() {
       toast('Naam opgeslagen.'); renderProfile();
     }, function (e) { toast(cloudErr(e)); });
   });
-  $('mePhoto').addEventListener('change', function (e) {
-    var f = e.target.files && e.target.files[0]; e.target.value = '';
-    if (!f || !ME) return;
-    toast('Foto uploaden…');
-    shrinkPhoto(f).then(function (blob) {
-      var path = ME.id + '/avatar.jpg';
-      return q(SB.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '3600' })).then(function () {
-        var url = SB.storage.from('avatars').getPublicUrl(path).data.publicUrl + '?v=' + Date.now();
-        return q(SB.from('profiles').update({ avatar_url: url }).eq('id', ME.id)).then(function () { ME.profile.avatar_url = url; if (CLOUD.profiles[ME.id]) CLOUD.profiles[ME.id].avatar_url = url; });
-      });
-    }).then(function () { toast('Profielfoto opgeslagen.'); renderProfile(); }, function (err) { toast(err && err.message === 'foto' ? 'Die foto kon niet gelezen worden.' : cloudErr(err)); });
-  });
   $('meLogout').addEventListener('click', function () {
     SB.auth.signOut().then(function () { toast('Uitgelogd. Je statistieken op dit toestel blijven bewaard.'); });
   });
@@ -3221,7 +3470,16 @@ function bind() {
   $('rkPlay').addEventListener('click', function () { $('rankSheet').hidden = true; data.settings.match.mode = 'ranked'; save(); openTv(); });
   $('avClose').addEventListener('click', function () { $('avatarSheet').hidden = true; });
   $('avCats').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; avCat = b.getAttribute('data-cat'); renderAvatarSheet(); });
-  $('avItems').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; avatarPick(b.getAttribute('data-id')); });
+  $('btnInvite').addEventListener('click', openInvite);
+  $('invClose').addEventListener('click', function () { $('inviteSheet').hidden = true; });
+  $('invShare').addEventListener('click', function () { var t = $('invText').textContent; if (navigator.share) navigator.share({ title: 'SwingLab online', text: t }).catch(function () {}); else { try { navigator.clipboard.writeText(t); toast('Gekopieerd.'); } catch (e) {} } });
+  $('invFriends').addEventListener('click', function (e) { var b = e.target.closest('[data-inv]'); if (b) sendInvite(b.getAttribute('data-inv')); });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-join]'); if (b) joinWithCode(b.getAttribute('data-join')); });
+  $('btnAdmin').addEventListener('click', openAdmin);
+  $('adClose').addEventListener('click', function () { $('adminSheet').hidden = true; });
+  $('adSearch').addEventListener('input', renderAdmin);
+  $('adList').addEventListener('click', function (e) { var b = e.target.closest('[data-save]'); if (b) adminSave(b.getAttribute('data-save'), b.closest('.adcard')); });
+  $('avItems').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.getAttribute('data-rk')) racketPick(b.getAttribute('data-rk'), b.getAttribute('data-id')); else avatarPick(b.getAttribute('data-id')); });
   $('segMode').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     data.settings.mode = b.getAttribute('data-mode'); save(); renderHome();
@@ -3259,6 +3517,10 @@ function bind() {
   function matchSeg(id, attr, key) {
     $(id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; data.settings.match[key] = b.getAttribute(attr); tvSettingsChanged(); });
   }
+  Array.prototype.forEach.call(document.querySelectorAll('#segMain button'), function (b) { b.addEventListener('click', function () {
+    var mt = data.settings.match; if (b.getAttribute('data-main') === 'ranking') { if (mt.mode !== 'ranked') mt.lastMode = mt.mode; mt.mode = 'ranked'; } else if (mt.mode === 'ranked') mt.mode = mt.lastMode && mt.lastMode !== 'ranked' ? mt.lastMode : 'train';
+    tvSettingsChanged(); }); });
+  $('tvVenues').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) venuePick(b.getAttribute('data-v') || '', b.getAttribute('data-i') || ''); });
   matchSeg('segPlayMode', 'data-pm', 'mode'); matchSeg('segTennisFmt', 'data-fmt', 'tennis'); matchSeg('segTeam', 'data-team', 'team');
   matchSeg('segBots', 'data-bots', 'bots'); matchSeg('segLen', 'data-len', 'length'); matchSeg('segDeuce', 'data-deuce', 'deuce');
   $('segHand2').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; data.settings.hand = b.getAttribute('data-hand'); save(); renderWait(); tvSendConfig(); });
@@ -3274,7 +3536,7 @@ function bind() {
   $('tvNext').addEventListener('click', function () {
     if (!TVS || !TVS.R) return;
     var R = TVS.R, y = [R[1], R[4], R[7]];
-    if (Math.abs(y[2]) > 0.85) { toast('Richt je telefoon meer naar voren, naar de tv, en tik opnieuw.'); return; }
+    if (Math.abs(y[2]) > 0.85) { toast('Richt je telefoon meer naar voren, naar het scherm, en tik opnieuw.'); return; }
     TVS.yaw = heading(y); tvSendConfig(); tvSend({ type: 'ready' }); buzz([30, 40, 30]);
     $('tvNext').hidden = true;
   });
@@ -3335,7 +3597,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 48, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 49, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 if (!data.settings.onboarded) $('onboard').hidden = false;
 

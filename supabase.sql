@@ -297,21 +297,147 @@ grant execute on function public.add_friend(text), public.accept_friend(uuid), p
   public.create_group(text), public.join_group(text), public.leave_group(uuid),
   public.submit_challenge_score(uuid, integer), public.decline_challenge(uuid), public.delete_my_account() to authenticated;
 
--- ---------- Profielfoto's ----------
-
-insert into storage.buckets (id, name, public)
-values ('avatars', 'avatars', true)
-on conflict (id) do update set public = true;
-
+-- ---------- Profielfoto's: verwijderd (versie 49) ----------
+-- De profielafbeelding is nu het 3D-karakter. De opslag van foto's wordt niet meer gebruikt.
 drop policy if exists avatars_read   on storage.objects;
 drop policy if exists avatars_insert on storage.objects;
 drop policy if exists avatars_update on storage.objects;
 drop policy if exists avatars_delete on storage.objects;
-create policy avatars_read   on storage.objects for select to authenticated
-  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
-create policy avatars_insert on storage.objects for insert to authenticated
-  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
-create policy avatars_update on storage.objects for update to authenticated
-  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
-create policy avatars_delete on storage.objects for delete to authenticated
-  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+update public.profiles set avatar_url = null where avatar_url is not null;
+-- Verwijder daarna in het dashboard (Storage) de bucket 'avatars' met de oude foto's.
+
+-- =====================================================================
+--  VERSIE 49: OVERZICHT, BEHEERDER EN ONLINE UITNODIGINGEN
+--  Veilig om opnieuw uit te voeren.
+-- =====================================================================
+
+-- ---------- 1. Leesbare kolommen in profiles ----------
+-- De app bewaart alles in de kolom settings (JSON). Een trigger zet daaruit de belangrijkste
+-- gegevens in gewone kolommen, zodat je in het dashboard in één oogopslag ziet wie wat draagt en welke rang iedereen heeft.
+alter table public.profiles add column if not exists username text;
+alter table public.profiles add column if not exists is_admin boolean not null default false;
+alter table public.profiles add column if not exists points integer not null default 0;
+alter table public.profiles add column if not exists title text;
+alter table public.profiles add column if not exists division_padel integer not null default 0;
+alter table public.profiles add column if not exists division_tennis integer not null default 0;
+alter table public.profiles add column if not exists division_pickleball integer not null default 0;
+alter table public.profiles add column if not exists rank_points_padel integer not null default 0;
+alter table public.profiles add column if not exists rank_points_tennis integer not null default 0;
+alter table public.profiles add column if not exists rank_points_pickleball integer not null default 0;
+alter table public.profiles add column if not exists gender text;
+alter table public.profiles add column if not exists skin text;
+alter table public.profiles add column if not exists hair text;
+alter table public.profiles add column if not exists beard text;
+alter table public.profiles add column if not exists hair_color text;
+alter table public.profiles add column if not exists shirt text;
+alter table public.profiles add column if not exists shorts text;
+alter table public.profiles add column if not exists shoes text;
+alter table public.profiles add column if not exists extra text;
+alter table public.profiles add column if not exists racket jsonb;
+alter table public.profiles add column if not exists avatar jsonb;
+alter table public.profiles add column if not exists unlocked text[] not null default '{}';
+alter table public.profiles add column if not exists updated_at timestamptz not null default now();
+create index if not exists profiles_username_idx on public.profiles (lower(username));
+
+-- ---------- 2. Beheerder ----------
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select is_admin from public.profiles where id = auth.uid()), false);
+$$;
+
+-- divisienamen (0 = Brons ... 6 = Legende)
+create or replace function public.division_name(d integer) returns text language sql immutable as $$
+  select (array['Brons','Zilver','Goud','Platina','Diamant','Pro','Legende'])[least(greatest(coalesce(d,0),0),6) + 1];
+$$;
+
+-- ---------- 3. Trigger: kolommen <-> settings ----------
+create or replace function public.profiles_sync() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare s jsonb; a jsonb; from_app boolean;
+begin
+  -- niemand maakt zichzelf beheerder (behalve via de SQL-editor of als bestaande beheerder)
+  if tg_op = 'UPDATE' and new.is_admin is distinct from old.is_admin and auth.uid() is not null and not public.is_admin() then
+    new.is_admin := old.is_admin;
+  end if;
+  from_app := tg_op = 'INSERT' or new.settings is distinct from old.settings;
+  if from_app then
+    s := coalesce(new.settings, '{}'::jsonb); a := s -> 'avatar';
+    new.username   := coalesce(nullif(new.display_name, ''), new.username);
+    new.points     := coalesce((s ->> 'points')::numeric::int, new.points, 0);
+    new.title      := coalesce(s ->> 'title', new.title);
+    new.division_padel        := coalesce((s #>> '{career,padel,div}')::int, new.division_padel, 0);
+    new.division_tennis       := coalesce((s #>> '{career,tennis,div}')::int, new.division_tennis, 0);
+    new.division_pickleball   := coalesce((s #>> '{career,pickleball,div}')::int, new.division_pickleball, 0);
+    new.rank_points_padel     := coalesce((s #>> '{career,padel,pts}')::numeric::int, new.rank_points_padel, 0);
+    new.rank_points_tennis    := coalesce((s #>> '{career,tennis,pts}')::numeric::int, new.rank_points_tennis, 0);
+    new.rank_points_pickleball:= coalesce((s #>> '{career,pickleball,pts}')::numeric::int, new.rank_points_pickleball, 0);
+    if a is not null then
+      new.avatar := a; new.gender := a ->> 'gender'; new.skin := a ->> 'skin'; new.hair := a ->> 'hair'; new.beard := a ->> 'beard';
+      new.hair_color := a ->> 'hairCol'; new.shirt := a ->> 'shirt'; new.shorts := a ->> 'shorts'; new.shoes := a ->> 'shoes'; new.extra := a ->> 'extra'; new.racket := a -> 'racket';
+    end if;
+    if jsonb_typeof(s -> 'owned') = 'array' then new.unlocked := array(select jsonb_array_elements_text(s -> 'owned')); end if;
+  else
+    -- de beheerder paste kolommen aan: terugschrijven naar settings, zodat de app het overneemt
+    s := coalesce(new.settings, '{}'::jsonb);
+    s := jsonb_set(s, '{points}', to_jsonb(new.points));
+    if new.title is not null then s := jsonb_set(s, '{title}', to_jsonb(new.title)); end if;
+    s := jsonb_set(s, '{career}', coalesce(s -> 'career', '{}'::jsonb));
+    s := jsonb_set(s, '{career,padel}', coalesce(s #> '{career,padel}', '{}'::jsonb) || jsonb_build_object('div', new.division_padel, 'pts', new.rank_points_padel));
+    s := jsonb_set(s, '{career,tennis}', coalesce(s #> '{career,tennis}', '{}'::jsonb) || jsonb_build_object('div', new.division_tennis, 'pts', new.rank_points_tennis));
+    s := jsonb_set(s, '{career,pickleball}', coalesce(s #> '{career,pickleball}', '{}'::jsonb) || jsonb_build_object('div', new.division_pickleball, 'pts', new.rank_points_pickleball));
+    s := jsonb_set(s, '{owned}', to_jsonb(coalesce(new.unlocked, '{}')));
+    if new.shirt is not null then
+      s := jsonb_set(s, '{avatar}', coalesce(s -> 'avatar', '{}'::jsonb) || jsonb_strip_nulls(jsonb_build_object('gender', new.gender, 'skin', new.skin, 'hair', new.hair, 'beard', new.beard,
+        'hairCol', new.hair_color, 'shirt', new.shirt, 'shorts', new.shorts, 'shoes', new.shoes, 'extra', new.extra)));
+    end if;
+    new.settings := s; new.settings_updated_at := now();
+    new.username := coalesce(nullif(new.display_name, ''), new.username);
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists profiles_sync on public.profiles;
+create trigger profiles_sync before insert or update on public.profiles for each row execute function public.profiles_sync();
+update public.profiles set settings = settings;   -- kolommen meteen vullen voor bestaande accounts
+
+-- ---------- 4. Beveiliging: de beheerder ziet en wijzigt alles ----------
+drop policy if exists profiles_admin_read on public.profiles;
+drop policy if exists profiles_admin_update on public.profiles;
+create policy profiles_admin_read   on public.profiles for select to authenticated using (public.is_admin());
+create policy profiles_admin_update on public.profiles for update to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists stats_admin_read on public.device_stats;       create policy stats_admin_read on public.device_stats for select to authenticated using (public.is_admin());
+drop policy if exists friends_admin_read on public.friendships;      create policy friends_admin_read on public.friendships for select to authenticated using (public.is_admin());
+drop policy if exists groups_admin_read on public.groups;            create policy groups_admin_read on public.groups for select to authenticated using (public.is_admin());
+drop policy if exists members_admin_read on public.group_members;    create policy members_admin_read on public.group_members for select to authenticated using (public.is_admin());
+drop policy if exists scores_admin_read on public.scores;            create policy scores_admin_read on public.scores for select to authenticated using (public.is_admin());
+drop policy if exists challenges_admin_read on public.challenges;    create policy challenges_admin_read on public.challenges for select to authenticated using (public.is_admin());
+
+-- ---------- 5. Online uitnodigingen ----------
+create table if not exists public.invites (
+  id uuid primary key default gen_random_uuid(),
+  from_user uuid not null references public.profiles(id) on delete cascade,
+  to_user uuid not null references public.profiles(id) on delete cascade,
+  code text not null check (code ~ '^[0-9]{4}$'),
+  sport text,
+  created_at timestamptz not null default now()
+);
+alter table public.invites enable row level security;
+drop policy if exists invites_read on public.invites;
+drop policy if exists invites_insert on public.invites;
+drop policy if exists invites_delete on public.invites;
+create policy invites_read   on public.invites for select to authenticated using (from_user = auth.uid() or to_user = auth.uid() or public.is_admin());
+create policy invites_insert on public.invites for insert to authenticated with check (from_user = auth.uid() and public.are_friends(from_user, to_user));
+create policy invites_delete on public.invites for delete to authenticated using (from_user = auth.uid() or to_user = auth.uid());
+
+-- ---------- 6. Overzicht voor het dashboard ----------
+create or replace view public.spelers_overzicht with (security_invoker = true) as
+select username as speler, points as punten, title as titel,
+  public.division_name(division_padel) as divisie_padel, public.division_name(division_tennis) as divisie_tennis, public.division_name(division_pickleball) as divisie_pickleball,
+  rank_points_padel as ranking_padel, rank_points_tennis as ranking_tennis, rank_points_pickleball as ranking_pickleball,
+  gender as geslacht, hair as kapsel, beard as baard, hair_color as haarkleur, shirt, shorts as broek, shoes as schoenen, extra,
+  racket, array_length(unlocked, 1) as aantal_vrijgespeeld, is_admin as beheerder, updated_at as laatst_gewijzigd, id
+from public.profiles order by username;
+
+-- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
+-- Vervang 'Victor' door je eigen spelersnaam in de app:
+-- update public.profiles set is_admin = true where username = 'Victor';

@@ -862,7 +862,9 @@ function inBox(land, box) { var r = BALL_R(); return !!land && land[0] >= box.x0
 var NET_CLEAR = 0.8;
 function ballSpeed(racketKmh, dr) {
   var reb = dr && dr.reb != null ? dr.reb : (REBOUND[S.level] || 11);
-  return clamp((racketKmh * (BALL_K[S.sport] || 1) + reb) / 3.6, 4, 42);
+  // het blijft een spel: ook de kleinste zwaai krijgt minstens de kracht van een rustige rallyslag
+  var minK = S.sport === 'tennis' ? 60 : S.sport === 'padel' ? 45 : 48;
+  return clamp((Math.max(racketKmh, minK) * (BALL_K[S.sport] || 1) + reb) / 3.6, 4, 42);
 }
 /* Opwaartse zwaai: hoe meer je van laag naar hoog zwaait, hoe hoger de bal, tot ongeveer 55 graden (een echte lob).
    Neerwaarts zwaaien drukt de bal omlaag. */
@@ -929,7 +931,7 @@ function hitBall(b, d, speed, lift, now, otherSide, faceAz, chosenSide) {
       if (soft.outcome === 'in') b.sim = soft;
     }
   }
-  if (b.sim.outcome !== 'in' && isVolleyBall(b)) { var va = volleyAssist(p, speed, el0, el, az, b.dr); if (va) b.sim = va; }
+  if (b.sim.outcome !== 'in') { var va = volleyAssist(p, Math.max(speed, 40), el0, el, az, b.dr); if (va) b.sim = va; }   // richthulp bij elke slag
   window.__lastShot = { el: Math.round(b.sim.el), top: +b.sim.apex.toFixed(1), land: b.sim.land, outcome: b.sim.outcome }; // alleen voor tests
 
   var timingPts = otherSide ? 40 : (perfect ? 100 : 60);
@@ -2255,9 +2257,21 @@ function renderStudio(now) {
     if (H3.racket && H3.racket.parent !== st.scene) st.scene.add(H3.racket);
   });
   var th = (STUDIO.rot || 0) * Math.PI / 180, R = 6.6 / (STUDIO.zoom || 1), cam = st.cam, ty = 0.92 + (1 - 1 / (STUDIO.zoom || 1)) * 0.35;
-  if (STUDIO.solo) { R = W < H ? 5.6 : 4.4; ty = 0.93; }
+  var camY = 1.05;
+  if (STUDIO.solo) {
+    // vloeiend inzoomen: hoofd (haar, haarkleur, baard, extra), schoenen, of de hele speler
+    var Rb = W < H ? 5.6 : 4.4, tR = Rb, tT = 0.93, tY = 1.05, H0 = st.chars[0];
+    if (STUDIO.focus === 'head' && H0 && H0.B.head) { var hp0 = wpos(H0.B.head); tR = W < H ? 1.7 : 1.35; tT = hp0.y + 0.05; tY = hp0.y + 0.08; }
+    else if (STUDIO.focus === 'feet') { tR = W < H ? 2.1 : 1.7; tT = 0.14; tY = 0.42; }
+    var nowT = performance.now(), dtc = Math.min(0.1, (nowT - (STUDIO.camT || nowT)) / 1000); STUDIO.camT = nowT;
+    var kk = STUDIO.camR == null ? 1 : 1 - Math.exp(-dtc * 4.5);
+    STUDIO.camR = STUDIO.camR == null ? tR : STUDIO.camR + (tR - STUDIO.camR) * kk;
+    STUDIO.camTy = STUDIO.camTy == null ? tT : STUDIO.camTy + (tT - STUDIO.camTy) * kk;
+    STUDIO.camY = STUDIO.camY == null ? tY : STUDIO.camY + (tY - STUDIO.camY) * kk;
+    R = STUDIO.camR; ty = STUDIO.camTy; camY = STUDIO.camY;
+  }
   if (STUDIO.portrait && st.chars[0] && st.chars[0].B.head) { var hp = wpos(st.chars[0].B.head); R = 1.05; ty = hp.y + 0.02; cam.fov = 30; cam.position.set(0, hp.y + 0.06, -R); cam.lookAt(0, ty, 0); cam.aspect = W / H; cam.updateProjectionMatrix(); G3.r.render(st.scene, cam); ctx.drawImage(G3.r.domElement, 0, 0, W, H); portraitTick(); return; }
-  cam.aspect = W / H; cam.fov = 30; if (window.__studioLook) ty = window.__studioLook; cam.position.set(Math.sin(th) * R, 1.05, -Math.cos(th) * R); cam.lookAt(0, ty, 0); cam.updateProjectionMatrix();
+  cam.aspect = W / H; cam.fov = 30; if (window.__studioLook) ty = window.__studioLook; cam.position.set(Math.sin(th) * R, camY, -Math.cos(th) * R); cam.lookAt(0, ty, 0); cam.updateProjectionMatrix();
   G3.r.render(st.scene, cam);
   ctx.drawImage(G3.r.domElement, 0, 0, W, H);
   // naam boven elk karakter
@@ -2379,6 +2393,7 @@ function startSolo() {
   document.body.classList.add('studio');
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin) return; var m = e.data || {};
+    if (m.type === 'swinglab-focus') { STUDIO.focus = m.focus; return; }
     if (m.type === 'swinglab-av') { STUDIO.chars[0].av = soloAv(m.av); STUDIO.chars[0].name = m.name || ''; if (m.sport === 'padel' || m.sport === 'tennis' || m.sport === 'pickleball') S.sport = m.sport; }
   });
   // draaien met je vinger
@@ -3120,7 +3135,7 @@ function onMatchSwing(pl, m) {
     var step = el < el0 ? 1.5 : -1.5, tryEl = el;
     for (var k = 0; k < 30; k++) { tryEl += step; if ((step > 0 && tryEl > el0) || (step < 0 && tryEl < el0)) tryEl = el0; var s2 = simulateShot(ph, Math.min(speed, 95), tryEl, az * 0.8, null); if (s2.outcome === 'in') { sim = s2; break; } if (tryEl === el0) break; }
   }
-  if (sim.outcome !== 'in' && isVolleyBall(b)) { var va2 = volleyAssist(ph, speed, el0, el, az, null); if (va2) sim = va2; }
+  if (sim.outcome !== 'in') { var va2 = volleyAssist(ph, Math.max(speed, 40), el0, el, az, null); if (va2) sim = va2; }   // richthulp bij elke slag
   w.st.swings++; if (speed > w.st.best) w.st.best = Math.round(speed);
   playHit(speed / 60); if (perfect) playPerfect();
   burst(p, perfect);
@@ -3760,12 +3775,32 @@ function syncHairExtras(H3, av) {
       if (!o.isSkinnedMesh) return;
       var bs = o.skeleton.bones.map(function (b) { return bones[b.name]; }); if (bs.some(function (b) { return !b; })) return;
       var sk = new THREE.Skeleton(bs, o.skeleton.boneInverses.map(function (m) { return m.clone(); }));
-      var mat = o.material.clone(); mat.color.set(hc);
+      var mat = o.material.clone(); tintHair(mat, hc);
       var m = new THREE.SkinnedMesh(o.geometry, mat); m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale);
       m.bind(sk, o.bindMatrix.clone()); m.frustumCulled = false; m.castShadow = true;
       (parent || H3.model).add(m); H3.extraMeshes.push(m);
     });
   });
+}
+/* van een (donkere) haartextuur een lichte grijze maken: lokken en doorschijnende randen blijven, elke haarkleur werkt dan echt */
+function lightHairMap(tex) {
+  if (!tex || !tex.image) return tex;
+  if (tex.userData && tex.userData.light) return tex.userData.light;
+  try {
+    var img = tex.image, w = Math.min(512, img.width || 512), hh = Math.min(512, img.height || 512), cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+    var c = cv.getContext('2d'); c.drawImage(img, 0, 0, w, hh); var d = c.getImageData(0, 0, w, hh), px = d.data, lo = 255, hi = 0, i;
+    for (i = 0; i < px.length; i += 4) if (px[i + 3] > 40) { var l = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2]; if (l < lo) lo = l; if (l > hi) hi = l; }
+    var rng = Math.max(8, hi - lo);
+    for (i = 0; i < px.length; i += 4) { var l2 = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2], v = Math.round(255 * (0.55 + 0.45 * (l2 - lo) / rng)); px[i] = px[i + 1] = px[i + 2] = v; }
+    c.putImageData(d, 0, 0);
+    var t = new THREE.CanvasTexture(cv); t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.encoding = tex.encoding; t.anisotropy = 4;
+    tex.userData = tex.userData || {}; tex.userData.light = t; return t;
+  } catch (e) { return tex; }
+}
+function tintHair(m, col) {
+  if (!m.userData.hairMap0) m.userData.hairMap0 = m.map || null;
+  if (m.userData.hairMap0) { var lt = lightHairMap(m.userData.hairMap0); if (m.map !== lt) { m.map = lt; m.needsUpdate = true; } }
+  m.color.set(col);
 }
 function realLook(H3, av, sport) {
   if (H3.logo) H3.logo.visible = false;
@@ -3786,7 +3821,7 @@ function realLook(H3, av, sport) {
   var bc = av.shorts === 'camo' ? '#ffffff' : (AVC.shorts[av.shorts] || '#16181c');
   C.bottom.forEach(function (m) { m.map = av.shorts === 'camo' ? shirtTex('camo', sport) : m.userData.map0; m.color.set(bc); m.needsUpdate = true; });
   C.shoes.forEach(function (m) { m.color.set(AVC.shoes[av.shoes] || '#f4f4f4'); });
-  C.hair.forEach(function (m) { m.color.set(AVC.hairCol[av.hairCol] || '#5a3a22'); });
+  C.hair.forEach(function (m) { tintHair(m, AVC.hairCol[av.hairCol] || '#5a3a22'); });   // haarkleur werkt nu ook op donker haar
   C.hairMesh.forEach(function (o) { o.visible = av.hair === 'eigen'; });
   var tint = SKIN_TINT[PLAYERS3D[H3.modelId].dark ? 'donker' : 'licht'][av.skin] || '#ffffff';
   C.skin.forEach(function (m) { m.color.set(tint); });
@@ -5311,7 +5346,7 @@ window.__view = {
   unlock: function () { try { unlockAudio(); } catch (e) {} },
   tour: function () { if (USE3D && G3) S.tour = { t0: performance.now(), dur: TOUR_MS }; return !!S.tour; }
 };
-window.__tv = { trainerDebug: function () { return { t0: Math.round(TRAINER.t0 || 0), on: TRAINER.on, training: isTraining(), propsId: G3.props ? (G3.props.__id || (G3.props.__id = Math.random().toString(36).slice(2, 7))) : null, coSame: TRAINER.co === (G3.props && G3.props.coaches[1]), now: Math.round(performance.now()) }; }, decalDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.decals ? M.decals.map(function (d) { return d.kind + ':' + (d.index.length / 3) + ' driehoeken'; }) : (M.ready ? 'geen' : '-'); }); return o; }, soloDebug: function () { var H = G3 && G3.studio && G3.studio.chars[0]; if (!H) return 'geen'; return { av: STUDIO.chars[0].av.hair, beard: STUDIO.chars[0].av.beard, extraKey: H.extraKey, extras: (H.extraMeshes || []).length, hairMeshes: H.cat.hairMesh.length, vis: H.cat.hairMesh.map(function (o) { return o.visible; }), glb: Object.keys(EXTRA_GLB).map(function (k) { return k + ':' + EXTRA_GLB[k].ready + '/' + EXTRA_GLB[k].failed; }) }; }, shirtUVDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.shirtUV ? { front: M.shirtUV.front && { u: +M.shirtUV.front.u.toFixed(3), v: +M.shirtUV.front.v.toFixed(3), A: M.shirtUV.front.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.front.mat }, back: M.shirtUV.back && { u: +M.shirtUV.back.u.toFixed(3), v: +M.shirtUV.back.v.toFixed(3), A: M.shirtUV.back.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.back.mat } } : (M.ready ? 'geen' : 'niet geladen'); }); o.logos = { wit: !!(LOGO_IMG.wit && LOGO_IMG.wit.ok), kleur: !!(LOGO_IMG.kleur && LOGO_IMG.kleur.ok) }; return o; }, shotChoicesOf: function () { var b = MS && MS.ball; return b && b.cands ? b.cands.map(function (c) { return { kind: c.kind, inMs: Math.round(c.t - performance.now()) }; }) : null; }, coachDebug: function () { var P = G3.props; return { trainerOn: TRAINER.on, coaches: P ? P.coaches.map(function (co) { return { team: co.team, heeftModel: !!co.H3, zichtbaar: co.H3 ? co.H3.g.visible : null, inScene: co.H3 ? co.H3.g.parent === G3.scene : null, pos: co.H3 ? [+co.H3.g.position.x.toFixed(1), +(-co.H3.g.position.z).toFixed(1), +co.H3.g.position.y.toFixed(2)] : null, isTrainer: co.H3 === TRAINER.H3 }; }) : null, MS: !!MS, phase: S.phase }; }, people: function () { var vis = 0, all = 0; G3.scene.children.forEach(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); if (has) { all++; if (c.visible) vis++; } }); return { zichtbaar: vis, totaal: all, waar: G3.scene.children.filter(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); return has && c.visible; }).map(function (c) { return [+c.position.x.toFixed(1), +(-c.position.z).toFixed(1)]; }) }; }, serveSpeedOf: function (k) { return serveSpeed(k); }, trainer: function () { return { on: TRAINER.on, arrived: !!TRAINER.arrived, pos: TRAINER.w ? [+TRAINER.w.x.toFixed(2), +TRAINER.w.y.toFixed(2)] : null, left: TRAINER.basket ? TRAINER.basket.userData.balls.filter(function (m) { return m.visible; }).length : null }; }, shirtInfo: function (id) { var M = PLAYERS3D[id], g = M.gltf; g.scene.updateMatrixWorld(true); var sp = findBone(g.scene, 'Spine2'), out = { spine2: wpos(sp).toArray().map(function (x) { return +x.toFixed(3); }), meshes: [] }; g.scene.traverse(function (o) { if (!o.isMesh) return; var nm = o.material.name || '', pa = o.geometry.attributes.position, v = new THREE.Vector3(), mn = [9, 9, 9], mx = [-9, -9, -9]; if (!/shirt|tank/i.test(nm)) return; for (var i = 0; i < pa.count; i += 7) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)]; } out.meshes.push({ nm: nm, skinned: !!o.isSkinnedMesh, min: mn.map(function (x) { return +x.toFixed(3); }), max: mx.map(function (x) { return +x.toFixed(3); }), norm: pa.normalized, type: pa.array.constructor.name }); }); return out; }, logoDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.logo ? { pos: M.logo.pos.toArray().map(function (x) { return +x.toFixed(3); }) } : null; }); var st = G3 && G3.studio; if (st && st.chars[0] && st.chars[0].logo) { var l = st.chars[0].logo, wp = new THREE.Vector3(), ws = new THREE.Vector3(); l.getWorldPosition(wp); l.getWorldScale(ws); o.wereld = wp.toArray().map(function (x) { return +x.toFixed(3); }); o.schaal = +ws.x.toFixed(3); o.zicht = l.visible; } return o; }, serveDebug: function (ph, speed) { var box = serviceBoxFor(ph[0]), tx = (box.x0 + box.x1) / 2, ty = box.y0 + (box.y1 - box.y0) * serveDepth(), az = Math.atan2(tx - ph[0], ty - ph[1]) * 180 / Math.PI, el = serveElevation(ph, speed, az, ty), s = simulateShot(ph, speed, el, az, null); return { box: box, el: el, az: az, outcome: s.outcome, land: s.land, netClear: s.netClear }; }, serverNow: function () { return serverNow(); }, pkCall: function () { return pkCall(); }, matchFormat: matchFormat, tour: function () { return !!S.tour; }, startTour: startTour, shake: shake, charInfo: function () { var M = PLAYERS3D.m_licht; return { h: M.height, foot: M.footY, clips: Object.keys(M.clips) }; }, charReady: function () { return CHAR.ready; }, modelsReady: function () { return Object.keys(PLAYERS3D).filter(function (k) { return PLAYERS3D[k].ready; }); }, blockPose: function (pl, mir) { return blockPose(pl, mir, performance.now()); }, use3d: function () { return USE3D; }, sim: function (a, b, c, d) { return simulateShot(a, b, c, d, null); }, netPulse: netPulse, celebrate: celebrate, surfaceType: function () { return surfaceType(env()); }, players: function () { return players; }, MS: function () { return MS; }, startMatch: startMatch, pointTo: function (t, r) { pointTo(t, r); }, VENUES: VENUES, pickVenue: pickVenue, env: function () { return env(); }, DRILLS: DRILLS, makeIncoming: makeIncoming, ballPos: ballPos, S: S, R: function () { return R; }, onData: onData, onSwing: onSwing, startCountdown: startCountdown };
+window.__tv = { assistOf: function (p, kmh, el, az) { var sp = ballSpeed(kmh, null) * 3.6, s = simulateShot(p, sp, el, az, null); if (s.outcome !== 'in') { var va = volleyAssist(p, Math.max(sp, 40), NET_CLEAR * 10, el, az, null); if (va) s = va; } return s.outcome; }, ballSpeedOf: function (k) { return ballSpeed(k, null); }, trainerDebug: function () { return { t0: Math.round(TRAINER.t0 || 0), on: TRAINER.on, training: isTraining(), propsId: G3.props ? (G3.props.__id || (G3.props.__id = Math.random().toString(36).slice(2, 7))) : null, coSame: TRAINER.co === (G3.props && G3.props.coaches[1]), now: Math.round(performance.now()) }; }, decalDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.decals ? M.decals.map(function (d) { return d.kind + ':' + (d.index.length / 3) + ' driehoeken'; }) : (M.ready ? 'geen' : '-'); }); return o; }, soloDebug: function () { var H = G3 && G3.studio && G3.studio.chars[0]; if (!H) return 'geen'; return { av: STUDIO.chars[0].av.hair, beard: STUDIO.chars[0].av.beard, extraKey: H.extraKey, extras: (H.extraMeshes || []).length, hairMeshes: H.cat.hairMesh.length, vis: H.cat.hairMesh.map(function (o) { return o.visible; }), glb: Object.keys(EXTRA_GLB).map(function (k) { return k + ':' + EXTRA_GLB[k].ready + '/' + EXTRA_GLB[k].failed; }) }; }, shirtUVDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.shirtUV ? { front: M.shirtUV.front && { u: +M.shirtUV.front.u.toFixed(3), v: +M.shirtUV.front.v.toFixed(3), A: M.shirtUV.front.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.front.mat }, back: M.shirtUV.back && { u: +M.shirtUV.back.u.toFixed(3), v: +M.shirtUV.back.v.toFixed(3), A: M.shirtUV.back.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.back.mat } } : (M.ready ? 'geen' : 'niet geladen'); }); o.logos = { wit: !!(LOGO_IMG.wit && LOGO_IMG.wit.ok), kleur: !!(LOGO_IMG.kleur && LOGO_IMG.kleur.ok) }; return o; }, shotChoicesOf: function () { var b = MS && MS.ball; return b && b.cands ? b.cands.map(function (c) { return { kind: c.kind, inMs: Math.round(c.t - performance.now()) }; }) : null; }, coachDebug: function () { var P = G3.props; return { trainerOn: TRAINER.on, coaches: P ? P.coaches.map(function (co) { return { team: co.team, heeftModel: !!co.H3, zichtbaar: co.H3 ? co.H3.g.visible : null, inScene: co.H3 ? co.H3.g.parent === G3.scene : null, pos: co.H3 ? [+co.H3.g.position.x.toFixed(1), +(-co.H3.g.position.z).toFixed(1), +co.H3.g.position.y.toFixed(2)] : null, isTrainer: co.H3 === TRAINER.H3 }; }) : null, MS: !!MS, phase: S.phase }; }, people: function () { var vis = 0, all = 0; G3.scene.children.forEach(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); if (has) { all++; if (c.visible) vis++; } }); return { zichtbaar: vis, totaal: all, waar: G3.scene.children.filter(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); return has && c.visible; }).map(function (c) { return [+c.position.x.toFixed(1), +(-c.position.z).toFixed(1)]; }) }; }, serveSpeedOf: function (k) { return serveSpeed(k); }, trainer: function () { return { on: TRAINER.on, arrived: !!TRAINER.arrived, pos: TRAINER.w ? [+TRAINER.w.x.toFixed(2), +TRAINER.w.y.toFixed(2)] : null, left: TRAINER.basket ? TRAINER.basket.userData.balls.filter(function (m) { return m.visible; }).length : null }; }, shirtInfo: function (id) { var M = PLAYERS3D[id], g = M.gltf; g.scene.updateMatrixWorld(true); var sp = findBone(g.scene, 'Spine2'), out = { spine2: wpos(sp).toArray().map(function (x) { return +x.toFixed(3); }), meshes: [] }; g.scene.traverse(function (o) { if (!o.isMesh) return; var nm = o.material.name || '', pa = o.geometry.attributes.position, v = new THREE.Vector3(), mn = [9, 9, 9], mx = [-9, -9, -9]; if (!/shirt|tank/i.test(nm)) return; for (var i = 0; i < pa.count; i += 7) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)]; } out.meshes.push({ nm: nm, skinned: !!o.isSkinnedMesh, min: mn.map(function (x) { return +x.toFixed(3); }), max: mx.map(function (x) { return +x.toFixed(3); }), norm: pa.normalized, type: pa.array.constructor.name }); }); return out; }, logoDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.logo ? { pos: M.logo.pos.toArray().map(function (x) { return +x.toFixed(3); }) } : null; }); var st = G3 && G3.studio; if (st && st.chars[0] && st.chars[0].logo) { var l = st.chars[0].logo, wp = new THREE.Vector3(), ws = new THREE.Vector3(); l.getWorldPosition(wp); l.getWorldScale(ws); o.wereld = wp.toArray().map(function (x) { return +x.toFixed(3); }); o.schaal = +ws.x.toFixed(3); o.zicht = l.visible; } return o; }, serveDebug: function (ph, speed) { var box = serviceBoxFor(ph[0]), tx = (box.x0 + box.x1) / 2, ty = box.y0 + (box.y1 - box.y0) * serveDepth(), az = Math.atan2(tx - ph[0], ty - ph[1]) * 180 / Math.PI, el = serveElevation(ph, speed, az, ty), s = simulateShot(ph, speed, el, az, null); return { box: box, el: el, az: az, outcome: s.outcome, land: s.land, netClear: s.netClear }; }, serverNow: function () { return serverNow(); }, pkCall: function () { return pkCall(); }, matchFormat: matchFormat, tour: function () { return !!S.tour; }, startTour: startTour, shake: shake, charInfo: function () { var M = PLAYERS3D.m_licht; return { h: M.height, foot: M.footY, clips: Object.keys(M.clips) }; }, charReady: function () { return CHAR.ready; }, modelsReady: function () { return Object.keys(PLAYERS3D).filter(function (k) { return PLAYERS3D[k].ready; }); }, blockPose: function (pl, mir) { return blockPose(pl, mir, performance.now()); }, use3d: function () { return USE3D; }, sim: function (a, b, c, d) { return simulateShot(a, b, c, d, null); }, netPulse: netPulse, celebrate: celebrate, surfaceType: function () { return surfaceType(env()); }, players: function () { return players; }, MS: function () { return MS; }, startMatch: startMatch, pointTo: function (t, r) { pointTo(t, r); }, VENUES: VENUES, pickVenue: pickVenue, env: function () { return env(); }, DRILLS: DRILLS, makeIncoming: makeIncoming, ballPos: ballPos, S: S, R: function () { return R; }, onData: onData, onSwing: onSwing, startCountdown: startCountdown };
 })();
 </script>
 </body>

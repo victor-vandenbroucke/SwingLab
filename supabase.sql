@@ -739,6 +739,59 @@ begin
 end $$;
 update public.profiles set updated_at = now();
 
+-- =====================================================================
+--  VERSIE 61: AANPASSEN IN HET DASHBOARD WERKT OOK VIA DE OUDE KOLOMMEN
+-- =====================================================================
+create or replace function public.division_start(d text) returns integer language sql immutable as $$
+  select case lower(trim(coalesce(d, ''))) when 'legende' then 3500 when 'pro' then 2500 when 'diamant' then 1800 when 'platina' then 1200
+    when 'goud' then 700 when 'zilver' then 300 when 'brons' then 0 else null end;
+$$;
+create or replace function public.profiles_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare a jsonb; dash boolean := auth.uid() is null;
+begin
+  if tg_op = 'UPDATE' and not dash and not public.is_admin() and coalesce(current_setting('swinglab.rpc', true), '') <> '1' then
+    new.coins := old.coins; new.swing_points := old.swing_points; new.division := old.division; new.unlocked_items := old.unlocked_items;
+    new.is_admin := old.is_admin; new.title := old.title; new.points := old.points; new.unlocked := old.unlocked;
+    new.division_padel := old.division_padel; new.division_tennis := old.division_tennis; new.division_pickleball := old.division_pickleball;
+    new.rank_points_padel := old.rank_points_padel; new.rank_points_tennis := old.rank_points_tennis; new.rank_points_pickleball := old.rank_points_pickleball;
+    new.last_award_at := old.last_award_at;
+  end if;
+  -- in het dashboard of de SQL-editor: een aanpassing in een oude kolom gaat naar de echte kolom
+  if tg_op = 'UPDATE' and (dash or public.is_admin()) then
+    if new.points is distinct from old.points and new.coins is not distinct from old.coins then new.coins := coalesce(new.points, 0); end if;
+    if new.unlocked is distinct from old.unlocked and new.unlocked_items is not distinct from old.unlocked_items then new.unlocked_items := coalesce(new.unlocked, '{}'); end if;
+    if new.division is distinct from old.division and new.swing_points is not distinct from old.swing_points and public.division_start(new.division) is not null then
+      new.swing_points := public.division_start(new.division); new.title := public.title_for(public.division_for(new.swing_points));
+    end if;
+  end if;
+  a := new.settings -> 'avatar';
+  if a is not null and (tg_op = 'INSERT' or new.settings is distinct from old.settings) then
+    new.equipped_gear := a; new.avatar := a; new.gender := a ->> 'gender'; new.skin := a ->> 'skin'; new.hair := a ->> 'hair'; new.beard := a ->> 'beard';
+    new.hair_color := a ->> 'hairCol'; new.shirt := a ->> 'shirt'; new.shorts := a ->> 'shorts'; new.shoes := a ->> 'shoes'; new.extra := a ->> 'extra'; new.racket := a -> 'racket';
+  end if;
+  new.username := coalesce(nullif(trim(coalesce(new.first_name, '') || ' ' || coalesce(new.last_name, '')), ''), nullif(new.display_name, ''), new.username);
+  new.points := new.coins; new.unlocked := new.unlocked_items;
+  new.division := public.division_for(new.swing_points);
+  if tg_op = 'UPDATE' and new.swing_points is distinct from old.swing_points then new.title := public.title_for(new.division); end if;
+  new.updated_at := now();
+  return new;
+end $$;
+create or replace function public.overzicht_to_profile() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare c integer; sp integer;
+begin
+  if pg_trigger_depth() > 1 then return new; end if;
+  c := case when new.coins is distinct from old.coins then new.coins when new.punten is distinct from old.punten then new.punten else null end;
+  sp := case when new.swing_points is distinct from old.swing_points then new.swing_points when new.divisie is distinct from old.divisie then public.division_start(new.divisie) else null end;
+  perform set_config('swinglab.rpc', '1', true);
+  update public.profiles set display_name = coalesce(nullif(new.speler, ''), display_name), coins = coalesce(c, coins), swing_points = coalesce(sp, swing_points),
+    title = case when new.titel is distinct from old.titel then new.titel else title end, gender = new.geslacht, hair = new.kapsel, beard = new.baard, hair_color = new.haarkleur, shirt = new.shirt, shorts = new.broek, shoes = new.schoenen, extra = new.extra,
+    unlocked_items = coalesce(new.vrijgespeeld, '{}'), is_admin = new.beheerder
+  where id = new.id;
+  return new;
+end $$;
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

@@ -870,6 +870,14 @@ input,select,textarea{font-size:16px!important}
 #rankSheet #rkPts{font-size:14px;color:var(--ink2);font-weight:600}
 .sheet h2{line-height:1.1}
 .sheet .sportbadge{margin-bottom:8px}
+
+/* groen bolletje: een vriend speelt live */
+.tablive{display:none}
+.tbb.live{background:#2fbf5b!important;animation:livePulse 1.6s infinite}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(47,191,91,.65)}70%{box-shadow:0 0 0 8px rgba(47,191,91,0)}100%{box-shadow:0 0 0 0 rgba(47,191,91,0)}}
+.sumlive{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;color:#2fbf5b;background:rgba(47,191,91,.12);vertical-align:middle}
+.sumlive i{width:8px;height:8px;border-radius:50%;background:#2fbf5b;animation:livePulse 1.6s infinite}
+.sumlive[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1004,7 +1012,7 @@ input,select,textarea{font-size:16px!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 75</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 76</span></p>
   </section>
 </main>
 
@@ -1077,7 +1085,7 @@ input,select,textarea{font-size:16px!important}
     </details>
 
     <details id="dFriends">
-      <summary>Vrienden <span class="badge" id="frBadge" hidden></span></summary>
+      <summary>Vrienden <span class="badge" id="frBadge" hidden></span><span class="sumlive" id="frLive" hidden><i></i>live</span></summary>
       <div class="dbody">
         <div id="frList" class="board"></div>
         <div class="pf-sub">Vriend toevoegen</div>
@@ -1125,7 +1133,7 @@ input,select,textarea{font-size:16px!important}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Instellingen
   </button>
   <button type="button" data-view="profile">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg>Profiel<i class="tabdot" id="tabDot" hidden></i>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg>Profiel<i class="tabdot" id="tabDot" hidden></i><i class="tablive" id="tabLive" hidden></i>
   </button>
 </nav>
 
@@ -1868,12 +1876,14 @@ function startTabbalk() {
 
   function bouw() {
     var knoppen = knoppenVanNav();
-    var nieuw = knoppen.map(function (b) { var d = b.querySelector('.tabdot'); return b.getAttribute('data-view') + '|' + (d && !d.hidden ? '!' : ''); }).join(',');
+    var nieuw = knoppen.map(function (b) { var d = b.querySelector('.tabdot'), lv = b.querySelector('.tablive'); return b.getAttribute('data-view') + '|' + (d && !d.hidden ? '!' : '') + (lv && !lv.hidden ? 'L' : ''); }).join(',');
     if (nieuw !== sleutel) {
       sleutel = nieuw;
       rij.innerHTML = knoppen.map(function (b) {
-        var doel = b.getAttribute('data-view'), svg = b.querySelector('svg'), d = b.querySelector('.tabdot'), naam = (b.textContent || '').trim();
-        return '<button class="tb" type="button" data-tgo="' + doel + '">' + (svg ? svg.outerHTML : '') + '<span>' + naam + '</span>' + (d && !d.hidden ? '<em class="tbb" aria-label="nieuw"></em>' : '') + '</button>';
+        var doel = b.getAttribute('data-view'), svg = b.querySelector('svg'), d = b.querySelector('.tabdot'), lv = b.querySelector('.tablive'), naam = (b.textContent || '').trim();
+        // rood bolletje (vriendschapsverzoek) heeft voorrang; anders een pinkend groen bolletje als een vriend live speelt
+        var badge = d && !d.hidden ? '<em class="tbb" aria-label="nieuw"></em>' : (lv && !lv.hidden ? '<em class="tbb live" aria-label="een vriend speelt live"></em>' : '');
+        return '<button class="tb" type="button" data-tgo="' + doel + '">' + (svg ? svg.outerHTML : '') + '<span>' + naam + '</span>' + badge + '</button>';
       }).join('');
       Array.prototype.forEach.call(rij.querySelectorAll('[data-tgo]'), function (b) {
         b.onclick = function () {
@@ -2691,11 +2701,29 @@ setInterval(function () {
   if (document.querySelector('#view-profile.active details[open] #frList')) { PLAYING.at = 0; loadPlaying(); }
 }, 20000);
 var PLAYING = { at: 0, map: {} };
+/* groen bolletje op de tab Profiel en bij Vrienden zolang een vriend live speelt */
+function showLive() {
+  var any = Object.keys(PLAYING.map || {}).length > 0;
+  var t = $('tabLive'); if (t && t.hidden === any) t.hidden = !any;
+  var f = $('frLive'); if (f) f.hidden = !any;
+}
+// één kleine vraag per minuut (alleen ingelogd, met vrienden, en als de app in beeld is)
+setInterval(function () { if (document.visibilityState === 'visible' && loggedIn()) { PLAYING.at = 0; if (!CLOUD.friends.length) PLAYING.ids = null; loadPlaying(); } }, 60000);
 function loadPlaying() {
-  if (!loggedIn() || !CLOUD.friends.length || Date.now() - PLAYING.at < 20000) return; PLAYING.at = Date.now();
-  q(SB.from('rooms').select('code, host, created_at').in('host', CLOUD.friends).gte('created_at', new Date(Date.now() - 3 * 60000).toISOString())).then(function (rows) {
+  if (!loggedIn()) { PLAYING.map = {}; showLive(); return; }
+  var ids = CLOUD.friends.length ? CLOUD.friends : (PLAYING.ids || null);
+  if (!ids) {   // vrienden nog niet geladen (startscherm): eerst een lichte lijst van je vrienden ophalen
+    if (PLAYING.idsBusy) return; PLAYING.idsBusy = true;
+    q(SB.from('friendships').select('requester, addressee, status').eq('status', 'accepted')).then(function (rows) {
+      PLAYING.ids = (rows || []).map(function (f) { return f.requester === ME.id ? f.addressee : f.requester; }); PLAYING.idsBusy = false; PLAYING.at = 0; loadPlaying();
+    }, function () { PLAYING.idsBusy = false; });
+    return;
+  }
+  if (!ids.length) { PLAYING.map = {}; showLive(); return; }
+  if (Date.now() - PLAYING.at < 20000) return; PLAYING.at = Date.now();
+  q(SB.from('rooms').select('code, host, created_at').in('host', ids).gte('created_at', new Date(Date.now() - 3 * 60000).toISOString())).then(function (rows) {
     var m = {}; (rows || []).forEach(function (r) { m[r.host] = r.code; }); var changed = JSON.stringify(m) !== JSON.stringify(PLAYING.map);
-    PLAYING.map = m; if (changed) renderFriends();
+    PLAYING.map = m; showLive(); if (changed) renderFriends();
   }, function () {});
 }
 function tvEnd(msg) {
@@ -3613,7 +3641,7 @@ function cloudAfterLogin() {
     serverMirror(ME.profile);   // punten, SwingPoints en items komen van de server
     return cloudStep('statistieken', cloudSyncStats());
   }).then(function () { return cloudStep('vrienden en groepen', cloudLoadSocial()); })
-    .then(function () { CLOUD.syncErr = ''; }, function (e) { cloudFail(e); })
+    .then(function () { CLOUD.syncErr = ''; try { PLAYING.at = 0; loadPlaying(); } catch (er) {} }, function (e) { cloudFail(e); })
     .then(function () { CLOUD.busy = false; renderHome(); renderProfile(); });
 }
 function cloudRefresh() {
@@ -4280,7 +4308,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 75, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 76, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 
@@ -4320,7 +4348,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 /* alleen voor tests */
-window.__swinglab = { speedFor: function (wx, wy, wz, r, lin) { if (lin != null) { LIN.ok = true; LIN.vz = lin; LIN.vd = lin; } return strokeSpeed(wx, wy, wz, r); }, data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, soloFlight: soloFlight, setR: function (R) { if (TVS) TVS.R = R; } };
+window.__swinglab = { liveState: function () { return { friends: CLOUD.friends.length, map: JSON.stringify(PLAYING.map), at: PLAYING.at, busy: CLOUD.busy, logged: !!loggedIn() }; }, speedFor: function (wx, wy, wz, r, lin) { if (lin != null) { LIN.ok = true; LIN.vz = lin; LIN.vd = lin; } return strokeSpeed(wx, wy, wz, r); }, data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, soloFlight: soloFlight, setR: function (R) { if (TVS) TVS.R = R; } };
 })();
 </script>
 </body>

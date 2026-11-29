@@ -429,14 +429,64 @@ create policy invites_read   on public.invites for select to authenticated using
 create policy invites_insert on public.invites for insert to authenticated with check (from_user = auth.uid() and public.are_friends(from_user, to_user));
 create policy invites_delete on public.invites for delete to authenticated using (from_user = auth.uid() or to_user = auth.uid());
 
--- ---------- 6. Overzicht voor het dashboard ----------
-create or replace view public.spelers_overzicht with (security_invoker = true) as
-select username as speler, points as punten, title as titel,
-  public.division_name(division_padel) as divisie_padel, public.division_name(division_tennis) as divisie_tennis, public.division_name(division_pickleball) as divisie_pickleball,
-  rank_points_padel as ranking_padel, rank_points_tennis as ranking_tennis, rank_points_pickleball as ranking_pickleball,
-  gender as geslacht, hair as kapsel, beard as baard, hair_color as haarkleur, shirt, shorts as broek, shoes as schoenen, extra,
-  racket, array_length(unlocked, 1) as aantal_vrijgespeeld, is_admin as beheerder, updated_at as laatst_gewijzigd, id
-from public.profiles order by username;
+-- ---------- 6. Spelersoverzicht: een gewone tabel die je in het dashboard kunt aanpassen ----------
+-- Elke wijziging in de app komt hier vanzelf in. Pas je hier iets aan (punten, divisie, kleding, ...),
+-- dan gaat dat naar profiles en van daaruit naar de app van die speler.
+do $$ begin
+  if exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'spelers_overzicht' and c.relkind = 'v') then
+    execute 'drop view public.spelers_overzicht';
+  end if;
+end $$;
+create table if not exists public.spelers_overzicht (
+  id uuid primary key references public.profiles(id) on delete cascade,
+  speler text, punten integer, titel text,
+  divisie_padel text, divisie_tennis text, divisie_pickleball text,
+  ranking_padel integer, ranking_tennis integer, ranking_pickleball integer,
+  geslacht text, kapsel text, baard text, haarkleur text, shirt text, broek text, schoenen text, extra text,
+  racket jsonb, vrijgespeeld text[], beheerder boolean not null default false, laatst_gewijzigd timestamptz
+);
+create or replace function public.division_index(t text) returns integer language sql immutable as $$
+  select coalesce(array_position(array['brons','zilver','goud','platina','diamant','pro','legende'], lower(trim(coalesce(t, 'brons')))) - 1, 0);
+$$;
+-- van profiles naar het overzicht
+create or replace function public.overzicht_from_profile() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.spelers_overzicht as o (id, speler, punten, titel, divisie_padel, divisie_tennis, divisie_pickleball, ranking_padel, ranking_tennis, ranking_pickleball,
+    geslacht, kapsel, baard, haarkleur, shirt, broek, schoenen, extra, racket, vrijgespeeld, beheerder, laatst_gewijzigd)
+  values (new.id, new.username, new.points, new.title, public.division_name(new.division_padel), public.division_name(new.division_tennis), public.division_name(new.division_pickleball),
+    new.rank_points_padel, new.rank_points_tennis, new.rank_points_pickleball, new.gender, new.hair, new.beard, new.hair_color, new.shirt, new.shorts, new.shoes, new.extra,
+    new.racket, new.unlocked, new.is_admin, new.updated_at)
+  on conflict (id) do update set speler = excluded.speler, punten = excluded.punten, titel = excluded.titel, divisie_padel = excluded.divisie_padel, divisie_tennis = excluded.divisie_tennis,
+    divisie_pickleball = excluded.divisie_pickleball, ranking_padel = excluded.ranking_padel, ranking_tennis = excluded.ranking_tennis, ranking_pickleball = excluded.ranking_pickleball,
+    geslacht = excluded.geslacht, kapsel = excluded.kapsel, baard = excluded.baard, haarkleur = excluded.haarkleur, shirt = excluded.shirt, broek = excluded.broek, schoenen = excluded.schoenen,
+    extra = excluded.extra, racket = excluded.racket, vrijgespeeld = excluded.vrijgespeeld, beheerder = excluded.beheerder, laatst_gewijzigd = excluded.laatst_gewijzigd;
+  return new;
+end $$;
+drop trigger if exists overzicht_sync on public.profiles;
+create trigger overzicht_sync after insert or update on public.profiles for each row execute function public.overzicht_from_profile();
+-- van het overzicht naar profiles (alleen bij een rechtstreekse aanpassing in het overzicht)
+create or replace function public.overzicht_to_profile() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if pg_trigger_depth() > 1 then return new; end if;
+  update public.profiles set
+    display_name = coalesce(nullif(new.speler, ''), display_name), points = coalesce(new.punten, points), title = new.titel,
+    division_padel = public.division_index(new.divisie_padel), division_tennis = public.division_index(new.divisie_tennis), division_pickleball = public.division_index(new.divisie_pickleball),
+    rank_points_padel = coalesce(new.ranking_padel, rank_points_padel), rank_points_tennis = coalesce(new.ranking_tennis, rank_points_tennis), rank_points_pickleball = coalesce(new.ranking_pickleball, rank_points_pickleball),
+    gender = new.geslacht, hair = new.kapsel, beard = new.baard, hair_color = new.haarkleur, shirt = new.shirt, shorts = new.broek, shoes = new.schoenen, extra = new.extra,
+    unlocked = coalesce(new.vrijgespeeld, '{}'), is_admin = new.beheerder
+  where id = new.id;
+  return new;
+end $$;
+drop trigger if exists overzicht_edit on public.spelers_overzicht;
+create trigger overzicht_edit after update on public.spelers_overzicht for each row execute function public.overzicht_to_profile();
+alter table public.spelers_overzicht enable row level security;
+drop policy if exists overzicht_admin_read on public.spelers_overzicht;
+drop policy if exists overzicht_admin_update on public.spelers_overzicht;
+create policy overzicht_admin_read   on public.spelers_overzicht for select to authenticated using (public.is_admin());
+create policy overzicht_admin_update on public.spelers_overzicht for update to authenticated using (public.is_admin()) with check (public.is_admin());
+update public.profiles set updated_at = updated_at;   -- het overzicht meteen vullen voor bestaande accounts
 
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:

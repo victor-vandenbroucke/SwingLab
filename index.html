@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#E9EEF3" media="(prefers-color-scheme: light)" id="themeLight">
+<meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)" id="themeDark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,7 +19,7 @@
 <title>SwingLab</title>
 <style>
 :root{
-  --bg:#F3F4F2; --surface:#FFFFFF; --ink:#000000; --ink2:#5E5F63; --ink3:#8E8E93;
+  --bg:#F3F4F2; --surface:#FAFAF7; --ink:#000000; --ink2:#5E5F63; --ink3:#8E8E93;
   --line:rgba(0,0,0,.08); --track:rgba(0,0,0,.07);
   --lime:#B9E631; --lime-ink:#000000; --amber:#FF9F0A;
   --glass:rgba(255,255,255,.7); --glass-line:rgba(255,255,255,.9);
@@ -516,6 +516,37 @@ input,select,textarea{background-color:var(--lg2-tint);border:1px solid var(--lg
 
 .items.rk{display:block}
 .items.rk .rk-row{margin:12px 0}
+
+/* versie 52: zachte wit-tinten, overal afgeronde hoeken, en de bovenkant loopt door in de achtergrond */
+html{background:var(--topc,var(--bg))!important}
+body::before{background:linear-gradient(180deg,var(--topc,var(--bg)) 0,transparent 160px),
+             radial-gradient(60% 40% at 90% 0%, color-mix(in srgb, var(--lime) 30%, transparent) 0%, transparent 70%),
+             radial-gradient(70% 45% at 0% 35%, color-mix(in srgb, var(--lime) 16%, transparent) 0%, transparent 72%),
+             radial-gradient(70% 40% at 100% 85%, rgba(120,200,255,.18) 0%, transparent 72%), var(--bg)!important}
+.brow{border-radius:16px!important;margin:7px 0;padding:10px 12px!important;border-bottom:0!important}
+.lobbylist span{border-radius:12px!important}.codeboxes span{border-radius:14px!important}.keypad button{border-radius:16px!important}
+.urlbox{border-radius:14px!important}.tv-step{border-radius:24px!important}.iostip{border-radius:14px!important}
+.list,.bars{border-radius:20px!important;background:transparent!important}
+.row{border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}
+details{border-radius:18px!important;overflow:hidden}
+img,canvas,video,iframe{border-radius:inherit}
+.danger,.pill,.start,.tvbtn,button{border-radius:16px}
+.pill{border-radius:99px!important}
+/* groepen in Instellingen en Voortgang */
+.gcard{margin:14px 0 18px;padding:14px;border-radius:26px;background-color:var(--lg2-tint);background-image:var(--lg2-fill);border:1px solid var(--lg2-rand);box-shadow:var(--lg2-rim),0 12px 30px -18px rgba(0,14,44,.35);-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%)}
+.gcard>.gh{display:flex;align-items:center;gap:8px;margin:2px 4px 12px;font-size:17px;font-weight:800}
+.gcard .gi{font-size:18px}
+.gcard details{margin:8px 0;box-shadow:var(--lg2-rim)!important}
+.gcard .toggle{border-radius:16px;margin:8px 0;padding:12px 14px;background:rgba(255,255,255,.35)}
+@media (prefers-color-scheme:dark){.gcard .toggle{background:rgba(255,255,255,.05)}}
+.gcard .danger{width:100%;margin-top:4px}
+.gnote{margin:10px 6px 2px;font-size:13px;color:var(--ink2)}
+.manual-in details{margin:8px 10px}
+.manual>summary{font-weight:700}
+.sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}
+.sumgrid div{padding:14px;border-radius:22px;background-color:var(--lg2-tint);background-image:var(--lg2-fill);border:1px solid var(--lg2-rand);box-shadow:var(--lg2-rim),0 10px 24px -16px rgba(0,14,44,.3);-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%)}
+.sumgrid b{display:block;font-family:var(--num);font-variation-settings:"wdth" 115;font-size:28px;font-weight:800;line-height:1.1}
+.sumgrid span{font-size:13px;color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -582,23 +613,22 @@ input,select,textarea{background-color:var(--lg2-tint);border:1px solid var(--lg
 <!-- ============ VOORTGANG ============ -->
 <main id="view-stats" class="view" aria-label="Voortgang">
   <h2>Voortgang</h2>
-  <h3>Goede slagen, laatste 7 dagen</h3>
-  <div class="bars" id="weekBars"></div>
-
-  <h3>Totaal</h3>
-  <div class="list" id="totalsList"></div>
-
-  <h3>Per sport</h3>
-  <div class="list" id="sportList"></div>
-
-  <h3>Laatste trainingen</h3>
-  <div class="list" id="sessionList"></div>
+  <div class="sumgrid">
+    <div><b id="pgToday">0</b><span>goede slagen vandaag</span></div>
+    <div><b id="pgStreak">0</b><span>dagen op rij</span></div>
+    <div><b id="pgTotal">0</b><span>slagen in totaal</span></div>
+    <div><b id="pgBest">0</b><span>km/u topsnelheid</span></div>
+  </div>
+  <section class="gcard"><h3 class="gh">Laatste 7 dagen</h3><div class="bars" id="weekBars"></div><p class="gnote" id="pgGoal"></p></section>
+  <section class="gcard"><h3 class="gh">Per sport</h3><div class="list" id="sportList"></div></section>
+  <section class="gcard"><h3 class="gh">Totaal</h3><div class="list" id="totalsList"></div></section>
+  <section class="gcard"><h3 class="gh">Laatste trainingen</h3><div class="list" id="sessionList"></div></section>
 </main>
 
 <!-- ============ INSTELLINGEN ============ -->
 <main id="view-settings" class="view" aria-label="Instellingen">
   <h2>Instellingen</h2>
-
+  <section class="gcard"><h3 class="gh"><span class="gi">🎯</span>Training</h3>
   <details>
     <summary>Dagdoel</summary>
     <div class="dbody">
@@ -610,16 +640,6 @@ input,select,textarea{background-color:var(--lg2-tint);border:1px solid var(--lg
       </div>
     </div>
   </details>
-
-  <div class="toggle">
-    <div>Slaggeluid<small>Zet je telefoon niet op stil</small></div>
-    <label class="sw"><input type="checkbox" id="optSound" aria-label="Slaggeluid"><span></span></label>
-  </div>
-  <div class="toggle">
-    <div>Trillen<small>Werkt op Android, niet op iPhone</small></div>
-    <label class="sw"><input type="checkbox" id="optVibrate" aria-label="Trillen"><span></span></label>
-  </div>
-
   <details>
     <summary>Gevoeligheid per sport</summary>
     <div class="dbody">
@@ -628,7 +648,6 @@ input,select,textarea{background-color:var(--lg2-tint);border:1px solid var(--lg
       <button type="button" class="textbtn" id="resetThresholds">Standaardwaarden terugzetten</button>
     </div>
   </details>
-
   <details>
     <summary>Zo houd je je telefoon vast</summary>
     <div class="dbody">
@@ -637,8 +656,19 @@ input,select,textarea{background-color:var(--lg2-tint);border:1px solid var(--lg
       <p>Maak je slag zoals op het veld, met een vlotte zwaai door het raakpunt. Een duwende of trage beweging geeft geen slaggeluid.</p>
     </div>
   </details>
-
-  <h3 id="lblManual">Handleiding</h3>
+  </section>
+  <section class="gcard"><h3 class="gh"><span class="gi">🔊</span>Geluid en trillen</h3>
+  <div class="toggle">
+    <div>Slaggeluid<small>Zet je telefoon niet op stil</small></div>
+    <label class="sw"><input type="checkbox" id="optSound" aria-label="Slaggeluid"><span></span></label>
+  </div>
+  <div class="toggle">
+    <div>Trillen<small>Werkt op Android, niet op iPhone</small></div>
+    <label class="sw"><input type="checkbox" id="optVibrate" aria-label="Trillen"><span></span></label>
+  </div>
+  </section>
+  <section class="gcard"><h3 class="gh" id="lblManual"><span class="gi">📖</span>Handleiding</h3>
+  <details class="manual"><summary>Alle uitleg openen</summary><div class="manual-in">
   <details>
     <summary>Zo begin je</summary>
     <div class="dbody">
@@ -734,12 +764,14 @@ input,select,textarea{background-color:var(--lg2-tint);border:1px solid var(--lg
       <p>De cijfers zijn vooral nuttig om jezelf te vergelijken met vorige trainingen, op hetzelfde toestel.</p>
     </div>
   </details>
-
+  </div></details>
+  </section>
+  <section class="gcard"><h3 class="gh"><span class="gi">ℹ️</span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 51</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 52</span></p>
+  </section>
 </main>
 
-<!-- ============ PROFIEL ============ -->
 <main id="view-profile" class="view" aria-label="Profiel">
   <h2>Profiel</h2>
 
@@ -1376,6 +1408,7 @@ function buzz(pattern) {
 function todayRec() { return VS().days[dayKey()] || { s: 0, h: 0 }; }
 
 function renderHome() {
+  setTopColor();
   var s = data.settings, rec = todayRec();
   $('todayHits').textContent = fmt(rec.h);
   $('todayOf').textContent = 'van ' + fmt(s.goal) + ' goede slagen vandaag';
@@ -1426,6 +1459,9 @@ function renderStats() {
   }).join('');
 
   var st = streaks(days), dayCount = Object.keys(days).filter(function (k) { return days[k].s > 0; }).length;
+  var todayRec = days[dayKey(today)] || { h: 0 }, bestAll = Math.max.apply(null, Object.keys(SPORTS).map(function (k) { return VS().best[k] || 0; }));
+  $('pgToday').textContent = fmt(todayRec.h); $('pgStreak').textContent = st.current; $('pgTotal').textContent = fmt(VS().total); $('pgBest').textContent = fmt(bestAll);
+  $('pgGoal').textContent = 'Dagdoel: ' + goal + ' goede slagen. ' + (todayRec.h >= goal ? 'Vandaag gehaald!' : 'Nog ' + Math.max(0, goal - todayRec.h) + ' te gaan vandaag.');
   var ratio = VS().total ? Math.round(VS().hits / VS().total * 100) : 0;
   $('totalsList').innerHTML =
     rowHTML('Slagen', fmt(VS().hits) + ' goed (' + ratio + '%)', fmt(VS().total)) +
@@ -1442,7 +1478,7 @@ function renderStats() {
     var d = new Date(x.t);
     var when = d.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' +
                d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
-    var title = (SPORTS[x.sport] ? SPORTS[x.sport].name : x.sport) + ', ' + (x.mode === 'control' ? 'controle' : (x.mode === 'tv' ? 'op tv' : 'kracht'));
+    var title = (SPORTS[x.sport] ? SPORTS[x.sport].name : x.sport) + ', ' + (x.mode === 'control' ? 'controle' : (x.mode === 'tv' ? 'met laptop' : 'kracht'));
     return rowHTML(title, when + ', ' + x.hits + ' van ' + x.swings + ' goed', fmt(x.peak), 'km/u top');
   }).join('') : '<div class="empty">Nog geen trainingen. Start er een via Vandaag.</div>';
 }
@@ -2897,6 +2933,16 @@ function openAvatar() {
   renderAvatarSheet();
 }
 function sendAvToFrame() { var fr = $('avFrame'); try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'swinglab-av', av: myAv(), sport: data.settings.sport, name: myName() }, location.origin); } catch (e) {} }
+function setTopColor() {
+  try {
+    var dark = matchMedia('(prefers-color-scheme: dark)').matches, base = dark ? [11, 13, 16] : [236, 239, 241];
+    var hex = (typeof SPORT_COL !== 'undefined' && SPORT_COL[data.settings.sport]) || '#2f7bff', m = /^#?([0-9a-f]{6})$/i.exec(hex);
+    var c = m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)] : base, k = dark ? 0.16 : 0.13;
+    var mix = base.map(function (v, i) { return Math.round(v * (1 - k) + c[i] * k); }), out = '#' + mix.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
+    document.documentElement.style.setProperty('--topc', out);
+    var t = document.getElementById(dark ? 'themeDark' : 'themeLight'); if (t) t.setAttribute('content', out);
+  } catch (e) {}
+}
 function myName() { return (typeof ME !== 'undefined' && ME && ME.profile && ME.profile.display_name) || data.settings.name || 'Speler'; }
 window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'swinglab-solo-ready') sendAvToFrame(); });
 function priceTag(own, it, cost, div) {
@@ -3611,7 +3657,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 51, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 52, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 if (!data.settings.onboarded) $('onboard').hidden = false;
 

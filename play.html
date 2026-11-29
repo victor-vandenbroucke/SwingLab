@@ -2992,7 +2992,12 @@ function pauseTimer(now) {
 function matchTick(now) {
   pauseTimer(now);
   if (!MS || S.phase !== 'play') return;
-  if (MS.state === 'serveWait' && MS.heldBall && MS.heldBall.tossT0 && now - MS.heldBall.tossT0 > TOSS[S.sport].dur) { MS.heldBall.tossT0 = 0; if (MS.srvInfo.w.p) sendTo(MS.srvInfo.w.p, { type: 'serveTurn', second: !!MS.srvFault, retoss: true }); }
+  if (MS.state === 'serveWait' && MS.heldBall && MS.srvInfo && MS.srvInfo.w.kind === 'human') {
+    var hb0 = MS.heldBall;
+    if (!hb0.tossT0 && !hb0.tossAt) hb0.tossAt = now + 1500;
+    if (!hb0.tossT0 && hb0.tossAt && now >= hb0.tossAt) { hb0.tossT0 = now; hb0.tossAt = 0; MS.srvInfo.t0 = now; if (MS.srvInfo.w.p) sendTo(MS.srvInfo.w.p, { type: 'tossNow' }); }
+    if (hb0.tossT0 && now - hb0.tossT0 > TOSS[S.sport].dur) { hb0.tossT0 = 0; hb0.tossAt = now + 1200; }   // niet geraakt: geen fout, gewoon opnieuw opgooien
+  }
   if (MS.state === 'serveWait' && MS.srvInfo && now - MS.srvInfo.t0 > 15000) humanServe(MS.srvInfo, { speed: 50, lift: 0, az: 0 });   // te lang gewacht: dan serveert de tv voor je
   var dt = MS.lastT ? clamp((now - MS.lastT) / 1000, 0.001, 0.05) : 0.016; MS.lastT = now;
   MS.teams.forEach(function (team) {
@@ -3083,10 +3088,10 @@ function onMatchSwing(pl, m) {
     var tz = TOSS[S.sport], hb = MS.heldBall, nowS = performance.now();
     if (hb && hb.tossT0) {
       var dtS = nowS - (hb.tossT0 + tz.ideal) - clamp(+m.lag || 0, 0, 400);
-      if (Math.abs(dtS) > tz.win * 1.5) { hb.tossT0 = 0; showShot(dtS < 0 ? 'Te vroeg: gooi opnieuw op' : 'Te laat: gooi opnieuw op'); sendTo(pl, { type: 'serveTurn', second: !!MS.srvFault, retoss: true }); return; }
+      if (Math.abs(dtS) > tz.win * 1.5) { hb.tossT0 = 0; hb.tossAt = nowS + 1200; showShot(dtS < 0 ? 'Te vroeg: nog een keer' : 'Te laat: nog een keer'); return; }
       humanServe(MS.srvInfo, m, clamp(1 - Math.abs(dtS) / tz.win * 0.8, 0, 1)); return;
     }
-    humanServe(MS.srvInfo, m, 0.75); return;   // zonder opgooi: toch serveren (vergevingsgezind)
+    return;   // de bal is nog niet opgegooid: wacht op de opgooi
   }
   var b = MS.ball, w = MS.receiver;
   if (!b || b.judged || !w || w.kind !== 'human' || w.p !== pl) return;

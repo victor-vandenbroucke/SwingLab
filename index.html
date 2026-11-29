@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)" id="themeDark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SwingLab">
 <meta name="description" content="Train je slagen voor padel, tennis en pickleball met je telefoon als racket.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -597,6 +597,38 @@ button:active:not(:disabled),.card:active{transform:scale(.96)!important}
 #rankSheet .rankhead{display:block!important}
 #rankSheet #rkRank{display:block;font-size:30px!important;line-height:1.1;margin-bottom:4px}
 #rankSheet #rkRecord{margin-top:6px}
+
+/* versie 54: de achtergrond is één zachte, vaste gloed zonder randen (wordt niet herhaald bij scrollen) */
+html{background:var(--topc,var(--bg))!important;min-height:100%}
+body{background:transparent!important}
+body::before{display:none!important}
+body::after{content:"";position:fixed;left:-30vmax;top:-30vmax;right:-30vmax;bottom:-30vmax;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(closest-side at 72% 30%, color-mix(in srgb, var(--topk,#2f7bff) 30%, transparent), transparent),
+    radial-gradient(closest-side at 28% 52%, color-mix(in srgb, var(--topk,#2f7bff) 16%, transparent), transparent),
+    radial-gradient(closest-side at 70% 78%, rgba(120,200,255,.18), transparent),
+    var(--topc,var(--bg));
+  filter:blur(48px);transform:translateZ(0)}
+@media (prefers-color-scheme:dark){
+  body::after{background:
+    radial-gradient(closest-side at 72% 30%, color-mix(in srgb, var(--topk,#2f7bff) 26%, transparent), transparent),
+    radial-gradient(closest-side at 28% 52%, color-mix(in srgb, var(--topk,#2f7bff) 12%, transparent), transparent),
+    radial-gradient(closest-side at 70% 78%, rgba(80,140,220,.14), transparent),
+    var(--topc,var(--bg))}
+}
+
+ul.pts{margin:4px 0 2px;padding-left:18px}ul.pts li{margin:5px 0;line-height:1.45}ul.pts li::marker{color:var(--lime)}
+
+/* versie 56: de gloed loopt door tot in de statusbalk (doorzichtige statusbalk op het beginscherm) */
+html,body{min-height:100%}
+@media (display-mode: standalone){
+  body::after{top:calc(-30vmax - env(safe-area-inset-top,0px))}
+  /* de klok en de iconen zijn hier wit: bovenaan een vollere sportkleur die zacht overloopt in de gloed */
+  body::after{z-index:-2!important}
+  body::before{display:block!important;content:"";position:fixed;left:-24px;right:-24px;top:-24px;height:calc(env(safe-area-inset-top,0px) + 144px);z-index:-1;pointer-events:none;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--topk,#2f7bff) 78%, #000 6%) 0%, color-mix(in srgb, var(--topk,#2f7bff) 40%, transparent) 45%, transparent 100%)!important;
+    filter:blur(8px);transform:translateY(-8px) scaleY(1.08)}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -701,13 +733,7 @@ button:active:not(:disabled),.card:active{transform:scale(.96)!important}
     </div>
   </details>
   <details>
-    <summary>Zo houd je je telefoon vast</summary>
-    <div class="dbody">
-      <p>Houd je telefoon vast zoals je racket. De bovenkant van de telefoon is de racketkop en het scherm is je slagvlak.</p>
-      <p>Begin elke slag vanuit de wachthouding: racket op navelhoogte voor je, recht naar voren en loodrecht op je buik, niet al in forehandpositie.</p>
-      <p>Maak je slag zoals op het veld, met een vlotte zwaai door het raakpunt. Een duwende of trage beweging geeft geen slaggeluid.</p>
-    </div>
-  </details>
+    <summary>Zo houd je je telefoon vast</summary><div class="dbody"><ul class="pts"><li>Bovenkant = racketkop, onderkant = handvat.</li><li>Start in de wachthouding: racket op navelhoogte, recht naar voren.</li><li>Zwaai vlot door het raakpunt, niet duwen.</li></ul></div></details>
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.7"/></svg></span>Geluid en trillen</h3>
   <div class="toggle">
@@ -721,106 +747,23 @@ button:active:not(:disabled),.card:active{transform:scale(.96)!important}
   </section>
   <section class="gcard"><h3 class="gh" id="lblManual"><span class="gi"><svg class="li" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg></span>Handleiding</h3>
   <details class="manual"><summary>Alle uitleg openen</summary><div class="manual-in">
-  <details>
-    <summary>Zo begin je</summary>
-    <div class="dbody">
-      <p><b>1. Zet SwingLab op je beginscherm.</b> Op een iPhone: open de site in Safari, tik op het deelicoon en kies "Zet op beginscherm". Open SwingLab daarna altijd via dat icoon.</p>
-      <p><b>2. Kies je sport</b> bovenaan het startscherm: padel (blauw), tennis (oranje) of pickleball (groen). Alles in de app hoort dan bij die sport.</p>
-      <p><b>3. Geef toestemming voor de bewegingssensoren</b> als je telefoon erom vraagt. Zonder die toestemming kan SwingLab je slagen niet meten.</p>
-    </div>
-  </details>
-  <details>
-    <summary>Alleen trainen met je telefoon</summary>
-    <div class="dbody">
-      <p>Tik op <b>Start training</b>. Houd je telefoon vast zoals een racket: het onderste deel is het handvat, het scherm is het blad.</p>
-      <p>Een slag telt alleen als je telefoon echt naar voren beweegt (zoals een forehand of backhand) of van boven naar onder (zoals een smash). Je telefoon snel ronddraaien of met je pols flikken telt niet.</p>
-      <p><b>Kracht</b>: elke slag boven je drempel telt. <b>Controle</b>: je slag moet tussen twee snelheden blijven. Die drempels pas je aan bij Instellingen.</p>
-      <p><b>Analyse</b>: bij de start houd je je telefoon als racket recht naar voren, naar waar het net zou staan, en tik je. Na elke slag zie je dan op een terrein waar je bal zou landen, of hij binnen, uit of in het net zou zijn, en of het een forehand of backhand was, vlak, hoog of een lob, naar links, het midden of rechts. Na de training krijg je een overzicht met een tip.</p>
-    </div>
-  </details>
-  <details>
-    <summary>Spelen met je laptop of computer</summary>
-    <div class="dbody">
-      <p><b>1.</b> Open op je laptop of computer het adres van SwingLab met <b>/play.html</b> erachter. Je ziet een code van 4 cijfers. Liever op een groot scherm? Sluit je laptop via <b>HDMI</b> of <b>AirPlay</b> aan op je tv. Smart-tv's zelf ondersteunen we niet meer: hun browsers zijn te traag voor vloeiende 3D.</p>
-      <p><b>2.</b> Tik op je telefoon op <b>Speel met laptop/computer</b> en tik de code in.</p>
-      <p><b>3.</b> Kies de speelvorm: <b>Training</b>, <b>Wedstrijd</b> of <b>Ranking</b>, en tik op Verder.</p>
-      <p><b>4. Wachthouding</b>: sta met je gezicht naar het scherm, houd je telefoon als je racket op navelhoogte voor je, recht naar voren naar het scherm en loodrecht op je buik (niet al in forehandpositie). Tik dan op het scherm. Zo weet SwingLab waar de tv staat.</p>
-      <p><b>5.</b> Sla de bal op het moment dat hij bij je racket op het scherm komt. Het doorzichtige racket toont waar en wanneer.</p>
-      <p>Klopt de richting niet meer? <b>Tik drie keer snel</b> op je scherm terwijl je in de wachthouding staat: dan meet SwingLab opnieuw.</p>
-    </div>
-  </details>
-  <details>
-    <summary>Slagen: forehand, backhand, lob, smash en korte ballen</summary>
-    <div class="dbody">
-      <p><b>Forehand of backhand</b> kies je zelf: allebei tellen even goed.</p>
-      <p><b>Lob</b>: zwaai van laag naar hoog. Hoe meer omhoog, hoe hoger de bal.</p>
-      <p><b>Smash of bandeja</b>: zwaai van boven naar onder als de bal hoog bij je komt.</p>
-      <p><b>Korte bal</b>: sla zacht. Speel je kort, dan loopt je speler naar het net en volley je daar.</p>
-      <p><b>Opslag</b>: in een wedstrijd serveer je zelf als je aan de beurt bent. Zwaai wanneer je klaar bent; de bal moet in het diagonale servicevak landen. Mis je, dan krijg je bij tennis en padel een tweede opslag; bij pickleball is er één opslag. Oefenen kan met de training Opslag.</p>
-      <p><b>Volleys</b> zijn makkelijker dan gewone slagen: je timing mag ruimer zijn, een kort tikje is genoeg, en een geraakte volley gaat bijna altijd binnen.</p>
-      <p><b>Volley blokken</b>: aan het net hoef je niet te slaan. Houd je racket stil voor je met het blad naar het scherm, dan kaatst de bal er gewoon tegen terug. Kantel je het blad een beetje, dan stuur je de bal naar links, rechts of hoger.</p>
-      <p>Bij <b>padel</b> kaatst de bal via het glas terug: wacht tot hij van de wand komt en sla dan.</p>
-    </div>
-  </details>
-  <details>
-    <summary>Wedstrijd en ranking</summary>
-    <div class="dbody">
-      <p><b>Wedstrijd</b>: tot 4 telefoons tikken dezelfde code in. De eerste speler kiest alles; ontbrekende spelers worden bots, op het niveau dat je kiest.</p>
-      <p><b>Ranking</b> (alleen als je alleen speelt): je speelt tegen een bot die net boven jou staat. Win je, dan stijg je in de ranglijst. Hier verdien je geen punten, alleen plaatsen.</p>
-      <p>De telling is zoals in het echt: 15, 30, 40 en games bij tennis en padel (met een gouden punt bij padel), en tot 11 punten bij pickleball.</p>
-    </div>
-  </details>
-  <details>
-    <summary>Spelregels in SwingLab</summary>
-    <div class="dbody">
-      <p><b>Tennis</b> (regels van Tennis Vlaanderen): 15, 30, 40, spel; bij 40-40 gelijk en voordeel. Sets tot 6 games met 2 games verschil en een tie-break bij 6-6 (tot 7, met 2 punten verschil). Een korte set gaat tot 4 met een tie-break bij 4-4. Bij 2 gewonnen sets is de derde set een beslissende tie-break tot 10. Opslag van achter de baseline, afwisselend van rechts en links, beginnend rechts, in het diagonale servicevak; een tweede opslag na een fout; twee fouten is een dubbele fout. Raakt de opslag het net en valt hij in het vak, dan is het een let en serveer je opnieuw. In de tie-break serveert de eerste 1 punt, daarna serveert elk team om beurt 2 punten. Een bal op de lijn is in. Enkelspel gebruikt de enkellijnen; het servicevak is altijd dat van het enkelspel. Na elke oneven game en elke 6 punten in een tie-break wissel je van kant.</p>
-      <p><b>Padel</b> (regels van Padel Vlaanderen): telling zoals tennis. Bij 40-40 kies je zelf: gouden punt (het volgende punt beslist), voordeel, of star point (na de derde deuce beslist één punt). Sets tot 6 met een tie-break bij 6-6, of 1 set tot 9 met een tie-break bij 8-8; bij 1-1 in sets volgt een super tie-break tot 10. De opslag gebeurt onderhands, na een stuit, van achter de servicelijn, diagonaal in het vak. Een opslag die na de stuit het gaas raakt, is fout; het glas mag wel. Een let wordt overgedaan. Tijdens de rally moet de bal eerst stuiten voor hij een wand raakt; daarna mag hij via het glas terugkomen.</p>
-      <p><b>Pickleball</b>: alleen het serverende team kan punten maken. Een game gaat tot 11 met 2 punten verschil. Opslag onderhands van achter de baseline, diagonaal, voorbij de kitchen (de kitchenlijn is fout); één opslag per beurt, een net-opslag speelt gewoon door. In het dubbel serveren beide spelers (server 1 en 2), behalve bij de start van een game (0-0-2). Na een side-out begint het andere team van rechts. De return en de derde bal moeten eerst stuiten (twee-stuitsregel); in de kitchen volleer je niet. De stand roep je af als: eigen punten, punten tegenstander, servernummer.</p>
-      <p>Wat een spel op je scherm niet kan nagaan, zoals voetfouten, het net aanraken, de bal tegen je lichaam of de tijdregels, zit er niet in.</p>
-    </div>
-  </details>
-  <details>
-    <summary>Punten en je speler</summary>
-    <div class="dbody">
-      <p>Met trainingen en wedstrijden verdien je <b>punten</b>. Daarmee speel je bij <b>Jouw speler</b> kleren en extra's vrij. Je speler is dezelfde bij elke sport, en je ziet hem zoals hij op je laptop speelt.</p>
-    </div>
-  </details>
-  <details>
-    <summary>Mijn scherm draait mee</summary>
-    <div class="dbody">
-      <p>Tijdens het spelen houdt SwingLab het scherm rechtop. Wil je het draaien helemaal vermijden, zet dan de rotatievergrendeling van je telefoon aan.</p>
-      <p>iPhone: veeg van rechtsboven naar beneden en tik op het slotje met de pijl. Android: zet "Automatisch draaien" uit in de snelle instellingen.</p>
-    </div>
-  </details>
-  <details>
-    <summary>Het werkt niet: wat nu?</summary>
-    <div class="dbody">
-      <p><b>De code werkt niet</b>: zorg dat zowel je telefoon als je laptop met het internet verbonden zijn, en tik de code opnieuw in.</p>
-      <p><b>Geen geluid</b>: zet de stille schakelaar van je iPhone uit en het volume hoger.</p>
-      <p><b>Er worden geen slagen gemeten</b>: geef toestemming voor de bewegingssensoren en zwaai als een echte slag, met je hele arm.</p>
-    </div>
-  </details>
-
-  <details>
-    <summary>Veilig trainen</summary>
-    <div class="dbody">
-      <p>Gebruik een hoesje met polskoord of houd je telefoon heel stevig vast. Een snelle zwaai kan een telefoon uit je hand doen vliegen.</p>
-      <p>Zorg voor minstens twee meter vrije ruimte rondom je, ook boven je hoofd voor smashes.</p>
-    </div>
-  </details>
-
-  <details>
-    <summary>Hoe juist zijn de snelheden?</summary>
-    <div class="dbody">
-      <p>SwingLab meet hoe snel je telefoon draait en hoe snel hij zelf naar voren of naar onder beweegt, en rekent dat om naar een geschatte snelheid van je racketkop. Het is geen radarmeting.</p>
-      <p>De cijfers zijn vooral nuttig om jezelf te vergelijken met vorige trainingen, op hetzelfde toestel.</p>
-    </div>
-  </details>
-  </div></details>
+<details><summary>Zo begin je</summary><div class="dbody"><ul class="pts"><li>Zet SwingLab op je beginscherm: Safari, <b>Delen</b>, <b>Zet op beginscherm</b>.</li><li>Kies je sport bovenaan.</li><li>Geef toestemming voor de bewegingssensoren.</li></ul></div></details>
+<details><summary>Alleen trainen met je telefoon</summary><div class="dbody"><ul class="pts"><li>Tik op <b>Start training</b>.</li><li>Houd je telefoon vast als een racket.</li><li>Zwaai echt naar voren. Draaien of een polsflik telt niet.</li><li><b>Kracht</b>: elke slag boven je drempel telt.</li><li><b>Controle</b>: blijf tussen twee snelheden.</li></ul></div></details>
+<details><summary>Spelen met je laptop of computer</summary><div class="dbody"><ul class="pts"><li>Open <b>/play.html</b> op je laptop.</li><li>Tik de code in op je telefoon.</li><li>Groot scherm? Laptop via <b>HDMI</b> of <b>AirPlay</b> op je tv.</li><li>Wachthouding: racket op navelhoogte, recht naar het scherm.</li><li>Sla wanneer de bal bij je racket komt.</li><li>Richting verkeerd? Tik 3 keer snel in de wachthouding.</li></ul></div></details>
+<details><summary>Slagen</summary><div class="dbody"><ul class="pts"><li>Forehand of backhand kies je zelf.</li><li><b>Volley</b>: vroeg slaan, een korte tik is genoeg.</li><li><b>Blokken</b>: houd je racket stil voor je.</li><li><b>Na de bots</b> of <b>via het glas</b>: wacht langer.</li><li><b>Lob</b>: zwaai omhoog.</li><li><b>Smash</b>: hoge bal, zwaai van boven.</li></ul></div></details>
+<details><summary>Opslag</summary><div class="dbody"><ul class="pts"><li>Tik om op te gooien (tennis) of te laten stuiten (padel, pickleball).</li><li>Sla daarna met een gewone zwaai.</li><li>Goede timing: de bal gaat in het vak.</li><li>Te vroeg of te laat? Gooi gewoon opnieuw op.</li></ul></div></details>
+<details><summary>Wedstrijd en ranking</summary><div class="dbody"><ul class="pts"><li>Tot 4 telefoons met dezelfde code.</li><li>Ontbrekende spelers worden bots.</li><li><b>Ranking</b>: tegen een AI op jouw niveau.</li><li>Winst +25 SP (+30 tegen sterker), verlies -12 SP.</li><li>Divisies van Brons tot Legende.</li></ul></div></details>
+<details><summary>Spelregels</summary><div class="dbody"><ul class="pts"><li><b>Tennis</b>: 15-30-40, sets tot 6, tie-break bij 6-6.</li><li><b>Padel</b>: zoals tennis. Bij 40-40: gouden punt, voordeel of star point.</li><li><b>Pickleball</b>: alleen de serveerder scoort, games tot 11.</li><li>De lijn is altijd in.</li><li>Voetfouten en het net raken ziet het scherm niet.</li></ul></div></details>
+<details><summary>Punten en je speler</summary><div class="dbody"><ul class="pts"><li>Training en wedstrijd geven winkelpunten.</li><li>Koop kleding, kapsels en rackets bij <b>Jouw speler</b>.</li><li>Ranking geeft SwingPoints, geen winkelpunten.</li></ul></div></details>
+<details><summary>Mijn scherm draait mee</summary><div class="dbody"><ul class="pts"><li>SwingLab houdt het scherm rechtop.</li><li><b>iPhone</b>: zet de rotatie vast in het bedieningspaneel.</li><li><b>Android</b>: zet automatisch draaien uit.</li></ul></div></details>
+<details><summary>Het werkt niet: wat nu?</summary><div class="dbody"><ul class="pts"><li>Code werkt niet: zijn telefoon en laptop online?</li><li>Geen slagen: geef toestemming voor de sensoren.</li><li>Nog steeds niet: herlaad de pagina.</li></ul></div></details>
+<details><summary>Veilig trainen</summary><div class="dbody"><ul class="pts"><li>Gebruik een polskoord of houd stevig vast.</li><li>Zorg voor ruimte rondom je.</li><li>Kijk uit voor mensen en spullen.</li></ul></div></details>
+<details><summary>Hoe juist zijn de snelheden?</summary><div class="dbody"><ul class="pts"><li>Gemeten met gyroscoop en versnellingsmeter.</li><li>De hefboom van arm en racket telt mee.</li><li>Een goede schatting, geen radar.</li></ul></div></details>
+</div></details>
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 53</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 56</span></p>
   </section>
 </main>
 
@@ -829,11 +772,11 @@ button:active:not(:disabled),.card:active{transform:scale(.96)!important}
 
   <div id="pfNoConfig" class="pf-note" hidden>
     <b>Accounts zijn nog niet ingesteld</b>
-    <p>Vul in het bestand config.js de gegevens van je Supabase-project in. Daarna kan iedereen hier een account maken. Zonder account werkt SwingLab gewoon verder.</p>
+    <p>Accounts werken zodra config.js is ingevuld.</p>
   </div>
 
   <div id="pfLoggedOut" hidden>
-    <p class="pf-intro">Met een account bewaar je je statistieken op al je toestellen, speel je tegen vrienden en zie je wie bovenaan staat. Zonder account werkt SwingLab gewoon verder.</p>
+    <p class="pf-intro">Met een account: je statistieken op al je toestellen, spelen tegen vrienden en op de ranglijst.</p>
     <div class="seg" role="group" aria-label="Inloggen of account maken" id="segAuth"><button type="button" data-auth="login">Inloggen</button><button type="button" data-auth="register">Account maken</button></div>
     <form id="authForm" class="pf-form" novalidate>
       <label class="fld" id="fldName"><span>Naam</span><input id="authName" type="text" autocomplete="nickname" maxlength="40" placeholder="Zoals anderen je zien"></label>
@@ -977,7 +920,7 @@ button:active:not(:disabled),.card:active{transform:scale(.96)!important}
 
   <div class="tcal" id="tCal" hidden>
     <div class="tv-big">Waar staat het net?</div>
-    <p class="tv-sub">Houd je gsm als je racket recht naar voren, naar waar het net zou staan, en tik op het scherm. Zo weet SwingLab naar waar je slaat.</p>
+    <p class="tv-sub">Houd je gsm als racket naar het net en tik op het scherm.</p>
     <button type="button" class="tapbig" id="tCalTap">Tik hier</button>
     <button type="button" class="textbtn" id="tCalSkip">Overslaan</button>
   </div>
@@ -996,7 +939,7 @@ button:active:not(:disabled),.card:active{transform:scale(.96)!important}
   <div class="t-head"><span><b>Speel met laptop/computer</b></span><button type="button" class="tclose" id="tvClose">Sluiten</button></div>
 
   <div class="tv-step" id="tvSetup">
-    <p class="iostip" id="iosTip" hidden>Zet SwingLab op je beginscherm via Delen en Zet op beginscherm, en open hem daar. In Safari kan iOS bij een zwaai "Herstel typen" tonen.</p>
+    <p class="iostip" id="iosTip" hidden>Tip: zet SwingLab op je beginscherm via <b>Delen</b>.</p>
     <p class="tv-lead">Open deze pagina op je laptop of computer:</p>
     <button type="button" class="urlbox" id="tvUrl" aria-label="Link kopiëren"></button>
     <div class="tv-lbl" id="lblCode">Tik de code van je laptop in</div>
@@ -1015,7 +958,7 @@ button:active:not(:disabled),.card:active{transform:scale(.96)!important}
     <p class="tv-sub">Kies wat je wil spelen. Je ziet het meteen op je scherm.</p>
     <div class="lobbylist" id="tvLobby"></div>
     <button type="button" class="pill online-btn" id="btnInvite">Iemand online uitnodigen</button>
-    <p class="tv-sub small">Online spelen kan met iemand op een ander netwerk: die tikt jouw code in op zijn of haar telefoon en kijkt live mee op een eigen laptop.</p>
+    <p class="tv-sub small">Online: je vriend tikt jouw code in en kijkt mee op een eigen laptop.</p>
     <div class="tv-lbl" id="lblMain">Kies je spel</div>
     <div class="mainmodes" role="group" aria-labelledby="lblMain" id="segMain">
       <button type="button" data-main="punten"><b>Training &amp; wedstrijd</b><span>Verdien punten voor kleding, rackets en banen</span></button>
@@ -1158,7 +1101,7 @@ button:active:not(:disabled),.card:active{transform:scale(.96)!important}
 <div class="backdrop" id="installSheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="inTitle">
     <h2 id="inTitle">Open SwingLab vanaf je beginscherm</h2>
-    <p class="sheet-p">In Safari onthoudt je iPhone wat je eerder typte, bijvoorbeeld in de adresbalk of op een andere website. Bij een zwaai denkt hij dat je schudt, en vraagt hij of je dat typen wil herstellen. Als app op je beginscherm heeft SwingLab een eigen venster en gebeurt dat niet.</p>
+    <p class="sheet-p">Je iPhone onthoudt wat je typte. Wis het via Instellingen, Safari, Wis geschiedenis.</p>
     <ol class="sheet-steps">
       <li>Tik onderaan in Safari op <b>Delen</b>, het vierkantje met de pijl.</li>
       <li>Kies <b>Zet op beginscherm</b> en tik op <b>Voeg toe</b>.</li>
@@ -1187,7 +1130,7 @@ button:active:not(:disabled),.card:active{transform:scale(.96)!important}
     </div>
     <div class="how">
       <svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="10" r="5"/><path d="M18 15v18M18 33l-6 13M18 33l6 13M18 21l-6 7h10"/><path d="M22 28h18" stroke="#B9E631" stroke-width="3"/><ellipse cx="44" cy="28" rx="5" ry="3.5" stroke="#B9E631"/></svg>
-      <p><b>Start vanuit de wachthouding</b>Racket op navelhoogte voor je, recht naar voren, loodrecht op je buik. Niet al in forehandpositie.</p>
+      <p><b>Start vanuit de wachthouding</b>Racket op navelhoogte, recht naar voren.</p>
     </div>
     <button type="button" class="start" id="btnOnboardOk">Begrepen</button>
   </div>
@@ -1221,9 +1164,9 @@ var MODE_HINTS = {
     pickleball: 'Je hoort een slag als je snel genoeg zwaait. Goed voor drives en smashes.'
   },
   control: {
-    padel: 'Je hoort een slag als je tempo binnen een bereik blijft. Te hard geeft een waarschuwing. Goed voor volleys, bandeja en lobs.',
-    tennis: 'Je hoort een slag als je tempo binnen een bereik blijft. Te hard geeft een waarschuwing. Goed voor volleys, slice en lobs.',
-    pickleball: 'Je hoort een slag als je tempo binnen een bereik blijft. Te hard geeft een waarschuwing. Goed voor dinks en resets.'
+    padel: 'Blijf binnen je tempo. Goed voor volleys, bandeja en lobs.',
+    tennis: 'Blijf binnen je tempo. Goed voor volleys, slice en lobs.',
+    pickleball: 'Blijf binnen je tempo. Goed voor dinks en resets.'
   }
 };
 var ONSET_KMH = 15;
@@ -1340,7 +1283,9 @@ function speedKmh(omegaDegPerSec, radius) {
 function strokeSpeed(wx, wy, wz, radius) {
   // snelheid van de racketkop: alle draaiing die de kop verplaatst (alles behalve draaien rond het handvat, de lengte-as)
   // maal de hefboom (onderarm + virtueel racket), plus de gemeten armbeweging
-  var om = Math.sqrt(wx * wx + wz * wz), v = speedKmh(om, radius) + Math.max(0, LIN && LIN.ok ? Math.max(Math.abs(LIN.vz), LIN.vd || 0) : 0) * 3.6 * 1.2;
+  var om = Math.sqrt(wx * wx + wz * wz), v = speedKmh(om, radius);
+  // de armbeweging telt alleen mee tijdens een echte draai (een slag); stilhouden = 0 km/u, anders herkent de app de wachthouding niet
+  if (om > 300 && LIN && LIN.ok) v += Math.min(6, Math.max(Math.abs(LIN.vz), LIN.vd || 0)) * 3.6 * 1.2;
   if (v > MAX_KMH) return Math.abs(wx) * Math.PI / 180 * radius * 3.6 > MAX_KMH ? -1 : MAX_KMH;   // onmogelijk snel: weggooien
   return v;
 }
@@ -2290,9 +2235,7 @@ function renderTvSettings() {
   if (pm === 'ranked') {
     var o = nextOpponent(s.sport), r = myRank(s.sport);
     var dv = divOf(s.sport), nx = DIVS[Math.min(DIVS.length - 1, dv.div + 1)];
-    $('rankOptsTxt').textContent = 'Divisie ' + DIVS[dv.div][1] + (dv.div < DIVS.length - 1 ? ', ' + dv.lp + ' van 100 promotiepunten (winst +25, verlies -15). Volgende: ' + nx[1] + ' met de titel ' + nx[2] + ', het ' + nx[1] + '-shirt en -racketframe. ' : ': de hoogste divisie. ') +
-      'Je speelt hier alleen voor je ranking, niet voor punten. Jij' + (r ? ' (nummer ' + r + ')' : ' (nog geen ranking)') + ' tegen ' + o.name + ' (' + o.cc + ', nummer ' + o.rank + ')' +
-      (s.sport !== 'tennis' ? ', met een bot als partner tegen ' + o.name + ' en ' + o.partner : '') + '. Win je, dan sta je daarna ongeveer op plaats ' + rankAfter(s.sport, data.settings.career[s.sport].pts + o.win) + '.';
+    $('rankOptsTxt').textContent = divLabel() + '. Winst +25 SP, verlies -12 SP. Alleen voor je ranking, geen winkelpunten.';
   }
   $('fmtBox').hidden = s.sport !== 'tennis';
   if (n > 2) mt.tennis = 'dubbel';
@@ -2373,6 +2316,7 @@ function tvKey(k) {
 }
 /* opslag in twee stappen: eerst tikken om op te gooien (tennis) of te laten stuiten (padel, pickleball), dan slaan */
 function showToss() {
+  return;   // geen knop meer: de bal gaat automatisch omhoog
   var b = $('tossBtn'); if (!b) return;
   b.textContent = data.settings.sport === 'tennis' ? 'Tik om op te gooien' : 'Tik om te laten stuiten';
   b.hidden = false;
@@ -2734,7 +2678,8 @@ function tvOnData(m) {
     else if (TVS.step === 'wait') renderWait();
     return;
   }
-  if (m.type === 'serveTurn') { SERVE_MODE = true; showToss(); $('tvVerdict').textContent = m.retoss ? 'Opnieuw opgooien' : (m.second ? 'Tweede opslag' : 'Jouw opslag'); $('tvVerdict').className = 'tv-verdict num'; $('tvSub').textContent = 'Zwaai wanneer je klaar bent.'; buzz([30, 40, 30]); return; }
+  if (m.type === 'tossNow') { buzz([25]); $('tvVerdict').textContent = 'Nu slaan!'; return; }
+  if (m.type === 'serveTurn') { SERVE_MODE = true; $('tvVerdict').textContent = m.second ? 'Tweede opslag' : 'Jouw opslag'; $('tvVerdict').className = 'tv-verdict num'; $('tvSub').textContent = data.settings.sport === 'tennis' ? 'De bal gaat zo omhoog. Sla als hij valt.' : 'De bal stuit zo voor je. Sla als hij opkomt.'; buzz([30, 40, 30]); return; }
   if (m.type === 'goReady') { if (TVS.isHost === false && (TVS.step === 'wait' || TVS.step === 'play')) tvBeginReady(); return; }
   if (m.type === 'full') { tvFail(m.reason === 'vol' ? 'Dit scherm zit vol: er spelen al 4 spelers.' : 'Op deze tv wordt nu gespeeld. Wacht tot de ronde voorbij is en probeer opnieuw.'); return; }
   if (m.type === 'score') { $('tvScore').hidden = false; $('tvScore').textContent = m.text; return; }
@@ -3638,7 +3583,7 @@ function bindProfile() {
     SB.auth.signOut().then(function () { toast('Uitgelogd. Je statistieken op dit toestel blijven bewaard.'); });
   });
   $('meDelete').addEventListener('click', function () {
-    if (!confirm('Je account, scores, vrienden en uitdagingen worden definitief verwijderd. De statistieken op dit toestel blijven. Doorgaan?')) return;
+    if (!confirm('Account, scores en vrienden worden gewist. Gegevens op dit toestel blijven. Doorgaan?')) return;
     SB.storage.from('avatars').remove([ME.id + '/avatar.jpg']).then(function () {}, function () {}).then(function () {
       return q(SB.rpc('delete_my_account'));
     }).then(function () { return SB.auth.signOut(); }).then(function () { toast('Je account is verwijderd.'); }, function (e) { toast(cloudErr(e)); });
@@ -3794,7 +3739,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 53, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 56, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 if (!data.settings.onboarded) $('onboard').hidden = false;
 
@@ -3834,7 +3779,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 /* alleen voor tests */
-window.__swinglab = { data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, soloFlight: soloFlight, setR: function (R) { if (TVS) TVS.R = R; } };
+window.__swinglab = { speedFor: function (wx, wy, wz, r, lin) { if (lin != null) { LIN.ok = true; LIN.vz = lin; LIN.vd = lin; } return strokeSpeed(wx, wy, wz, r); }, data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, soloFlight: soloFlight, setR: function (R) { if (TVS) TVS.R = R; } };
 })();
 </script>
 </body>

@@ -664,6 +664,132 @@ body::before{display:block!important;content:"";position:fixed;left:0;right:0;to
 @keyframes ptrSpin{to{transform:rotate(360deg)}}
 @keyframes ptrBounce{from{translate:0 -3px}to{translate:0 3px}}
 @media (prefers-reduced-motion:reduce){.ptr.spin .ptr-ball{animation:none}}
+
+/* ===== hersteld in versie 68: inlogscherm, profiel, knoppen, beheer en vrienden (per ongeluk weggevallen in versie 63) ===== */
+
+/* ===== versie 57: eerst inloggen, en een rustig, minimalistisch profiel ===== */
+.gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 22px calc(24px + env(safe-area-inset-bottom,0px));overflow:auto}
+.gate::before{content:"";position:fixed;inset:-30vmax;z-index:-1;background:radial-gradient(closest-side at 72% 25%, color-mix(in srgb, var(--topk,#2f7bff) 34%, transparent), transparent),radial-gradient(closest-side at 25% 70%, color-mix(in srgb, var(--topk,#2f7bff) 18%, transparent), transparent),var(--topc,var(--bg));filter:blur(48px)}
+.gate-in{width:100%;max-width:380px;padding:28px 22px 22px;border-radius:30px;background-color:var(--lg2-tint);background-image:var(--lg2-fill);border:1px solid var(--lg2-rand);box-shadow:var(--lg2-rim),0 20px 50px -24px rgba(0,14,44,.4);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);text-align:center}
+.gate-logo{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 20px -10px rgba(0,0,0,.4)}
+.gate h1{font-size:26px;margin:14px 0 4px}.gate-sub{margin:0 0 18px;color:var(--ink2);font-size:14px}
+.gate form{display:flex;flex-direction:column;gap:12px;text-align:left}
+.gate .fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--ink2)}
+.gate .fld input{padding:14px;font-size:16px;border-radius:14px}
+.gate .fldrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gate .start{margin-top:6px}
+.gate .start.done{background:#2fbf5b!important;color:#fff!important;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
+.gate .textbtn{margin-top:12px;background:none;color:var(--ink2);font-size:14px}
+.gate-small{margin:16px 0 0;font-size:13px;color:var(--ink2)}
+.linkbtn{background:none;padding:0;color:var(--lime);font-weight:700;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+body.gated .tabbalk,body.gated .tabbar{display:none!important}
+/* profiel: rustig en minimalistisch */
+#view-profile .pf-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;margin:6px 0 22px}
+#view-profile .pf-head .avatar.big{width:96px!important;height:96px!important;font-size:32px}
+#view-profile .pf-headtxt{display:flex;flex-direction:column;align-items:center;gap:8px;order:1}
+#view-profile #pfDivision{order:2;width:100%}#view-profile #pfInvites{order:3;width:100%}
+#view-profile .pf-name{font-size:24px;font-weight:800;line-height:1.15;margin-top:6px}
+#view-profile .pf-code{padding:6px 14px;border-radius:99px;font-size:13px;font-weight:700;background:var(--lg2-tint);box-shadow:var(--lg2-rim)}
+#view-profile .pf-sync{font-size:12px;color:var(--ink3)}
+#view-profile>div>details,#view-profile details{margin:12px 0!important}
+#view-profile details>summary{padding:16px 18px!important;font-size:16px;font-weight:700}
+#view-profile .dbody{padding:2px 16px 16px}
+#view-profile .inline{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+#view-profile .pill{margin:6px 6px 0 0}
+
+/* versie 58: rode melding bij synchroniseren */
+#view-profile .pf-sync.err{color:#e5484d;font-weight:600;cursor:pointer;max-width:320px;line-height:1.4}
+/* versie 59: uitloggen en account verwijderen */
+#view-profile .inline{grid-template-columns:1fr!important}
+.pf-actions{display:flex;flex-direction:column;gap:10px;margin:22px 0 8px}
+.pf-act{width:100%;padding:15px;border-radius:16px;font-size:16px;font-weight:700;color:var(--ink);background-color:var(--lg2-tint);background-image:var(--lg2-fill);border:1px solid var(--lg2-rand);box-shadow:var(--lg2-rim)}
+.pf-act.danger{color:#e5484d}
+#view-profile .inline input,#view-profile .dbody input[type=text]{width:100%;box-sizing:border-box;padding:13px 14px;font-size:16px}
+#view-profile #meSave{background:var(--lime)!important;color:#fff!important;font-weight:700;border-color:transparent!important}
+/* versie 61: profiel opgeruimd, knoppen binnen het kader, geen wit op wit, beheerpaneel in kaarten */
+#view-profile .pf-head{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:center!important;text-align:center;gap:10px;margin:4px 0 20px}
+#view-profile .pf-head>*{flex:0 0 auto!important;max-width:100%}
+#view-profile #pfAvatar{order:1}#view-profile #pfDivision{order:2;width:100%}#view-profile .pf-headtxt{order:3;width:100%;display:flex;flex-direction:column;align-items:center;gap:8px}#view-profile #pfInvites{order:4;width:100%}
+#view-profile .pf-head .avatar.big{width:96px!important;height:96px!important;font-size:32px}
+#view-profile .pf-name{font-size:24px!important;font-weight:800;line-height:1.15;word-break:normal!important;overflow-wrap:anywhere;width:100%}
+#view-profile .pf-code{display:inline-block;padding:6px 14px;border-radius:99px;font-size:13px;font-weight:700;background:var(--lg2-tint);box-shadow:var(--lg2-rim)}
+#view-profile .divprog{text-align:left;margin:0}
+button,.start,.pill,input,select,textarea{box-sizing:border-box;max-width:100%}
+.start{width:100%}
+#view-profile .inline:has(#meFirst){grid-template-columns:1fr!important}
+#view-profile .inline:not(:has(#meFirst)){display:grid!important;grid-template-columns:1fr auto!important;gap:10px;align-items:center}
+#view-profile .inline input{min-width:0}
+.pill:not(.ghost):not(.photo):not([data-join]):not([data-save]):not([data-del]):not(.copy):not(.online-btn){background:var(--lime)!important;background-image:none!important;color:#fff!important;border-color:transparent!important;font-weight:700}
+.pill:disabled{opacity:.55}
+.pill.ghost,.pill.photo{color:var(--ink)!important}
+#btnAdmin{background:var(--ink)!important;color:var(--bg)!important}
+#view-profile #meLogout,#view-profile #meDelete{display:block;width:100%;padding:15px;border-radius:16px;font-size:16px;font-weight:700;background-color:var(--lg2-tint)!important;background-image:var(--lg2-fill)!important;border:1px solid var(--lg2-rand)!important;box-shadow:var(--lg2-rim)!important}
+#view-profile #meLogout{color:var(--ink)!important}#view-profile #meDelete{color:#e5484d!important}
+#adminSheet .adlist{gap:10px}
+#adminSheet .adlist>*{flex-shrink:0}
+#adminSheet .adcard{padding:0!important;overflow:hidden}
+#adminSheet .adcard summary{display:grid!important;grid-template-columns:40px 1fr auto;align-items:center;gap:10px;padding:12px 14px!important}
+#adminSheet .adcard summary::after,#adminSheet .adcard summary::-webkit-details-marker{display:none!important}
+#adminSheet .adcard summary .avatar{width:40px!important;height:40px!important;font-size:14px}
+#adminSheet .adcard summary b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adminSheet .adcard summary span{font-size:12px;color:var(--ink2);text-align:right;white-space:nowrap}
+#adminSheet .adcard label{display:flex;flex-direction:column;gap:4px;font-size:12px;margin:8px 14px}
+#adminSheet .adcard label input,#adminSheet .adcard label textarea{width:100%;padding:10px;font-size:15px}
+#adminSheet .adcard [data-save],#adminSheet .adcard [data-del]{margin:8px 0 14px 14px}
+#adminSheet .adcard [data-save]{background:var(--lime)!important;color:#fff!important}
+#adminSheet .adcard [data-del]{color:#e5484d!important}
+#adminSheet .adcard p{margin:6px 14px}
+.playing{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#2fbf5b}
+.playing i{width:9px;height:9px;border-radius:50%;background:#2fbf5b;animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,191,91,.55)}70%{box-shadow:0 0 0 9px rgba(47,191,91,0)}100%{box-shadow:0 0 0 0 rgba(47,191,91,0)}}
+.watchbtn{margin-left:auto;padding:8px 12px;border-radius:99px;font-size:13px;font-weight:700;background:#2fbf5b;color:#fff}
+
+/* versie 69: beheerpaneel als gewone lijst (op iPhone werd elke kaart samengedrukt) */
+#adminSheet .adlist{display:block!important;max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px}
+#adminSheet .adcard{display:block!important;height:auto!important;max-height:none!important;margin:0 0 10px!important;overflow:visible!important;border-radius:18px!important}
+#adminSheet .adcard summary{display:flex!important;align-items:center;gap:12px;padding:12px 14px!important;min-height:64px;list-style:none;cursor:pointer}
+#adminSheet .adcard summary::-webkit-details-marker{display:none}
+#adminSheet .adcard summary .avatar{flex:0 0 44px;width:44px!important;height:44px!important;font-size:15px;margin:0}
+#adminSheet .adwho{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left}
+#adminSheet .adwho b{font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adminSheet .adwho span{font-size:12.5px;line-height:1.3;color:var(--ink2);white-space:normal;text-align:left}
+#adminSheet .adchev{flex:0 0 18px;width:10px;height:10px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .2s}
+#adminSheet .adcard[open] .adchev{transform:rotate(-135deg);margin-bottom:-4px}
+#adminSheet .adcard[open]{padding-bottom:6px!important}
+/* nooit zwart op zwart (en nooit wit op wit): knoppen in donker thema altijd met lichte tekst op donker glas */
+@media (prefers-color-scheme:dark){
+  .pill.ghost,.pill.photo,.chips button,.items button,.rk-opts button,.rk-sw button,.seg button,.mainmodes button,.pf-act,.avcats button,.textbtn,.adrow{color:var(--ink)!important}
+  .chips button[aria-pressed="true"]{background:var(--ink)!important;color:var(--bg)!important}
+  .start{background:#f2f2f2!important;color:#0b0d10!important}
+  input,select,textarea{color:var(--ink)!important}
+}
+@media (prefers-color-scheme:light){
+  .start{background:#111!important;color:#fff!important}
+}
+
+#adminSheet .adcard summary .adwho span,#adminSheet .adcard summary .adwho b{text-align:left!important;white-space:normal}
+#adminSheet .adcard summary .adwho b{white-space:nowrap!important}
+#adminSheet .adcard summary::after{display:none!important}
+
+#adminSheet .adwho{align-items:flex-start!important;justify-content:center!important;text-align:left!important}
+#adminSheet .adwho>*{align-self:flex-start!important;margin:0!important}
+
+/* versie 70: in donker thema laat het glas de achtergrond meekleuren en gloeit de keuze in de sportkleur (geen grijze vlek op donkerblauw) */
+@media (prefers-color-scheme:dark){
+  :root{--lg2-tint:color-mix(in srgb, var(--topc,#0b0d10) 72%, rgba(255,255,255,.04));
+        --lg2-fill:linear-gradient(160deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,.02) 50%, rgba(255,255,255,.01) 100%);
+        --lg2-rand:color-mix(in srgb, var(--topk,#2f7bff) 18%, rgba(255,255,255,.06));
+        --lg2-rim:inset 1px 1px 0 0 rgba(255,255,255,.10);
+        --tb-pil:color-mix(in srgb, var(--topk,#2f7bff) 26%, transparent);
+        --vloei-a:.22;--vloei-sleep:.32}
+  .tabbalk{background-color:color-mix(in srgb, var(--topc,#0b0d10) 80%, transparent)!important;box-shadow:inset 1px 1px 0 rgba(255,255,255,.08),0 12px 28px -14px rgba(0,0,0,.6)!important}
+  .tb-kop,.tb-staart,.tb-brug{background:var(--topk,#2f7bff)!important}
+  .tb-pil{box-shadow:inset 1px 1px 0 color-mix(in srgb, var(--topk,#2f7bff) 40%, rgba(255,255,255,.2)),0 4px 14px -8px color-mix(in srgb, var(--topk,#2f7bff) 60%, transparent)!important}
+  .tb-pil::after{opacity:.22!important;background:radial-gradient(70% 90% at calc(32% + var(--glans,0%)) 0%, color-mix(in srgb, var(--topk,#2f7bff) 50%, #fff) 0%, transparent 70%)!important}
+  .tb.on{color:color-mix(in srgb, var(--topk,#2f7bff) 70%, #fff)!important}
+  .seg button[aria-pressed="true"]{background:color-mix(in srgb, var(--topk,#2f7bff) 30%, transparent)!important;color:#fff!important;box-shadow:inset 1px 1px 0 rgba(255,255,255,.12)!important}
+  .drukgloed{background:radial-gradient(circle at var(--gx) var(--gy), color-mix(in srgb, var(--topk,#2f7bff) 45%, transparent) 0%, transparent 70%)!important}
+}
 </style>
 </head>
 <body>
@@ -798,7 +924,7 @@ body::before{display:block!important;content:"";position:fixed;left:0;right:0;to
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 65</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 70</span></p>
   </section>
 </main>
 
@@ -1319,6 +1445,14 @@ function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad2(d.
 function keyToDate(k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
 function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
 function fmt(n) { return Math.round(n).toLocaleString('nl-BE'); }
+/* punten kort tonen: onder 10.000 volledig, daarna 10k, 2,5m, 1mld, 1bln (hooguit één cijfer na de komma) */
+function fmtPts(n) {
+  n = Math.round(n || 0); var a = Math.abs(n);
+  if (a < 10000) return fmt(n);
+  var units = [[1e12, 'bln'], [1e9, 'mld'], [1e6, 'm'], [1e3, 'k']];
+  for (var i = 0; i < units.length; i++) if (a >= units[i][0]) { var v = n / units[i][0], r = Math.abs(v) >= 100 ? Math.floor(v) : Math.floor(v * 10) / 10; return String(r).replace('.', ',') + units[i][1]; }
+  return fmt(n);
+}
 function $(id) { return document.getElementById(id); }
 
 function streaks(days) {
@@ -2280,7 +2414,7 @@ function venuePick(name, iconic) {
   if (name && iconic && data.settings.owned.indexOf('venue:' + name) < 0) {
     var price = VENUE_PRICE[iconic] || 0;
     if ((data.settings.points || 0) < price) { toast('Je hebt nog ' + fmt(price - (data.settings.points || 0)) + ' punten nodig voor ' + name + '.'); return; }
-    if (!confirm(name + ' vrijspelen voor ' + fmt(price) + ' punten?')) return;
+    if (!confirm(name + ' vrijspelen voor ' + fmtPts(price) + ' punten?')) return;
     data.settings.points -= price; data.settings.owned.push('venue:' + name);
   }
   data.settings.venue[sp] = name; save(); renderVenuePick(); tvSendConfig();
@@ -2830,7 +2964,7 @@ function serverMirror(prof) {
 function cloudAward(mode, good, won, stronger) {
   return SB.rpc('award_match', { p_mode: mode, p_good: Math.round(good || 0), p_won: !!won, p_stronger: !!stronger }).then(function (r) {
     if (r.error) throw r.error; var d = r.data || {}; serverMirror(d);
-    if (d.coins_added) toast('+' + fmt(d.coins_added) + ' punten');
+    if (d.coins_added) toast('+' + fmtPts(d.coins_added) + ' punten');
     if (d.promoted) toast('Promotie naar ' + d.division + '! Titel: ' + d.title + '.');
     renderHome(); return d;
   }).catch(function (e) { toast(cloudErr(e)); });
@@ -3111,8 +3245,8 @@ function myFirst() { var p = (typeof ME !== 'undefined' && ME && ME.profile) || 
 /* punten tellen vloeiend op */
 function countTo(el, to) {
   if (!el) return; var from = +(el.dataset.v || to), t0 = performance.now(), d = 650; el.dataset.v = to;
-  if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(to); return; }
-  (function step(t) { var u = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - u, 3); el.textContent = fmt(Math.round(from + (to - from) * e)); if (u < 1) requestAnimationFrame(step); else { el.classList.remove('bump'); void el.offsetWidth; if (to > from) el.classList.add('bump'); } })(t0);
+  if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmtPts(to); return; }
+  (function step(t) { var u = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - u, 3); el.textContent = fmtPts(Math.round(from + (to - from) * e)); if (u < 1) requestAnimationFrame(step); else { el.classList.remove('bump'); void el.offsetWidth; if (to > from) el.classList.add('bump'); } })(t0);
 }
 function myName() { return (typeof ME !== 'undefined' && ME && ME.profile && ME.profile.display_name) || data.settings.name || 'Speler'; }
 window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'swinglab-solo-ready') sendAvToFrame(); });
@@ -3120,11 +3254,11 @@ function priceTag(own, it, cost, div) {
   if (own) return '';
   if (div) return '<span class="price">Divisie ' + esc(DIVS.filter(function (d) { return d[0] === div; })[0][1]) + '</span>';
   if (it && it[4]) return '<span class="price">' + (it[4] === 1 ? 'Word nummer 1' : 'Haal de top ' + it[4]) + '</span>';
-  return '<span class="price">' + fmt(cost) + ' punten</span>';
+  return '<span class="price">' + fmtPts(cost) + ' punten</span>';
 }
 function renderAvatarSheet() {
   var sp = data.settings.sport, av = myAv();
-  $('avCoins').textContent = fmt(data.settings.points || 0);
+  $('avCoins').textContent = fmtPts(data.settings.points || 0);
   $('catBeard').hidden = av.gender !== 'm'; if (avCat === 'beard' && av.gender !== 'm') avCat = 'gender';
   sendAvToFrame();
   Array.prototype.forEach.call(document.querySelectorAll('#avCats button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-cat') === avCat)); });
@@ -3158,8 +3292,8 @@ function racketPick(part, id) {
   var div = part === 'shape' ? null : it[4], own = div ? divReached(div) : (!it[2] || data.settings.owned.indexOf(key) >= 0);
   if (!own) {
     if (div) { toast('Bereik divisie ' + DIVS.filter(function (d) { return d[0] === div; })[0][1] + ' in de ranking om dit vrij te spelen.'); return; }
-    if ((data.settings.points || 0) < it[2]) { toast('Je hebt nog ' + fmt(it[2] - (data.settings.points || 0)) + ' punten nodig.'); return; }
-    if (!confirm(it[1] + ' vrijspelen voor ' + fmt(it[2]) + ' punten?')) return;
+    if ((data.settings.points || 0) < it[2]) { toast('Je hebt nog ' + fmtPts(it[2] - (data.settings.points || 0)) + ' punten nodig.'); return; }
+    if (!confirm(it[1] + ' vrijspelen voor ' + fmtPts(it[2]) + ' punten?')) return;
     if (loggedIn()) { SB.rpc('buy_item', { p_item: key }).then(function (r) { if (r.error) throw r.error; serverMirror(r.data); av.racket[sp][part] = id; lookChanged(); }).catch(function (e) { toast(cloudErr(e)); }); return; }
     data.settings.points -= it[2]; data.settings.owned.push(key);
   }
@@ -3176,8 +3310,8 @@ function avatarPick(id) {
   if (!avOwned(avCat, it)) {
     if (it[6]) { toast('Bereik divisie ' + DIVS.filter(function (d) { return d[0] === it[6]; })[0][1] + ' in de ranking om dit vrij te spelen.'); return; }
     if (it[4]) { toast(it[4] === 1 ? 'Word nummer 1 in de ranking om dit vrij te spelen.' : 'Haal de top ' + it[4] + ' van de ranking om dit vrij te spelen.'); return; }
-    if ((data.settings.points || 0) < it[2]) { toast('Je hebt nog ' + fmt(it[2] - (data.settings.points || 0)) + ' punten nodig.'); return; }
-    if (!confirm(it[1] + ' vrijspelen voor ' + fmt(it[2]) + ' punten?')) return;
+    if ((data.settings.points || 0) < it[2]) { toast('Je hebt nog ' + fmtPts(it[2] - (data.settings.points || 0)) + ' punten nodig.'); return; }
+    if (!confirm(it[1] + ' vrijspelen voor ' + fmtPts(it[2]) + ' punten?')) return;
     if (loggedIn()) { var cat0 = avCat; SB.rpc('buy_item', { p_item: cat0 + ':' + it[0] }).then(function (r) { if (r.error) throw r.error; serverMirror(r.data); myAv()[cat0] = id; lookChanged(); }).catch(function (e) { toast(cloudErr(e)); }); return; }
     data.settings.points -= it[2]; data.settings.owned.push(avCat + ':' + it[0]);
   }
@@ -3477,7 +3611,7 @@ function openAdmin() {
 function renderAdmin() {
   var f = ($('adSearch').value || '').toLowerCase();
   $('adList').innerHTML = ADMIN_ROWS.filter(function (r) { return !f || String(r.username || r.display_name || '').toLowerCase().indexOf(f) >= 0; }).map(function (r) {
-    return '<details class="adcard"><summary>' + avatarHTML(r) + '<b>' + esc(r.username || r.display_name || '?') + '</b><span>' + fmt(r.coins || 0) + ' p · ' + fmt(r.swing_points || 0) + ' SP · ' + esc(r.division || '') + (r.is_admin ? ' · admin' : '') + '</span></summary>' +
+    return '<details class="adcard"><summary>' + avatarHTML(r) + '<div class="adwho"><b>' + esc(r.username || r.display_name || '?') + '</b><span>' + fmtPts(r.coins || 0) + ' punten · ' + fmt(r.swing_points || 0) + ' SP · ' + esc(r.division || '') + (r.is_admin ? ' · beheerder' : '') + '</span></div><i class="adchev" aria-hidden="true"></i></summary>' +
       '<label>Naam<input data-f="display_name" value="' + esc(r.display_name || '') + '"></label><label>Winkelpunten<input type="number" data-f="points" value="' + (r.coins || 0) + '"></label>' +
       '<label>SwingPoints<input type="number" data-f="swing_points" value="' + (r.swing_points || 0) + '"></label>' +
       '<label>Vrijgespeeld (komma\'s)<textarea data-f="unlocked">' + esc((r.unlocked_items || []).join(', ')) + '</textarea></label>' +
@@ -3943,7 +4077,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 65, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 70, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 if (!data.settings.onboarded) $('onboard').hidden = false;
 

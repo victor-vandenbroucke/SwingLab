@@ -654,7 +654,7 @@ begin
   perform set_config('swinglab.rpc', '1', true);
   update public.profiles set
     first_name = coalesce(p ->> 'first_name', first_name), last_name = coalesce(p ->> 'last_name', last_name), display_name = coalesce(p ->> 'display_name', display_name),
-    coins = coalesce((p ->> 'coins')::int, coins), swing_points = coalesce((p ->> 'swing_points')::int, swing_points),
+    coins = coalesce((p ->> 'coins')::bigint, coins), swing_points = coalesce((p ->> 'swing_points')::bigint, swing_points),
     unlocked_items = coalesce(array(select jsonb_array_elements_text(p -> 'unlocked_items')), unlocked_items), is_admin = coalesce((p ->> 'is_admin')::boolean, is_admin)
   where id = p_id;
 end $$;
@@ -779,7 +779,7 @@ begin
 end $$;
 create or replace function public.overzicht_to_profile() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare c integer; sp integer;
+declare c bigint; sp bigint;
 begin
   if pg_trigger_depth() > 1 then return new; end if;
   c := case when new.coins is distinct from old.coins then new.coins when new.punten is distinct from old.punten then new.punten else null end;
@@ -791,6 +791,33 @@ begin
   where id = new.id;
   return new;
 end $$;
+
+-- =====================================================================
+--  VERSIE 66: GROTE GETALLEN (punten en SwingPoints tot ruim 9 triljoen)
+-- =====================================================================
+drop view if exists public.ranglijst;
+alter table public.profiles alter column coins type bigint, alter column points type bigint, alter column swing_points type bigint;
+alter table public.spelers_overzicht alter column coins type bigint, alter column punten type bigint, alter column swing_points type bigint;
+create or replace function public.division_for(sp bigint) returns text language sql immutable as $$
+  select case when sp >= 3500 then 'Legende' when sp >= 2500 then 'Pro' when sp >= 1800 then 'Diamant' when sp >= 1200 then 'Platina'
+              when sp >= 700 then 'Goud' when sp >= 300 then 'Zilver' else 'Brons' end;
+$$;
+create or replace view public.ranglijst with (security_invoker = true) as
+select id, username, swing_points, division, title, avatar_version, rank() over (order by swing_points desc) as plaats
+from public.profiles where coalesce(username, '') <> '' order by swing_points desc;
+
+-- =====================================================================
+--  VERSIE 67: ROND MAXIMUM (1.000.000.000.000 = duizend miljard) EN NOOIT ONDER 0
+-- =====================================================================
+create or replace function public.points_cap() returns trigger language plpgsql as $$
+begin
+  new.coins := least(greatest(coalesce(new.coins, 0), 0), 1000000000000);
+  new.swing_points := least(greatest(coalesce(new.swing_points, 0), 0), 1000000000000);
+  new.points := new.coins;
+  return new;
+end $$;
+drop trigger if exists zz_points_cap on public.profiles;
+create trigger zz_points_cap before insert or update on public.profiles for each row execute function public.points_cap();   -- loopt na de andere triggers (alfabetisch)
 
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:

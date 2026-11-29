@@ -1004,7 +1004,7 @@ input,select,textarea{font-size:16px!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 74</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 75</span></p>
   </section>
 </main>
 
@@ -2617,7 +2617,7 @@ function tvStartSession(code) {
   TVS = { code: code, peer: null, conn: null, step: 'busy', calib: [], calibRaw: [], pend: null, vec: null, sigma: 0, yaw: null, liftCal: null, R: null, lastO: 0, mode: '', readySince: 0, readyRef: null, readyTimer: 0, sigAcc: 0, prevRm: null, tvPhase: '', tauAcc: 0, vel: [0, 0, 0], pos: [0, 0, 0], lastAccT: 0, sport: s.sport, radius: SPORTS[s.sport].radius,
           start: Date.now(), swings: 0, hits: 0, peak: 0, sumPeak: 0, rounds: 0, wake: null, timeout: 0 };
   var me = TVS, peer;
-  try { peer = new Peer(undefined, { debug: 0 }); } catch (e) { tvFail('Je browser ondersteunt geen rechtstreekse verbinding.'); return; }
+  try { peer = new Peer(undefined, Object.assign({ debug: 0 }, window.SWINGLAB_PEER_OPTS || {})); } catch (e) { tvFail('Je browser ondersteunt geen rechtstreekse verbinding.'); return; }
   me.peer = peer;
   me.timeout = setTimeout(function () {
     if (TVS === me && !(me.conn && me.conn.open)) tvFail('Verbinden lukt niet. Controleer de code en of je laptop en telefoon internet hebben.');
@@ -2673,13 +2673,23 @@ var PLAY = { code: null, t: 0 };
 function setPlaying(code) {
   if (!loggedIn() || !code) return; PLAY.code = code; clearInterval(PLAY.t);
   var beat = function () { SB.from('rooms').upsert({ code: PLAY.code, host: ME.id, sport: data.settings.sport, open: true, created_at: new Date().toISOString() }).then(function () {}, function () {}); };
-  beat(); PLAY.t = setInterval(beat, 60000);
+  PLAY.beat = beat; beat(); PLAY.t = setInterval(beat, 45000);
 }
 function stopPlaying() {
   clearInterval(PLAY.t); if (!loggedIn() || !PLAY.code) return;
   SB.from('rooms').delete().eq('code', PLAY.code).eq('host', ME.id).then(function () {}, function () {}); PLAY.code = null;
 }
-addEventListener('pagehide', stopPlaying);
+// niet wissen bij even op slot of naar de achtergrond: zolang je verbonden bent, blijf je "aan het spelen"
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState !== 'visible') return;
+  if (PLAY.code && TVS && TVS.conn && TVS.conn.open && PLAY.beat) PLAY.beat();      // terug in beeld: meteen opnieuw melden
+  var fr = document.querySelector('#view-profile details[open] #frList'); if (fr) { PLAYING.at = 0; loadPlaying(); }
+});
+// zolang het blok Vrienden open is en de app in beeld: elke 20 seconden kijken wie er speelt
+setInterval(function () {
+  if (document.visibilityState !== 'visible' || !loggedIn()) return;
+  if (document.querySelector('#view-profile.active details[open] #frList')) { PLAYING.at = 0; loadPlaying(); }
+}, 20000);
 var PLAYING = { at: 0, map: {} };
 function loadPlaying() {
   if (!loggedIn() || !CLOUD.friends.length || Date.now() - PLAYING.at < 20000) return; PLAYING.at = Date.now();
@@ -4270,7 +4280,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 74, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 75, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

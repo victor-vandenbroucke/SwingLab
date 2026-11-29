@@ -2426,7 +2426,7 @@ function portraitTick() {
 function startWatch(code) {
   document.body.classList.add('watching');
   var msg = document.getElementById('watchMsg'), vid = document.getElementById('watchVideo');
-  var pw = new Peer(undefined, { debug: 0 });
+  var pw = new Peer(undefined, Object.assign({ debug: 0 }, window.SWINGLAB_PEER_OPTS || {}));
   pw.on('open', function () {
     var c = pw.connect('swinglab-' + code, { metadata: { watch: true }, reliable: true });
     c.on('open', function () { msg.textContent = 'Verbonden met ' + code + '. Wachten op beeld…'; });
@@ -2457,7 +2457,7 @@ function startPeer() {
   code = genCode();
   $('code').textContent = code; var wu = document.getElementById('watchUrl'); if (wu) wu.textContent = location.host + location.pathname.replace(/[^/]*$/, '') + 'play.html?kijk=' + code;
   setStatus('Verbinden met de koppelserver…');
-  peer = new Peer('swinglab-' + code.toLowerCase(), { debug: 0 });
+  peer = new Peer('swinglab-' + code.toLowerCase(), Object.assign({ debug: 0 }, window.SWINGLAB_PEER_OPTS || {}));
   peer.on('open', function () { setStatus('Wacht op je telefoon…'); });
   peer.on('connection', function (c) {
     if (c.metadata && c.metadata.watch) { addWatcher(c); return; }   // online meekijker: geen speler

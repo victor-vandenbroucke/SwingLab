@@ -503,6 +503,19 @@ input,select,textarea{background-color:var(--lg2-tint);border:1px solid var(--lg
 .adcard input,.adcard select,.adcard textarea{padding:8px;font-size:14px}
 .adrow{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;background:none;color:inherit;text-align:left}
 .invites{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+
+/* gekozen knoppen: altijd een lichte outline in de sportkleur, ook op glas */
+.items button[aria-pressed="true"],.chips button[aria-pressed="true"],.rk-opts button[aria-pressed="true"],.rk-sw button[aria-pressed="true"],.mainmodes button[aria-pressed="true"],#avCats button[aria-pressed="true"]{
+  outline:2px solid color-mix(in srgb, var(--lime) 70%, #fff)!important;outline-offset:-2px!important;
+  background-color:color-mix(in srgb, var(--lime) 14%, rgba(255,255,255,.55))!important;
+  box-shadow:var(--lg2-rim),0 0 0 4px color-mix(in srgb, var(--lime) 22%, transparent),0 8px 20px -12px color-mix(in srgb, var(--lime) 60%, transparent)!important;
+  color:var(--ink)!important;font-weight:700}
+@media (prefers-color-scheme:dark){
+  .items button[aria-pressed="true"],.chips button[aria-pressed="true"],.rk-opts button[aria-pressed="true"],.rk-sw button[aria-pressed="true"],.mainmodes button[aria-pressed="true"],#avCats button[aria-pressed="true"]{background-color:color-mix(in srgb, var(--lime) 20%, rgba(255,255,255,.08))!important}
+}
+
+.items.rk{display:block}
+.items.rk .rk-row{margin:12px 0}
 </style>
 </head>
 <body>
@@ -723,7 +736,7 @@ input,select,textarea{background-color:var(--lg2-tint);border:1px solid var(--lg
   </details>
 
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 49</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 51</span></p>
 </main>
 
 <!-- ============ PROFIEL ============ -->
@@ -2908,8 +2921,9 @@ function renderAvatarSheet() {
         return '<button type="button" data-rk="' + pt[0] + '" data-id="' + it[0] + '" aria-pressed="' + (r[pt[0]] === it[0]) + '" class="' + (own ? '' : 'locked') + '" title="' + esc(it[1]) + '"><span class="sw" style="background:' + col + '"></span><i>' + esc(it[1]) + '</i>' + priceTag(own, null, it[2], it[4]) + '</button>';
       }).join('') + '</div></div>';
     });
-    $('avItems').innerHTML = html; return;
+    $('avItems').innerHTML = html; $('avItems').classList.add('rk'); return;
   }
+  $('avItems').classList.remove('rk');
   $('avItems').innerHTML = AV[avCat].filter(function (it) { return !(avCat === 'hair' && it[5] && it[5] !== av.gender); }).map(function (it) {
     var own = avOwned(avCat, it), col = avCat === 'shirt' && it[0] === 'sport' ? SPORT_COL[sp] : it[3];
     return '<button type="button" data-id="' + it[0] + '" aria-pressed="' + (av[avCat] === it[0]) + '" class="' + (own ? '' : 'locked') + '">' + (col ? '<span class="sw" style="background:' + col + '"></span>' : '') + esc(it[1]) + priceTag(own, it, it[2], it[6]) + '</button>';
@@ -3597,7 +3611,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 49, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 51, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 if (!data.settings.onboarded) $('onboard').hidden = false;
 

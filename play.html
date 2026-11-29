@@ -38,12 +38,12 @@ body.solo{background:#141922}
 .steps li{counter-increment:s;display:flex;gap:2.4vh;align-items:baseline;font-size:3.3vh;line-height:1.35;margin-bottom:3vh;color:var(--ink2)}
 .steps li::before{content:counter(s);font-family:var(--num);font-variation-settings:"wdth" 125;font-weight:800;color:#fff;font-size:3.6vh;min-width:3vh}
 .steps li b{color:#fff;font-weight:600}
-.codebox{text-align:center}
-.codebox .lbl{font-size:3vh;color:var(--ink2);margin-bottom:1vh}
-.code{font-size:22vh;line-height:1;letter-spacing:.06em;color:#fff}
-.status{margin-top:3vh;font-size:2.8vh;color:var(--ink2);min-height:4vh}
+.codebox{text-align:center;padding:5vh 5vh 5.5vh;box-sizing:border-box}
+.codebox .lbl{font-size:2.6vh;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin-bottom:2.5vh}
+.code{font-size:16vh;line-height:1;letter-spacing:.14em;color:#fff;padding-left:.14em}
+.status{margin-top:4vh;font-size:2.6vh;color:var(--ink2);min-height:4vh}
 .status.err{color:var(--amber)}
-.pairbtns{display:flex;gap:2vh;justify-content:center;margin-top:4vh;flex-wrap:wrap}
+.pairbtns{display:flex;gap:2vh;justify-content:center;margin-top:4.5vh;flex-wrap:wrap}
 .btn{padding:2vh 3.4vh;border-radius:99px;background:rgba(255,255,255,.12);font-size:2.6vh;font-weight:600}
 .btn.primary{background:var(--lime);color:var(--lime-ink)}
 
@@ -129,7 +129,7 @@ body.match .hud-top{display:none}
   border:1px solid rgba(255,255,255,.12)!important;
   box-shadow:inset 1.5px 1.5px 1px -1px rgba(255,255,255,.78),inset -1px -1px 1px -1px rgba(255,255,255,.42),inset 0 0 22px rgba(255,255,255,.05),0 14px 34px -18px rgba(0,0,0,.6)!important;
   -webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%)}
-.pairgrid>div:first-child{padding:3vh;border-radius:3vh}
+.pairgrid>div:first-child{padding:4.5vh;border-radius:3vh}
 .codebox{border-radius:3vh}
 .btn{border-radius:99px!important}
 .btn.primary{background-color:color-mix(in srgb, var(--lime) 70%, transparent)!important}
@@ -157,7 +157,6 @@ body.match .hud-top{display:none}
       <div class="status" id="pairStatus">Code aanmaken…</div>
       <div class="pairbtns">
         <button type="button" class="btn primary" id="btnSound">Geluid en volledig scherm aan</button>
-        <button type="button" class="btn" id="btnDemo">Oefenen zonder telefoon</button>
       </div>
     </div>
   </div>
@@ -5197,7 +5196,7 @@ $('btnSound').addEventListener('click', function () {
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {}
   $('btnSound').textContent = 'Geluid staat aan';
 });
-$('btnDemo').addEventListener('click', startDemo);
+
 function startDemo() { unlockAudio(); S.demo = true; startCountdown(); }
 
 document.addEventListener('keydown', function (e) {

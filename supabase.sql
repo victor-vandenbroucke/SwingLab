@@ -796,8 +796,16 @@ end $$;
 --  VERSIE 66: GROTE GETALLEN (punten en SwingPoints tot ruim 9 triljoen)
 -- =====================================================================
 drop view if exists public.ranglijst;
-alter table public.profiles alter column coins type bigint, alter column points type bigint, alter column swing_points type bigint;
-alter table public.spelers_overzicht alter column coins type bigint, alter column punten type bigint, alter column swing_points type bigint;
+do $$ begin
+  -- alleen wijzigen als het nog geen groot getaltype is (veilig om opnieuw uit te voeren)
+  if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'coins') <> 'bigint' then
+    drop trigger if exists overzicht_sync_upd on public.profiles;
+    alter table public.profiles alter column coins type bigint, alter column points type bigint, alter column swing_points type bigint;
+  end if;
+  if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'spelers_overzicht' and column_name = 'coins') <> 'bigint' then
+    alter table public.spelers_overzicht alter column coins type bigint, alter column punten type bigint, alter column swing_points type bigint;
+  end if;
+end $$;
 create or replace function public.division_for(sp bigint) returns text language sql immutable as $$
   select case when sp >= 3500 then 'Legende' when sp >= 2500 then 'Pro' when sp >= 1800 then 'Diamant' when sp >= 1200 then 'Platina'
               when sp >= 700 then 'Goud' when sp >= 300 then 'Zilver' else 'Brons' end;
@@ -818,6 +826,47 @@ begin
 end $$;
 drop trigger if exists zz_points_cap on public.profiles;
 create trigger zz_points_cap before insert or update on public.profiles for each row execute function public.points_cap();   -- loopt na de andere triggers (alfabetisch)
+
+-- =====================================================================
+--  VERSIE 77: ZUINIGER (minder geheugen en werk voor de database)
+-- =====================================================================
+-- snel zoeken zonder alles te doorlopen
+create index if not exists profiles_swing_points_idx on public.profiles (swing_points desc);
+create index if not exists friendships_requester_idx on public.friendships (requester);
+create index if not exists friendships_addressee_idx on public.friendships (addressee);
+create index if not exists rooms_host_created_idx on public.rooms (host, created_at desc);
+create index if not exists rooms_created_idx on public.rooms (created_at);
+create index if not exists invites_to_user_idx on public.invites (to_user, created_at desc);
+
+-- het spelersoverzicht alleen bijwerken als er iets verandert dat erin staat
+drop trigger if exists overzicht_sync on public.profiles;
+create trigger overzicht_sync after insert on public.profiles for each row execute function public.overzicht_from_profile();
+drop trigger if exists overzicht_sync_upd on public.profiles;
+create trigger overzicht_sync_upd after update on public.profiles for each row
+  when (old.username is distinct from new.username or old.coins is distinct from new.coins or old.swing_points is distinct from new.swing_points
+        or old.division is distinct from new.division or old.title is distinct from new.title or old.gender is distinct from new.gender
+        or old.hair is distinct from new.hair or old.beard is distinct from new.beard or old.hair_color is distinct from new.hair_color
+        or old.shirt is distinct from new.shirt or old.shorts is distinct from new.shorts or old.shoes is distinct from new.shoes
+        or old.extra is distinct from new.extra or old.racket is distinct from new.racket or old.unlocked_items is distinct from new.unlocked_items
+        or old.is_admin is distinct from new.is_admin)
+  execute function public.overzicht_from_profile();
+
+-- automatisch opruimen: oude speelmeldingen (na 10 minuten) en oude uitnodigingen (na 1 dag)
+create or replace function public.cleanup_old() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.rooms where created_at < now() - interval '10 minutes';
+  delete from public.invites where created_at < now() - interval '1 day';
+  return null;
+end $$;
+drop trigger if exists rooms_cleanup on public.rooms;
+create trigger rooms_cleanup after insert on public.rooms for each statement execute function public.cleanup_old();
+drop trigger if exists invites_cleanup on public.invites;
+create trigger invites_cleanup after insert on public.invites for each statement execute function public.cleanup_old();
+delete from public.rooms where created_at < now() - interval '10 minutes';
+delete from public.invites where created_at < now() - interval '1 day';
+
+-- de ranglijst wordt rechtstreeks uit de spelers gelezen: de aparte weergave is niet meer nodig
+drop view if exists public.ranglijst;
 
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:

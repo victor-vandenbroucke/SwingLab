@@ -1012,7 +1012,7 @@ input,select,textarea{font-size:16px!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 76</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 77</span></p>
   </section>
 </main>
 
@@ -2017,7 +2017,7 @@ function showView(name) {
     if (b.getAttribute('data-view') === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   if (name === 'home') renderHome();
-  if (name === 'profile' || name === 'home') liveRefresh();   // altijd de nieuwste gegevens
+  if (name === 'profile') liveRefresh();   // de nieuwste gegevens (hooguit één keer per minuut)
   if (name === 'stats') renderStats();
   if (name === 'settings') renderSettings();
   if (name === 'profile') { renderProfile(); if (ME) cloudRefresh(); }
@@ -2699,7 +2699,7 @@ document.addEventListener('visibilitychange', function () {
 setInterval(function () {
   if (document.visibilityState !== 'visible' || !loggedIn()) return;
   if (document.querySelector('#view-profile.active details[open] #frList')) { PLAYING.at = 0; loadPlaying(); }
-}, 20000);
+}, 30000);
 var PLAYING = { at: 0, map: {} };
 /* groen bolletje op de tab Profiel en bij Vrienden zolang een vriend live speelt */
 function showLive() {
@@ -2708,7 +2708,7 @@ function showLive() {
   var f = $('frLive'); if (f) f.hidden = !any;
 }
 // één kleine vraag per minuut (alleen ingelogd, met vrienden, en als de app in beeld is)
-setInterval(function () { if (document.visibilityState === 'visible' && loggedIn()) { PLAYING.at = 0; if (!CLOUD.friends.length) PLAYING.ids = null; loadPlaying(); } }, 60000);
+setInterval(function () { if (document.visibilityState === 'visible' && loggedIn()) { PLAYING.at = 0; if (!CLOUD.friends.length && Math.random() < 0.2) PLAYING.ids = null; loadPlaying(); } }, 120000);   // elke 2 minuten
 function loadPlaying() {
   if (!loggedIn()) { PLAYING.map = {}; showLive(); return; }
   var ids = CLOUD.friends.length ? CLOUD.friends : (PLAYING.ids || null);
@@ -2720,7 +2720,7 @@ function loadPlaying() {
     return;
   }
   if (!ids.length) { PLAYING.map = {}; showLive(); return; }
-  if (Date.now() - PLAYING.at < 20000) return; PLAYING.at = Date.now();
+  if (Date.now() - PLAYING.at < 25000) return; PLAYING.at = Date.now();
   q(SB.from('rooms').select('code, host, created_at').in('host', ids).gte('created_at', new Date(Date.now() - 3 * 60000).toISOString())).then(function (rows) {
     var m = {}; (rows || []).forEach(function (r) { m[r.host] = r.code; }); var changed = JSON.stringify(m) !== JSON.stringify(PLAYING.map);
     PLAYING.map = m; showLive(); if (changed) renderFriends();
@@ -3417,7 +3417,7 @@ addEventListener('scroll', ddClose, { passive: true });
 /* ---------- live gegevens: ophalen zodra je een tab opent of iets doet (geen zware achtergrondsync) ---------- */
 var LIVE = { at: 0 };
 function liveRefresh(force) {
-  if (!loggedIn() || (!force && Date.now() - LIVE.at < 3000)) return; LIVE.at = Date.now();
+  if (!loggedIn() || (!force && Date.now() - LIVE.at < 60000)) return; LIVE.at = Date.now();   // hooguit één keer per minuut
   q(SB.from('profiles').select('coins, swing_points, unlocked_items, title, avatar_version, first_name, last_name, display_name, friend_code, is_admin, division').eq('id', ME.id).maybeSingle()).then(function (pr) {
     if (!pr) return; Object.assign(ME.profile, pr); serverMirror(pr); renderProfile(); renderHome();
   }, function () {});
@@ -3630,7 +3630,7 @@ function cloudFail(e) {
 }
 function cloudAfterLogin() {
   CLOUD.busy = true; CLOUD.syncErr = ''; renderProfile();
-  cloudStep('profiel laden', q(SB.from('profiles').select('*').eq('id', ME.id).maybeSingle())).then(function (prof) {
+  cloudStep('profiel laden', q(SB.from('profiles').select('id, display_name, username, first_name, last_name, friend_code, settings, settings_updated_at, coins, swing_points, division, title, unlocked_items, avatar_version, is_admin').eq('id', ME.id).maybeSingle())).then(function (prof) {
     ME.profile = prof || { id: ME.id, display_name: 'Speler', settings: {}, settings_updated_at: new Date(0).toISOString() };
     // instellingen: de nieuwste versie wint
     var remoteAt = Date.parse(ME.profile.settings_updated_at || 0) || 0, rs = ME.profile.settings || {};
@@ -3646,7 +3646,7 @@ function cloudAfterLogin() {
 }
 function cloudRefresh() {
   if (!ME || CLOUD.busy) return;
-  if (Date.now() - CLOUD.syncedAt < 4000 && !CLOUD.syncErr) { renderProfile(); return; }
+  if (Date.now() - CLOUD.syncedAt < 60000 && !CLOUD.syncErr) { renderProfile(); return; }   // hooguit één keer per minuut
   CLOUD.busy = true; CLOUD.syncErr = ''; renderProfile();
   cloudStep('statistieken', cloudSyncStats()).then(function () { return cloudStep('vrienden en groepen', cloudLoadSocial()); })
     .then(function () { CLOUD.syncErr = ''; }, function (e) { cloudFail(e); })
@@ -3663,9 +3663,16 @@ function cloudPushStats() {
   SB.from('device_stats').upsert({ user_id: ME.id, device_id: DEVICE_ID, stats: data.stats, updated_at: new Date().toISOString() })
     .then(function (r) { if (!r.error) CLOUD.syncedAt = Date.now(); });
 }
+/* zuinig bewaren: alleen bij een echte wijziging, gebundeld, en zonder wat de server zelf bijhoudt (punten, SP, items) */
+var PUSH = { t: 0, last: '' };
 function cloudPushSettings() {
   if (!ME || !SB) return;
-  SB.from('profiles').update({ settings: data.settings, settings_updated_at: new Date(data.meta.settingsAt || Date.now()).toISOString() }).eq('id', ME.id).then(function () {});
+  clearTimeout(PUSH.t);
+  PUSH.t = setTimeout(function () {
+    var s = JSON.parse(JSON.stringify(data.settings)); delete s.points; delete s.owned; delete s.sp; delete s.title;
+    var js = JSON.stringify(s); if (js === PUSH.last) return; PUSH.last = js;
+    SB.from('profiles').update({ settings: s, settings_updated_at: new Date(data.meta.settingsAt || Date.now()).toISOString() }).eq('id', ME.id).then(function () {}, function () { PUSH.last = ''; });
+  }, 4000);
 }
 var cloudTimer = 0;
 function cloudSoon() { if (!ME) return; clearTimeout(cloudTimer); cloudTimer = setTimeout(function () { cloudPushStats(); }, 2500); }
@@ -4308,7 +4315,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 76, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 77, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

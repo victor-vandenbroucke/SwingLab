@@ -659,6 +659,8 @@ body.gated .tabbalk,body.gated .tabbar{display:none!important}
 #view-profile .dbody{padding:2px 16px 16px}
 #view-profile .inline{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 #view-profile .pill{margin:6px 6px 0 0}
+
+#view-profile .pf-sync.err{color:#e5484d;font-weight:600;cursor:pointer;max-width:320px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -791,7 +793,7 @@ body.gated .tabbalk,body.gated .tabbar{display:none!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 57</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 58</span></p>
   </section>
 </main>
 
@@ -3192,9 +3194,21 @@ function cloudErr(e) {
 }
 function q(p) { return p.then(function (r) { if (r.error) throw r.error; return r.data; }); }
 
+/* elke stap van het synchroniseren krijgt een tijdslimiet: nooit meer eindeloos wachten, en je ziet wat er misloopt */
+function cloudStep(label, p, ms) {
+  CLOUD.stage = label;
+  return Promise.race([Promise.resolve(p), new Promise(function (_, rej) { setTimeout(function () { var er = new Error('duurt te lang'); er.stage = label; rej(er); }, ms || 15000); })])
+    .catch(function (er) { if (er && !er.stage) er.stage = label; throw er; });
+}
+function cloudFail(e) {
+  var msg = (e && (e.message || e.error_description || e.details)) || String(e || 'onbekende fout');
+  CLOUD.syncErr = (e && e.stage ? e.stage + ': ' : '') + msg;
+  if (/column|relation|function .* does not exist|schema cache/i.test(msg)) CLOUD.syncErr += ' (voer supabase.sql opnieuw uit)';
+  if (/fetch|network|timeout|te lang/i.test(msg)) CLOUD.syncErr += ' (controleer je internet of of je Supabase-project gepauzeerd is)';
+}
 function cloudAfterLogin() {
-  CLOUD.busy = true; renderProfile();
-  q(SB.from('profiles').select('*').eq('id', ME.id).maybeSingle()).then(function (prof) {
+  CLOUD.busy = true; CLOUD.syncErr = ''; renderProfile();
+  cloudStep('profiel laden', q(SB.from('profiles').select('*').eq('id', ME.id).maybeSingle())).then(function (prof) {
     ME.profile = prof || { id: ME.id, display_name: 'Speler', settings: {}, settings_updated_at: new Date(0).toISOString() };
     // instellingen: de nieuwste versie wint
     var remoteAt = Date.parse(ME.profile.settings_updated_at || 0) || 0, rs = ME.profile.settings || {};
@@ -3203,16 +3217,18 @@ function cloudAfterLogin() {
       data.meta.settingsAt = remoteAt; lastSettingsJson = JSON.stringify(data.settings); saveLocal();
     } else if ((data.meta.settingsAt || 0) > remoteAt) cloudPushSettings();
     serverMirror(ME.profile);   // punten, SwingPoints en items komen van de server
-    return cloudSyncStats();
-  }).then(cloudLoadSocial).catch(function (e) { toast(cloudErr(e)); }).then(function () {
-    CLOUD.busy = false; renderHome(); renderProfile();
-  });
+    return cloudStep('statistieken', cloudSyncStats());
+  }).then(function () { return cloudStep('vrienden en groepen', cloudLoadSocial()); })
+    .then(function () { CLOUD.syncErr = ''; }, function (e) { cloudFail(e); })
+    .then(function () { CLOUD.busy = false; renderHome(); renderProfile(); });
 }
 function cloudRefresh() {
   if (!ME || CLOUD.busy) return;
-  if (Date.now() - CLOUD.syncedAt < 4000) { renderProfile(); return; }
-  CLOUD.busy = true;
-  cloudSyncStats().then(cloudLoadSocial).catch(function () {}).then(function () { CLOUD.busy = false; renderProfile(); renderHome(); });
+  if (Date.now() - CLOUD.syncedAt < 4000 && !CLOUD.syncErr) { renderProfile(); return; }
+  CLOUD.busy = true; CLOUD.syncErr = ''; renderProfile();
+  cloudStep('statistieken', cloudSyncStats()).then(function () { return cloudStep('vrienden en groepen', cloudLoadSocial()); })
+    .then(function () { CLOUD.syncErr = ''; }, function (e) { cloudFail(e); })
+    .then(function () { CLOUD.busy = false; renderProfile(); renderHome(); });
 }
 function cloudSyncStats() {
   var me = ME;
@@ -3413,10 +3429,11 @@ function renderProfile() {
     return;
   }
   var p = ME.profile || {};
-  $('pfAvatar').outerHTML = avatarHTML(p, true).replace('<div class="avatar big"', '<div class="avatar big" id="pfAvatar"');
+  var pfa = $('pfAvatar'); if (pfa) { var tmp = document.createElement('div'); tmp.innerHTML = avatarHTML(p, true); var nv = tmp.firstChild; nv.id = 'pfAvatar'; pfa.replaceWith(nv); }   // de foto houdt altijd zijn vaste plaats
   $('pfName').textContent = p.display_name || 'Speler';
   $('pfCode').textContent = p.friend_code ? 'Vriendcode ' + p.friend_code : '';
-  $('pfSync').textContent = CLOUD.busy ? 'Bezig met synchroniseren…' : (CLOUD.syncedAt ? 'Statistieken van ' + (CLOUD.others.length + 1) + (CLOUD.others.length ? ' toestellen' : ' toestel') + ' samen' : '');
+  $('pfSync').textContent = CLOUD.busy ? 'Bezig met synchroniseren…' : CLOUD.syncErr ? 'Synchroniseren lukt niet bij ' + CLOUD.syncErr + '. Tik om opnieuw te proberen.' : (CLOUD.syncedAt ? 'Statistieken van ' + (CLOUD.others.length + 1) + (CLOUD.others.length ? ' toestellen' : ' toestel') + ' samen' : '');
+  $('pfSync').classList.toggle('err', !!CLOUD.syncErr && !CLOUD.busy);
   $('meEmail').textContent = 'Ingelogd als ' + (ME.email || '');
   if (document.activeElement !== $('meFirst')) $('meFirst').value = p.first_name || String(p.display_name || '').split(/\s+/)[0] || '';
   if (document.activeElement !== $('meLast')) $('meLast').value = p.last_name || String(p.display_name || '').split(/\s+/).slice(1).join(' ');
@@ -3714,6 +3731,7 @@ function bind() {
   $('avClose').addEventListener('click', function () { $('avatarSheet').hidden = true; });
   $('avCats').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; avCat = b.getAttribute('data-cat'); renderAvatarSheet(); });
   $('btnInvite').addEventListener('click', openInvite);
+  $('pfSync').addEventListener('click', function () { if (CLOUD.syncErr && ME) { if (!ME.profile) cloudAfterLogin(); else { CLOUD.syncedAt = 0; cloudRefresh(); } } });
   $('tossBtn').addEventListener('click', doToss);
   $('invClose').addEventListener('click', function () { $('inviteSheet').hidden = true; });
   $('invShare').addEventListener('click', function () { var t = $('invText').textContent; if (navigator.share) navigator.share({ title: 'SwingLab online', text: t }).catch(function () {}); else { try { navigator.clipboard.writeText(t); toast('Gekopieerd.'); } catch (e) {} } });
@@ -3846,7 +3864,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 57, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 58, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 if (!data.settings.onboarded) $('onboard').hidden = false;
 

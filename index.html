@@ -841,6 +841,35 @@ input,select,textarea{font-size:16px!important}
 #avatarSheet .av-coins{padding:6px 10px;flex:0 0 auto}
 
 #avatarSheet .av-top h2{font-size:23px!important;overflow:visible;text-overflow:clip}
+
+/* versie 74: gegroepeerde kleren, eigen keuzemenu's, nette koppen */
+#avItems.grp{display:block!important}
+.avgroup{margin:4px 0 16px}
+.avg-t{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin:0 4px 8px}
+.avg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.avg-grid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 8px;border-radius:16px;font-size:12px;font-weight:600;color:var(--ink);text-align:center;min-height:86px}
+.avg-grid .sw2{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15),0 2px 6px -2px rgba(0,0,0,.3)}
+.avg-grid .nm{line-height:1.15}
+.avg-grid .price{font-size:10.5px;line-height:1.2}
+.avg-grid .locked{opacity:.7}
+.dd-native{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;overflow:hidden}
+.dd{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:12px 14px;border-radius:14px;font-size:15px;font-weight:600;color:var(--ink);background-color:var(--lg2-tint);background-image:var(--lg2-fill);border:1px solid var(--lg2-rand);box-shadow:var(--lg2-rim);text-align:left}
+.dd span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dd .li{flex:0 0 18px;width:18px;height:18px;color:var(--ink2)}
+.dd-pop{position:fixed;inset:0;z-index:300}
+.dd-panel{position:fixed;max-height:min(50vh,360px);overflow:auto;padding:6px;border-radius:18px;background:#f6f7f9;box-shadow:0 18px 40px -12px rgba(0,0,0,.4),inset 0 0 0 1px rgba(0,0,0,.06);animation:ddIn .16s ease-out}
+@media (prefers-color-scheme:dark){.dd-panel{background:#20242c;box-shadow:0 18px 40px -12px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.08)}}
+@keyframes ddIn{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.dd-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 12px;border-radius:12px;font-size:15px;color:var(--ink);background:none;text-align:left}
+.dd-opt.on{background:color-mix(in srgb, var(--lime) 16%, transparent);font-weight:700}
+.dd-opt .li{width:18px;height:18px;color:var(--lime)}
+.dd-opt:active{background:color-mix(in srgb, var(--lime) 10%, transparent)}
+#rankSheet .sportbadge{display:none!important}
+#rankSheet #rkRank:empty{display:none}
+#rankSheet h2{margin-bottom:4px}
+#rankSheet #rkPts{font-size:14px;color:var(--ink2);font-weight:600}
+.sheet h2{line-height:1.1}
+.sheet .sportbadge{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -975,7 +1004,7 @@ input,select,textarea{font-size:16px!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 73</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 74</span></p>
   </section>
 </main>
 
@@ -984,7 +1013,7 @@ input,select,textarea{font-size:16px!important}
 
   <div id="pfNoConfig" class="pf-note" hidden>
     <b>Accounts zijn nog niet ingesteld</b>
-    <p>Accounts werken zodra config.js is ingevuld.</p>
+    <p>Inloggen is nu even niet mogelijk. Probeer het later opnieuw.</p>
   </div>
 
   <div id="pfLoggedOut" hidden>
@@ -1330,7 +1359,7 @@ input,select,textarea{font-size:16px!important}
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="avTitle">
     <div class="av-top"><h2 id="avTitle">Jouw speler</h2><span class="coinchip av-coins" aria-label="punten"><i></i><b id="avCoins">0</b></span><button type="button" class="donebtn" id="avX">Klaar</button></div>
     <div class="avstage"><iframe id="avFrame" title="Jouw speler in 3D" loading="lazy"></iframe><span class="avhint">Sleep om te draaien</span></div>
-    <div class="avcats" role="group" aria-label="Onderdeel" id="avCats"><button type="button" data-cat="gender" aria-label="Wie" title="Wie"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="11" r="5.5" fill="currentColor" fill-opacity=".22"/><circle cx="16" cy="11" r="5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 27c1.2-5.3 5.1-8.5 10-8.5s8.8 3.2 10 8.5" fill="currentColor" fill-opacity=".22"/><path d="M6 27c1.2-5.3 5.1-8.5 10-8.5s8.8 3.2 10 8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="skin" aria-label="Huid" title="Huid"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="12" r="6" fill="#f1c7a4" stroke="currentColor" stroke-width="1.5"/><circle cx="21" cy="12" r="6" fill="#c98f62" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="21" r="6" fill="#7a4a2c" stroke="currentColor" stroke-width="1.5"/></svg></button><button type="button" data-cat="hair" aria-label="Haar" title="Haar"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="8" fill="#f1c7a4" stroke="currentColor" stroke-width="1.6"/><path d="M7.6 17c-.6-6.3 3.4-10.5 8.4-10.5s9 4.2 8.4 10.5c-1.6-2.6-4.4-4.2-8.4-4.4-4 .2-6.8 1.8-8.4 4.4z" fill="#3a2a1e" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="13" cy="19" r="1" fill="#222"/><circle cx="19" cy="19" r="1" fill="#222"/></svg></button><button type="button" data-cat="hairCol" aria-label="Haarkleur" title="Haarkleur"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M21.5 4.5a2.5 2.5 0 0 1 3.5 3.5l-8 8-3.5-3.5z" fill="currentColor" fill-opacity=".22"/><path d="M21.5 4.5a2.5 2.5 0 0 1 3.5 3.5l-8 8-3.5-3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 12.5 10 16c-2 2-1.5 4.5 0 6s4 2 6 0l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 27.5c-1.8-1.8-.3-5 1.5-6.2 1.2 1.3 2.6 2.7 3.9 3.9-1.2 1.8-3.6 4.1-5.4 2.3z" fill="#e0a83a" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button><button type="button" data-cat="beard" id="catBeard" aria-label="Baard" title="Baard"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="14" r="8" fill="#f1c7a4" stroke="currentColor" stroke-width="1.6"/><path d="M8.3 15.5c.3 6.8 3.6 11 7.7 11s7.4-4.2 7.7-11c-1.8 1.4-3.6 2-5.2 2-1 0-1.6-.8-2.5-.8s-1.5.8-2.5.8c-1.6 0-3.4-.6-5.2-2z" fill="#4a3424" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="13" cy="12.5" r="1" fill="#222"/><circle cx="19" cy="12.5" r="1" fill="#222"/></svg></button><button type="button" data-cat="shirt" aria-label="Shirt" title="Shirt"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M11.5 4.5 5 7.5 3 13l4.3 1.7 1.2-2.4V27.5h15V12.3l1.2 2.4L29 13l-2-5.5-6.5-3c-.6 2-2.4 3.4-4.5 3.4s-3.9-1.4-4.5-3.4z" fill="currentColor" fill-opacity=".22"/><path d="M11.5 4.5 5 7.5 3 13l4.3 1.7 1.2-2.4V27.5h15V12.3l1.2 2.4L29 13l-2-5.5-6.5-3c-.6 2-2.4 3.4-4.5 3.4s-3.9-1.4-4.5-3.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="shorts" aria-label="Broek" title="Broek"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M7.5 6h17l2 18h-8.2L16 14.5 13.7 24H5.5z" fill="currentColor" fill-opacity=".22"/><path d="M7.5 6h17l2 18h-8.2L16 14.5 13.7 24H5.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.3 9.5h17.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="shoes" aria-label="Schoenen" title="Schoenen"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M3.5 21.5v-6.5c0-1 .8-1.8 1.8-1.8h3.2l2 2.3h3.2l3-3.5h1.8c1.1 0 1.9.6 2.4 1.5l1.2 2.2c.6 1 1.6 1.7 2.8 1.9l2.6.5c1.6.3 2.8 1.7 2.8 3.4z" fill="currentColor" fill-opacity=".22"/><path d="M3.5 21.5v-6.5c0-1 .8-1.8 1.8-1.8h3.2l2 2.3h3.2l3-3.5h1.8c1.1 0 1.9.6 2.4 1.5l1.2 2.2c.6 1 1.6 1.7 2.8 1.9l2.6.5c1.6.3 2.8 1.7 2.8 3.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 21.5h25v2.5h-25z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 15.8l1.6 1.6M17.6 13.6l1.6 1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="racket" aria-label="Racket" title="Racket"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="18.5" cy="12" rx="8" ry="9" transform="rotate(35 18.5 12)" fill="currentColor" fill-opacity=".22"/><ellipse cx="18.5" cy="12" rx="8" ry="9" transform="rotate(35 18.5 12)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.6 18.6 5.2 26" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M13.5 9.5l9 9M16.5 6.5l9 9M11.5 13l7.5 7.5M14 17.5l7-7M16.5 20l7-7M12.5 13.5l6.5-6.5" stroke="currentColor" stroke-width="1" stroke-opacity=".55"/></svg></button><button type="button" data-cat="extra" aria-label="Extra" title="Extra"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 19.5c0-6.3 4.9-11 11-11s11 4.7 11 11z" fill="currentColor" fill-opacity=".22"/><path d="M5 19.5c0-6.3 4.9-11 11-11s11 4.7 11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 19.5h18.5c3 0 5.5 1 7.5 3H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 8.5v11M10 10.5c1.5 2.5 2.2 5.5 2.2 9M22 10.5c-1.5 2.5-2.2 5.5-2.2 9" stroke="currentColor" stroke-width="1.2" stroke-opacity=".5" fill="none"/><circle cx="16" cy="7.8" r="1.4" fill="currentColor"/></svg></button></div>
+    <div class="avcats" role="group" aria-label="Onderdeel" id="avCats"><button type="button" data-cat="gender" aria-label="Wie" title="Wie"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="11" r="5.5" fill="currentColor" fill-opacity=".22"/><circle cx="16" cy="11" r="5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 27c1.2-5.3 5.1-8.5 10-8.5s8.8 3.2 10 8.5" fill="currentColor" fill-opacity=".22"/><path d="M6 27c1.2-5.3 5.1-8.5 10-8.5s8.8 3.2 10 8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="skin" aria-label="Huid" title="Huid"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 28V15.5a2 2 0 0 1 4 0V22M14 21V10a2 2 0 0 1 4 0v11M18 20V11.5a2 2 0 0 1 4 0V21M22 20.5v-4a2 2 0 0 1 4 0V22c0 4-3 6.5-7 6.5h-2.5c-2.6 0-4.4-1-5.8-3L6 20.5a2 2 0 0 1 3-2.6L10 19" fill="currentColor" fill-opacity=".18"/><path d="M10 28V15.5a2 2 0 0 1 4 0V22M14 21V10a2 2 0 0 1 4 0v11M18 20V11.5a2 2 0 0 1 4 0V21M22 20.5v-4a2 2 0 0 1 4 0V22c0 4-3 6.5-7 6.5h-2.5c-2.6 0-4.4-1-5.8-3L6 20.5a2 2 0 0 1 3-2.6L10 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="hair" aria-label="Haar" title="Haar"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.3 16.5C8 10.5 11.6 6 16 6s8 4.5 7.7 10.5c-1.8-2.8-4.4-4.3-7.7-4.5-3.3.2-5.9 1.7-7.7 4.5z" fill="currentColor" fill-opacity=".85" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 21.5c1.8 1.3 4.2 1.3 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="hairCol" aria-label="Haarkleur" title="Haarkleur"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4.5c4 5 7.5 9.3 7.5 13.5a7.5 7.5 0 0 1-15 0c0-4.2 3.5-8.5 7.5-13.5z" fill="currentColor" fill-opacity=".18"/><path d="M16 4.5c4 5 7.5 9.3 7.5 13.5a7.5 7.5 0 0 1-15 0c0-4.2 3.5-8.5 7.5-13.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 19.5a3.5 3.5 0 0 0 3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="beard" id="catBeard" aria-label="Baard" title="Baard"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="13" r="7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.6 14.5c.3 7 3.6 11.5 7.4 11.5s7.1-4.5 7.4-11.5c-1.7 1.3-3.4 1.9-5 1.9-1 0-1.5-.8-2.4-.8s-1.4.8-2.4.8c-1.6 0-3.3-.6-5-1.9z" fill="currentColor" fill-opacity=".75" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.5 12h.01M18.5 12h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><button type="button" data-cat="shirt" aria-label="Shirt" title="Shirt"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M11.5 4.5 5 7.5 3 13l4.3 1.7 1.2-2.4V27.5h15V12.3l1.2 2.4L29 13l-2-5.5-6.5-3c-.6 2-2.4 3.4-4.5 3.4s-3.9-1.4-4.5-3.4z" fill="currentColor" fill-opacity=".22"/><path d="M11.5 4.5 5 7.5 3 13l4.3 1.7 1.2-2.4V27.5h15V12.3l1.2 2.4L29 13l-2-5.5-6.5-3c-.6 2-2.4 3.4-4.5 3.4s-3.9-1.4-4.5-3.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="shorts" aria-label="Broek" title="Broek"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M7.5 6h17l2 18h-8.2L16 14.5 13.7 24H5.5z" fill="currentColor" fill-opacity=".22"/><path d="M7.5 6h17l2 18h-8.2L16 14.5 13.7 24H5.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.3 9.5h17.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="shoes" aria-label="Schoenen" title="Schoenen"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M3.5 21.5v-6.5c0-1 .8-1.8 1.8-1.8h3.2l2 2.3h3.2l3-3.5h1.8c1.1 0 1.9.6 2.4 1.5l1.2 2.2c.6 1 1.6 1.7 2.8 1.9l2.6.5c1.6.3 2.8 1.7 2.8 3.4z" fill="currentColor" fill-opacity=".22"/><path d="M3.5 21.5v-6.5c0-1 .8-1.8 1.8-1.8h3.2l2 2.3h3.2l3-3.5h1.8c1.1 0 1.9.6 2.4 1.5l1.2 2.2c.6 1 1.6 1.7 2.8 1.9l2.6.5c1.6.3 2.8 1.7 2.8 3.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 21.5h25v2.5h-25z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 15.8l1.6 1.6M17.6 13.6l1.6 1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="racket" aria-label="Racket" title="Racket"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="18.5" cy="12" rx="8" ry="9" transform="rotate(35 18.5 12)" fill="currentColor" fill-opacity=".22"/><ellipse cx="18.5" cy="12" rx="8" ry="9" transform="rotate(35 18.5 12)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.6 18.6 5.2 26" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M13.5 9.5l9 9M16.5 6.5l9 9M11.5 13l7.5 7.5M14 17.5l7-7M16.5 20l7-7M12.5 13.5l6.5-6.5" stroke="currentColor" stroke-width="1" stroke-opacity=".55"/></svg></button><button type="button" data-cat="extra" aria-label="Extra" title="Extra"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 19.5c0-6.3 4.9-11 11-11s11 4.7 11 11z" fill="currentColor" fill-opacity=".22"/><path d="M5 19.5c0-6.3 4.9-11 11-11s11 4.7 11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 19.5h18.5c3 0 5.5 1 7.5 3H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 8.5v11M10 10.5c1.5 2.5 2.2 5.5 2.2 9M22 10.5c-1.5 2.5-2.2 5.5-2.2 9" stroke="currentColor" stroke-width="1.2" stroke-opacity=".5" fill="none"/><circle cx="16" cy="7.8" r="1.4" fill="currentColor"/></svg></button></div>
     <div class="avcatname" id="avCatName">Wie</div>
     <div class="items" id="avItems"></div>
     <button type="button" id="avClose" hidden></button>
@@ -1672,7 +1701,7 @@ function renderHome() {
   $('factBestLbl').textContent = 'km/u record ' + SPORTS[s.sport].name.toLowerCase();
   $('factTotal').textContent = fmt(VS().total);
 
-  document.body.dataset.sport = s.sport;
+  document.body.dataset.sport = s.sport; try { setTopColor(); } catch (e) {}
   renderRankCard();
   Array.prototype.forEach.call(document.querySelectorAll('#sportBar button'), function (b) {
     b.setAttribute('aria-pressed', String(b.getAttribute('data-sport') === s.sport));
@@ -1978,6 +2007,7 @@ function showView(name) {
     if (b.getAttribute('data-view') === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   if (name === 'home') renderHome();
+  if (name === 'profile' || name === 'home') liveRefresh();   // altijd de nieuwste gegevens
   if (name === 'stats') renderStats();
   if (name === 'settings') renderSettings();
   if (name === 'profile') { renderProfile(); if (ME) cloudRefresh(); }
@@ -3117,14 +3147,16 @@ function renderPfp() {
 }
 function openRank() {
   var sp = data.settings.sport;
-  $('rkSport').textContent = 'Ranglijst'; $('rkRank').textContent = divLabel();
-  $('rkPts').textContent = 'Alleen echte spelers, gerangschikt op SwingPoints.';
+  $('rkSport').textContent = 'Ranglijst'; $('rkRank').textContent = '';
+  $('rkPts').textContent = 'Echte spelers, op SwingPoints.';
   $('rkRecord').innerHTML = divProgressHTML();
   $('rkNext').textContent = 'Ranking-wedstrijden speel je tegen een AI op jouw niveau. Winst +25 SP, verlies -12 SP.';
   $('rkList').innerHTML = '<div class="rankrow"><span class="r"></span><span class="p">Laden…</span><span></span></div>';
   $('rankSheet').hidden = false;
   if (!loggedIn()) { $('rkList').innerHTML = '<div class="rankrow"><span class="r"></span><span class="p">Log in om op de ranglijst te staan.</span><span></span></div>'; return; }
-  q(SB.from('ranglijst').select('id, username, swing_points, division, avatar_version, plaats').limit(100)).then(function (rows) {
+  q(SB.from('profiles').select('id, username, display_name, swing_points, division, avatar_version').order('swing_points', { ascending: false }).limit(100)).then(function (rows) {
+    rows = (rows || []).filter(function (r) { return (r.username || r.display_name); });
+    var pl = 0, last = null; rows.forEach(function (r, i) { if (r.swing_points !== last) { pl = i + 1; last = r.swing_points; } r.plaats = pl; r.username = r.username || r.display_name; });
     $('rkList').innerHTML = (rows || []).map(function (r) {
       return '<div class="rankrow' + (r.id === ME.id ? ' me' : '') + '"><span class="r">' + r.plaats + '</span><span class="p">' + avatarHTML(r) + esc(r.username || '?') + ' <small>' + esc(r.division || '') + '</small></span><span class="v">' + fmt(r.swing_points || 0) + ' SP</span></div>';
     }).join('') || '<div class="rankrow"><span class="r"></span><span class="p">Nog niemand op de ranglijst.</span><span></span></div>';
@@ -3302,6 +3334,58 @@ function ptrBallSVG(sport) {
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
 document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 // dubbeltik-zoom staat uit via touch-action: manipulation (snel na elkaar tikken blijft werken)
+(function () {
+  function playing() { return (($('train') && !$('train').hidden) || ($('tvplay') && !$('tvplay').hidden)); }
+  function sync() {
+    var on = playing();
+    Array.prototype.forEach.call(document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=file]),textarea'), function (el) {
+      if (on) { if (!el.readOnly) { el.dataset.wasRw = '1'; el.readOnly = true; } } else if (el.dataset.wasRw) { el.readOnly = false; delete el.dataset.wasRw; }
+    });
+    if (on && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+  function watch() { ['train', 'tvplay'].forEach(function (id) { var el = $(id); if (el) new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ['hidden'] }); }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+})();
+/* ---------- eigen keuzemenu's (in plaats van die van iPhone of Android) ---------- */
+function ddSync(sel) { var b = sel.nextElementSibling; if (!b || !b.classList.contains('dd')) return; var o = sel.options[sel.selectedIndex]; b.querySelector('span').textContent = o ? o.text : ''; b.disabled = sel.disabled; }
+function ddClose() { var pop = document.querySelector('.dd-pop'); if (pop) pop.remove(); }
+function ddOpen(sel, btn) {
+  ddClose();
+  var pop = document.createElement('div'); pop.className = 'dd-pop';
+  var r = btn.getBoundingClientRect(), below = window.innerHeight - r.bottom, up = below < 260 && r.top > below;
+  var list = Array.prototype.map.call(sel.options, function (o, i) { return '<button type="button" class="dd-opt' + (i === sel.selectedIndex ? ' on' : '') + '" data-i="' + i + '"' + (o.disabled ? ' disabled' : '') + '><span>' + esc(o.text) + '</span>' + (i === sel.selectedIndex ? '<svg class="li" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>' : '') + '</button>'; }).join('');
+  pop.innerHTML = '<div class="dd-panel" style="left:' + Math.max(10, Math.min(r.left, window.innerWidth - Math.max(r.width, 220) - 10)) + 'px;min-width:' + Math.max(r.width, 220) + 'px;' + (up ? 'bottom:' + (window.innerHeight - r.top + 6) + 'px' : 'top:' + (r.bottom + 6) + 'px') + '">' + list + '</div>';
+  document.body.appendChild(pop);
+  pop.addEventListener('click', function (e) {
+    var o = e.target.closest('.dd-opt'); if (o && !o.disabled) { sel.selectedIndex = +o.getAttribute('data-i'); sel.dispatchEvent(new Event('change', { bubbles: true })); ddSync(sel); }
+    ddClose();
+  });
+  var on = pop.querySelector('.dd-opt.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+}
+function ddEnhance(root) {
+  Array.prototype.forEach.call((root || document).querySelectorAll('select:not([data-dd])'), function (sel) {
+    sel.setAttribute('data-dd', '1'); sel.classList.add('dd-native');
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'dd'; b.innerHTML = '<span></span><svg class="li" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
+    if (sel.id) b.setAttribute('aria-label', sel.getAttribute('aria-label') || sel.id);
+    sel.parentNode.insertBefore(b, sel.nextSibling);
+    b.addEventListener('click', function () { ddOpen(sel, b); });
+    sel.addEventListener('change', function () { ddSync(sel); });
+    new MutationObserver(function () { ddSync(sel); }).observe(sel, { childList: true, subtree: true, attributes: true });
+    ddSync(sel);
+  });
+}
+setInterval(function () { Array.prototype.forEach.call(document.querySelectorAll('select[data-dd]'), ddSync); }, 1000);
+addEventListener('scroll', ddClose, { passive: true });
+/* ---------- live gegevens: ophalen zodra je een tab opent of iets doet (geen zware achtergrondsync) ---------- */
+var LIVE = { at: 0 };
+function liveRefresh(force) {
+  if (!loggedIn() || (!force && Date.now() - LIVE.at < 3000)) return; LIVE.at = Date.now();
+  q(SB.from('profiles').select('coins, swing_points, unlocked_items, title, avatar_version, first_name, last_name, display_name, friend_code, is_admin, division').eq('id', ME.id).maybeSingle()).then(function (pr) {
+    if (!pr) return; Object.assign(ME.profile, pr); serverMirror(pr); renderProfile(); renderHome();
+  }, function () {});
+  try { PLAYING.at = 0; loadPlaying(); } catch (e) {}
+  try { CLOUD.syncedAt = 0; cloudRefresh(); } catch (e) {}
+}
 function setTopColor() {
   try {
     var dark = matchMedia('(prefers-color-scheme: dark)').matches, base = dark ? [11, 13, 16] : [236, 239, 241];
@@ -3352,6 +3436,25 @@ function renderAvatarSheet() {
     $('avItems').innerHTML = html; $('avItems').classList.add('rk'); return;
   }
   $('avItems').classList.remove('rk');
+  var PATTERN_IDS = ['streep', 'hoepels', 'ruit', 'stippen', 'diagonaal', 'pro', 'camo', 'regenboog'];
+  if (avCat === 'shirt' || avCat === 'shorts' || avCat === 'shoes') {
+    var grp = { Kleuren: [], Patronen: [], Speciaal: [], Divisie: [] };
+    AV[avCat].forEach(function (it) { if (it[6]) grp.Divisie.push(it); else if (PATTERN_IDS.indexOf(it[0]) >= 0) grp.Patronen.push(it); else if (it[0] === 'goud' || it[0] === 'neon') grp.Speciaal.push(it); else grp.Kleuren.push(it); });
+    var swatch = function (it) {
+      if (it[0] === 'sport') return SPORT_COL[sp];
+      var P = { streep: 'repeating-linear-gradient(90deg,' + SPORT_COL[sp] + ' 0 5px,#fff 5px 10px)', hoepels: 'repeating-linear-gradient(0deg,' + SPORT_COL[sp] + ' 0 6px,#fff 6px 12px)', ruit: 'conic-gradient(' + SPORT_COL[sp] + ' 25%,#fff 0 50%,' + SPORT_COL[sp] + ' 0 75%,#fff 0) 0 0/12px 12px', stippen: 'radial-gradient(#fff 30%,transparent 32%) 0 0/9px 9px,' + SPORT_COL[sp], diagonaal: 'repeating-linear-gradient(45deg,' + SPORT_COL[sp] + ' 0 5px,#fff 5px 9px)', pro: 'linear-gradient(135deg,' + SPORT_COL[sp] + ' 50%,#111 50%)', camo: 'radial-gradient(circle at 30% 30%,#5d6b3a 25%,transparent 26%),radial-gradient(circle at 70% 65%,#2f3b22 22%,transparent 23%),#7a8a50', regenboog: 'linear-gradient(90deg,#e5484d,#ff8a2a,#f2d43a,#2fbf5b,#2f7bff,#7a4be0)' };
+      return P[it[0]] || it[3] || '#888';
+    };
+    $('avItems').classList.add('grp');
+    $('avItems').innerHTML = Object.keys(grp).filter(function (k) { return grp[k].length; }).map(function (k) {
+      return '<div class="avgroup"><div class="avg-t">' + k + '</div><div class="avg-grid">' + grp[k].map(function (it) {
+        var own = avOwned(avCat, it);
+        return '<button type="button" data-id="' + it[0] + '" aria-pressed="' + (av[avCat] === it[0]) + '" class="' + (own ? '' : 'locked') + '"><span class="sw2" style="background:' + swatch(it) + '"></span><span class="nm">' + esc(it[1].replace(' (divisie)', '')) + '</span>' + priceTag(own, it, it[2], it[6]) + '</button>';
+      }).join('') + '</div></div>';
+    }).join('');
+    return;
+  }
+  $('avItems').classList.remove('grp');
   $('avItems').innerHTML = AV[avCat].filter(function (it) { return !(avCat === 'hair' && it[5] && it[5] !== av.gender); }).map(function (it) {
     var own = avOwned(avCat, it), col = avCat === 'shirt' && it[0] === 'sport' ? SPORT_COL[sp] : it[3];
     return '<button type="button" data-id="' + it[0] + '" aria-pressed="' + (av[avCat] === it[0]) + '" class="' + (own ? '' : 'locked') + '">' + (col ? '<span class="sw" style="background:' + col + '"></span>' : '') + esc(it[1]) + priceTag(own, it, it[2], it[6]) + '</button>';
@@ -3469,7 +3572,10 @@ function cloudErr(e) {
   if (/challenge_not_open/.test(m)) return 'Deze uitdaging is al afgelopen.';
   if (/rate limit|too many/i.test(m)) return 'Even te veel pogingen. Probeer het over een minuutje opnieuw.';
   if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Geen verbinding. Controleer je internet.';
-  return 'Dat lukte niet. Probeer het opnieuw.';
+  if (/JWT|token|session|not authenticated|Niet ingelogd/i.test(m)) return 'Je sessie is verlopen. Log uit en opnieuw in.';
+  if (/Niet genoeg punten/i.test(m)) return 'Je hebt niet genoeg punten.';
+  if (/Te snel/i.test(m)) return 'Even wachten en dan opnieuw.';
+  return 'Dat lukte niet. Probeer het opnieuw of log opnieuw in.';
 }
 function q(p) { return p.then(function (r) { if (r.error) throw r.error; return r.data; }); }
 
@@ -3482,8 +3588,7 @@ function cloudStep(label, p, ms) {
 function cloudFail(e) {
   var msg = (e && (e.message || e.error_description || e.details)) || String(e || 'onbekende fout');
   CLOUD.syncErr = (e && e.stage ? e.stage + ': ' : '') + msg;
-  if (/column|relation|function .* does not exist|schema cache/i.test(msg)) CLOUD.syncErr += ' (voer supabase.sql opnieuw uit)';
-  if (/fetch|network|timeout|te lang/i.test(msg)) CLOUD.syncErr += ' (controleer je internet of of je Supabase-project gepauzeerd is)';
+  CLOUD.syncErr = 'je gegevens laden' + (/fetch|network|timeout|te lang/i.test(msg) ? ': geen verbinding. Controleer je internet' : ': log uit en opnieuw in');
 }
 function cloudAfterLogin() {
   CLOUD.busy = true; CLOUD.syncErr = ''; renderProfile();
@@ -4153,6 +4258,9 @@ function bind() {
 /* ---------- Start ---------- */
 bind();
 bindProfile();
+ddEnhance();
+// vrienden openklappen: meteen zien wie er aan het spelen is
+document.addEventListener('toggle', function (e) { var d = e.target; if (d && d.open && d.querySelector && d.querySelector('#frList')) { try { PLAYING.at = 0; loadPlaying(); } catch (er) {} } }, true);
 renderProfile();
 // nieuw op dit toestel (nog nooit ingelogd)? Dan meteen het inlogscherm, nog voor Supabase geladen is
 try { if (sbConfig() && !localStorage.getItem('swinglab.auth')) gateShow(true); } catch (e) {}
@@ -4162,9 +4270,9 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 73, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 74, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
-if (!data.settings.onboarded) $('onboard').hidden = false;
+data.settings.onboarded = true;   // geen infoscherm meer bij de start
 
 /* Nieuwe versie: de service worker installeert hem op de achtergrond en wacht.
    Dan tonen we de melding; pas na "Activeren" schakelt de app over en laadt ze opnieuw. */

@@ -227,8 +227,8 @@ function winP() { return WIN_PERFECT * (WIN_K[S.level] || 1); }
 function winG() { return WIN_GOOD * (WIN_K[S.level] || 1); }
 /* volleys zijn makkelijker: een veel ruimere timing */
 function isVolleyBall(b) { return !!b && !b.overhead && ((b.dr && b.dr.type === 'volley') || !!b.volley); }
-function winFor(b) { return winG() * 1.8; }    // het blijft een spel: elke slag even ruim als een volley
-function winPFor(b) { return winP() * 1.6; }
+function winFor(b) { return winG() * (isVolleyBall(b) || (b && b.overhead) ? 1.8 : 2.8); }   // het blijft een spel: de kleinste zwaai in de buurt van de bal is genoeg
+function winPFor(b) { return winP() * (isVolleyBall(b) || (b && b.overhead) ? 1.6 : 2.2); }
 var DRAG = 0.022;                                   // luchtweerstand van de bal
 var BALL_K = { padel: 1.0, tennis: 1.15, pickleball: 0.65 }; // racketsnelheid naar balsnelheid
 var REBOUND = { rustig: 9, normaal: 11, snel: 14 };          // km/u die de inkomende bal zelf meegeeft

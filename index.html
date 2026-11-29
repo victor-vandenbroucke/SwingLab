@@ -652,9 +652,22 @@ body::before{display:block!important;content:"";position:fixed;left:0;right:0;to
 .avcats button[aria-pressed="true"]{color:#fff!important;background:var(--lime)!important;border-color:transparent;outline:0!important;box-shadow:0 8px 18px -10px color-mix(in srgb, var(--lime) 80%, transparent)!important}
 .avcats button[hidden]{display:none}
 .avcatname{text-align:center;font-size:13px;font-weight:700;color:var(--ink2);margin:6px 0 10px;letter-spacing:.02em}
+
+/* naar beneden trekken om te herladen: een bal die meedraait en dan tolt */
+.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:80;width:46px;height:46px;border-radius:50%;opacity:0;transform:translate(-50%,-10px);pointer-events:none;
+  background-color:var(--lg2-tint);box-shadow:var(--lg2-rim),0 10px 24px -10px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.ptr.back{transition:transform .3s ease,opacity .25s ease}
+.ptr-ball{width:32px;height:32px;will-change:transform}.ptr-ball svg{width:100%;height:100%;display:block}
+.ptr.ready{box-shadow:var(--lg2-rim),0 0 0 3px color-mix(in srgb, var(--lime) 45%, transparent),0 10px 24px -10px rgba(0,0,0,.35)}
+.ptr.spin{transform:translate(-50%,56px)!important;opacity:1!important;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.ptr.spin .ptr-ball{animation:ptrSpin .55s linear infinite,ptrBounce .55s ease-in-out infinite alternate}
+@keyframes ptrSpin{to{transform:rotate(360deg)}}
+@keyframes ptrBounce{from{translate:0 -3px}to{translate:0 3px}}
+@media (prefers-reduced-motion:reduce){.ptr.spin .ptr-ball{animation:none}}
 </style>
 </head>
 <body>
+<div class="ptr" id="ptr" aria-hidden="true"><div class="ptr-ball" id="ptrBall"></div></div>
 <div class="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <!-- ============ VANDAAG ============ -->
@@ -785,7 +798,7 @@ body::before{display:block!important;content:"";position:fixed;left:0;right:0;to
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 64</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 65</span></p>
   </section>
 </main>
 
@@ -3044,6 +3057,43 @@ function sendFocus() {
   try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'swinglab-focus', focus: f }, location.origin); } catch (e) {}
 }
 function sendAvToFrame() { var fr = $('avFrame'); try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'swinglab-av', av: myAv(), sport: data.settings.sport, name: myName() }, location.origin); } catch (e) {} }
+/* ---------- naar beneden trekken om te herladen, met een bal van je sport ---------- */
+function ptrBallSVG(sport) {
+  if (sport === 'pickleball') {
+    var holes = '', pts = [[12, 5], [6.5, 9], [17.5, 9], [12, 12], [7.5, 15.5], [16.5, 15.5], [12, 19]];
+    pts.forEach(function (q) { holes += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="1.5" fill="rgba(0,0,0,.28)"/>'; });
+    return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#f2d43a"/><circle cx="12" cy="12" r="11" fill="url(#ptrShade)"/>' + holes + '<defs><radialGradient id="ptrShade" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></radialGradient></defs></svg>';
+  }
+  return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#d8f04a"/><circle cx="12" cy="12" r="11" fill="url(#ptrShade)"/>' +
+    '<path d="M3.2 6.5C7.5 8.5 7.5 15.5 3.2 17.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M20.8 6.5C16.5 8.5 16.5 15.5 20.8 17.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>' +
+    '<defs><radialGradient id="ptrShade" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></radialGradient></defs></svg>';
+}
+(function () {
+  var PULL = 80, y0 = null, d = 0, busy = false;
+  function blocked() {
+    return busy || window.scrollY > 0 || document.body.style.overflow === 'hidden' || !$('authGate').hidden ||
+      !!document.querySelector('.backdrop:not([hidden])') || ($('train') && !$('train').hidden) || ($('tvplay') && !$('tvplay').hidden);
+  }
+  function show(dist) {
+    var el = $('ptr'), b = $('ptrBall'), p = Math.min(1, dist / PULL);
+    el.style.transform = 'translate(-50%,' + Math.min(dist * 0.6, PULL * 0.9) + 'px)'; el.style.opacity = String(Math.min(1, p * 1.4));
+    b.style.transform = 'rotate(' + Math.round(dist * 4) + 'deg) scale(' + (0.6 + 0.4 * p) + ')';
+    el.classList.toggle('ready', dist >= PULL);
+  }
+  addEventListener('touchstart', function (e) { if (blocked() || e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; d = 0; $('ptrBall').innerHTML = ptrBallSVG(data.settings.sport); $('ptr').classList.remove('back'); }, { passive: true });
+  addEventListener('touchmove', function (e) { if (y0 == null) return; d = e.touches[0].clientY - y0; if (d <= 0 || window.scrollY > 0) { d = 0; return; } show(d); }, { passive: true });
+  addEventListener('touchend', function () {
+    if (y0 == null) return; y0 = null;
+    var el = $('ptr');
+    if (d >= PULL) {
+      busy = true; el.classList.add('spin'); buzz(12);
+      var done = function () { location.reload(); };
+      try { if (loggedIn() && typeof cloudRefresh === 'function') { CLOUD.syncedAt = 0; cloudRefresh(); } } catch (er) {}
+      setTimeout(done, 900);
+    } else { el.classList.add('back'); el.style.transform = 'translate(-50%,-10px)'; el.style.opacity = '0'; }
+    d = 0;
+  });
+})();
 function setTopColor() {
   try {
     var dark = matchMedia('(prefers-color-scheme: dark)').matches, base = dark ? [11, 13, 16] : [236, 239, 241];
@@ -3893,7 +3943,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 64, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 65, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 if (!data.settings.onboarded) $('onboard').hidden = false;
 

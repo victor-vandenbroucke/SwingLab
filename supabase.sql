@@ -488,6 +488,257 @@ create policy overzicht_admin_read   on public.spelers_overzicht for select to a
 create policy overzicht_admin_update on public.spelers_overzicht for update to authenticated using (public.is_admin()) with check (public.is_admin());
 update public.profiles set updated_at = updated_at;   -- het overzicht meteen vullen voor bestaande accounts
 
+-- =====================================================================
+--  VERSIE 53: ANTI-CHEAT, SWINGPOINTS, WINKEL, PROFIELFOTO'S, ONLINE KAMERS
+--  Veilig om opnieuw uit te voeren.
+-- =====================================================================
+
+-- ---------- A. Nieuwe kolommen ----------
+alter table public.profiles add column if not exists first_name text;
+alter table public.profiles add column if not exists last_name text;
+alter table public.profiles add column if not exists coins integer not null default 0;            -- winkelpunten
+alter table public.profiles add column if not exists swing_points integer not null default 0;     -- SwingPoints (ranking)
+alter table public.profiles add column if not exists division text not null default 'Brons';
+alter table public.profiles add column if not exists equipped_gear jsonb;                        -- wat de speler draagt (kleding, racket)
+alter table public.profiles add column if not exists unlocked_items text[] not null default '{}';
+alter table public.profiles add column if not exists avatar_version integer not null default 0;
+alter table public.profiles add column if not exists last_award_at timestamptz;
+update public.profiles set coins = greatest(coins, coalesce(points, 0)), unlocked_items = case when cardinality(unlocked_items) = 0 then coalesce(unlocked, '{}') else unlocked_items end;
+
+-- ---------- B. Divisies op basis van SwingPoints ----------
+create or replace function public.division_for(sp integer) returns text language sql immutable as $$
+  select case when sp >= 3500 then 'Legende' when sp >= 2500 then 'Pro' when sp >= 1800 then 'Diamant' when sp >= 1200 then 'Platina'
+              when sp >= 700 then 'Goud' when sp >= 300 then 'Zilver' else 'Brons' end;
+$$;
+create or replace function public.title_for(d text) returns text language sql immutable as $$
+  select case d when 'Legende' then 'SwingLab Legende' when 'Pro' then 'Pro Tour' when 'Diamant' then 'All-Star' when 'Platina' then 'Master'
+                when 'Goud' then 'Competitiespeler' when 'Zilver' then 'Clubspeler' else 'Rookie' end;
+$$;
+
+-- ---------- C. Bewaking: spelers kunnen beschermde velden niet zelf aanpassen ----------
+-- Toegelaten voor een speler zelf: naam, voornaam, achternaam, avatar_version, equipped_gear, settings (zonder punten).
+-- Coins, swing_points, division, unlocked_items, titel en is_admin veranderen alleen via de veilige functies hieronder,
+-- door de beheerder, of in het Supabase-dashboard.
+create or replace function public.profiles_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare a jsonb;
+begin
+  if tg_op = 'UPDATE' and auth.uid() is not null and not public.is_admin() and coalesce(current_setting('swinglab.rpc', true), '') <> '1' then
+    new.coins := old.coins; new.swing_points := old.swing_points; new.division := old.division; new.unlocked_items := old.unlocked_items;
+    new.is_admin := old.is_admin; new.title := old.title; new.points := old.points; new.unlocked := old.unlocked;
+    new.division_padel := old.division_padel; new.division_tennis := old.division_tennis; new.division_pickleball := old.division_pickleball;
+    new.rank_points_padel := old.rank_points_padel; new.rank_points_tennis := old.rank_points_tennis; new.rank_points_pickleball := old.rank_points_pickleball;
+    new.last_award_at := old.last_award_at;
+  end if;
+  -- wat de speler draagt komt uit de app (veilig om zelf te kiezen)
+  a := new.settings -> 'avatar';
+  if a is not null and (tg_op = 'INSERT' or new.settings is distinct from old.settings) then
+    new.equipped_gear := a; new.avatar := a; new.gender := a ->> 'gender'; new.skin := a ->> 'skin'; new.hair := a ->> 'hair'; new.beard := a ->> 'beard';
+    new.hair_color := a ->> 'hairCol'; new.shirt := a ->> 'shirt'; new.shorts := a ->> 'shorts'; new.shoes := a ->> 'shoes'; new.extra := a ->> 'extra'; new.racket := a -> 'racket';
+  end if;
+  new.username := coalesce(nullif(trim(coalesce(new.first_name, '') || ' ' || coalesce(new.last_name, '')), ''), nullif(new.display_name, ''), new.username);
+  new.points := new.coins; new.unlocked := new.unlocked_items;
+  new.division := public.division_for(new.swing_points);
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists profiles_sync on public.profiles;
+drop trigger if exists profiles_guard on public.profiles;
+create trigger profiles_guard before insert or update on public.profiles for each row execute function public.profiles_guard();
+
+-- ---------- D. Veilige functies (RPC) ----------
+-- Na een training of wedstrijd: winkelpunten (coins) en SwingPoints toekennen, met de juiste divisie.
+create or replace function public.award_match(p_mode text, p_good integer default 0, p_won boolean default false, p_stronger boolean default false)
+returns json language plpgsql security definer set search_path = public as $$
+declare me public.profiles; c integer := 0; sp integer := 0; before_div text; good integer := least(greatest(coalesce(p_good, 0), 0), 300);
+begin
+  if auth.uid() is null then raise exception 'Niet ingelogd'; end if;
+  select * into me from public.profiles where id = auth.uid() for update;
+  if me.last_award_at is not null and me.last_award_at > now() - interval '10 seconds' then raise exception 'Te snel na elkaar'; end if;
+  before_div := public.division_for(me.swing_points);
+  if p_mode = 'ranked' then sp := case when p_won then (case when p_stronger then 30 else 25 end) else -12 end;     -- ranking: alleen SwingPoints
+  elsif p_mode = 'match' then c := good * 10 + case when p_won then 500 else 150 end;                              -- wedstrijd: winkelpunten
+  else c := good * 10; end if;                                                                                     -- training: winkelpunten
+  perform set_config('swinglab.rpc', '1', true);
+  update public.profiles set coins = coins + c, swing_points = greatest(0, swing_points + sp), last_award_at = now() where id = auth.uid() returning * into me;
+  -- exclusieve items en titels voor elke bereikte divisie
+  update public.profiles set
+    unlocked_items = (select array(select distinct unnest(me.unlocked_items || (select array_agg('div:' || lower(d)) from unnest(array['Brons','Zilver','Goud','Platina','Diamant','Pro','Legende']) with ordinality t(d, n)
+                       where n <= array_position(array['Brons','Zilver','Goud','Platina','Diamant','Pro','Legende'], public.division_for(me.swing_points)))))),
+    title = public.title_for(public.division_for(me.swing_points))
+  where id = auth.uid() returning * into me;
+  return json_build_object('coins', me.coins, 'swing_points', me.swing_points, 'division', me.division, 'title', me.title, 'unlocked_items', me.unlocked_items,
+    'promoted', me.division <> before_div and me.swing_points > 0 and sp > 0, 'demoted', me.division <> before_div and sp < 0, 'coins_added', c, 'sp_added', sp);
+end $$;
+
+-- De winkel: prijzen staan op de server, niet in de browser.
+create table if not exists public.shop_items (id text primary key, price integer not null check (price >= 0));
+insert into public.shop_items (id, price) values
+  ('hair:kort', 3000),
+  ('hair:buzz', 3000),
+  ('hair:afro', 6000),
+  ('hair:hanenkam', 15000),
+  ('hair:cornrows', 8000),
+  ('hair:bob', 3000),
+  ('hair:lang', 5000),
+  ('hair:vlecht', 6000),
+  ('hair:boxbraids', 12000),
+  ('beard:sik', 4000),
+  ('beard:kort', 6000),
+  ('beard:vol', 9000),
+  ('shirt:navy', 2000),
+  ('shirt:rood', 2000),
+  ('shirt:groen', 2000),
+  ('shirt:oranje', 2000),
+  ('shirt:roze', 3000),
+  ('shirt:paars', 3000),
+  ('shirt:streep', 8000),
+  ('shirt:hoepels', 8000),
+  ('shirt:ruit', 10000),
+  ('shirt:stippen', 10000),
+  ('shirt:diagonaal', 12000),
+  ('shirt:pro', 20000),
+  ('shirt:camo', 30000),
+  ('shirt:goud', 60000),
+  ('shirt:regenboog', 80000),
+  ('shorts:grijs', 1500),
+  ('shorts:blauw', 2000),
+  ('shorts:groen', 2000),
+  ('shorts:oranje', 3000),
+  ('shorts:rood', 6000),
+  ('shorts:camo', 25000),
+  ('shoes:rood', 4000),
+  ('shoes:blauw', 4000),
+  ('shoes:neon', 15000),
+  ('shoes:goud', 50000),
+  ('extra:zweetband', 6000),
+  ('extra:pet', 10000),
+  ('extra:bril', 5000),
+  ('extra:zonnebril', 20000),
+  ('extra:oorbellen', 4000),
+  ('rkshape:padel:traan', 4000),
+  ('rkshape:padel:diamant', 8000),
+  ('rkshape:tennis:oversize', 4000),
+  ('rkshape:tennis:compact', 4000),
+  ('rkshape:pickleball:lang', 4000),
+  ('rkshape:pickleball:breed', 4000),
+  ('rkcol:roze', 1500),
+  ('rkcol:paars', 1500),
+  ('rkcol:navy', 1500),
+  ('rkcol:neon', 6000)
+on conflict (id) do update set price = excluded.price;
+alter table public.shop_items enable row level security;
+drop policy if exists shop_read on public.shop_items;
+create policy shop_read on public.shop_items for select to anon, authenticated using (true);
+
+create or replace function public.buy_item(p_item text)
+returns json language plpgsql security definer set search_path = public as $$
+declare pr integer; me public.profiles;
+begin
+  if auth.uid() is null then raise exception 'Niet ingelogd'; end if;
+  select price into pr from public.shop_items where id = p_item;
+  if pr is null then raise exception 'Onbekend item'; end if;
+  select * into me from public.profiles where id = auth.uid() for update;
+  if p_item = any(me.unlocked_items) then return json_build_object('coins', me.coins, 'unlocked_items', me.unlocked_items, 'already', true); end if;
+  if me.coins < pr then raise exception 'Niet genoeg punten'; end if;
+  perform set_config('swinglab.rpc', '1', true);
+  update public.profiles set coins = coins - pr, unlocked_items = array_append(unlocked_items, p_item) where id = auth.uid() returning * into me;
+  return json_build_object('coins', me.coins, 'unlocked_items', me.unlocked_items);
+end $$;
+
+-- Beheerder: alles van elk account aanpassen (ook via het verborgen paneel in de app)
+create or replace function public.admin_update_profile(p_id uuid, p jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Alleen voor de beheerder'; end if;
+  perform set_config('swinglab.rpc', '1', true);
+  update public.profiles set
+    first_name = coalesce(p ->> 'first_name', first_name), last_name = coalesce(p ->> 'last_name', last_name), display_name = coalesce(p ->> 'display_name', display_name),
+    coins = coalesce((p ->> 'coins')::int, coins), swing_points = coalesce((p ->> 'swing_points')::int, swing_points),
+    unlocked_items = coalesce(array(select jsonb_array_elements_text(p -> 'unlocked_items')), unlocked_items), is_admin = coalesce((p ->> 'is_admin')::boolean, is_admin)
+  where id = p_id;
+end $$;
+create or replace function public.admin_delete_profile(p_id uuid) returns void language plpgsql security definer set search_path = public, auth as $$
+begin
+  if not public.is_admin() then raise exception 'Alleen voor de beheerder'; end if;
+  delete from auth.users where id = p_id;
+end $$;
+-- Je eigen account verwijderen (de app wist eerst je profielfoto uit de opslag)
+create or replace function public.delete_my_account() returns void language plpgsql security definer set search_path = public, auth as $$
+begin
+  if auth.uid() is null then raise exception 'Niet ingelogd'; end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke all on function public.award_match(text, integer, boolean, boolean) from public, anon;
+revoke all on function public.buy_item(text) from public, anon;
+revoke all on function public.delete_my_account() from public, anon;
+revoke all on function public.admin_update_profile(uuid, jsonb) from public, anon;
+revoke all on function public.admin_delete_profile(uuid) from public, anon;
+grant execute on function public.award_match(text, integer, boolean, boolean) to authenticated;
+grant execute on function public.buy_item(text) to authenticated;
+grant execute on function public.delete_my_account() to authenticated;
+grant execute on function public.admin_update_profile(uuid, jsonb) to authenticated;
+grant execute on function public.admin_delete_profile(uuid) to authenticated;
+drop policy if exists profiles_admin_delete on public.profiles;
+create policy profiles_admin_delete on public.profiles for delete to authenticated using (public.is_admin());
+
+-- ---------- E. Ranglijst: alleen echte spelers ----------
+create or replace view public.ranglijst with (security_invoker = true) as
+select id, username, swing_points, division, title, avatar_version, rank() over (order by swing_points desc) as plaats
+from public.profiles where coalesce(username, '') <> '' order by swing_points desc;
+
+-- ---------- F. Online kamers ----------
+create table if not exists public.rooms (
+  code text primary key check (code ~ '^[0-9]{4}$'),
+  host uuid not null references public.profiles(id) on delete cascade,
+  sport text, open boolean not null default true, created_at timestamptz not null default now()
+);
+alter table public.rooms enable row level security;
+drop policy if exists rooms_read on public.rooms; drop policy if exists rooms_write on public.rooms; drop policy if exists rooms_admin on public.rooms;
+create policy rooms_read  on public.rooms for select to authenticated using (true);
+create policy rooms_write on public.rooms for all to authenticated using (host = auth.uid()) with check (host = auth.uid());
+create policy rooms_admin on public.rooms for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ---------- G. Profielfoto's: kleine bestanden, één per speler ----------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 102400, array['image/jpeg', 'image/webp', 'image/png'])
+on conflict (id) do update set public = true, file_size_limit = 102400, allowed_mime_types = array['image/jpeg', 'image/webp', 'image/png'];
+drop policy if exists avatars_read on storage.objects;
+drop policy if exists avatars_insert on storage.objects;
+drop policy if exists avatars_update on storage.objects;
+drop policy if exists avatars_delete on storage.objects;
+create policy avatars_read   on storage.objects for select using (bucket_id = 'avatars');
+create policy avatars_insert on storage.objects for insert to authenticated with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy avatars_update on storage.objects for update to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy avatars_delete on storage.objects for delete to authenticated using (bucket_id = 'avatars' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+
+-- ---------- H. Spelersoverzicht bijwerken met de nieuwe kolommen ----------
+alter table public.spelers_overzicht add column if not exists coins integer;
+alter table public.spelers_overzicht add column if not exists swing_points integer;
+alter table public.spelers_overzicht add column if not exists divisie text;
+create or replace function public.overzicht_from_profile() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.spelers_overzicht as o (id, speler, punten, coins, swing_points, divisie, titel, geslacht, kapsel, baard, haarkleur, shirt, broek, schoenen, extra, racket, vrijgespeeld, beheerder, laatst_gewijzigd)
+  values (new.id, new.username, new.coins, new.coins, new.swing_points, new.division, new.title, new.gender, new.hair, new.beard, new.hair_color, new.shirt, new.shorts, new.shoes, new.extra, new.racket, new.unlocked_items, new.is_admin, new.updated_at)
+  on conflict (id) do update set speler = excluded.speler, punten = excluded.punten, coins = excluded.coins, swing_points = excluded.swing_points, divisie = excluded.divisie, titel = excluded.titel,
+    geslacht = excluded.geslacht, kapsel = excluded.kapsel, baard = excluded.baard, haarkleur = excluded.haarkleur, shirt = excluded.shirt, broek = excluded.broek, schoenen = excluded.schoenen,
+    extra = excluded.extra, racket = excluded.racket, vrijgespeeld = excluded.vrijgespeeld, beheerder = excluded.beheerder, laatst_gewijzigd = excluded.laatst_gewijzigd;
+  return new;
+end $$;
+create or replace function public.overzicht_to_profile() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if pg_trigger_depth() > 1 then return new; end if;
+  perform set_config('swinglab.rpc', '1', true);
+  update public.profiles set display_name = coalesce(nullif(new.speler, ''), display_name), coins = coalesce(new.coins, new.punten, coins), swing_points = coalesce(new.swing_points, swing_points),
+    title = new.titel, gender = new.geslacht, hair = new.kapsel, beard = new.baard, hair_color = new.haarkleur, shirt = new.shirt, shorts = new.broek, shoes = new.schoenen, extra = new.extra,
+    unlocked_items = coalesce(new.vrijgespeeld, '{}'), is_admin = new.beheerder
+  where id = new.id;
+  return new;
+end $$;
+update public.profiles set updated_at = now();
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

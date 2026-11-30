@@ -1083,7 +1083,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 90</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 92</span></p>
   </section>
 </main>
 
@@ -2730,7 +2730,14 @@ function tvStartSession(code) {
   });
 }
 
-function tvSend(m) { if (TVS && TVS.conn && TVS.conn.open) { try { TVS.conn.send(m); } catch (e) {} } }
+/* Racketstanden (type 'o') zijn talrijk en mogen wegvallen; slagen nooit.
+   Is de verbinding even druk, dan slaan we racketstanden over, zodat een slag nooit achter een wachtrij komt te staan. */
+function tvBusy() { try { var dc = TVS && TVS.conn && (TVS.conn.dataChannel || TVS.conn._dc); return dc && typeof dc.bufferedAmount === 'number' ? dc.bufferedAmount : 0; } catch (e) { return 0; } }
+function tvSend(m) {
+  if (!(TVS && TVS.conn && TVS.conn.open)) return;
+  if (m && m.type === 'o' && tvBusy() > 512) return;   // druk: deze racketstand overslaan (de volgende komt zo)
+  try { TVS.conn.send(m); } catch (e) {}
+}
 
 function tvCleanup() {
   var me = TVS; if (!me) return;
@@ -2949,7 +2956,7 @@ function tvOnOrient(e) {
   if (TVS.yaw == null && TVS.conn && TVS.conn.open) TVS.yaw = heading([-R[2], -R[5], -R[8]]);
   var now = performance.now();
   if (TVS.step === 'ready') tvReadyCheck(R);
-  if ((TVS.step === 'play' || TVS.step === 'calib' || TVS.step === 'ready') && TVS.yaw != null && now - TVS.lastO > 15) {
+  if ((TVS.step === 'play' || TVS.step === 'calib' || TVS.step === 'ready') && TVS.yaw != null && now - TVS.lastO > 50) {   // 20 keer per seconde is genoeg (het scherm vult de tussenstanden aan)
     TVS.lastO = now;
     var r3 = function (v) { return [Math.round(v[0] * 1000) / 1000, Math.round(v[1] * 1000) / 1000, Math.round(v[2] * 1000) / 1000]; };
     tvSend({ type: 'o', y: r3(toCourt([R[1], R[4], R[7]], TVS.yaw)), z: r3(toCourt([R[2], R[5], R[8]], TVS.yaw)), p: r3(TVS.pos) });
@@ -4447,7 +4454,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 90, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 92, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 
@@ -4487,7 +4494,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 /* alleen voor tests */
-window.__swinglab = { liveState: function () { return { friends: CLOUD.friends.length, map: JSON.stringify(PLAYING.map), at: PLAYING.at, busy: CLOUD.busy, logged: !!loggedIn() }; }, speedFor: function (wx, wy, wz, r, lin) { if (lin != null) { LIN.ok = true; LIN.vz = lin; LIN.vd = lin; } return strokeSpeed(wx, wy, wz, r); }, data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, soloFlight: soloFlight, setR: function (R) { if (TVS) TVS.R = R; } };
+window.__swinglab = { sendTest: function (busy) { var sent = []; var old = TVS; TVS = { conn: { open: true, dataChannel: { bufferedAmount: busy }, send: function (m) { sent.push(m.type); } } }; tvSend({ type: 'o' }); tvSend({ type: 'o' }); tvSend({ type: 'swing', speed: 80 }); TVS = old; return sent; }, liveState: function () { return { friends: CLOUD.friends.length, map: JSON.stringify(PLAYING.map), at: PLAYING.at, busy: CLOUD.busy, logged: !!loggedIn() }; }, speedFor: function (wx, wy, wz, r, lin) { if (lin != null) { LIN.ok = true; LIN.vz = lin; LIN.vd = lin; } return strokeSpeed(wx, wy, wz, r); }, data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, soloFlight: soloFlight, setR: function (R) { if (TVS) TVS.R = R; } };
 })();
 </script>
 </body>

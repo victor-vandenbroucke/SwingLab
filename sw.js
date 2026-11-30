@@ -1,6 +1,6 @@
 /* SwingLab service worker: werkt offline na het eerste bezoek.
    Verhoog CACHE bij elke nieuwe versie zodat oude bestanden opgeruimd worden. */
-const CACHE = 'swinglab-v97';
+const CACHE = 'swinglab-v98';
 const ASSETS = ['./', './index.html', './play.html', './tv.html', './linkworx-wit.png', './linkworx-kleur.png', './manifest.webmanifest', './peerjs.min.js', './three.min.js', './three-extra.js', './speler-man-licht.glb', './speler-man-donker.glb', './speler-vrouw-licht.glb', './speler-vrouw-donker.glb', './supabase.js', './omweg.js', './591.supabase.js',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
 

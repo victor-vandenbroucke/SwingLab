@@ -1103,7 +1103,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 97</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 98</span></p>
   </section>
 </main>
 
@@ -2756,6 +2756,15 @@ function tvStartSession(code) {
 
 /* Racketstanden (type 'o') zijn talrijk en mogen wegvallen; slagen nooit.
    Is de verbinding even druk, dan slaan we racketstanden over, zodat een slag nooit achter een wachtrij komt te staan. */
+var CLK = { t: 0, best: [], last: 0 };
+function clockPing() { if (TVS && TVS.conn && TVS.conn.open) { try { TVS.conn.send({ type: 'ping', p: performance.now() }); } catch (e) {} } }
+function clockPong(m) {
+  var now = performance.now(), rtt = now - m.p; if (!(rtt >= 0 && rtt < 2000)) return;
+  CLK.best.push({ rtt: rtt, off: m.t - (m.p + rtt / 2) }); if (CLK.best.length > 10) CLK.best.shift();
+  var b = CLK.best.slice().sort(function (x, y) { return x.rtt - y.rtt; })[0];   // de snelste meting is de nauwkeurigste
+  if (now - CLK.last > 1500) { CLK.last = now; try { TVS.conn.send({ type: 'clock', off: Math.round(b.off * 10) / 10, rtt: Math.round(b.rtt) }); } catch (e) {} }
+}
+setInterval(function () { if (TVS && TVS.conn && TVS.conn.open) clockPing(); else CLK.best = []; }, 2000);
 function tvBusy() { try { var dc = TVS && TVS.conn && (TVS.conn.dataChannel || TVS.conn._dc); return dc && typeof dc.bufferedAmount === 'number' ? dc.bufferedAmount : 0; } catch (e) { return 0; } }
 function tvSend(m) {
   if (!(TVS && TVS.conn && TVS.conn.open)) return;
@@ -3066,7 +3075,7 @@ function tvSwing(ev) {
       var lift = swingLift(ev.vec, TVS.sigma);
       if (lift != null && TVS.liftCal != null) rel = Math.round(lift - TVS.liftCal);
     }
-    var msg = { type: 'swing', speed: Math.round(ev.peak), dir: dir, lag: Math.round(ev.at - ev.tPeak) };
+    var msg = { type: 'swing', speed: Math.round(ev.peak), dir: dir, lag: Math.round(ev.at - ev.tPeak), tp: Math.round(ev.tPeak * 10) / 10 };
     if (rel != null) msg.lift = rel;
     if (az != null) msg.az = Math.round(az);
     // effect: sterk omhoog = lob, licht omhoog = topspin, omlaag of open blad = slice, anders vlak
@@ -3115,6 +3124,7 @@ function tvOnData(m) {
     else if (TVS.step === 'wait') renderWait();
     return;
   }
+  if (m.type === 'pong') { clockPong(m); return; }
   if (m.type === 'tossNow') { buzz([25]); $('tvVerdict').textContent = 'Nu slaan!'; return; }
   if (m.type === 'serveTurn') { SERVE_MODE = true; showToss(); $('tvVerdict').textContent = m.second ? 'Tweede opslag' : 'Jouw opslag'; $('tvVerdict').className = 'tv-verdict num'; $('tvSub').textContent = data.settings.sport === 'tennis' ? 'De bal gaat zo omhoog. Sla als hij valt.' : 'De bal stuit zo voor je. Sla als hij opkomt.'; buzz([30, 40, 30]); return; }
   if (m.type === 'goReady') { if (TVS.isHost === false && (TVS.step === 'wait' || TVS.step === 'play')) tvBeginReady(); return; }
@@ -4600,7 +4610,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 97, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 98, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

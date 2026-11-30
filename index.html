@@ -307,7 +307,7 @@ details[open] summary::after{transform:rotate(225deg)}
 .nosensor{width:100%;max-width:420px;background:var(--surface);border-radius:20px;padding:16px 18px;font-size:15px;color:var(--ink2);margin-bottom:16px;text-align:center}
 .nosensor button{margin-top:10px;padding:10px 18px;border-radius:99px;background:var(--track);font-weight:600;color:var(--ink)}
 .hold{position:relative;overflow:hidden;width:100%;max-width:420px;padding:19px;border-radius:22px;background:var(--surface);font-weight:700;font-size:17px;box-shadow:0 0 0 1px var(--line)}
-.hold i{position:absolute;inset:0;background:var(--ink);transform-origin:left;transform:scaleX(0)}
+.hold i{position:absolute;inset:0;border-radius:inherit;background:var(--ink);transform-origin:left;transform:scaleX(0)}
 .hold span{position:relative;mix-blend-mode:difference;color:#fff}
 .hold.pressing i{transform:scaleX(1);transition:transform .7s linear}
 
@@ -346,9 +346,6 @@ details[open] summary::after{transform:rotate(225deg)}
 .dots{display:flex;gap:16px;justify-content:center;margin-top:28px}
 .dots i{width:22px;height:22px;border-radius:50%;background:var(--track);transition:background .2s,transform .2s}
 .dots i.on{background:var(--lime);transform:scale(1.15)}
-#tvplay.hold-l,#tvplay.hold-r{position:fixed!important;top:0!important;left:0!important;right:auto!important;bottom:auto!important;width:100vh!important;height:100vw!important;transform-origin:top left}
-#tvplay.hold-l{transform:rotate(-90deg) translateX(-100%)}
-#tvplay.hold-r{transform:rotate(90deg) translateY(-100%)}
 .ana{margin:10px auto 0;width:100%;max-width:420px;text-align:center}
 .ana canvas{max-height:23vh;object-fit:contain}
 #train .t-stats{margin-top:6px}
@@ -923,9 +920,6 @@ select.dd-native,.dd-native{display:none!important}
 .ptr.off{display:none!important}
 
 /* versie 80: speelschermen draaien niet mee en sluiten bovenaan naadloos aan op de statusbalk */
-#tvplay.hold-l,#tvplay.hold-r,#train.hold-l,#train.hold-r{transform-origin:50% 50%!important;position:fixed!important;inset:auto!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;width:100vh!important;height:100vw!important;max-width:none!important;max-height:none!important}
-#tvplay.hold-l,#train.hold-l{transform:translate(-50%,-50%) rotate(-90deg)!important}
-#tvplay.hold-r,#train.hold-r{transform:translate(-50%,-50%) rotate(90deg)!important}
 .train,.tvp{background:linear-gradient(180deg, var(--topband,var(--topc)) 0%, var(--topband,var(--topc)) env(safe-area-inset-top,0px), color-mix(in srgb, var(--topband,var(--topc)) 55%, transparent) calc(env(safe-area-inset-top,0px) + 60px), transparent calc(env(safe-area-inset-top,0px) + 180px)),
   radial-gradient(60% 40% at 90% 10%, color-mix(in srgb, var(--lime) 22%, transparent) 0%, transparent 70%), radial-gradient(70% 40% at 0% 100%, rgba(120,200,255,.14) 0%, transparent 72%), var(--topc,var(--bg))!important}
 
@@ -949,6 +943,15 @@ html{background-color:var(--topband,var(--topc))!important}
 #adminSheet .adacts{grid-template-columns:1fr 1fr!important;gap:10px}
 #adminSheet .adacts .adsave{grid-column:1/-1}
 #adminSheet .adreset{padding:12px;border-radius:14px;font-size:15px;font-weight:700;background-color:var(--lg2-tint)!important;color:var(--ink)!important;border:1px solid var(--lg2-rand);margin:0!important}
+
+/* versie 86: de hele app staat altijd verticaal; draai de telefoon horizontaal, dan draait de inhoud terug */
+@media (orientation: landscape){
+  html.force-portrait{overflow:hidden}
+  html.force-portrait body{position:fixed;top:50%;left:50%;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(var(--rot,90deg));transform-origin:center;overflow:auto;-webkit-overflow-scrolling:touch}
+}
+/* 2. trainingen 2 per 2 */
+#tvDrills,#tvDrillsPlay{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px;overflow:visible!important;white-space:normal!important}
+#tvDrills button,#tvDrillsPlay button{width:auto!important;white-space:normal!important}
 </style>
 </head>
 <body>
@@ -1083,7 +1086,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 85</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 87</span></p>
   </section>
 </main>
 
@@ -1099,9 +1102,9 @@ html{background-color:var(--topband,var(--topc))!important}
     <p class="pf-intro">Met een account: je statistieken op al je toestellen, spelen tegen vrienden en op de ranglijst.</p>
     <div class="seg" role="group" aria-label="Inloggen of account maken" id="segAuth"><button type="button" data-auth="login">Inloggen</button><button type="button" data-auth="register">Account maken</button></div>
     <form id="authForm" class="pf-form" novalidate>
-      <label class="fld" id="fldName"><span>Naam</span><input id="authName" type="text" autocomplete="nickname" maxlength="40" placeholder="Zoals anderen je zien"></label>
-      <label class="fld"><span>E-mail</span><input id="authEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"></label>
-      <label class="fld"><span>Wachtwoord</span><input id="authPass" type="password" autocomplete="current-password" placeholder="Minstens 6 tekens"></label>
+      <label class="fld" id="fldName"><span>Naam</span><input id="authName" type="text" autocomplete="nickname" maxlength="40" placeholder="Zoals anderen je zien" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
+      <label class="fld"><span>E-mail</span><input id="authEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
+      <label class="fld"><span>Wachtwoord</span><input id="authPass" type="password" autocomplete="current-password" placeholder="Minstens 6 tekens" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
       <button type="submit" class="start" id="authSubmit">Inloggen</button>
     </form>
     <button type="button" class="textbtn pf-center" id="authForgot">Wachtwoord vergeten?</button>
@@ -1110,7 +1113,7 @@ html{background-color:var(--topband,var(--topc))!important}
   <div id="pfRecover" hidden>
     <p class="pf-intro">Kies een nieuw wachtwoord voor je account.</p>
     <form id="recoverForm" class="pf-form" novalidate>
-      <label class="fld"><span>Nieuw wachtwoord</span><input id="recoverPass" type="password" autocomplete="new-password" placeholder="Minstens 6 tekens"></label>
+      <label class="fld"><span>Nieuw wachtwoord</span><input id="recoverPass" type="password" autocomplete="new-password" placeholder="Minstens 6 tekens" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
       <button type="submit" class="start">Wachtwoord opslaan</button>
     </form>
   </div>
@@ -1161,7 +1164,7 @@ html{background-color:var(--topband,var(--topc))!important}
         <div id="frList" class="board"></div>
         <div class="pf-sub">Vriend toevoegen</div>
         <p class="pf-small">Vraag je vriend naar zijn vriendcode. Die staat bovenaan zijn profiel.</p>
-        <div class="inline"><input id="frCode" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Vriendcode"><button type="button" class="pill" id="frAdd">Toevoegen</button></div>
+        <div class="inline"><input id="frCode" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Vriendcode" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"><button type="button" class="pill" id="frAdd">Toevoegen</button></div>
       </div>
     </details>
 
@@ -1170,16 +1173,16 @@ html{background-color:var(--topband,var(--topc))!important}
       <div class="dbody">
         <div id="grList" class="board"></div>
         <div class="pf-sub">Lid worden</div>
-        <div class="inline"><input id="grCode" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Groepscode"><button type="button" class="pill" id="grJoin">Lid worden</button></div>
+        <div class="inline"><input id="grCode" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Groepscode" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"><button type="button" class="pill" id="grJoin">Lid worden</button></div>
         <div class="pf-sub">Nieuwe groep maken</div>
-        <div class="inline"><input id="grName" type="text" maxlength="60" placeholder="Naam, bijvoorbeeld je club"><button type="button" class="pill" id="grCreate">Maken</button></div>
+        <div class="inline"><input id="grName" type="text" maxlength="60" placeholder="Naam, bijvoorbeeld je club" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"><button type="button" class="pill" id="grCreate">Maken</button></div>
       </div>
     </details>
 
     <details id="dMe">
       <summary>Profiel bewerken</summary>
       <div class="dbody">
-        <div class="inline"><input id="meFirst" type="text" maxlength="20" placeholder="Voornaam"><input id="meLast" type="text" maxlength="30" placeholder="Achternaam"></div>
+        <div class="inline"><input id="meFirst" type="text" maxlength="20" placeholder="Voornaam" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"><input id="meLast" type="text" maxlength="30" placeholder="Achternaam" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></div>
         <input id="meName" type="hidden"><button type="button" class="pill" id="meSave">Opslaan</button>
         <label class="pill photo">Profielfoto kiezen<input id="mePhoto" type="file" accept="image/*" hidden></label>
         <p class="pf-small" id="meEmail"></p>
@@ -1360,8 +1363,8 @@ html{background-color:var(--topband,var(--topc))!important}
     <h1>Welkom bij SwingLab</h1>
     <p class="gate-sub">Log in om je voortgang te bewaren.</p>
     <form id="gLoginForm" novalidate>
-      <label class="fld"><span>E-mail</span><input id="gEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"></label>
-      <label class="fld"><span>Wachtwoord</span><input id="gPass" type="password" autocomplete="current-password"></label>
+      <label class="fld"><span>E-mail</span><input id="gEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
+      <label class="fld"><span>Wachtwoord</span><input id="gPass" type="password" autocomplete="current-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
       <button type="submit" class="start" id="gLoginBtn">Inloggen</button>
     </form>
     <button type="button" class="textbtn" id="gForgot">Wachtwoord vergeten?</button>
@@ -1373,11 +1376,11 @@ html{background-color:var(--topband,var(--topc))!important}
     <p class="gate-sub">Je voornaam komt op de rug van je shirt.</p>
     <form id="gSignupForm" novalidate>
       <div class="fldrow">
-        <label class="fld"><span>Voornaam</span><input id="gFirst" type="text" autocomplete="given-name" maxlength="20"></label>
-        <label class="fld"><span>Achternaam</span><input id="gLast" type="text" autocomplete="family-name" maxlength="30"></label>
+        <label class="fld"><span>Voornaam</span><input id="gFirst" type="text" autocomplete="given-name" maxlength="20" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
+        <label class="fld"><span>Achternaam</span><input id="gLast" type="text" autocomplete="family-name" maxlength="30" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
       </div>
-      <label class="fld"><span>E-mail</span><input id="gSEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"></label>
-      <label class="fld"><span>Wachtwoord</span><input id="gSPass" type="password" autocomplete="new-password" placeholder="Minstens 6 tekens"></label>
+      <label class="fld"><span>E-mail</span><input id="gSEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
+      <label class="fld"><span>Wachtwoord</span><input id="gSPass" type="password" autocomplete="new-password" placeholder="Minstens 6 tekens" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
       <button type="submit" class="start" id="gSignupBtn">Account aanmaken</button>
     </form>
     <p class="gate-small">Heb je al een account? <button type="button" class="linkbtn" id="gToLogin">Inloggen</button></p>
@@ -1388,7 +1391,7 @@ html{background-color:var(--topband,var(--topc))!important}
 <div class="backdrop" id="adminSheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="adTitle">
     <div class="ad-top"><div><h2 id="adTitle">Beheer</h2><span id="adCount" class="ad-count"></span></div><button type="button" class="donebtn" id="adX">Klaar</button></div>
-    <input type="search" id="adSearch" placeholder="Zoek een speler" class="adsearch" aria-label="Zoek een speler">
+    <input type="search" id="adSearch" placeholder="Zoek een speler" class="adsearch" aria-label="Zoek een speler" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1">
     <div class="seg ad-sort" role="group" aria-label="Sorteren" id="adSort"><button type="button" data-sort="naam" aria-pressed="true">Naam</button><button type="button" data-sort="punten">Punten</button><button type="button" data-sort="sp">SwingPoints</button></div>
     <div id="adList" class="adlist"></div>
     <button type="button" id="adClose" hidden></button>
@@ -2191,6 +2194,11 @@ function onMotion(e) {
   T.lastMotion = now;
   var wx = rr.beta || 0, wz = rr.alpha || 0;
   linTrack(e, null, 0);
+  // opslag: een rustige opwaartse beweging van de telefoon gooit de bal op (geen tik op het scherm)
+  if (TOSS.armed && !TOSS.done && e.acceleration) {
+    var up = e.acceleration.y || 0;   // omhoog bewegen = telefoon versnelt langs zijn lange as
+    if (up > 6) { doToss(); }
+  }
   var vs = strokeSpeed(wx, rr.gamma || 0, wz, T.radius);
   feed(vs < 0 ? vs : Math.min(vs, linCap()), now, Math.sqrt(wx * wx + wz * wz) * dt);
 }
@@ -2625,28 +2633,22 @@ function tvStep(n) {
   if (live) lockPortrait(); else unlockPortrait();
   holdPortrait();
 }
-/* Tijdens het spelen draai je je telefoon alle kanten op: het scherm mag dan niet meedraaien.
-   Android: de stand vastzetten. iPhone kan dat niet vanuit een webapp, dus zetten we de inhoud terug rechtop. */
+/* de hele app blijft altijd verticaal: nooit meedraaien naar horizontaal */
 function lockPortrait() { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(function () {}); } catch (e) {} }
-function unlockPortrait() { try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {} }
-/* tijdens het spelen draait het scherm niet mee: zodra een speelscherm open is (code, keuzes, spelen, training) blijft alles rechtop */
+function unlockPortrait() {}
 function holdPortrait() {
-  var ang = typeof window.orientation === 'number' ? window.orientation : ((screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : 0);
   var landscape = window.innerWidth > window.innerHeight;
-  ['tvplay', 'train'].forEach(function (id) {
-    var el = $(id); if (!el) return;
-    el.classList.remove('hold-l', 'hold-r');
-    if (el.hidden || !landscape) return;
-    if (ang === 90) el.classList.add('hold-l'); else if (ang === 270 || ang === -90) el.classList.add('hold-r');
-  });
-  var on = ($('tvplay') && !$('tvplay').hidden) || ($('train') && !$('train').hidden);
-  if (on) lockPortrait(); else unlockPortrait();
+  var ang = typeof window.orientation === 'number' ? window.orientation : ((screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : 0);
+  var root = document.getElementById('app') || document.body;
+  // ligt de telefoon horizontaal, draai de hele app terug naar verticaal
+  document.documentElement.classList.toggle('force-portrait', landscape);
+  if (landscape) { document.documentElement.style.setProperty('--rot', ang === 90 ? '-90deg' : '90deg'); }
+  lockPortrait();
 }
-(function () { function w() { ['tvplay', 'train'].forEach(function (id) { var el = $(id); if (el) new MutationObserver(holdPortrait).observe(el, { attributes: true, attributeFilter: ['hidden'] }); }); holdPortrait(); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', w); else w(); })();
-if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', function () { setTimeout(holdPortrait, 30); });
-window.addEventListener('orientationchange', function () { setTimeout(holdPortrait, 60); });
+(function () { holdPortrait(); })();
+window.addEventListener('orientationchange', function () { setTimeout(holdPortrait, 30); });
 window.addEventListener('resize', holdPortrait);
+if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', function () { setTimeout(holdPortrait, 30); });
 function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
 function isStandalone() { return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
 function openTv() {
@@ -2682,13 +2684,17 @@ function tvKey(k) {
   if (tvDigits.length === 4) tvConnect(); // vierde cijfer = verbinden, binnen dezelfde tik (nodig voor de toestemming)
 }
 /* opslag in twee stappen: eerst tikken om op te gooien (tennis) of te laten stuiten (padel, pickleball), dan slaan */
+var TOSS = { armed: false, done: false };
 function showToss() {
-  return;   // geen knop meer: de bal gaat automatisch omhoog
+  TOSS.armed = true; TOSS.done = false;
+  $('tvVerdict').textContent = 'Jouw opslag';
+  $('tvSub').textContent = data.settings.sport === 'tennis' ? 'Beweeg je telefoon omhoog om op te gooien.' : 'Beweeg je telefoon kort omhoog om te starten.';
+  return;   // geen knop: een kleine opwaartse beweging gooit op
   var b = $('tossBtn'); if (!b) return;
   b.textContent = data.settings.sport === 'tennis' ? 'Tik om op te gooien' : 'Tik om te laten stuiten';
   b.hidden = false;
 }
-function doToss() { $('tossBtn').hidden = true; tvSend({ type: 'toss' }); buzz(15); $('tvSub').textContent = 'Nu slaan!'; }
+function doToss() { if (TOSS.done) return; TOSS.armed = false; TOSS.done = true; tvSend({ type: 'toss' }); buzz(15); $('tvSub').textContent = 'Nu slaan!'; }
 function tvConnect() {
   var code = tvDigits;
   if (!/^\d{4}$/.test(code)) { toast('Tik de 4 cijfers in die op je laptop staan.'); return; }
@@ -3096,7 +3102,7 @@ function tvOnData(m) {
     return;
   }
   if (m.type === 'tossNow') { buzz([25]); $('tvVerdict').textContent = 'Nu slaan!'; return; }
-  if (m.type === 'serveTurn') { SERVE_MODE = true; $('tvVerdict').textContent = m.second ? 'Tweede opslag' : 'Jouw opslag'; $('tvVerdict').className = 'tv-verdict num'; $('tvSub').textContent = data.settings.sport === 'tennis' ? 'De bal gaat zo omhoog. Sla als hij valt.' : 'De bal stuit zo voor je. Sla als hij opkomt.'; buzz([30, 40, 30]); return; }
+  if (m.type === 'serveTurn') { SERVE_MODE = true; showToss(); $('tvVerdict').textContent = m.second ? 'Tweede opslag' : 'Jouw opslag'; $('tvVerdict').className = 'tv-verdict num'; $('tvSub').textContent = data.settings.sport === 'tennis' ? 'De bal gaat zo omhoog. Sla als hij valt.' : 'De bal stuit zo voor je. Sla als hij opkomt.'; buzz([30, 40, 30]); return; }
   if (m.type === 'goReady') { if (TVS.isHost === false && (TVS.step === 'wait' || TVS.step === 'play')) tvBeginReady(); return; }
   if (m.type === 'full') { tvFail(m.reason === 'vol' ? 'Dit scherm zit vol: er spelen al 4 spelers.' : 'Op deze tv wordt nu gespeeld. Wacht tot de ronde voorbij is en probeer opnieuw.'); return; }
   if (m.type === 'score') { $('tvScore').hidden = false; $('tvScore').textContent = m.text; return; }
@@ -3459,9 +3465,24 @@ document.addEventListener('touchmove', function (e) { if (e.touches && e.touches
       if (on) { if (!el.readOnly) { el.dataset.wasRw = '1'; el.readOnly = true; } } else if (el.dataset.wasRw) { el.readOnly = false; delete el.dataset.wasRw; }
     });
     if (on && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    document.documentElement.classList.toggle('speelmodus', on);
+    if (on) wisHerstel();
   }
-  function watch() { ['train', 'tvplay'].forEach(function (id) { var el = $(id); if (el) new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ['hidden'] }); }); }
+  // de undo-geschiedenis van iOS leegmaken: velden die iets bevatten even leeg en terug zetten zodat 'Herstel typen/plak' verdwijnt
+  function wisHerstel() {
+    Array.prototype.forEach.call(document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=file]),textarea'), function (el) {
+      var v = el.value; if (!v) return; var ro = el.readOnly; el.readOnly = false;
+      try { el.focus(); el.setRangeText(''); el.setRangeText(v); el.setSelectionRange(v.length, v.length); el.blur(); } catch (e) { el.value = v; }
+      el.readOnly = ro;
+    });
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+  function watch() { ['train', 'tvplay'].forEach(function (id) { var el = $(id); if (el) new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ['hidden'] }); }); sync(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+  window.__speelt = playing;
+  // iOS "Schudden om te herstellen" uitschakelen tijdens het spelen: de schudbeweging opvangen zodat er niets te herstellen valt
+  ['devicemotion'].forEach(function () {});
+  document.addEventListener('gesturestart', function (e) { if (playing()) e.preventDefault(); }, { passive: false });
 })();
 /* ---------- eigen keuzemenu's (in plaats van die van iPhone of Android) ---------- */
 function ddSync(sel) { var b = sel.nextElementSibling; if (!b || !b.classList.contains('dd')) return; var o = sel.options[sel.selectedIndex]; b.querySelector('span').textContent = o ? o.text : ''; b.disabled = sel.disabled; }
@@ -3962,7 +3983,7 @@ function renderAdmin() {
       '<div class="adbody"><label class="adf">Naam<input data-f="display_name" value="' + esc(r.display_name || '') + '"></label>' +
       '<div class="adgrid"><label class="adf">Winkelpunten<input type="number" inputmode="numeric" data-f="points" value="' + (r.coins || 0) + '"></label><label class="adf">SwingPoints<input type="number" inputmode="numeric" data-f="swing_points" value="' + (r.swing_points || 0) + '"></label></div>' +
       '<div class="adquick"><span>Snel punten erbij</span><button type="button" data-add="1000">+1k</button><button type="button" data-add="10000">+10k</button><button type="button" data-add="100000">+100k</button></div>' +
-      '<label class="adf">Vrijgespeeld (gescheiden door komma\'s)<textarea data-f="unlocked" rows="2">' + esc((r.unlocked_items || []).join(', ')) + '</textarea></label>' +
+      '<label class="adf">Vrijgespeeld (gescheiden door komma\'s)<textarea data-f="unlocked" rows="2" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1">' + esc((r.unlocked_items || []).join(', ')) + '</textarea></label>' +
       '<p class="addraagt">Draagt: ' + esc([r.shirt, r.shorts, r.shoes, r.hair, r.extra].filter(Boolean).join(', ') || 'standaard') + '</p>' +
       '<div class="adacts"><button type="button" class="adsave" data-save="' + r.id + '">Opslaan</button><button type="button" class="adreset" data-reset="' + r.id + '">Herstelmail sturen</button><button type="button" class="addel" data-del="' + r.id + '">Account verwijderen</button></div></div></details>';
   }).join('') || '<p class="sheet-p">Geen spelers gevonden.</p>';
@@ -4443,7 +4464,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 85, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 87, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

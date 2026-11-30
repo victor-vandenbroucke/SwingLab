@@ -883,6 +883,14 @@ end $$;
 revoke all on function public.admin_email_of(uuid) from public, anon;
 grant execute on function public.admin_email_of(uuid) to authenticated;
 
+-- =====================================================================
+--  VERSIE 94: ONTBREKENDE WINKELITEMS (blauw en roze haar)
+-- =====================================================================
+insert into public.shop_items (id, price) values
+  ('hairCol:blauw', 12000),
+  ('hairCol:roze', 12000)
+on conflict (id) do update set price = excluded.price;
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

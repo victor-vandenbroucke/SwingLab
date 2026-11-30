@@ -945,10 +945,7 @@ html{background-color:var(--topband,var(--topc))!important}
 #adminSheet .adreset{padding:12px;border-radius:14px;font-size:15px;font-weight:700;background-color:var(--lg2-tint)!important;color:var(--ink)!important;border:1px solid var(--lg2-rand);margin:0!important}
 
 /* versie 86: de hele app staat altijd verticaal; draai de telefoon horizontaal, dan draait de inhoud terug */
-@media (orientation: landscape){
-  html.force-portrait{overflow:hidden}
-  html.force-portrait body{position:fixed;top:50%;left:50%;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(var(--rot,90deg));transform-origin:center;overflow:auto;-webkit-overflow-scrolling:touch}
-}
+/* geen gedwongen verticale stand meer: het scherm volgt je telefoon */
 /* 2. trainingen 2 per 2 */
 #tvDrills,#tvDrillsPlay{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px;overflow:visible!important;white-space:normal!important}
 #tvDrills button,#tvDrillsPlay button{width:auto!important;white-space:normal!important}
@@ -1086,7 +1083,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 88</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 90</span></p>
   </section>
 </main>
 
@@ -2630,25 +2627,11 @@ function tvStep(n) {
   $('tvStop').hidden = !live;
   $('tvClose').hidden = live;
   if (TVS) TVS.step = n;
-  if (live) lockPortrait(); else unlockPortrait();
-  holdPortrait();
 }
-/* de hele app blijft altijd verticaal: nooit meedraaien naar horizontaal */
-function lockPortrait() { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(function () {}); } catch (e) {} }
+/* het scherm volgt gewoon je telefoon of browser (geen eigen draai-vergrendeling meer) */
+function lockPortrait() {}
 function unlockPortrait() {}
-function holdPortrait() {
-  var landscape = window.innerWidth > window.innerHeight;
-  var ang = typeof window.orientation === 'number' ? window.orientation : ((screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : 0);
-  var root = document.getElementById('app') || document.body;
-  // ligt de telefoon horizontaal, draai de hele app terug naar verticaal
-  document.documentElement.classList.toggle('force-portrait', landscape);
-  if (landscape) { document.documentElement.style.setProperty('--rot', ang === 90 ? '-90deg' : '90deg'); }
-  lockPortrait();
-}
-(function () { holdPortrait(); })();
-window.addEventListener('orientationchange', function () { setTimeout(holdPortrait, 30); });
-window.addEventListener('resize', holdPortrait);
-if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', function () { setTimeout(holdPortrait, 30); });
+function holdPortrait() {}
 function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
 function isStandalone() { return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
 function openTv() {
@@ -4464,7 +4447,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 88, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 90, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

@@ -936,6 +936,15 @@ select.dd-native,.dd-native{display:none!important}
 #avatarSheet .avstage{top:0!important}
 #adminSheet #adSearch,#adminSheet #adSort{flex:0 0 auto}
 #adminSheet .sheet-scroll .adlist{max-height:none!important;overflow:visible!important}
+
+/* versie 83: de basiskleur van elke volledige laag = de kleur bovenaan (de iPhone leest die basiskleur voor de statusbalk) */
+.bgfx{background:linear-gradient(180deg, var(--topband,var(--topc)) 0%, var(--topband,var(--topc)) env(safe-area-inset-top,0px), var(--topc,var(--bg)) calc(env(safe-area-inset-top,0px) + 260px)) var(--topband,var(--topc))!important}
+.train,.tvp{background:
+  linear-gradient(180deg, var(--topband,var(--topc)) 0%, var(--topband,var(--topc)) env(safe-area-inset-top,0px), color-mix(in srgb, var(--topband,var(--topc)) 50%, var(--topc,var(--bg))) calc(env(safe-area-inset-top,0px) + 90px), var(--topc,var(--bg)) calc(env(safe-area-inset-top,0px) + 240px)),
+  var(--topband,var(--topc))!important}
+.train::after,.tvp::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 40% at 90% 18%, color-mix(in srgb, var(--lime) 18%, transparent) 0%, transparent 70%),radial-gradient(70% 40% at 0% 100%, rgba(120,200,255,.12) 0%, transparent 72%)}
+.train,.tvp{isolation:isolate}
+html{background-color:var(--topband,var(--topc))!important}
 </style>
 </head>
 <body>
@@ -1070,7 +1079,7 @@ select.dd-native,.dd-native{display:none!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 82</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 83</span></p>
   </section>
 </main>
 
@@ -4417,7 +4426,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 82, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 83, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

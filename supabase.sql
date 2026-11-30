@@ -868,6 +868,21 @@ delete from public.invites where created_at < now() - interval '1 day';
 -- de ranglijst wordt rechtstreeks uit de spelers gelezen: de aparte weergave is niet meer nodig
 drop view if exists public.ranglijst;
 
+-- =====================================================================
+--  VERSIE 84: BEHEERDER KAN EEN HERSTELMAIL LATEN STUREN (zonder het wachtwoord te kennen)
+-- =====================================================================
+-- Geeft het e-mailadres van een speler terug, alleen aan een beheerder. De app stuurt daarmee een gewone herstelmail.
+create or replace function public.admin_email_of(p_id uuid)
+returns text language plpgsql security definer set search_path = public, auth as $$
+declare adres text;
+begin
+  if not public.is_admin() then raise exception 'Alleen voor de beheerder'; end if;
+  select email into adres from auth.users where id = p_id;
+  return adres;
+end $$;
+revoke all on function public.admin_email_of(uuid) from public, anon;
+grant execute on function public.admin_email_of(uuid) to authenticated;
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

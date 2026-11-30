@@ -945,6 +945,10 @@ select.dd-native,.dd-native{display:none!important}
 .train::after,.tvp::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 40% at 90% 18%, color-mix(in srgb, var(--lime) 18%, transparent) 0%, transparent 70%),radial-gradient(70% 40% at 0% 100%, rgba(120,200,255,.12) 0%, transparent 72%)}
 .train,.tvp{isolation:isolate}
 html{background-color:var(--topband,var(--topc))!important}
+
+#adminSheet .adacts{grid-template-columns:1fr 1fr!important;gap:10px}
+#adminSheet .adacts .adsave{grid-column:1/-1}
+#adminSheet .adreset{padding:12px;border-radius:14px;font-size:15px;font-weight:700;background-color:var(--lg2-tint)!important;color:var(--ink)!important;border:1px solid var(--lg2-rand);margin:0!important}
 </style>
 </head>
 <body>
@@ -1079,7 +1083,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 83</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 85</span></p>
   </section>
 </main>
 
@@ -1481,6 +1485,7 @@ html{background-color:var(--topband,var(--topc))!important}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="config.js"></script>
+<script src="omweg.js"></script>
 <script>
 (function () {
 'use strict';
@@ -3673,7 +3678,8 @@ function sbInit() {
   if (SB) return Promise.resolve(SB);
   return loadScript('supabase.js').then(function () {
     SB = window.supabase.createClient(c.url.replace(/\/$/, ''), c.anonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'swinglab.auth' }
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'swinglab.auth' },
+      global: typeof window.omwegFetch === 'function' ? { fetch: window.omwegFetch } : undefined   // omweg voor netwerken die Supabase blokkeren
     });
     SB.auth.onAuthStateChange(function (ev, session) { setTimeout(function () { onAuth(ev, session); }, 0); });
     return SB.auth.getSession().then(function (r) { onAuth('INITIAL', r.data && r.data.session); return SB; });
@@ -3871,7 +3877,8 @@ window.addEventListener('message', function (e) {
 });
 function avatarHTML(p, big) {
   var ver = p && p.avatar_version, id = p && p.id, cfg = typeof sbConfig === 'function' ? sbConfig() : null;
-  var url = ver > 0 && id && cfg && cfg.url ? cfg.url.replace(/\/$/, '') + '/storage/v1/object/public/avatars/' + id + '/avatar.jpg?v=' + ver : '';
+  var sbUrl = cfg && cfg.url ? cfg.url.replace(/\/$/, '') : '';
+  var url = ver > 0 && id && sbUrl ? sbUrl + '/storage/v1/object/public/avatars/' + id + '/avatar.jpg?v=' + ver : '';
   return '<div class="avatar pfbadge' + (big ? ' big' : '') + '"' + (url ? ' style="background-image:url(&quot;' + esc(url) + '&quot;)"' : '') + '>' + (url ? '' : '<span>' + esc(initials(p && (p.username || p.display_name))) + '</span>') + '</div>';
 }
 /* foto kiezen: in de browser verkleinen tot 150 x 150, als JPEG (kwaliteit 0,75), dan uploaden en het oude bestand overschrijven */
@@ -3957,7 +3964,7 @@ function renderAdmin() {
       '<div class="adquick"><span>Snel punten erbij</span><button type="button" data-add="1000">+1k</button><button type="button" data-add="10000">+10k</button><button type="button" data-add="100000">+100k</button></div>' +
       '<label class="adf">Vrijgespeeld (gescheiden door komma\'s)<textarea data-f="unlocked" rows="2">' + esc((r.unlocked_items || []).join(', ')) + '</textarea></label>' +
       '<p class="addraagt">Draagt: ' + esc([r.shirt, r.shorts, r.shoes, r.hair, r.extra].filter(Boolean).join(', ') || 'standaard') + '</p>' +
-      '<div class="adacts"><button type="button" class="adsave" data-save="' + r.id + '">Opslaan</button><button type="button" class="addel" data-del="' + r.id + '">Account verwijderen</button></div></div></details>';
+      '<div class="adacts"><button type="button" class="adsave" data-save="' + r.id + '">Opslaan</button><button type="button" class="adreset" data-reset="' + r.id + '">Herstelmail sturen</button><button type="button" class="addel" data-del="' + r.id + '">Account verwijderen</button></div></div></details>';
   }).join('') || '<p class="sheet-p">Geen spelers gevonden.</p>';
 }
 function adminSave(id, card) {
@@ -4301,6 +4308,16 @@ function bind() {
   $('adList').addEventListener('click', function (e) {
     var qa = e.target.closest('[data-add]'); if (qa) { var inp = qa.closest('.adcard').querySelector('[data-f="points"]'); inp.value = (parseInt(inp.value, 10) || 0) + parseInt(qa.getAttribute('data-add'), 10); return; }
     var b = e.target.closest('[data-save]'); if (b) adminSave(b.getAttribute('data-save'), b.closest('.adcard'));
+    var rs = e.target.closest('[data-reset]'); if (rs) {
+      var rid = rs.getAttribute('data-reset');
+      if (!confirm('Een herstelmail sturen naar deze speler?')) return;
+      rs.disabled = true; var oud = rs.textContent; rs.textContent = 'Bezig…';
+      SB.rpc('admin_email_of', { p_id: rid }).then(function (r) { if (r.error) throw r.error; if (!r.data) throw new Error('Geen e-mailadres gevonden'); return SB.auth.resetPasswordForEmail(r.data, { redirectTo: location.origin + location.pathname }); })
+        .then(function (r) { if (r && r.error) throw r.error; toast('Herstelmail verstuurd.'); })
+        .catch(function (er) { toast(cloudErr(er)); })
+        .then(function () { rs.disabled = false; rs.textContent = oud; });
+      return;
+    }
     var d = e.target.closest('[data-del]'); if (d && confirm('Dit account definitief verwijderen?')) { var id = d.getAttribute('data-del'); SB.storage.from('avatars').remove([id + '/avatar.jpg']).catch(function () {}).then(function () { return SB.rpc('admin_delete_profile', { p_id: id }); }).then(function (r) { if (r && r.error) throw r.error; toast('Verwijderd.'); openAdmin(); }).catch(function (er) { toast(cloudErr(er)); }); }
   });
   $('avItems').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.getAttribute('data-rk')) racketPick(b.getAttribute('data-rk'), b.getAttribute('data-id')); else avatarPick(b.getAttribute('data-id')); });
@@ -4426,7 +4443,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 83, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 85, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

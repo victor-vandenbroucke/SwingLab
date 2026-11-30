@@ -962,6 +962,10 @@ html{background-color:var(--topband,var(--topc))!important}
 #tvplay.is-done #tvRecal{display:none}
 /* grote, rustige stopknop onderaan */
 #tvplay #tvStop{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);width:auto;max-width:none;padding:20px!important;font-size:17px!important;border-radius:22px!important;background:color-mix(in srgb, var(--ink) 8%, transparent)!important;color:var(--ink)!important}
+
+/* versie 95: echt ogend racket, altijd gelijk met de telefoon */
+#tvplay:has(#tvPlay:not([hidden])) .rkface{position:fixed!important;inset:0!important;top:0!important;bottom:0!important;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0}
+.rkface svg{height:var(--rk-h,60vh)!important;max-height:none!important;width:auto;transform:rotate(var(--rk-rot,0deg));transition:transform .25s ease;filter:none!important}
 </style>
 </head>
 <body>
@@ -1096,7 +1100,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 94</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 95</span></p>
   </section>
 </main>
 
@@ -3570,31 +3574,77 @@ function liveRefresh(force) {
 })();
 /* ---------- tijdens het spelen: alleen het vlak van je eigen racket ---------- */
 function rkColor(id, sp) { if (id === 'sport') return SPORT_COL[sp]; var c = RK.col.filter(function (x) { return x[0] === id; })[0]; return (c && c[3]) || '#888'; }
+function rkShade(hex, f) {   // f > 0 lichter, f < 0 donkerder
+  var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex; var n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  var t = f > 0 ? 255 : 0, a = Math.abs(f); r = Math.round(r + (t - r) * a); g = Math.round(g + (t - g) * a); b = Math.round(b + (t - b) * a);
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
 function racketFaceSVG(sp) {
   var r = myAv().racket[sp] || {}, fr = rkColor(r.frame || 'sport', sp), fc = rkColor(r.face || 'zwart', sp), gr = rkColor(r.grip || 'zwart', sp), st = rkColor(r.strings || 'wit', sp), sh = r.shape || 'standaard';
-  var head, holes = '';
+  var id = 'rk' + Math.random().toString(36).slice(2, 7);
+  // licht van linksboven: lichtere en donkerdere tinten voor diepte
+  var defs = '<defs>' +
+    '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + rkShade(fr, .45) + '"/><stop offset=".45" stop-color="' + fr + '"/><stop offset="1" stop-color="' + rkShade(fr, -.45) + '"/></linearGradient>' +
+    '<radialGradient id="' + id + 'b" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="' + rkShade(fc, .28) + '"/><stop offset=".6" stop-color="' + fc + '"/><stop offset="1" stop-color="' + rkShade(fc, -.4) + '"/></radialGradient>' +
+    '<radialGradient id="' + id + 'h" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".7" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></radialGradient>' +
+    '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + rkShade(gr, -.35) + '"/><stop offset=".35" stop-color="' + rkShade(gr, .25) + '"/><stop offset=".7" stop-color="' + gr + '"/><stop offset="1" stop-color="' + rkShade(gr, -.45) + '"/></linearGradient>' +
+    '<linearGradient id="' + id + 't" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + rkShade(fr, -.35) + '"/><stop offset=".4" stop-color="' + rkShade(fr, .3) + '"/><stop offset="1" stop-color="' + rkShade(fr, -.4) + '"/></linearGradient>' +
+    '<filter id="' + id + 'i" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dx="3" dy="5"/><feComposite in2="SourceAlpha" operator="arithmetic" k2="-1" k3="1"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .7 0"/><feComposite in2="SourceGraphic" operator="over"/></filter>' +
+    '<filter id="' + id + 's" x="-30%" y="-20%" width="160%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000" flood-opacity=".5"/></filter>' +
+    '</defs>';
+  var headPath, inner = '';
   if (sp === 'padel') {
     var P = { standaard: 'M100 18 C150 18 172 52 172 104 C172 160 140 196 100 196 C60 196 28 160 28 104 C28 52 50 18 100 18 Z',
               rond: 'M100 22 C150 22 176 58 176 108 C176 158 146 194 100 194 C54 194 24 158 24 108 C24 58 50 22 100 22 Z',
               traan: 'M100 14 C140 14 168 50 170 100 C172 150 142 198 100 198 C58 198 28 150 30 100 C32 50 60 14 100 14 Z',
               diamant: 'M100 12 L166 70 C176 120 152 186 100 198 C48 186 24 120 34 70 Z' };
-    head = '<path d="' + (P[sh] || P.standaard) + '" fill="' + fc + '" stroke="' + fr + '" stroke-width="12" stroke-linejoin="round"/>';
-    for (var yy = 60; yy <= 160; yy += 17) for (var xx = 62; xx <= 138; xx += 17) { if (Math.pow((xx - 100) / 62, 2) + Math.pow((yy - 108) / 80, 2) < 0.8) holes += '<circle cx="' + xx + '" cy="' + yy + '" r="4.2" fill="rgba(0,0,0,.35)"/>'; }
+    headPath = P[sh] || P.standaard;
+    for (var yy = 52; yy <= 168; yy += 15) for (var xx = 56; xx <= 144; xx += 15) {
+      if (Math.pow((xx - 100) / 60, 2) + Math.pow((yy - 108) / 80, 2) < 0.78) inner += '<circle cx="' + xx + '" cy="' + yy + '" r="4.4" fill="url(#' + id + 'h)"/>';
+    }
   } else if (sp === 'tennis') {
     var rx = sh === 'oversize' ? 72 : sh === 'compact' ? 58 : 66, ry = sh === 'oversize' ? 92 : sh === 'compact' ? 78 : 86;
-    head = '<ellipse cx="100" cy="106" rx="' + rx + '" ry="' + ry + '" fill="' + fc + '" fill-opacity=".18" stroke="' + fr + '" stroke-width="11"/>';
-    for (var i = -5; i <= 5; i++) { var x = 100 + i * (rx / 6); holes += '<line x1="' + x + '" y1="' + (106 - ry * Math.sqrt(Math.max(0, 1 - Math.pow((x - 100) / rx, 2))) + 6) + '" x2="' + x + '" y2="' + (106 + ry * Math.sqrt(Math.max(0, 1 - Math.pow((x - 100) / rx, 2))) - 6) + '" stroke="' + st + '" stroke-width="2"/>'; }
-    for (var j = -6; j <= 6; j++) { var y = 106 + j * (ry / 7); holes += '<line x1="' + (100 - rx * Math.sqrt(Math.max(0, 1 - Math.pow((y - 106) / ry, 2))) + 6) + '" y1="' + y + '" x2="' + (100 + rx * Math.sqrt(Math.max(0, 1 - Math.pow((y - 106) / ry, 2))) - 6) + '" y2="' + y + '" stroke="' + st + '" stroke-width="2"/>'; }
+    headPath = 'M' + (100 - rx) + ' 106 a' + rx + ' ' + ry + ' 0 1 0 ' + (2 * rx) + ' 0 a' + rx + ' ' + ry + ' 0 1 0 ' + (-2 * rx) + ' 0 Z';
+    var lines = '';
+    for (var i = -5; i <= 5; i++) { var x = 100 + i * (rx / 6), dy = ry * Math.sqrt(Math.max(0, 1 - Math.pow((x - 100) / rx, 2))) - 7; lines += '<line x1="' + x + '" y1="' + (106 - dy) + '" x2="' + x + '" y2="' + (106 + dy) + '"/>'; }
+    for (var j = -6; j <= 6; j++) { var y = 106 + j * (ry / 7), dx = rx * Math.sqrt(Math.max(0, 1 - Math.pow((y - 106) / ry, 2))) - 7; lines += '<line x1="' + (100 - dx) + '" y1="' + y + '" x2="' + (100 + dx) + '" y2="' + y + '"/>'; }
+    inner = '<g stroke="#000" stroke-opacity=".35" stroke-width="2.4" transform="translate(1.5 2)">' + lines + '</g><g stroke="' + st + '" stroke-width="2">' + lines + '</g>';
   } else {
-    var w = sh === 'breed' ? 136 : sh === 'lang' ? 112 : 124, hh = sh === 'lang' ? 176 : sh === 'breed' ? 150 : 160;
-    head = '<rect x="' + (100 - w / 2) + '" y="' + (196 - hh) + '" width="' + w + '" height="' + hh + '" rx="34" fill="' + fc + '" stroke="' + fr + '" stroke-width="10"/>';
+    var w = sh === 'breed' ? 136 : sh === 'lang' ? 112 : 124, hh = sh === 'lang' ? 176 : sh === 'breed' ? 150 : 160, x0 = 100 - w / 2, y0 = 196 - hh, rr = 34;
+    headPath = 'M' + (x0 + rr) + ' ' + y0 + ' H' + (x0 + w - rr) + ' Q' + (x0 + w) + ' ' + y0 + ' ' + (x0 + w) + ' ' + (y0 + rr) + ' V' + (y0 + hh - rr) + ' Q' + (x0 + w) + ' ' + (y0 + hh) + ' ' + (x0 + w - rr) + ' ' + (y0 + hh) + ' H' + (x0 + rr) + ' Q' + x0 + ' ' + (y0 + hh) + ' ' + x0 + ' ' + (y0 + hh - rr) + ' V' + (y0 + rr) + ' Q' + x0 + ' ' + y0 + ' ' + (x0 + rr) + ' ' + y0 + ' Z';
+    // subtiele glans binnen het blad (linksboven), zoals licht op een glad oppervlak
+    inner = '<ellipse cx="' + (x0 + w * 0.36) + '" cy="' + (y0 + hh * 0.28) + '" rx="' + (w * 0.26) + '" ry="' + (hh * 0.16) + '" fill="#fff" fill-opacity=".14" transform="rotate(-18 ' + (x0 + w * 0.36) + ' ' + (y0 + hh * 0.28) + ')"/>';
   }
-  return '<svg viewBox="0 0 200 330" role="img" aria-label="Jouw racket">' + head + holes +
-    '<rect x="88" y="198" width="24" height="36" rx="6" fill="' + fr + '"/>' +
-    '<rect x="84" y="232" width="32" height="88" rx="12" fill="' + gr + '"/>' +
-    '<g stroke="rgba(255,255,255,.18)" stroke-width="2">' + [246, 262, 278, 294, 310].map(function (y) { return '<line x1="86" y1="' + y + '" x2="114" y2="' + (y - 8) + '"/>'; }).join('') + '</g></svg>';
+  var faceFill = sp === 'tennis' ? 'rgba(0,0,0,.25)' : 'url(#' + id + 'b)';
+  return '<svg viewBox="0 0 200 330" role="img" aria-label="Jouw racket">' + defs +
+    '<g filter="url(#' + id + 's)">' +
+      // greep met overgrip-wikkeling
+      '<rect x="83" y="230" width="34" height="92" rx="13" fill="url(#' + id + 'g)"/>' +
+      '<g stroke="#000" stroke-opacity=".22" stroke-width="3">' + [244, 258, 272, 286, 300, 314].map(function (y) { return '<line x1="84" y1="' + y + '" x2="116" y2="' + (y - 9) + '"/>'; }).join('') + '</g>' +
+      '<g stroke="#fff" stroke-opacity=".14" stroke-width="1.4">' + [246, 260, 274, 288, 302].map(function (y) { return '<line x1="84" y1="' + y + '" x2="116" y2="' + (y - 9) + '"/>'; }).join('') + '</g>' +
+      '<rect x="81" y="314" width="38" height="10" rx="5" fill="' + rkShade(gr, -.5) + '"/>' +
+      // hals
+      '<path d="M86 196 L114 196 L117 236 L83 236 Z" fill="url(#' + id + 't)"/>' +
+      // blad met diepte (binnenschaduw), daarna het frame erover
+      '<path d="' + headPath + '" fill="' + faceFill + '" filter="url(#' + id + 'i)"/>' + inner +
+      '<path d="' + headPath + '" fill="none" stroke="url(#' + id + 'f)" stroke-width="' + (sp === 'pickleball' ? 11 : 13) + '" stroke-linejoin="round"/>' +
+      '<path d="' + headPath + '" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linejoin="round" transform="translate(-2.5 -3)" style="mix-blend-mode:screen"/>' +
+    '</g></svg>';
 }
-function updateRacketFace() { var el = $('tvRacket'); if (el) el.innerHTML = racketFaceSVG(data.settings.sport); }
+function updateRacketFace() { var el = $('tvRacket'); if (el) el.innerHTML = racketFaceSVG(data.settings.sport); alignRacket(); }
+/* het racket blijft altijd gelijk met je telefoon: draait het scherm mee, dan draait alleen het racket terug */
+function alignRacket() {
+  var el = $('tvRacket'); if (!el) return;
+  // iPhone meldt de juiste kant via window.orientation (90 of -90); anders de algemene schermstand
+  var ang = typeof window.orientation === 'number' ? window.orientation : ((screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : 0);
+  if (ang === -90) ang = 270;
+  var L = Math.max(window.innerWidth, window.innerHeight) * 0.6;   // even groot in elke stand
+  el.style.setProperty('--rk-h', Math.round(L) + 'px');
+  el.style.setProperty('--rk-rot', (-ang) + 'deg');
+}
+window.addEventListener('resize', alignRacket);
+window.addEventListener('orientationchange', function () { setTimeout(alignRacket, 60); });
+if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', function () { setTimeout(alignRacket, 60); });
 function setTopColor() {
   try {
     var dark = matchMedia('(prefers-color-scheme: dark)').matches, base = dark ? [11, 13, 16] : [236, 239, 241];
@@ -4499,7 +4549,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 94, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 95, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

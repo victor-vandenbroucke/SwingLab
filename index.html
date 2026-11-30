@@ -966,6 +966,9 @@ html{background-color:var(--topband,var(--topc))!important}
 /* versie 95: echt ogend racket, altijd gelijk met de telefoon */
 #tvplay:has(#tvPlay:not([hidden])) .rkface{position:fixed!important;inset:0!important;top:0!important;bottom:0!important;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0}
 .rkface svg{height:var(--rk-h,60vh)!important;max-height:none!important;width:auto;transform:rotate(var(--rk-rot,0deg));transition:transform .25s ease;filter:none!important}
+
+/* versie 97: groot, realistisch racket dat bijna de volle breedte vult */
+.rkface svg{width:94vmin!important;height:auto!important;max-height:calc(100vmax - 250px)!important;max-width:94vmin!important}
 </style>
 </head>
 <body>
@@ -1100,7 +1103,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 96</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 97</span></p>
   </section>
 </main>
 
@@ -3581,71 +3584,104 @@ function rkShade(hex, f) {   // f > 0 lichter, f < 0 donkerder
 }
 function racketFaceSVG(sp) {
   var r = myAv().racket[sp] || {}, fr = rkColor(r.frame || 'sport', sp), fc = rkColor(r.face || 'zwart', sp), gr = rkColor(r.grip || 'zwart', sp), st = rkColor(r.strings || 'wit', sp), sh = r.shape || 'standaard';
-  var id = 'rk' + Math.random().toString(36).slice(2, 7);
+  var id = 'rk' + Math.random().toString(36).slice(2, 7), q = function (n) { return Math.round(n * 10) / 10; };
+  // gemeenschappelijke definities: licht van linksboven
   var defs = '<defs>' +
-    '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + rkShade(fr, .4) + '"/><stop offset=".5" stop-color="' + fr + '"/><stop offset="1" stop-color="' + rkShade(fr, -.45) + '"/></linearGradient>' +
-    '<radialGradient id="' + id + 'b" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="' + rkShade(fc, .22) + '"/><stop offset=".55" stop-color="' + fc + '"/><stop offset="1" stop-color="' + rkShade(fc, -.42) + '"/></radialGradient>' +
-    '<radialGradient id="' + id + 'h" cx=".38" cy=".32" r=".7"><stop offset="0" stop-color="#000" stop-opacity=".85"/><stop offset=".72" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".22"/></radialGradient>' +
-    '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + rkShade(gr, -.4) + '"/><stop offset=".35" stop-color="' + rkShade(gr, .22) + '"/><stop offset=".7" stop-color="' + gr + '"/><stop offset="1" stop-color="' + rkShade(gr, -.5) + '"/></linearGradient>' +
-    '<linearGradient id="' + id + 't" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + rkShade(fr, -.4) + '"/><stop offset=".42" stop-color="' + rkShade(fr, .28) + '"/><stop offset="1" stop-color="' + rkShade(fr, -.45) + '"/></linearGradient>' +
-    '<filter id="' + id + 'i" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dx="3" dy="5"/><feComposite in2="SourceAlpha" operator="arithmetic" k2="-1" k3="1"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .65 0"/><feComposite in2="SourceGraphic" operator="over"/></filter>' +
-    '<filter id="' + id + 's" x="-30%" y="-20%" width="160%" height="150%"><feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#000" flood-opacity=".5"/></filter>' +
+    '<radialGradient id="' + id + 'face" cx=".34" cy=".26" r=".9"><stop offset="0" stop-color="' + rkShade(fc, .2) + '"/><stop offset=".5" stop-color="' + fc + '"/><stop offset="1" stop-color="' + rkShade(fc, -.45) + '"/></radialGradient>' +
+    '<linearGradient id="' + id + 'grip" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + rkShade(gr, -.45) + '"/><stop offset=".3" stop-color="' + rkShade(gr, .2) + '"/><stop offset=".62" stop-color="' + gr + '"/><stop offset="1" stop-color="' + rkShade(gr, -.55) + '"/></linearGradient>' +
+    '<linearGradient id="' + id + 'tube" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + rkShade(fr, -.5) + '"/><stop offset=".38" stop-color="' + rkShade(fr, .32) + '"/><stop offset=".55" stop-color="' + fr + '"/><stop offset="1" stop-color="' + rkShade(fr, -.55) + '"/></linearGradient>' +
+    '<pattern id="' + id + 'carb" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="#fff" fill-opacity=".035"/><rect x="3" width="3" height="6" fill="#000" fill-opacity=".04"/></pattern>' +
+    '<filter id="' + id + 'in" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur in="SourceAlpha" stdDeviation="6"/><feOffset dx="3" dy="5"/><feComposite in2="SourceAlpha" operator="arithmetic" k2="-1" k3="1"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .7 0"/><feComposite in2="SourceGraphic" operator="over"/></filter>' +
+    '<filter id="' + id + 'sh" x="-30%" y="-20%" width="160%" height="150%"><feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#000" flood-opacity=".55"/></filter>' +
     '</defs>';
-  // greep (onderaan maar een klein stukje zichtbaar: ongeveer 2 cm)
-  function grip(y0, w) {
-    var x0 = 100 - w / 2, out = '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="80" rx="' + (w * 0.3) + '" fill="url(#' + id + 'g)"/>';
-    out += '<g stroke="#000" stroke-opacity=".25" stroke-width="3">'; for (var y = y0 + 10; y < y0 + 80; y += 13) out += '<line x1="' + x0 + '" y1="' + y + '" x2="' + (x0 + w) + '" y2="' + (y - 8) + '"/>'; out += '</g>';
-    out += '<g stroke="#fff" stroke-opacity=".13" stroke-width="1.3">'; for (var y2 = y0 + 12; y2 < y0 + 80; y2 += 13) out += '<line x1="' + x0 + '" y1="' + y2 + '" x2="' + (x0 + w) + '" y2="' + (y2 - 8) + '"/>'; out += '</g>';
+  // een buis (frame, rand, hals) met ronde vorm: donkere rand, kleur, en een glanslijn
+  function tube(d, w, extra) {
+    return '<path d="' + d + '" fill="none" stroke="' + rkShade(fr, -.5) + '" stroke-width="' + w + '" stroke-linejoin="round" stroke-linecap="round"' + (extra || '') + '/>' +
+           '<path d="' + d + '" fill="none" stroke="' + fr + '" stroke-width="' + (w * 0.72) + '" stroke-linejoin="round" stroke-linecap="round"' + (extra || '') + '/>' +
+           '<path d="' + d + '" fill="none" stroke="' + rkShade(fr, .5) + '" stroke-opacity=".55" stroke-width="' + Math.max(1.4, w * 0.16) + '" stroke-linejoin="round" stroke-linecap="round" transform="translate(-1.6 -2.2)"' + (extra || '') + '/>';
+  }
+  // greep met overgrip (onderaan zie je maar een klein stukje)
+  function grip(cx, y0, w, len) {
+    var x0 = cx - w / 2, out = '<rect x="' + q(x0) + '" y="' + q(y0) + '" width="' + w + '" height="' + len + '" rx="' + q(w * 0.18) + '" fill="url(#' + id + 'grip)"/>';
+    var bands = '', hl = '';
+    for (var y = y0 + 6; y < y0 + len + 8; y += 9) { bands += '<path d="M' + q(x0) + ' ' + q(y) + ' L' + q(x0 + w) + ' ' + q(y - 7) + '"/>'; hl += '<path d="M' + q(x0) + ' ' + q(y + 1.6) + ' L' + q(x0 + w) + ' ' + q(y - 5.4) + '"/>'; }
+    out += '<g stroke="#000" stroke-opacity=".3" stroke-width="2.2">' + bands + '</g><g stroke="#fff" stroke-opacity=".12" stroke-width="1">' + hl + '</g>';
+    out += '<rect x="' + q(x0 - 1.5) + '" y="' + q(y0 - 3) + '" width="' + (w + 3) + '" height="7" rx="3" fill="' + rkShade(fr, -.35) + '"/>';   // kraag tussen hals en greep
     return out;
   }
-  var body = '', vbH = 340;
+  var W = 300, H = 420, body = '';
   if (sp === 'padel') {
-    var P = { standaard: 'M100 12 C158 12 188 56 188 124 C188 186 156 232 124 250 L76 250 C44 232 12 186 12 124 C12 56 42 12 100 12 Z',
-              rond:      'M100 14 C163 14 191 62 191 128 C191 193 160 236 125 250 L75 250 C40 236 9 193 9 128 C9 62 37 14 100 14 Z',
-              traan:     'M100 10 C167 10 193 52 191 112 C189 176 150 228 121 250 L79 250 C50 228 11 176 9 112 C7 52 33 10 100 10 Z',
-              diamant:   'M100 8 L178 72 C193 124 172 202 123 250 L77 250 C28 202 7 124 22 72 Z' };
+    // vormen in millimeter: 26 cm breed, ~30 cm lang blad (middellijn van het frame)
+    var P = {
+      standaard: 'M150 12 C219 12 280 59 280 141 C280 218 240 275 204 303 L96 303 C60 275 20 218 20 141 C20 59 81 12 150 12 Z',
+      rond:      'M150 14 C219 14 282 64 282 153 C282 228 242 281 205 303 L95 303 C58 281 18 228 18 153 C18 64 81 14 150 14 Z',
+      traan:     'M150 10 C222 10 280 54 280 128 C280 208 238 271 202 303 L98 303 C62 271 20 208 20 128 C20 54 78 10 150 10 Z',
+      diamant:   'M150 8 C185 8 260 52 276 102 C286 138 272 218 204 303 L96 303 C28 218 14 138 24 102 C40 52 115 8 150 8 Z' };
     var head = P[sh] || P.standaard, holes = '';
-    for (var yy = 44; yy <= 196; yy += 16) for (var xx = 36; xx <= 164; xx += 16) {
-      var dx = (xx - 100) / 76, dy = (yy - 116) / 90; if (dx * dx + dy * dy < 0.6) holes += '<circle cx="' + xx + '" cy="' + yy + '" r="5.2" fill="#000" fill-opacity=".7"/><circle cx="' + (xx + 0.8) + '" cy="' + (yy + 1) + '" r="5.2" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1"/>';
-    }
-    // hals met een open driehoek, zoals bij een echt padelracket
-    var throat = '<path fill-rule="evenodd" fill="url(#' + id + 't)" d="M74 244 L126 244 L116 302 L84 302 Z M88 258 L112 258 L100 286 Z"/>';
-    body = grip(300, 38) + throat +
-      '<path d="' + head + '" fill="url(#' + id + 'b)" filter="url(#' + id + 'i)"/>' + holes +
-      '<path d="' + head + '" fill="none" stroke="url(#' + id + 'f)" stroke-width="7" stroke-linejoin="round"/>' +
-      '<path d="' + head + '" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.6" transform="translate(-1.5 -2)"/>';
+    // echte gaatjes van 13 mm, gelijk verspreid binnen het blad (met een veilige afstand tot het frame)
+    try {
+      var cv = document.createElement('canvas'), cx2 = cv.getContext('2d'), path = new Path2D(head), sp2 = 21;
+      for (var row = 0, yy = 52; yy <= 262; yy += sp2 * 0.88, row++) {
+        for (var xx = (row % 2 ? 150 - sp2 / 2 : 150) - sp2 * 6; xx <= 270; xx += sp2) {
+          var ok = [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24], [17, 17], [-17, 17], [17, -17], [-17, -17]].every(function (o) { return cx2.isPointInPath(path, xx + o[0], yy + o[1]); });
+          if (ok) holes += '<circle cx="' + q(xx) + '" cy="' + q(yy) + '" r="6.5" fill="#000" fill-opacity=".72"/><circle cx="' + q(xx - 1) + '" cy="' + q(yy - 1.2) + '" r="5.6" fill="#000" fill-opacity=".35"/><path d="M' + q(xx - 4.6) + ' ' + q(yy + 4.6) + ' A6.5 6.5 0 0 0 ' + q(xx + 4.6) + ' ' + q(yy - 4.6) + '" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.2"/>';
+        }
+      }
+    } catch (e) {}
+    // hals met een open driehoek
+    var throat = 'M96 300 L204 300 L170 384 L130 384 Z M114 318 L186 318 L150 360 Z';
+    body = grip(150, 384, 48, 40) +
+      '<path d="' + throat + '" fill-rule="evenodd" fill="url(#' + id + 'tube)"/>' +
+      '<path d="M114 318 L186 318 L150 360 Z" fill="none" stroke="' + rkShade(fr, -.55) + '" stroke-width="2"/>' +
+      '<path d="' + head + '" fill="url(#' + id + 'face)" filter="url(#' + id + 'in)"/>' +
+      '<path d="' + head + '" fill="url(#' + id + 'carb)"/>' + holes +
+      '<text x="150" y="288" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-size="11" font-weight="800" letter-spacing="3" fill="' + rkShade(fr, .2) + '" fill-opacity=".55">SWINGLAB</text>' +
+      tube(head, 24) +
+      '<path d="M70 40 C110 18 190 18 230 40" fill="none" stroke="' + rkShade(fr, -.6) + '" stroke-width="10" stroke-linecap="round" stroke-opacity=".5"/>';   // stootrand bovenaan
+    W = 300; H = 424;
   } else if (sp === 'tennis') {
-    var rx = sh === 'oversize' ? 80 : sh === 'compact' ? 66 : 73, ry = sh === 'oversize' ? 112 : sh === 'compact' ? 96 : 104, cy = 14 + ry;
-    var oval = 'M' + (100 - rx) + ' ' + cy + ' a' + rx + ' ' + ry + ' 0 1 0 ' + (2 * rx) + ' 0 a' + rx + ' ' + ry + ' 0 1 0 ' + (-2 * rx) + ' 0 Z';
-    var lines = '';
-    for (var i = -7; i <= 7; i++) { var x = 100 + i * (rx / 8.5), d1 = ry * Math.sqrt(Math.max(0, 1 - Math.pow((x - 100) / rx, 2))) - 5; lines += '<line x1="' + x + '" y1="' + (cy - d1) + '" x2="' + x + '" y2="' + (cy + d1) + '"/>'; }
-    for (var j = -9; j <= 9; j++) { var y = cy + j * (ry / 10), d2 = rx * Math.sqrt(Math.max(0, 1 - Math.pow((y - cy) / ry, 2))) - 5; lines += '<line x1="' + (100 - d2) + '" y1="' + y + '" x2="' + (100 + d2) + '" y2="' + y + '"/>'; }
-    var bot = cy + ry, hy = bot + 64;
-    // open hals: twee armen die samenkomen bij de greep
-    var arms = '<path d="M' + (100 - 30) + ' ' + (bot - 8) + ' Q' + (100 - 16) + ' ' + (bot + 34) + ' ' + (100 - 13) + ' ' + hy + '" fill="none" stroke="url(#' + id + 'f)" stroke-width="10" stroke-linecap="round"/>' +
-               '<path d="M' + (100 + 30) + ' ' + (bot - 8) + ' Q' + (100 + 16) + ' ' + (bot + 34) + ' ' + (100 + 13) + ' ' + hy + '" fill="none" stroke="url(#' + id + 'f)" stroke-width="10" stroke-linecap="round"/>';
-    // accentstreep op de zijkanten van het frame in de bladkleur (zoals het geel op de foto)
-    var acc = '<path d="M' + (100 - rx) + ' ' + cy + ' a' + rx + ' ' + ry + ' 0 0 1 ' + (rx * 0.18) + ' ' + (-ry * 0.55) + '" fill="none" stroke="' + fc + '" stroke-width="4"/>' +
-              '<path d="M' + (100 + rx) + ' ' + cy + ' a' + rx + ' ' + ry + ' 0 0 0 ' + (-rx * 0.18) + ' ' + (-ry * 0.55) + '" fill="none" stroke="' + fc + '" stroke-width="4"/>';
-    body = grip(hy - 4, 30) + arms +
-      '<g stroke="#000" stroke-opacity=".35" stroke-width="1.8" transform="translate(1.2 1.6)">' + lines + '</g><g stroke="' + st + '" stroke-width="1.5">' + lines + '</g>' +
-      '<path d="' + oval + '" fill="none" stroke="url(#' + id + 'f)" stroke-width="9"/>' + acc +
-      '<path d="' + oval + '" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.6" transform="translate(-1.5 -2)"/>';
-    vbH = hy + 40;
+    var rx = sh === 'oversize' ? 133 : sh === 'compact' ? 118 : 125, ry = sh === 'oversize' ? 176 : sh === 'compact' ? 160 : 168, cx = 150, cy = 16 + ry;
+    var oval = 'M' + (cx - rx) + ' ' + cy + ' a' + rx + ' ' + ry + ' 0 1 0 ' + (2 * rx) + ' 0 a' + rx + ' ' + ry + ' 0 1 0 ' + (-2 * rx) + ' 0 Z';
+    var clip = '<clipPath id="' + id + 'cl"><ellipse cx="' + cx + '" cy="' + cy + '" rx="' + (rx - 9) + '" ry="' + (ry - 9) + '"/></clipPath>';
+    var mains = '', crosses = '';
+    for (var i = 0; i < 16; i++) { var x = cx - (rx - 14) + i * ((2 * (rx - 14)) / 15); mains += '<line x1="' + q(x) + '" y1="' + (cy - ry) + '" x2="' + q(x) + '" y2="' + (cy + ry) + '"/>'; }
+    for (var j = 0; j < 19; j++) { var y = cy - (ry - 16) + j * ((2 * (ry - 16)) / 18); crosses += '<line x1="' + (cx - rx) + '" y1="' + q(y) + '" x2="' + (cx + rx) + '" y2="' + q(y) + '"/>'; }
+    var strings = '<g clip-path="url(#' + id + 'cl)">' +
+      '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="#000" fill-opacity=".18"/>' +
+      '<g stroke="#000" stroke-opacity=".45" stroke-width="2.2" transform="translate(1.4 2)">' + crosses + mains + '</g>' +
+      '<g stroke="' + rkShade(st, -.15) + '" stroke-width="1.8">' + crosses + '</g>' +
+      '<g stroke="' + st + '" stroke-width="2">' + mains + '</g>' +
+      '<g stroke="#fff" stroke-opacity=".25" stroke-width=".7" transform="translate(-.5 0)">' + mains + '</g>' +
+      // logo op de snaren (gestencild) in de bladkleur
+      '<text x="' + cx + '" y="' + (cy + 42) + '" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-size="128" font-weight="900" fill="' + fc + '" fill-opacity=".5">S</text>' +
+      '</g>';
+    var bot = cy + ry, hy = bot + 112;
+    var armL = 'M' + (cx - 58) + ' ' + (bot - 18) + ' C' + (cx - 34) + ' ' + (bot + 30) + ' ' + (cx - 20) + ' ' + (bot + 70) + ' ' + (cx - 18) + ' ' + hy;
+    var armR = 'M' + (cx + 58) + ' ' + (bot - 18) + ' C' + (cx + 34) + ' ' + (bot + 30) + ' ' + (cx + 20) + ' ' + (bot + 70) + ' ' + (cx + 18) + ' ' + hy;
+    var acc = function (s) { var a1 = s * (rx - 0.5), y1 = cy - ry * 0.18, y2 = cy + ry * 0.32; return '<path d="M' + (cx + a1 * Math.cos(Math.asin(-0.18))) + ' ' + y1 + ' Q' + (cx + s * rx * 1.005) + ' ' + cy + ' ' + (cx + a1 * Math.cos(Math.asin(0.32))) + ' ' + y2 + '" fill="none" stroke="' + fc + '" stroke-width="6" stroke-linecap="round"/>'; };
+    body = clip + grip(cx, hy, 36, 34) + tube(armL, 19) + tube(armR, 19) + strings +
+      tube(oval, 17) + acc(-1) + acc(1) +
+      '<path d="M' + (cx - rx * 0.62) + ' ' + (cy - ry * 0.78) + ' A' + rx + ' ' + ry + ' 0 0 1 ' + (cx + rx * 0.62) + ' ' + (cy - ry * 0.78) + '" fill="none" stroke="' + rkShade(fr, -.6) + '" stroke-opacity=".55" stroke-width="9" stroke-linecap="round"/>';   // stootrand
+    W = 300; H = hy + 40;
   } else {
-    var w = sh === 'breed' ? 168 : sh === 'lang' ? 140 : 156, hh = sh === 'lang' ? 250 : sh === 'breed' ? 214 : 232, x0 = 100 - w / 2, y0 = 12, rT = 46, rB = 28;
-    var pad = 'M' + (x0 + rT) + ' ' + y0 + ' H' + (x0 + w - rT) + ' Q' + (x0 + w) + ' ' + y0 + ' ' + (x0 + w) + ' ' + (y0 + rT) + ' V' + (y0 + hh - rB) + ' Q' + (x0 + w) + ' ' + (y0 + hh) + ' ' + (x0 + w - rB) + ' ' + (y0 + hh) + ' H' + (x0 + rB) + ' Q' + x0 + ' ' + (y0 + hh) + ' ' + x0 + ' ' + (y0 + hh - rB) + ' V' + (y0 + rT) + ' Q' + x0 + ' ' + y0 + ' ' + (x0 + rT) + ' ' + y0 + ' Z';
-    var py = y0 + hh;
-    body = grip(py + 10, 34) +
-      '<path d="M84 ' + (py - 4) + ' L116 ' + (py - 4) + ' L114 ' + (py + 16) + ' L86 ' + (py + 16) + ' Z" fill="url(#' + id + 't)"/>' +
-      '<path d="' + pad + '" fill="url(#' + id + 'b)" filter="url(#' + id + 'i)"/>' +
-      '<ellipse cx="' + (x0 + w * 0.34) + '" cy="' + (y0 + hh * 0.24) + '" rx="' + (w * 0.24) + '" ry="' + (hh * 0.12) + '" fill="#fff" fill-opacity=".05" transform="rotate(-16 ' + (x0 + w * 0.34) + ' ' + (y0 + hh * 0.24) + ')"/>' +
-      '<path d="' + pad + '" fill="none" stroke="url(#' + id + 'f)" stroke-width="8" stroke-linejoin="round"/>' +
-      '<path d="' + pad + '" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5" transform="translate(-1.5 -2)"/>';
-    vbH = py + 50;
+    var w = sh === 'breed' ? 206 : sh === 'lang' ? 172 : 190, fh = sh === 'lang' ? 318 : sh === 'breed' ? 272 : 290, cx3 = 120, x0 = cx3 - w / 2, y0 = 16, rT = 50, rB = 36;
+    var pad = 'M' + (x0 + rT) + ' ' + y0 + ' H' + (x0 + w - rT) + ' C' + (x0 + w - rT * 0.45) + ' ' + y0 + ' ' + (x0 + w) + ' ' + (y0 + rT * 0.45) + ' ' + (x0 + w) + ' ' + (y0 + rT) +
+              ' V' + (y0 + fh - rB) + ' C' + (x0 + w) + ' ' + (y0 + fh - rB * 0.45) + ' ' + (x0 + w - rB * 0.45) + ' ' + (y0 + fh) + ' ' + (x0 + w - rB) + ' ' + (y0 + fh) +
+              ' H' + (x0 + rB) + ' C' + (x0 + rB * 0.45) + ' ' + (y0 + fh) + ' ' + x0 + ' ' + (y0 + fh - rB * 0.45) + ' ' + x0 + ' ' + (y0 + fh - rB) +
+              ' V' + (y0 + rT) + ' C' + x0 + ' ' + (y0 + rT * 0.45) + ' ' + (x0 + rT * 0.45) + ' ' + y0 + ' ' + (x0 + rT) + ' ' + y0 + ' Z';
+    var py = y0 + fh;
+    var collar = 'M' + (cx3 - 30) + ' ' + (py - 6) + ' L' + (cx3 + 30) + ' ' + (py - 6) + ' L' + (cx3 + 22) + ' ' + (py + 18) + ' L' + (cx3 - 22) + ' ' + (py + 18) + ' Z';
+    body = grip(cx3, py + 18, 40, 34) +
+      '<path d="' + collar + '" fill="url(#' + id + 'tube)"/>' +
+      '<path d="' + pad + '" fill="url(#' + id + 'face)" filter="url(#' + id + 'in)"/>' +
+      '<path d="' + pad + '" fill="url(#' + id + 'carb)"/>' +
+      '<text x="' + cx3 + '" y="' + (py - 22) + '" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-size="11" font-weight="800" letter-spacing="3" fill="' + rkShade(fr, .25) + '" fill-opacity=".5">SWINGLAB</text>' +
+      tube(pad, 14);
+    W = 240; H = py + 58;
   }
-  return '<svg viewBox="0 0 200 ' + Math.round(vbH) + '" role="img" aria-label="Jouw racket">' + defs + '<g filter="url(#' + id + 's)">' + body + '</g></svg>';
+  return '<svg viewBox="0 0 ' + W + ' ' + Math.round(H) + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Jouw racket">' + defs + '<g filter="url(#' + id + 'sh)">' + body + '</g></svg>';
 }
+
 function updateRacketFace() { var el = $('tvRacket'); if (el) el.innerHTML = racketFaceSVG(data.settings.sport); alignRacket(); }
 /* het racket blijft altijd gelijk met je telefoon: draait het scherm mee, dan draait alleen het racket terug */
 function alignRacket() {
@@ -4564,7 +4600,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 96, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 97, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

@@ -818,10 +818,7 @@ button,.start,.pill,input,select,textarea{box-sizing:border-box;max-width:100%}
 #adminSheet .adsave{background:var(--lime)!important;color:#fff!important}
 #adminSheet .addel{background-color:var(--lg2-tint)!important;color:#e5484d!important;border:1px solid var(--lg2-rand)}
 
-#avatarSheet .av-top,#adminSheet .ad-top{background:#f6f7f9!important;box-shadow:0 -24px 0 0 #f6f7f9,0 8px 12px -10px rgba(0,0,0,.25)}
-@media (prefers-color-scheme:dark){#avatarSheet .av-top,#adminSheet .ad-top{background:#1a1d24!important;box-shadow:0 -24px 0 0 #1a1d24,0 8px 12px -10px rgba(0,0,0,.6)}}
-#avatarSheet .sheet,#adminSheet .sheet{background-color:#f6f7f9!important}
-@media (prefers-color-scheme:dark){#avatarSheet .sheet,#adminSheet .sheet{background-color:#1a1d24!important}}
+
 
 /* versie 72: alleen de actieve laag scrolt, en nergens inzoomen */
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -919,10 +916,30 @@ input,select,textarea{font-size:16px!important}
 
 #tvSetup .keypad{width:100%!important;max-width:330px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
 #tvSetup .keypad button{width:100%!important}
+
+/* versie 79: het iPhone-menu kan nooit meer openen, en geen onzichtbare lagen bovenaan */
+select.dd-native,.dd-native{display:none!important}
+.dd-panel{position:fixed;z-index:300}
+.ptr.off{display:none!important}
+
+/* versie 80: speelschermen draaien niet mee en sluiten bovenaan naadloos aan op de statusbalk */
+#tvplay.hold-l,#tvplay.hold-r,#train.hold-l,#train.hold-r{transform-origin:50% 50%!important;position:fixed!important;inset:auto!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;width:100vh!important;height:100vw!important;max-width:none!important;max-height:none!important}
+#tvplay.hold-l,#train.hold-l{transform:translate(-50%,-50%) rotate(-90deg)!important}
+#tvplay.hold-r,#train.hold-r{transform:translate(-50%,-50%) rotate(90deg)!important}
+.train,.tvp{background:linear-gradient(180deg, var(--topband,var(--topc)) 0%, var(--topband,var(--topc)) env(safe-area-inset-top,0px), color-mix(in srgb, var(--topband,var(--topc)) 55%, transparent) calc(env(safe-area-inset-top,0px) + 60px), transparent calc(env(safe-area-inset-top,0px) + 180px)),
+  radial-gradient(60% 40% at 90% 10%, color-mix(in srgb, var(--lime) 22%, transparent) 0%, transparent 70%), radial-gradient(70% 40% at 0% 100%, rgba(120,200,255,.14) 0%, transparent 72%), var(--topc,var(--bg))!important}
+
+/* versie 82: koppen zonder kader - de kop staat stil, alleen het deel eronder scrolt */
+#avatarSheet .sheet,#adminSheet .sheet{display:flex!important;flex-direction:column!important;overflow:hidden!important;max-height:92vh}
+#avatarSheet .sheet-scroll,#adminSheet .sheet-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}
+#avatarSheet .av-top,#adminSheet .ad-top{position:static!important;background:none!important;box-shadow:none!important;margin:0 0 10px!important;padding:0!important;flex:0 0 auto}
+#avatarSheet .avstage{top:0!important}
+#adminSheet #adSearch,#adminSheet #adSort{flex:0 0 auto}
+#adminSheet .sheet-scroll .adlist{max-height:none!important;overflow:visible!important}
 </style>
 </head>
 <body>
-<div class="ptr" id="ptr" aria-hidden="true"><div class="ptr-ball" id="ptrBall"></div></div>
+<div class="ptr off" id="ptr" aria-hidden="true"><div class="ptr-ball" id="ptrBall"></div></div>
 <div class="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <!-- ============ VANDAAG ============ -->
@@ -1053,7 +1070,7 @@ input,select,textarea{font-size:16px!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 78</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 82</span></p>
   </section>
 </main>
 
@@ -2598,13 +2615,22 @@ function tvStep(n) {
    Android: de stand vastzetten. iPhone kan dat niet vanuit een webapp, dus zetten we de inhoud terug rechtop. */
 function lockPortrait() { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(function () {}); } catch (e) {} }
 function unlockPortrait() { try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {} }
+/* tijdens het spelen draait het scherm niet mee: zodra een speelscherm open is (code, keuzes, spelen, training) blijft alles rechtop */
 function holdPortrait() {
-  var el = $('tvplay'); if (!el) return;
-  el.classList.remove('hold-l', 'hold-r');
-  if (!TVS || el.hidden || !(TVS.step === 'ready' || TVS.step === 'calib' || TVS.step === 'play')) return;
   var ang = typeof window.orientation === 'number' ? window.orientation : ((screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : 0);
-  if (ang === 90) el.classList.add('hold-l'); else if (ang === 270 || ang === -90) el.classList.add('hold-r');
+  var landscape = window.innerWidth > window.innerHeight;
+  ['tvplay', 'train'].forEach(function (id) {
+    var el = $(id); if (!el) return;
+    el.classList.remove('hold-l', 'hold-r');
+    if (el.hidden || !landscape) return;
+    if (ang === 90) el.classList.add('hold-l'); else if (ang === 270 || ang === -90) el.classList.add('hold-r');
+  });
+  var on = ($('tvplay') && !$('tvplay').hidden) || ($('train') && !$('train').hidden);
+  if (on) lockPortrait(); else unlockPortrait();
 }
+(function () { function w() { ['tvplay', 'train'].forEach(function (id) { var el = $(id); if (el) new MutationObserver(holdPortrait).observe(el, { attributes: true, attributeFilter: ['hidden'] }); }); holdPortrait(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', w); else w(); })();
+if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', function () { setTimeout(holdPortrait, 30); });
 window.addEventListener('orientationchange', function () { setTimeout(holdPortrait, 60); });
 window.addEventListener('resize', holdPortrait);
 function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
@@ -2722,7 +2748,7 @@ var PLAY = { code: null, t: 0 };
 function setPlaying(code) {
   if (!loggedIn() || !code) return; PLAY.code = code; clearInterval(PLAY.t);
   var beat = function () { SB.from('rooms').upsert({ code: PLAY.code, host: ME.id, sport: data.settings.sport, open: true, created_at: new Date().toISOString() }).then(function () {}, function () {}); };
-  PLAY.beat = beat; beat(); PLAY.t = setInterval(beat, 45000);
+  PLAY.beat = beat; beat(); PLAY.t = setInterval(beat, 30000);   // elke 30 seconden: ik speel nog
 }
 function stopPlaying() {
   clearInterval(PLAY.t); if (!loggedIn() || !PLAY.code) return;
@@ -2732,7 +2758,7 @@ function stopPlaying() {
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState !== 'visible') return;
   if (PLAY.code && TVS && TVS.conn && TVS.conn.open && PLAY.beat) PLAY.beat();      // terug in beeld: meteen opnieuw melden
-  var fr = document.querySelector('#view-profile details[open] #frList'); if (fr) { PLAYING.at = 0; loadPlaying(); }
+  if (loggedIn()) { PLAYING.at = 0; loadPlaying(); }   // terug in de app: meteen kijken wie er speelt
 });
 // zolang het blok Vrienden open is en de app in beeld: elke 20 seconden kijken wie er speelt
 setInterval(function () {
@@ -2747,7 +2773,7 @@ function showLive() {
   var f = $('frLive'); if (f) f.hidden = !any;
 }
 // één kleine vraag per minuut (alleen ingelogd, met vrienden, en als de app in beeld is)
-setInterval(function () { if (document.visibilityState === 'visible' && loggedIn()) { PLAYING.at = 0; if (!CLOUD.friends.length && Math.random() < 0.2) PLAYING.ids = null; loadPlaying(); } }, 120000);   // elke 2 minuten
+setInterval(function () { if (document.visibilityState === 'visible' && loggedIn()) { PLAYING.at = 0; if (!CLOUD.friends.length && Math.random() < 0.1) PLAYING.ids = null; loadPlaying(); } }, 20000);   // elke 20 seconden (één kleine vraag)
 function loadPlaying() {
   if (!loggedIn()) { PLAYING.map = {}; showLive(); return; }
   var ids = CLOUD.friends.length ? CLOUD.friends : (PLAYING.ids || null);
@@ -2759,8 +2785,8 @@ function loadPlaying() {
     return;
   }
   if (!ids.length) { PLAYING.map = {}; showLive(); return; }
-  if (Date.now() - PLAYING.at < 25000) return; PLAYING.at = Date.now();
-  q(SB.from('rooms').select('code, host, created_at').in('host', ids).gte('created_at', new Date(Date.now() - 3 * 60000).toISOString())).then(function (rows) {
+  if (Date.now() - PLAYING.at < 15000) return; PLAYING.at = Date.now();
+  q(SB.from('rooms').select('code, host, created_at').in('host', ids).gte('created_at', new Date(Date.now() - 2 * 60000).toISOString())).then(function (rows) {
     var m = {}; (rows || []).forEach(function (r) { m[r.host] = r.code; }); var changed = JSON.stringify(m) !== JSON.stringify(PLAYING.map);
     PLAYING.map = m; showLive(); if (changed) renderFriends();
   }, function () {});
@@ -3374,7 +3400,7 @@ function ptrBallSVG(sport) {
     b.style.transform = 'rotate(' + Math.round(dist * 4) + 'deg) scale(' + (0.6 + 0.4 * p) + ')';
     el.classList.toggle('ready', dist >= PULL);
   }
-  addEventListener('touchstart', function (e) { if (blocked() || e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; d = 0; $('ptrBall').innerHTML = ptrBallSVG(data.settings.sport); $('ptr').classList.remove('back'); }, { passive: true });
+  addEventListener('touchstart', function (e) { if (blocked() || e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; d = 0; $('ptrBall').innerHTML = ptrBallSVG(data.settings.sport); $('ptr').classList.remove('back'); $('ptr').classList.remove('off'); }, { passive: true });
   addEventListener('touchmove', function (e) { if (y0 == null) return; d = e.touches[0].clientY - y0; if (d <= 0 || window.scrollY > 0) { d = 0; return; } show(d); }, { passive: true });
   addEventListener('touchend', function () {
     if (y0 == null) return; y0 = null;
@@ -3384,7 +3410,7 @@ function ptrBallSVG(sport) {
       var done = function () { location.reload(); };
       try { if (loggedIn() && typeof cloudRefresh === 'function') { CLOUD.syncedAt = 0; cloudRefresh(); } } catch (er) {}
       setTimeout(done, 900);
-    } else { el.classList.add('back'); el.style.transform = 'translate(-50%,-10px)'; el.style.opacity = '0'; }
+    } else { el.classList.add('back'); el.style.transform = 'translate(-50%,-10px)'; el.style.opacity = '0'; setTimeout(function () { if (!busy) el.classList.add('off'); }, 320); }
     d = 0;
   });
 })();
@@ -3425,23 +3451,37 @@ document.addEventListener('touchmove', function (e) { if (e.touches && e.touches
 })();
 /* ---------- eigen keuzemenu's (in plaats van die van iPhone of Android) ---------- */
 function ddSync(sel) { var b = sel.nextElementSibling; if (!b || !b.classList.contains('dd')) return; var o = sel.options[sel.selectedIndex]; b.querySelector('span').textContent = o ? o.text : ''; b.disabled = sel.disabled; }
-function ddClose() { var pop = document.querySelector('.dd-pop'); if (pop) pop.remove(); }
+/* het menu verschijnt los op het scherm (geen onzichtbare laag over alles, zodat de statusbalk niet verkleurt) */
+var DD = { panel: null, sel: null, btn: null };
+function ddClose() { if (DD.panel) { DD.panel.remove(); DD.panel = null; DD.sel = null; DD.btn = null; } }
 function ddOpen(sel, btn) {
+  if (DD.sel === sel) { ddClose(); return; }
   ddClose();
-  var pop = document.createElement('div'); pop.className = 'dd-pop';
   var r = btn.getBoundingClientRect(), below = window.innerHeight - r.bottom, up = below < 260 && r.top > below;
-  var list = Array.prototype.map.call(sel.options, function (o, i) { return '<button type="button" class="dd-opt' + (i === sel.selectedIndex ? ' on' : '') + '" data-i="' + i + '"' + (o.disabled ? ' disabled' : '') + '><span>' + esc(o.text) + '</span>' + (i === sel.selectedIndex ? '<svg class="li" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>' : '') + '</button>'; }).join('');
-  pop.innerHTML = '<div class="dd-panel" style="left:' + Math.max(10, Math.min(r.left, window.innerWidth - Math.max(r.width, 220) - 10)) + 'px;min-width:' + Math.max(r.width, 220) + 'px;' + (up ? 'bottom:' + (window.innerHeight - r.top + 6) + 'px' : 'top:' + (r.bottom + 6) + 'px') + '">' + list + '</div>';
-  document.body.appendChild(pop);
-  pop.addEventListener('click', function (e) {
-    var o = e.target.closest('.dd-opt'); if (o && !o.disabled) { sel.selectedIndex = +o.getAttribute('data-i'); sel.dispatchEvent(new Event('change', { bubbles: true })); ddSync(sel); }
-    ddClose();
+  var panel = document.createElement('div'); panel.className = 'dd-panel';
+  panel.style.left = Math.max(10, Math.min(r.left, window.innerWidth - Math.max(r.width, 220) - 10)) + 'px';
+  panel.style.minWidth = Math.max(r.width, 220) + 'px';
+  if (up) panel.style.bottom = (window.innerHeight - r.top + 6) + 'px'; else panel.style.top = (r.bottom + 6) + 'px';
+  panel.innerHTML = Array.prototype.map.call(sel.options, function (o, i) { return '<button type="button" class="dd-opt' + (i === sel.selectedIndex ? ' on' : '') + '" data-i="' + i + '"' + (o.disabled ? ' disabled' : '') + '><span>' + esc(o.text) + '</span>' + (i === sel.selectedIndex ? '<svg class="li" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>' : '') + '</button>'; }).join('');
+  panel.addEventListener('click', function (e) {
+    var o = e.target.closest('.dd-opt'); if (!o || o.disabled) return;
+    sel.selectedIndex = +o.getAttribute('data-i'); sel.dispatchEvent(new Event('change', { bubbles: true })); ddSync(sel); ddClose();
   });
-  var on = pop.querySelector('.dd-opt.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  document.body.appendChild(panel); DD.panel = panel; DD.sel = sel; DD.btn = btn;
+  var on = panel.querySelector('.dd-opt.on'); if (on) panel.scrollTop = Math.max(0, on.offsetTop - panel.clientHeight / 2);   // geen scrollIntoView: de pagina zelf schuift niet
 }
+// ernaast tikken sluit het menu
+document.addEventListener('pointerdown', function (e) { if (DD.panel && !DD.panel.contains(e.target) && !(DD.btn && DD.btn.contains(e.target))) ddClose(); }, true);
+addEventListener('resize', ddClose);
+// een tik op de titel boven een menu opent ook het eigen menu (nooit dat van de iPhone)
+document.addEventListener('click', function (e) {
+  var lab = e.target.closest && e.target.closest('label'); if (!lab || e.target.closest('.dd')) return;
+  var sel = lab.querySelector('select[data-dd]'); if (!sel) return;
+  e.preventDefault(); var b = sel.nextElementSibling; if (b && b.classList.contains('dd')) ddOpen(sel, b);
+}, true);
 function ddEnhance(root) {
   Array.prototype.forEach.call((root || document).querySelectorAll('select:not([data-dd])'), function (sel) {
-    sel.setAttribute('data-dd', '1'); sel.classList.add('dd-native');
+    sel.setAttribute('data-dd', '1'); sel.classList.add('dd-native'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
     var b = document.createElement('button'); b.type = 'button'; b.className = 'dd'; b.innerHTML = '<span></span><svg class="li" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
     if (sel.id) b.setAttribute('aria-label', sel.getAttribute('aria-label') || sel.id);
     sel.parentNode.insertBefore(b, sel.nextSibling);
@@ -3473,6 +3513,18 @@ function liveRefresh(force) {
     st.insertBefore(d, ok);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', moveMore); else moveMore();
+})();
+(function () {
+  function split(sheetSel, headSel, keepSel) {
+    var sh = document.querySelector(sheetSel); if (!sh || sh.querySelector('.sheet-scroll')) return;
+    var head = sh.querySelector(headSel); if (!head) return;
+    var sc = document.createElement('div'); sc.className = 'sheet-scroll';
+    var kids = Array.prototype.slice.call(sh.children).filter(function (c) { return c !== head && !(keepSel && c.matches(keepSel)); });
+    kids.forEach(function (c) { sc.appendChild(c); });
+    sh.appendChild(sc);
+  }
+  function go() { split('#avatarSheet .sheet', '.av-top'); split('#adminSheet .sheet', '.ad-top', '#adSearch, #adSort'); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 function setTopColor() {
   try {
@@ -4365,7 +4417,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 78, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 82, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

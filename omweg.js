@@ -14,7 +14,7 @@
    ===================================================================== */
 
 /* === VUL HIER HET ADRES VAN JE CLOUDFLARE WORKER IN === */
-window.SWINGLAB_OMWEG = "https://swinglab-omweg.JOUWNAAM.workers.dev";
+window.SWINGLAB_OMWEG = "https://swinglab-omweg.victor-vandenbroucke18.workers.dev";
 /* (laat JOUWNAAM staan om de omweg uit te schakelen) */
 
 (function () {

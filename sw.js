@@ -1,6 +1,6 @@
 /* SwingLab service worker: werkt offline na het eerste bezoek.
    Verhoog CACHE bij elke nieuwe versie zodat oude bestanden opgeruimd worden. */
-const CACHE = 'swinglab-v98';
+const CACHE = 'swinglab-v99';
 const ASSETS = ['./', './index.html', './play.html', './tv.html', './linkworx-wit.png', './linkworx-kleur.png', './manifest.webmanifest', './peerjs.min.js', './three.min.js', './three-extra.js', './speler-man-licht.glb', './speler-man-donker.glb', './speler-vrouw-licht.glb', './speler-vrouw-donker.glb', './supabase.js', './omweg.js', './591.supabase.js',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
 
@@ -30,8 +30,8 @@ self.addEventListener('fetch', (e) => {
   }
   // Supabase zelf nooit uit de cache, en config.js altijd vers ophalen (zodat aanpassingen meteen werken)
   const url = new URL(req.url);
-  if (url.hostname.endsWith('.supabase.co')) return;
-  if (url.pathname.endsWith('/config.js')) {
+  if (url.hostname.endsWith('.supabase.co') || url.hostname.endsWith('.workers.dev')) return;   // je account en de omweg nooit uit de cache
+  if (url.pathname.endsWith('/config.js') || url.pathname.endsWith('/omweg.js')) {   // instellingen altijd vers (een aangepast adres werkt meteen)
     e.respondWith(fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; }).catch(() => caches.match(req)));
     return;
   }

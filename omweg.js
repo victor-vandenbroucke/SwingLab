@@ -1,9 +1,8 @@
 /* =====================================================================
    OMWEG VOOR NETWERKEN DIE SUPABASE BLOKKEREN (zoals een schoolwifi)
    ---------------------------------------------------------------------
-   Werkt samen met de Cloudflare Worker (zie de instructies).
-   Vul hieronder het adres van je Cloudflare Worker in. Zolang dat niet
-   is ingevuld, blijft de app gewoon rechtstreeks met Supabase werken.
+   Werkt op GitHub Pages samen met de doorschakeling /swinglab/* op de
+   Netlify-site padel-interclub.netlify.app (zoals de padel-app met /sb/*).
 
    Hoe het werkt:
      1. eerst rechtstreeks naar Supabase, met een tijdslimiet van 7 seconden
@@ -13,9 +12,8 @@
      4. bestaat de omweg niet (404), dan gewoon weer rechtstreeks
    ===================================================================== */
 
-/* === VUL HIER HET ADRES VAN JE CLOUDFLARE WORKER IN === */
-window.SWINGLAB_OMWEG = "https://swinglab-omweg.victor-vandenbroucke18.workers.dev";
-/* (vervang dit adres door https://swinglab-omweg.JOUWNAAM.workers.dev om de omweg uit te schakelen) */
+/* de doorschakeling op Netlify (niet aanpassen) */
+window.SWINGLAB_OMWEG = "https://padel-interclub.netlify.app/swinglab";
 
 (function () {
   var OMWEG_URL = (window.SWINGLAB_OMWEG || '').replace(/\/$/, '');

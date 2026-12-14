@@ -1,8 +1,8 @@
 /* =====================================================================
    OMWEG VOOR NETWERKEN DIE SUPABASE BLOKKEREN (zoals een schoolwifi)
    ---------------------------------------------------------------------
-   Werkt op GitHub Pages samen met de doorschakeling /swinglab/* op de
-   Netlify-site padel-interclub.netlify.app (zoals de padel-app met /sb/*).
+   Werkt op GitHub Pages samen met een eigen Netlify-site alleen voor
+   SwingLab (swinglab-omweg.netlify.app), los van de padel-app.
 
    Hoe het werkt:
      1. eerst rechtstreeks naar Supabase, met een tijdslimiet van 7 seconden
@@ -13,7 +13,7 @@
    ===================================================================== */
 
 /* de doorschakeling op Netlify (niet aanpassen) */
-window.SWINGLAB_OMWEG = "https://padel-interclub.netlify.app/swinglab";
+window.SWINGLAB_OMWEG = "https://swinglab-omweg.netlify.app";
 
 (function () {
   var OMWEG_URL = (window.SWINGLAB_OMWEG || '').replace(/\/$/, '');

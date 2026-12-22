@@ -1558,15 +1558,13 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   .st-doel>button{box-shadow:0 5px 11px -5px rgba(0,0,0,.6)}
   .st-wis{color:#ff7a7e}
 }
-/* ===== VERSIE 132: zachte vervaging achter de balk ===== */
-.tb-waas{position:fixed;left:0;right:0;bottom:0;z-index:39;height:calc(138px + env(safe-area-inset-bottom,0px));pointer-events:none;transition:opacity .25s ease}
+/* ===== VERSIE 133: vervaging achter de balk, tot aan de bovenlijn van de balk (--bh = hoogte van de balk) ===== */
+.tb-waas{position:fixed;left:0;right:0;bottom:0;z-index:39;height:calc(var(--bh,77px) + 10px + env(safe-area-inset-bottom,0px));pointer-events:none;transition:opacity .25s ease}
 .tb-waas.weg,body.gated .tb-waas{opacity:0;visibility:hidden}
 .tb-waas i,.tb-waas::after{position:absolute;inset:0}
-.tb-waas i:nth-child(1){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 34%);mask-image:linear-gradient(180deg,transparent 0,#000 34%)}
-.tb-waas i:nth-child(2){-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(180deg,transparent 12%,#000 44%);mask-image:linear-gradient(180deg,transparent 12%,#000 44%)}
-.tb-waas i:nth-child(3){-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(180deg,transparent 30%,#000 66%);mask-image:linear-gradient(180deg,transparent 30%,#000 66%)}
-.tb-waas::after{content:"";background-image:linear-gradient(180deg,transparent 0,color-mix(in srgb,var(--topc,var(--bg)) 50%,transparent) 42%,color-mix(in srgb,var(--topc,var(--bg)) 74%,transparent) 100%)}
-.view{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+.tb-waas i:nth-child(1){-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14px);mask-image:linear-gradient(180deg,transparent 0,#000 14px)}
+.tb-waas i:nth-child(2){-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(180deg,transparent 6px,#000 30px);mask-image:linear-gradient(180deg,transparent 6px,#000 30px)}
+.tb-waas::after{content:"";background-image:linear-gradient(180deg,transparent 0,color-mix(in srgb,var(--topc,var(--bg)) 55%,transparent) 26px,color-mix(in srgb,var(--topc,var(--bg)) 74%,transparent) 100%)}
 </style>
 </head>
 <body>
@@ -1683,7 +1681,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 132</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 133</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2672,7 +2670,7 @@ function startTabbalk() {
     '</svg>' +
     '<div class="tb-rij"></div>';
   /* versie 132: wat achter de balk schuift, vervaagt zacht (zoals bovenaan op een iPhone) */
-  var waas = document.createElement('div'); waas.className = 'tb-waas weg'; waas.setAttribute('aria-hidden', 'true'); waas.innerHTML = '<i></i><i></i><i></i>';
+  var waas = document.createElement('div'); waas.className = 'tb-waas weg'; waas.setAttribute('aria-hidden', 'true'); waas.innerHTML = '<i></i><i></i>';
   document.body.appendChild(waas);
   document.body.appendChild(balk);
   var rij = balk.querySelector('.tb-rij'), vormSvg = balk.querySelector('.tb-vorm'),
@@ -2895,6 +2893,7 @@ function startTabbalk() {
   function zichtbaar() {
     var weg = !$('train').hidden || !$('tvplay').hidden || !!document.querySelector('.backdrop:not([hidden])');
     balk.classList.toggle('weg', weg); waas.classList.toggle('weg', weg);
+    if (balk.offsetHeight) waas.style.setProperty('--bh', balk.offsetHeight + 'px');
   }
   var wacht = false;
   var plan = function () { if (wacht) return; wacht = true; requestAnimationFrame(function () { wacht = false; bouw(); zichtbaar(); }); };
@@ -5885,7 +5884,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 132, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 133, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

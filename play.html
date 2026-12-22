@@ -226,6 +226,7 @@ body.match .hud-top{display:none}
 <script src="peerjs.min.js"></script>
 <script src="three.min.js"></script>
 <script src="three-extra.js"></script>
+<script src="rackets3d.js"></script>
 <script>
 (function () {
 'use strict';
@@ -2274,7 +2275,35 @@ function studioSetup() {
   });
   return ok;
 }
+/* versie 109: het racket apart in beeld (Jouw speler, deel Racket): fijn model, studiolicht, draaibaar */
+function renderRacketStudio(now) {
+  var r = G3.r, sp = S.sport, d = racketDesign(STUDIO.chars[0].av, sp), key = sp + JSON.stringify(d), R0 = G3.rkStudio;
+  var px = Math.min(DPR, 2); if (G3.w !== W || G3.h !== H || G3.px !== px) { r.setPixelRatio(px); r.setSize(W, H, false); G3.w = W; G3.h = H; G3.px = px; }
+  if (!R0) {
+    var sc = new THREE.Scene(), env = new THREE.Scene(), box = function (x, y, z, w, h, dd, l, s) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), new THREE.MeshBasicMaterial({ color: new THREE.Color(l, l, l), side: s || THREE.FrontSide })); m.position.set(x, y, z); env.add(m); };
+    box(0, 0, 0, 10, 10, 10, 0.05, THREE.BackSide); box(0, 4.8, 0, 5, 0.1, 4, 3.2); box(-4.8, 1, 2, 0.1, 6, 1.6, 3); box(4.8, 1, 1, 0.1, 6, 2.4, 1.6); box(1.5, 1, 4.8, 1.2, 6, 0.1, 1); box(0, 0, -4.8, 6, 3, 0.1, 1);
+    var pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(env, 0.02).texture; pm.dispose();
+    var zon = new THREE.DirectionalLight(0xffffff, 1.1); zon.position.set(-1, 1.6, 2.2); zon.castShadow = true; zon.shadow.mapSize.set(1024, 1024); var c = zon.shadow.camera; c.left = c.bottom = -0.5; c.right = c.top = 0.5; c.near = 0.5; c.far = 5; zon.shadow.bias = -0.0004; zon.shadow.normalBias = 0.002; sc.add(zon);
+    var draai = new THREE.Group(); sc.add(draai);
+    R0 = G3.rkStudio = { scene: sc, draai: draai, cam: new THREE.PerspectiveCamera(26, 1, 0.05, 20), key: '', last: now };
+  }
+  if (R0.key !== key) {
+    while (R0.draai.children.length) { var oud = R0.draai.children[0]; R0.draai.remove(oud); oud.traverse(function (o) { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(function (m) { if (m.map) m.map.dispose(); if (m.bumpMap) m.bumpMap.dispose(); m.dispose(); }); } }); }
+    var g = SwingRackets.maak(sp, racketVorm(sp, d.shape), racketKleuren(d, sp), true), b = new THREE.Box3().setFromObject(g), sz = b.getSize(new THREE.Vector3());
+    g.position.y = -(b.min.y + b.max.y) / 2; R0.draai.add(g); R0.w = sz.x; R0.h = sz.y; R0.key = key;
+  }
+  if (STUDIO.rkAuto) STUDIO.rkY += Math.min(50, now - R0.last) * 0.0005; R0.last = now;
+  var sig = [key, STUDIO.rkX, STUDIO.rkY, W, H, px].join(); if (R0.sig === sig) return; R0.sig = sig;   // niets veranderd: niet opnieuw tekenen (spaart batterij)
+  R0.draai.rotation.set(STUDIO.rkX || 0, STUDIO.rkY || 0, 0);
+  var cam = R0.cam, t = Math.tan(cam.fov * Math.PI / 360); cam.aspect = W / H; cam.position.set(0, 0, Math.max(R0.h / 2 / t, R0.w / 2 / t / cam.aspect) * 1.1 + 0.1); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
+  var gr = ctx.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, Math.max(W, H) * 0.7); gr.addColorStop(0, '#35445c'); gr.addColorStop(1, '#141b26'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  var enc = r.outputEncoding; r.outputEncoding = THREE.sRGBEncoding; r.render(R0.scene, cam); r.outputEncoding = enc;
+  ctx.drawImage(r.domElement, 0, 0, W, H);
+  if (!STUDIO.rkOk) { STUDIO.rkOk = true; try { parent.postMessage({ type: 'swinglab-racket-ok' }, location.origin); } catch (e) {} }
+}
 function renderStudio(now) {
+  if (STUDIO.solo && STUDIO.focus === 'racket' && G3 && USE3D) { renderRacketStudio(now); return; }
+  if (G3 && G3.rkStudio) G3.rkStudio.sig = '';
   ctx.fillStyle = '#141922'; ctx.fillRect(0, 0, W, H);
   if (!studioSetup()) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '600 22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(!USE3D ? 'De karakters hebben 3D nodig' : (STUDIO.chars.some(function (c) { return PLAYERS3D[modelFor(c.av)].failed; }) ? 'Een 3D-model kon niet geladen worden' : 'Karakters laden…'), W / 2, H / 2); ctx.textAlign = 'left'; return; }
   var st = G3.studio, dt = Math.min(0.05, Math.max(0, (now - (st.last || now)) / 1000)); st.last = now;
@@ -2427,13 +2456,13 @@ function startSolo() {
   document.body.classList.add('studio');
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin) return; var m = e.data || {};
-    if (m.type === 'swinglab-focus') { STUDIO.focus = m.focus; return; }
+    if (m.type === 'swinglab-focus') { if (m.focus === 'racket' && STUDIO.focus !== 'racket') { STUDIO.rkY = -0.5; STUDIO.rkX = 0.06; STUDIO.rkAuto = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } STUDIO.focus = m.focus; return; }
     if (m.type === 'swinglab-av') { STUDIO.chars[0].av = soloAv(m.av); STUDIO.chars[0].name = m.name || ''; if (m.sport === 'padel' || m.sport === 'tennis' || m.sport === 'pickleball') S.sport = m.sport; }
   });
   // draaien met je vinger
   var drag = null, el = document.getElementById('cv') || document.body;
-  el.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, r: STUDIO.rot || 0 }; try { el.setPointerCapture(e.pointerId); } catch (_) {} });
-  el.addEventListener('pointermove', function (e) { if (drag) STUDIO.rot = drag.r + (e.clientX - drag.x) * 0.6; });   /* versie 108: draait mee met je vinger */
+  el.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, r: STUDIO.rot || 0, ry: STUDIO.rkY || 0, rx: STUDIO.rkX || 0 }; STUDIO.rkAuto = false; try { el.setPointerCapture(e.pointerId); } catch (_) {} });
+  el.addEventListener('pointermove', function (e) { if (drag && STUDIO.focus === 'racket') { STUDIO.rkY = drag.ry + (e.clientX - drag.x) * 0.012; STUDIO.rkX = Math.max(-1.2, Math.min(1.2, drag.rx + (e.clientY - drag.y) * 0.009)); } else if (drag) STUDIO.rot = drag.r + (e.clientX - drag.x) * 0.6; });   /* versie 108: draait mee met je vinger */
   ['pointerup', 'pointercancel'].forEach(function (t) { el.addEventListener(t, function () { drag = null; }); });
   el.style.touchAction = 'none';
   try { parent.postMessage({ type: 'swinglab-solo-ready' }, location.origin); } catch (e) {}
@@ -4174,7 +4203,7 @@ function updateRigged(H3, w, now, live, dt) {
   var dom = q.hs > 0 ? [B.rArm, B.rFore, B.rHand] : [B.lArm, B.lFore, B.lHand], off = q.hs > 0 ? [B.lArm, B.lFore, B.lHand] : [B.rArm, B.rFore, B.rHand];
   var poleD = T3([q.hs * q.fs * 0.6, 0, -0.8]).normalize();
   var Yr = T3(q.ry).normalize(), Zr = T3(q.rz); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr = new THREE.Vector3(0, 0, -1); Zr.normalize();
-  var hl = (S.sport === 'tennis' ? 0.19 : S.sport === 'pickleball' ? 0.13 : 0.16) * 1.15, Fg = H3.fing && H3.fing[q.hs > 0 ? 'R' : 'L'], target = T3(q.wrD), grip = null, fr = null;
+  var hl = (S.sport === 'tennis' ? 0.19 : S.sport === 'pickleball' ? 0.13 : 0.122) * 1.15, Fg = H3.fing && H3.fing[q.hs > 0 ? 'R' : 'L'], target = T3(q.wrD), grip = null, fr = null;
   if (H3.fingRest) H3.fingRest.forEach(function (r) { r[0].quaternion.copy(r[1]); });          // vingers eerst in rust, dan opnieuw sluiten
   ikArm(dom[0], dom[1], dom[2], target, poleD);
   if (Fg) {
@@ -4882,43 +4911,14 @@ function racketDesign(av, sport) {
   return { shape: d.shape || 'standaard', frame: d.frame || 'sport', face: d.face || 'zwart', grip: d.grip || 'zwart', strings: d.strings || 'wit' };
 }
 /* rackets in 3D, met jouw ontwerp: vorm en kleuren van frame, blad, grip en snaren */
+var RACKET_CACHE = {};
+function racketKleuren(d, sport) { return { frame: racketColor(d.frame, sport, SPORT_HEX[sport]), face: racketColor(d.face, sport, '#1b1d22'), grip: racketColor(d.grip, sport, '#1b1d22'), strings: racketColor(d.strings, sport, '#f2f2f2') }; }
+function racketVorm(sport, shape) { return SwingRackets.vormen[sport].some(function (v) { return v[0] === shape; }) ? shape : 'standaard'; }
+/* versie 109: de modellen staan in rackets3d.js. In de hand een lichte versie, een keer gebouwd per ontwerp */
 function makeRacket3D(sport, design) {
   design = design || racketDesign(null, sport);
-  var g = new THREE.Group(), fcol = racketColor(design.frame, sport, SPORT_HEX[sport]), shiny = ['goud', 'zilver', 'brons', 'platina', 'diamant'].indexOf(design.frame) >= 0;
-  var face = M3(racketColor(design.face, sport, '#1b1d22'), { roughness: 0.4, metalness: 0.25 }), acc = M3(fcol, { roughness: shiny ? 0.25 : 0.35, metalness: shiny ? 0.85 : 0.1 }), grip = M3(racketColor(design.grip, sport, '#2b2d33'), { roughness: 0.95 });
-  var hl = sport === 'tennis' ? 0.19 : sport === 'pickleball' ? 0.13 : 0.16, sh = design.shape;
-  var handle = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.016, hl, 8), grip); g.add(handle);
-  var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.012, 10), acc); cap.position.y = -hl / 2; g.add(cap);
-  if (sport === 'padel') {
-    // vorm van het blad: rond, traan (breder bovenaan) of diamant (smaller bovenaan, breed in het midden-boven)
-    var cy = 0.265, s = new THREE.Shape(), N = 64;
-    for (var i = 0; i <= N; i++) {
-      var a = i / N * Math.PI * 2, rx = 0.13, ry = 0.145, up = Math.sin(a);
-      if (sh === 'rond') { rx = 0.134; ry = 0.134; }
-      else if (sh === 'traan') { rx = 0.13 * (1 + 0.08 * up); ry = 0.15; }
-      else if (sh === 'diamant') { rx = 0.128 * (1 - 0.12 * Math.max(0, up) * Math.max(0, up)) * (1 + 0.06 * Math.max(0, -up)); ry = 0.152 + 0.01 * Math.max(0, up); }
-      var px = Math.cos(a) * rx, py = cy + up * ry; if (i === 0) s.moveTo(px, py); else s.lineTo(px, py);
-    }
-    for (var hx = -0.091; hx <= 0.092; hx += 0.026) for (var hy = 0.165; hy <= 0.37; hy += 0.026) if (Math.pow(hx / 0.105, 2) + Math.pow((hy - 0.265) / 0.122, 2) < 1) { var pth = new THREE.Path(); pth.absarc(hx, hy, 0.0065, 0, Math.PI * 2, true); s.holes.push(pth); }
-    var geo = new THREE.ExtrudeGeometry(s, { depth: 0.034, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 1, curveSegments: 30 }); geo.translate(0, 0, -0.017);
-    g.add(new THREE.Mesh(geo, [face, acc]));
-    var th = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.019, 0.06, 10), acc); th.position.y = hl / 2 + 0.03; g.add(th);
-  } else if (sport === 'tennis') {
-    var sx = sh === 'oversize' ? 0.135 : sh === 'compact' ? 0.115 : 0.125, sy = sh === 'oversize' ? 0.172 : sh === 'compact' ? 0.15 : 0.16, scol = racketColor(design.strings, sport, '#f2f2f2');
-    var fr = new THREE.Mesh(new THREE.TorusGeometry(1, 0.085, 8, 56), acc); fr.scale.set(sx, sy, 0.14); fr.position.y = 0.2 + sy; g.add(fr);
-    var stx = canvasTex('strings' + scol, 128, 160, function (c, w, h2) { c.clearRect(0, 0, w, h2); c.save(); c.beginPath(); c.ellipse(w / 2, h2 / 2, w / 2 - 2, h2 / 2 - 2, 0, 0, Math.PI * 2); c.clip(); c.strokeStyle = scol; c.globalAlpha = 0.85; c.lineWidth = 1.6; for (var x = 4; x < w; x += 8) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h2); c.stroke(); } for (var y = 4; y < h2; y += 8) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } c.restore(); });
-    var strings = new THREE.Mesh(new THREE.PlaneGeometry(sx * 1.88, sy * 1.88), new THREE.MeshStandardMaterial({ map: stx, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 0.6 }));
-    strings.position.y = 0.2 + sy; g.add(strings);
-    [-1, 1].forEach(function (sd) { var b = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.13, 6), acc); b.position.set(sd * 0.03, hl / 2 + 0.05, 0); b.rotation.z = -sd * 0.42; g.add(b); });
-  } else {
-    var w0 = sh === 'lang' ? 0.18 : sh === 'breed' ? 0.205 : 0.19, h0 = sh === 'lang' ? 0.25 : sh === 'breed' ? 0.19 : 0.21, r0 = 0.045, y0 = hl / 2 + 0.01, s2 = new THREE.Shape();
-    s2.moveTo(-w0 / 2 + r0, y0); s2.lineTo(w0 / 2 - r0, y0); s2.quadraticCurveTo(w0 / 2, y0, w0 / 2, y0 + r0); s2.lineTo(w0 / 2, y0 + h0 - r0); s2.quadraticCurveTo(w0 / 2, y0 + h0, w0 / 2 - r0, y0 + h0);
-    s2.lineTo(-w0 / 2 + r0, y0 + h0); s2.quadraticCurveTo(-w0 / 2, y0 + h0, -w0 / 2, y0 + h0 - r0); s2.lineTo(-w0 / 2, y0 + r0); s2.quadraticCurveTo(-w0 / 2, y0, -w0 / 2 + r0, y0);
-    var g2 = new THREE.ExtrudeGeometry(s2, { depth: 0.015, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 1 }); g2.translate(0, 0, -0.0075);
-    g.add(new THREE.Mesh(g2, [face, acc]));
-  }
-  g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
-  return g;
+  var key = sport + JSON.stringify(design);
+  return (RACKET_CACHE[key] || (RACKET_CACHE[key] = SwingRackets.maak(sport, racketVorm(sport, design.shape), racketKleuren(design, sport), false))).clone();
 }
 /* de bal in 3D: vilt met naad (padel, tennis) of een gele bal met gaatjes (pickleball) */
 function ballMat(sport) {

@@ -1109,6 +1109,9 @@ html{background-color:var(--topband,var(--topc))!important}
 .avrk-face{height:78%;aspect-ratio:1/1.35;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 18px 24px rgba(0,0,0,.45))}
 .avrk-face svg{height:100%;width:auto;display:block}
 .avrk-lbl{position:absolute;left:12px;top:10px;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;font-size:12px;font-weight:700;letter-spacing:.02em}
+/* versie 109: racket in 3D in Jouw speler */
+.avrk.is3d{background:none;pointer-events:none}
+.avrk.is3d .avrk-face{display:none}
 </style>
 </head>
 <body>
@@ -1238,7 +1241,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 108</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 109</span></p>
   </section>
 </main>
 
@@ -3678,12 +3681,12 @@ function drawAvatar(cv, av, sp) {
 function openAvatar() {
   $('avatarSheet').hidden = false;
   var fr = $('avFrame');
-  if (!fr.getAttribute('src')) { fr.addEventListener('load', function () { setTimeout(sendAvToFrame, 300); }); fr.setAttribute('src', 'play.html?solo=1&sport=' + data.settings.sport); }
+  if (!fr.getAttribute('src')) { fr.addEventListener('load', function () { setTimeout(function () { sendAvToFrame(); sendFocus(); }, 300); }); fr.setAttribute('src', 'play.html?solo=1&sport=' + data.settings.sport); }
   renderAvatarSheet();
 }
 /* inzoomen: op het hoofd bij haar, haarkleur, baard en extra; op de schoenen bij schoenen; anders de hele speler */
 function sendFocus() {
-  var f = ['hair', 'hairCol', 'beard', 'extra'].indexOf(avCat) >= 0 ? 'head' : avCat === 'shoes' ? 'feet' : 'body', fr = $('avFrame');
+  var f = avCat === 'racket' ? 'racket' : ['hair', 'hairCol', 'beard', 'extra'].indexOf(avCat) >= 0 ? 'head' : avCat === 'shoes' ? 'feet' : 'body', fr = $('avFrame');
   try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'swinglab-focus', focus: f }, location.origin); } catch (e) {}
 }
 function sendAvToFrame() { var fr = $('avFrame'); try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'swinglab-av', av: myAv(), sport: data.settings.sport, name: myName() }, location.origin); } catch (e) {} }
@@ -3993,7 +3996,9 @@ function countTo(el, to) {
   (function step(t) { var u = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - u, 3); el.textContent = fmtPts(Math.round(from + (to - from) * e)); if (u < 1) requestAnimationFrame(step); else { el.classList.remove('bump'); void el.offsetWidth; if (to > from) el.classList.add('bump'); } })(t0);
 }
 function myName() { return (typeof ME !== 'undefined' && ME && ME.profile && ME.profile.display_name) || data.settings.name || 'Speler'; }
-window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'swinglab-solo-ready') sendAvToFrame(); });
+window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'swinglab-solo-ready') { sendAvToFrame(); sendFocus(); } });
+/* versie 109: zodra het 3D-racket getekend is, maakt de platte tekening plaats */
+window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'swinglab-racket-ok') $('avRkPrev').classList.add('is3d'); });
 function priceTag(own, it, cost, div) {
   if (own) return '';
   if (div) return '<span class="price">Divisie ' + esc(DIVS.filter(function (d) { return d[0] === div; })[0][1]) + '</span>';
@@ -4922,7 +4927,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 108, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 109, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

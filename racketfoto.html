@@ -21,9 +21,10 @@
     var pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(env, 0.02).texture; pm.dispose();
     var zon = new THREE.DirectionalLight(0xffffff, 1.1); zon.position.set(-1, 1.6, 2.2); zon.castShadow = true; zon.shadow.mapSize.set(1024, 1024);
     var c = zon.shadow.camera; c.left = c.bottom = -0.5; c.right = c.top = 0.5; c.near = 0.5; c.far = 5; zon.shadow.bias = -0.0004; zon.shadow.normalBias = 0.002; sc.add(zon);
-    var g = SwingRackets.maak(v.sport, vorm, v.kleuren, true); g.rotation.set(0.03, -0.2, 0); sc.add(g);
-    var b = new THREE.Box3().setFromObject(g), sz = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3());
-    var hoogte = 1100, breed = Math.round(hoogte * sz.x / sz.y), t = Math.tan(13 * Math.PI / 180), cam = new THREE.PerspectiveCamera(26, breed / hoogte, 0.05, 20);
+    var g = SwingRackets.maak(v.sport, vorm, v.kleuren, true); g.rotation.set(0, -0.06, 0); sc.add(g);
+    var b = new THREE.Box3().setFromObject(g); b.min.y = v.sport === "tennis" ? -0.06 : -0.035;   /* versie 118: het handvat afsnijden voor de dop en het koord: het loopt onderaan uit je scherm */
+    var sz = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3());
+    var hoogte = 1900, breed = Math.round(hoogte * sz.x / sz.y), t = Math.tan(13 * Math.PI / 180), cam = new THREE.PerspectiveCamera(26, breed / hoogte, 0.05, 20);
     r.setSize(breed, hoogte, false); cam.position.set(m.x, m.y, m.z + sz.z / 2 + sz.y / 2 / t * 1.02); cam.lookAt(m.x, m.y, m.z); r.render(sc, cam);
     stuur({ key: v.key, url: r.domElement.toDataURL('image/png'), w: breed, h: hoogte });
     r.dispose(); if (r.forceContextLoss) r.forceContextLoss();

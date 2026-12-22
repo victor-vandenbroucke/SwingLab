@@ -1183,6 +1183,10 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
 #tvplay:has(#tvPlay:not([hidden])) .rkface{top:calc(env(safe-area-inset-top,0px) + 64px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 100px)!important;left:0!important;right:0!important}
 #tvplay .rkface svg,#tvplay .rkface img{flex:none;height:var(--rk-h,56vh)!important;width:auto!important;max-width:none!important;max-height:none!important;transform:rotate(var(--rk-rot,0deg));transition:transform .25s ease}
 #tvplay .rkface svg>g{filter:none}
+/* versie 118: je gsm is je racket. Het blad vult het scherm, het handvat loopt onderaan uit beeld */
+#tvplay:has(#tvPlay:not([hidden])) .rkface{inset:0!important;top:0!important;bottom:0!important;overflow:hidden}
+#tvplay .rkface svg,#tvplay .rkface img{position:absolute;left:50%;top:50%;transition:none;transform:translate(-50%,-50%) rotate(var(--rk-rot,0deg)) translateY(var(--rk-dy,0px))!important}
+#tvplay:not(.is-done):has(#tvPlay:not([hidden])) #tvStop{z-index:2;left:50%;right:auto;transform:translateX(-50%);width:max-content;padding:15px 22px!important;font-size:14px!important;border-radius:999px!important;color:#fff!important;background:rgba(14,18,28,.62)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 </style>
 </head>
 <body>
@@ -1299,7 +1303,7 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
 <details><summary>Zo begin je</summary><div class="dbody"><ul class="pts"><li>Zet SwingLab op je beginscherm: Safari, <b>Delen</b>, <b>Zet op beginscherm</b>.</li><li>Kies je sport bovenaan.</li><li>Geef toestemming voor de bewegingssensoren.</li></ul></div></details>
 <details><summary>Alleen trainen met je telefoon</summary><div class="dbody"><ul class="pts"><li>Tik op <b>Train zonder laptop</b> en kies Kracht of Controle.</li><li>Tik op <b>Start training</b> en houd je telefoon vast als een racket.</li><li>Zwaai echt naar voren. Draaien of een polsflik telt niet.</li><li><b>Kracht</b>: elke slag boven je drempel telt.</li><li><b>Controle</b>: blijf tussen twee snelheden.</li></ul></div></details>
 <details><summary>Spelen met je laptop of computer</summary><div class="dbody"><ul class="pts"><li>Tik op <b>Speel met laptop/computer</b>.</li><li>Open op je laptop de link die je dan ziet.</li><li>Tik de code van je laptop in op je telefoon.</li><li>Groot scherm? Laptop via <b>HDMI</b> of <b>AirPlay</b> op je tv.</li><li>Wachthouding: racket op navelhoogte, recht naar het scherm.</li><li>Sla wanneer de bal bij je racket komt.</li><li>Richting verkeerd? Tik 3 keer snel in de wachthouding.</li></ul></div></details>
-<details><summary>Slagen</summary><div class="dbody"><ul class="pts"><li>Forehand of backhand kies je zelf.</li><li><b>Volley</b>: vroeg slaan, een korte tik is genoeg.</li><li><b>Blokken</b>: houd je racket stil voor je.</li><li><b>Na de bots</b> of <b>via het glas</b>: wacht langer.</li><li><b>Lob</b>: zwaai omhoog.</li><li><b>Smash</b>: hoge bal, zwaai van boven.</li></ul></div></details>
+<details><summary>Slagen</summary><div class="dbody"><ul class="pts"><li>Forehand of backhand kies je zelf.</li><li><b>Volley</b>: vroeg slaan, een korte tik is genoeg.</li><li><b>Niet slaan?</b> Houd je racket stil voor je, met het blad naar het scherm. De bal kaatst er vanzelf af.</li><li><b>Na de bots</b> of <b>via het glas</b>: wacht langer.</li><li><b>Lob</b>: zwaai omhoog.</li><li><b>Smash</b>: hoge bal, zwaai van boven.</li></ul></div></details>
 <details><summary>Opslag</summary><div class="dbody"><ul class="pts"><li><b>Tennis</b>: de bal gaat vanzelf omhoog, of meteen als je je telefoon kort omhoog beweegt.</li><li><b>Padel en pickleball</b>: beweeg je telefoon kort omlaag, dan stuit de bal. Hij wacht op jou.</li><li>Sla daarna met een gewone zwaai.</li><li>Goede timing: de bal gaat in het vak.</li><li>Te vroeg of te laat? Gooi gewoon opnieuw op.</li></ul></div></details>
 <details><summary>Wedstrijd en ranking</summary><div class="dbody"><ul class="pts"><li>Tot 4 telefoons met dezelfde code.</li><li>Ontbrekende spelers worden bots.</li><li><b>Ranking</b>: tegen een AI op jouw niveau.</li><li>Winst +25 SP (+30 tegen sterker), verlies -12 SP.</li><li>Divisies van Brons tot Legende.</li></ul></div></details>
 <details><summary>Spelregels</summary><div class="dbody"><ul class="pts"><li><b>Tennis</b>: 15-30-40, sets tot 6, tie-break bij 6-6.</li><li><b>Padel</b>: zoals tennis. Bij 40-40: gouden punt, voordeel of star point.</li><li><b>Pickleball</b>: alleen de serveerder scoort, games tot 11.</li><li>De lijn is altijd in.</li><li>Voetfouten en het net raken ziet het scherm niet.</li></ul></div></details>
@@ -1312,7 +1316,7 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Slagen en records wissen</button>
-  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 117</span></p>
+  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 118</span></p>
   </section>
 </main>
 
@@ -4206,10 +4210,13 @@ function alignRacket() {
   // iPhone meldt de juiste kant via window.orientation (90 of -90); anders de algemene schermstand
   var ang = typeof window.orientation === 'number' ? window.orientation : ((screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : 0);
   if (ang === -90) ang = 270;
-  /* versie 115: zo groot mogelijk tussen de titel en de stopknop, ook als je telefoon gedraaid is */
-  var vak = el.getBoundingClientRect(), k = +el.dataset.k || 0.5, vw = vak.width || window.innerWidth, vh = vak.height || window.innerHeight * 0.7;
-  var L = ang % 180 ? Math.min(vw * 0.94, vh / k) : Math.min(vh, vw * 0.94 / k);
+  if (ang % 180 && window.innerHeight > window.innerWidth) ang = 0;   /* het scherm staat rechtop: niet draaien */
+  /* versie 118: je gsm is je racket. Het blad vult de breedte van het scherm en het handvat loopt onderaan uit beeld: dat stuk heb jij vast.
+     Het is een stilstaand beeld, vast aan je telefoon, ook als het scherm meedraait */
+  var k = +el.dataset.k || 0.5, vw = window.innerWidth, vh = window.innerHeight, pw = Math.min(vw, vh), ph = Math.max(vw, vh);
+  var L = pw * 0.97 / k, boven = Math.max(72, ph - L * (el.querySelector('img') ? 0.995 : 0.88));
   el.style.setProperty('--rk-h', Math.round(L) + 'px');
+  el.style.setProperty('--rk-dy', Math.round(boven + L / 2 - ph / 2) + 'px');
   el.style.setProperty('--rk-rot', (-ang) + 'deg');
 }
 window.addEventListener('resize', alignRacket);
@@ -5228,7 +5235,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 117, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 118, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

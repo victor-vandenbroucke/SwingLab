@@ -1121,6 +1121,10 @@ html{background-color:var(--topband,var(--topc))!important}
 #rankSheet .rk-x svg{width:20px;height:20px}
 #rankSheet .rk-x:active{transform:scale(.94)}
 #rankSheet #rkNext{font-size:13px;text-align:center;margin:16px 0 4px}
+/* versie 111: elk venster begint bovenaan in de kleur van de statusbalk en wordt dan zacht donkerder (geen harde lijn). Geen achtergrondkleur: de iPhone zou die voor de statusbalk lezen */
+.backdrop{--sb:env(safe-area-inset-top,0px);--tb:var(--topband,var(--topc,var(--bg)));background-color:transparent!important;background-image:
+  linear-gradient(180deg, var(--tb) 0, var(--tb) calc(var(--sb) + 4px), color-mix(in srgb,var(--tb) 88%,transparent) calc(var(--sb) + 24px), color-mix(in srgb,var(--tb) 58%,transparent) calc(var(--sb) + 56px), color-mix(in srgb,var(--tb) 22%,transparent) calc(var(--sb) + 96px), transparent calc(var(--sb) + 140px)),
+  linear-gradient(180deg, transparent var(--sb), rgba(0,0,0,.07) calc(var(--sb) + 40px), rgba(0,0,0,.2) calc(var(--sb) + 100px), rgba(0,0,0,.28) calc(var(--sb) + 150px))!important}
 </style>
 </head>
 <body>
@@ -1250,7 +1254,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 110</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 111</span></p>
   </section>
 </main>
 
@@ -4932,7 +4936,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 110, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 111, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

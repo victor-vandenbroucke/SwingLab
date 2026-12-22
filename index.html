@@ -1687,12 +1687,11 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 #gkNiv{display:flex;justify-content:center;gap:4px;margin:0 0 16px;padding:0;list-style:none}
 #gkNiv li{flex:1;max-width:66px;min-width:0;font-size:13px;font-weight:600;color:#9ea8b9}
 #gkNiv button{display:block;width:100%;padding:0;color:inherit;font:inherit}
-#gkNiv i{display:flex;align-items:center;justify-content:center;width:38px;height:38px;margin:0 auto 6px;border-radius:50%;font-style:normal;font-size:15px;font-weight:800;background:rgba(255,255,255,.08);color:#b4bdcc}
-#gkNiv .ok i{background:linear-gradient(145deg,var(--ml),var(--mk) 55%,var(--md));color:rgba(0,0,0,.8)}
-#gkNiv .nu i{box-shadow:inset 0 0 0 3px var(--mk);color:#fff}
+#gkNiv i{display:flex;align-items:center;justify-content:center;width:38px;height:38px;margin:0 auto 6px;border-radius:50%;font-style:normal;font-family:var(--num);font-size:17px;font-weight:800;line-height:1;box-shadow:inset 0 0 0 2px rgba(255,255,255,.16);color:#9ea8b9}
+#gkNiv .ok i{background:linear-gradient(145deg,var(--ml),var(--mk) 55%,var(--md));box-shadow:none;color:#141a26}
+#gkNiv .nu i{box-shadow:inset 0 0 0 2.5px var(--mk);color:#fff}
 #gkNiv .toon i{outline:2px solid #fff;outline-offset:2px}
 #gkNiv .ok,#gkNiv .nu{color:#fff}
-#gkNiv .li{width:19px;height:19px;stroke-width:3}
 #gkBalk{background:rgba(255,255,255,.12)}
 .gk-voet{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:14px;color:#b4bdcc}
 .gk-voet b{color:#fff;font-weight:700;text-align:right}
@@ -1844,7 +1843,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 141</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 142</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2812,7 +2811,7 @@ function medKaart(id) {
   if (!m) { GAL.nr++; if (window.SwingKijk) SwingKijk.sluit(); $('gkMed').innerHTML = ''; if (GAL.terug) { GAL.terug.focus({ preventScroll: true }); GAL.terug = null; } return; }
   $('gkNaam').textContent = m.naam; $('gkUit').textContent = m.uit;
   $('gkNiv').innerHTML = m.n.map(function (x, i) {
-    var ok = i < m.niv, k = MED_KL[i], in1 = '<i>' + (ok ? vgIc('vink') : i + 1) + '</i><span>' + fmtPts(x) + (m.eenheid === '%' ? '%' : '') + '</span>';
+    var ok = i < m.niv, k = MED_KL[i], in1 = '<i>' + (i + 1) + '</i><span>' + fmtPts(x) + (m.eenheid === '%' ? '%' : '') + '</span>';
     return '<li class="' + (ok ? 'ok' : i === m.niv ? 'nu' : '') + '" style="--md:' + k[0] + ';--mk:' + k[1] + ';--ml:' + k[2] + '">' + (ok && m.niv > 1 ? '<button type="button" data-trniv="' + (i + 1) + '" aria-label="Toon de trofee van niveau ' + (i + 1) + '">' + in1 + '</button>' : in1) + '</li>';
   }).join('');
   $('gkBalk').hidden = m.vol; $('gkBalk').firstChild.style.width = m.pct + '%';
@@ -6226,7 +6225,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 141, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 142, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

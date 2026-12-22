@@ -1558,46 +1558,15 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   .st-doel>button{box-shadow:0 5px 11px -5px rgba(0,0,0,.6)}
   .st-wis{color:#ff7a7e}
 }
-/* ===== VERSIE 131: Vandaag ===== */
-#view-home .td-held{display:flex;flex-direction:row;align-items:center;gap:18px;width:100%;padding:18px;text-align:left;color:var(--ink);border-radius:26px}
-.td-ring{position:relative;flex:none;width:124px;height:124px}
-#view-home .td-ring .ring{display:block;width:100%;height:100%}
-.td-ring>span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-#view-home #todayHits{font-size:34px;line-height:1;font-variation-settings:"wdth" 112}
-.td-ring small{margin-top:4px;font-size:13px;font-weight:600;color:var(--ink2)}
-.td-tekst{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
-.td-tekst small{font-size:14px;font-weight:600;color:var(--ink2)}
-.td-tekst>b{margin-top:4px;font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:23px;line-height:1.12}
-.td-tekst>span{margin-top:5px;font-size:14px;line-height:1.3;color:var(--ink2)}
-.td-tekst em[hidden]{display:none}
-.td-tekst em{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 11px 5px 8px;border-radius:99px;font-style:normal;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(160deg,#f07a12,#e0431a)}
-.td-tekst em i{font-style:normal}
-.td-tekst em .li{width:16px;height:16px;fill:rgba(255,255,255,.3)}
-#view-home .td-speel{justify-content:flex-start;gap:13px;padding:14px;border-radius:22px;text-align:left}
-#view-home .td-speel.top{margin-top:14px;padding:18px 14px}
-.td-speel i{flex:none;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:16px;background:color-mix(in srgb,var(--lime) 20%,transparent)}
-.td-speel.top i{background:color-mix(in srgb,var(--lime-ink) 16%,transparent)}
-.td-speel i svg{width:26px;height:26px}
-.td-speel span{flex:1;min-width:0}
-.td-speel b{display:block;font-size:17px;font-weight:700;line-height:1.2}
-.td-speel small{display:block;margin-top:3px;font-size:13px;font-weight:500;line-height:1.3;color:var(--ink2)}
-.td-speel.top small{color:inherit;opacity:.85}
-.td-speel .pijl{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
-#view-home .card{min-height:176px;padding:16px;justify-content:flex-end}
-#view-home .cards2{margin-top:14px}
-#view-home .cardrank .rk-emb{left:13px;right:auto;top:14px;width:48px;height:48px}
-#view-home .rk-pos{position:absolute;right:14px;top:16px;padding:4px 10px;border-radius:99px;font-style:normal;font-family:var(--num);font-weight:800;font-size:14px;color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.rk-pos:empty{display:none}
-#view-home .card .c-lbl{margin:0 0 3px}
-#view-home .card b{max-width:100%;font-size:23px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#view-home .cardme b{color:var(--ink)}
-#view-home .cardme .pfp{left:14px;right:auto;top:14px}
-#view-home .cardme #playerSub{margin-top:4px}
-.td-racket{position:absolute;right:2px;top:10px;width:70px;height:98px;transform:rotate(16deg)}
-.td-racket svg{display:block;width:100%;height:100%;overflow:visible}
-button.coins{color:var(--ink)}
-@media (max-width:359px){#view-home .td-held{gap:13px;padding:15px}.td-ring{width:102px;height:102px}#view-home #todayHits{font-size:28px}.td-tekst>b{font-size:19px}#view-home .card{padding:14px}#view-home .card b{font-size:19px}.td-racket{width:58px;height:81px}}
-@media (prefers-color-scheme:dark){.td-tekst em{background:linear-gradient(160deg,#d9650c,#c23a14)}.td-speel:not(.top) i{background:var(--kuil)}}
+/* ===== VERSIE 132: zachte vervaging achter de balk ===== */
+.tb-waas{position:fixed;left:0;right:0;bottom:0;z-index:39;height:calc(138px + env(safe-area-inset-bottom,0px));pointer-events:none;transition:opacity .25s ease}
+.tb-waas.weg,body.gated .tb-waas{opacity:0;visibility:hidden}
+.tb-waas i,.tb-waas::after{position:absolute;inset:0}
+.tb-waas i:nth-child(1){-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 34%);mask-image:linear-gradient(180deg,transparent 0,#000 34%)}
+.tb-waas i:nth-child(2){-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(180deg,transparent 12%,#000 44%);mask-image:linear-gradient(180deg,transparent 12%,#000 44%)}
+.tb-waas i:nth-child(3){-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(180deg,transparent 30%,#000 66%);mask-image:linear-gradient(180deg,transparent 30%,#000 66%)}
+.tb-waas::after{content:"";background-image:linear-gradient(180deg,transparent 0,color-mix(in srgb,var(--topc,var(--bg)) 50%,transparent) 42%,color-mix(in srgb,var(--topc,var(--bg)) 74%,transparent) 100%)}
+.view{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
@@ -1609,7 +1578,7 @@ button.coins{color:var(--ink)}
   <header class="top">
     <img src="icon-192.png" alt="">
     <h1>SwingLab</h1>
-    <button type="button" class="coins" id="coinChip" title="Naar de winkel">0</button>
+    <span class="coins" id="coinChip" aria-label="Punten">0</span>
   </header>
   <div class="sportbar" id="sportBar" role="group" aria-label="Sport">
     <button type="button" class="sp-padel" data-sport="padel">Padel</button>
@@ -1622,37 +1591,39 @@ button.coins{color:var(--ink)}
     <button type="button" id="updateBtn">Activeren</button>
   </div>
 
-  <!-- versie 131: dagdoel met begroeting, twee duidelijke speelknoppen, twee kaarten -->
-  <button type="button" class="today td-held" id="tdHeld">
-    <span class="td-ring">
+  <!-- versie 105: rustiger. Dagdoel en cijfers in één kaart, twee duidelijke knoppen,
+       de modus zit in het venster "Train zonder laptop" -->
+  <section class="today" aria-label="Dagdoel">
+    <div class="td-top">
       <svg class="ring" viewBox="0 0 132 132" aria-hidden="true">
         <circle class="tr" cx="66" cy="66" r="54"/>
         <circle class="pr" id="goalRing" cx="66" cy="66" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3"/>
       </svg>
-      <span><b class="num" id="todayHits">0</b><small id="todayOf">van 100</small></span>
-    </span>
-    <span class="td-tekst">
-      <small id="tdGroet">Hallo</small>
-      <b id="tdKop">Klaar om te slaan?</b>
-      <span id="tdSub"></span>
-      <em id="tdReeks" hidden><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.500A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.1 2-6 .5 2.5 2 4.9 4 6.500s3 3.5 3 5.500a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.500z"/></svg><i id="tdReeksT"></i></em>
-    </span>
-  </button>
+      <div>
+        <div class="big num" id="todayHits">0</div>
+        <div class="of" id="todayOf">van 100 goede slagen vandaag</div>
+        <div class="done" id="todayDone" hidden>Dagdoel gehaald</div>
+      </div>
+    </div>
+    <div class="td-facts">
+      <div><b id="factStreak">0</b><span id="factStreakLbl">dagen op rij</span></div>
+      <div><b id="factBest">0</b><span id="factBestLbl">km/u record</span></div>
+      <div><b id="factTotal">0</b><span>slagen totaal</span></div>
+    </div>
+  </section>
 
-  <button type="button" class="tvbtn top td-speel" id="btnTv">
-    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M2 20h20"/></svg></i>
-    <span><b>Speel met laptop/computer</b><small>Training, wedstrijd of ranking</small></span>
-    <svg class="pijl" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+  <button type="button" class="tvbtn top" id="btnTv">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg>
+    Speel met laptop/computer
   </button>
-  <button type="button" class="tvbtn train2 td-speel" id="btnTrainOpen">
-    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></i>
-    <span><b>Train zonder laptop</b><small>Je hoort elke goede slag</small></span>
-    <svg class="pijl" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+  <button type="button" class="tvbtn train2" id="btnTrainOpen">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+    Train zonder laptop
   </button>
 
   <div class="cards2">
-    <button type="button" class="card cardrank" id="cardRank"><span class="rk-emb" id="rankEmb" aria-hidden="true"></span><em class="rk-pos" id="rankPos"></em><span class="c-lbl">Competitie</span><span class="rk-name"><b id="rankBig">Brons</b></span><span class="rk-bar" aria-hidden="true"><i id="rankBarI"></i></span><span class="rk-sub" id="rankSub">0 / 300 SP</span></button>
-    <button type="button" class="card cardme" id="cardPlayer"><span class="pfp" id="playerPfp" aria-hidden="true"></span><span class="td-racket" id="playerRk" aria-hidden="true"></span><span class="c-lbl">Jouw speler</span><b id="playerNaam">Speler</b><span id="playerSub">Kleding en racket</span></button>
+    <button type="button" class="card cardrank" id="cardRank"><span class="rk-emb" id="rankEmb" aria-hidden="true"></span><span class="c-lbl">Competitie</span><span class="rk-name"><b id="rankBig">Brons</b><em id="rankPos"></em></span><span class="rk-bar" aria-hidden="true"><i id="rankBarI"></i></span><span class="rk-sub" id="rankSub">0 / 300 SP</span></button>
+    <button type="button" class="card cardme" id="cardPlayer"><span class="pfp" id="playerPfp" aria-hidden="true"></span><span class="c-lbl">Jouw speler</span><span id="playerSub">Kleding en racket</span></button>
   </div>
 </main>
 
@@ -1712,7 +1683,7 @@ button.coins{color:var(--ink)}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 131</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 132</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2467,16 +2438,19 @@ function todayRec() { return VS().days[dayKey()] || { s: 0, h: 0 }; }
 
 function renderHome() {
   setTopColor();
-  var s = data.settings, rec = todayRec(), nog = s.goal - rec.h, st = streaks(VS().days).current, uur = new Date().getHours(), naam = loggedIn() || s.name ? myFirst() : '';
+  var s = data.settings, rec = todayRec();
   $('todayHits').textContent = fmt(rec.h);
-  $('todayOf').textContent = 'van ' + fmt(s.goal);
-  $('goalRing').setAttribute('stroke-dashoffset', String(339.3 * (1 - Math.min(1, rec.h / Math.max(1, s.goal)))));
-  /* versie 131: begroeting en wat je vandaag nog kunt doen */
-  $('tdGroet').textContent = (uur < 6 ? 'Goedenacht' : uur < 12 ? 'Goedemorgen' : uur < 18 ? 'Goedemiddag' : 'Goedenavond') + (naam ? ', ' + naam : '');
-  $('tdKop').textContent = nog <= 0 ? 'Dagdoel gehaald!' : rec.h ? 'Nog ' + fmt(nog) + ' te gaan' : 'Klaar om te slaan?';
-  $('tdSub').textContent = nog < 0 ? fmt(-nog) + (nog === -1 ? ' goede slag extra' : ' goede slagen extra') : nog === 0 ? 'Precies raak, sterk!' : rec.h ? (rec.h * 2 >= s.goal ? 'Je bent over de helft' : 'Goed begin, ga zo door') : st ? 'Speel en houd je reeks vast' : 'Maak vandaag je eerste goede slag';
-  $('tdReeks').hidden = !st; $('tdReeksT').textContent = st + (st === 1 ? ' dag op rij' : ' dagen op rij');
-  $('tdHeld').setAttribute('aria-label', 'Vandaag ' + rec.h + ' van ' + s.goal + ' goede slagen. ' + $('tdKop').textContent + ' Open Voortgang.');
+  $('todayOf').textContent = 'van ' + fmt(s.goal) + ' goede slagen vandaag';
+  var frac = Math.min(1, rec.h / Math.max(1, s.goal));
+  $('goalRing').setAttribute('stroke-dashoffset', String(339.3 * (1 - frac)));
+  $('todayDone').hidden = rec.h < s.goal;
+
+  var st = streaks(VS().days);
+  $('factStreak').textContent = st.current;
+  $('factStreakLbl').textContent = st.current === 1 ? 'dag op rij' : 'dagen op rij';
+  $('factBest').textContent = fmt(VS().best[s.sport] || 0);
+  $('factBestLbl').textContent = 'km/u record ' + SPORTS[s.sport].name.toLowerCase();
+  $('factTotal').textContent = fmt(VS().total);
 
   document.body.dataset.sport = s.sport; try { setTopColor(); } catch (e) {}
   renderRankCard();
@@ -2697,6 +2671,9 @@ function startTabbalk() {
       '<g class="dr-glans"><path d="M-19.5 -4C-19 -12 -13.5 -17.5 -6.5 -19C-4.6 -19.4 -4.2 -17 -6 -16.2C-11 -14 -14.4 -10 -15.8 -4C-16.4 -1.6 -19.6 -1.8 -19.5 -4Z" fill="url(#drGlans)"/><circle cx="-16.6" cy="3.2" r="1.5" fill="#fff" fill-opacity=".7"/></g>' +
     '</svg>' +
     '<div class="tb-rij"></div>';
+  /* versie 132: wat achter de balk schuift, vervaagt zacht (zoals bovenaan op een iPhone) */
+  var waas = document.createElement('div'); waas.className = 'tb-waas weg'; waas.setAttribute('aria-hidden', 'true'); waas.innerHTML = '<i></i><i></i><i></i>';
+  document.body.appendChild(waas);
   document.body.appendChild(balk);
   var rij = balk.querySelector('.tb-rij'), vormSvg = balk.querySelector('.tb-vorm'),
       vul = balk.querySelector('.tb-vul'), lijn = balk.querySelector('.tb-lijn'),
@@ -2917,7 +2894,7 @@ function startTabbalk() {
   /* weg tijdens training, spelen op tv en bij open vensters */
   function zichtbaar() {
     var weg = !$('train').hidden || !$('tvplay').hidden || !!document.querySelector('.backdrop:not([hidden])');
-    balk.classList.toggle('weg', weg);
+    balk.classList.toggle('weg', weg); waas.classList.toggle('weg', weg);
   }
   var wacht = false;
   var plan = function () { if (wacht) return; wacht = true; requestAnimationFrame(function () { wacht = false; bouw(); zichtbaar(); }); };
@@ -4229,9 +4206,6 @@ function renderRankCard() {
 }
 function renderPfp() {
   var el = $('playerPfp'); if (!el) return;
-  $('playerNaam').textContent = myFirst();
-  var rs = data.settings.sport, rk = $('playerRk'), sl = rs + JSON.stringify(myAv().racket[rs] || {});
-  if (rk.dataset.k !== sl) { rk.dataset.k = sl; rk.innerHTML = racketFaceSVG(rs); }   /* alleen opnieuw tekenen als je racket verandert */
   var p = (typeof ME !== 'undefined' && ME && ME.profile) ? ME.profile : { display_name: (data.settings.name || '') };
   el.innerHTML = true ? avatarHTML(loggedIn() ? ME.profile : { display_name: data.settings.name || 'Speler' }, true) : '<div class="avatar big"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg></div>';
 }
@@ -5730,10 +5704,9 @@ function bind() {
     data.settings.sport = b.getAttribute('data-sport'); save(); renderHome();
   });
   $('cardRank').addEventListener('click', openRank);
-  $('cardPlayer').addEventListener('click', openAvatar); $('coinChip').addEventListener('click', openAvatar);
-  $('tdHeld').addEventListener('click', function () { showView('stats'); window.scrollTo(0, 0); });
+  $('cardPlayer').addEventListener('click', openAvatar);
   $('rkClose').addEventListener('click', function () { $('rankSheet').hidden = true; });
-  $('avClose').addEventListener('click', function () { $('avatarSheet').hidden = true; renderHome(); });
+  $('avClose').addEventListener('click', function () { $('avatarSheet').hidden = true; });
   $('avCats').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; avCat = b.getAttribute('data-cat'); if (avCat !== 'racket') avCatKar = avCat; renderAvatarSheet(); });
   $('avPart').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -5912,7 +5885,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 131, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 132, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

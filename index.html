@@ -1457,6 +1457,75 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   .vk-wie small.playing{color:#4fd67a}
   .vk-b.rood,#view-profile #meDelete{color:#ff7a7e!important}
 }
+/* ===== VERSIE 128: Voortgang met reeks, medailles en records ===== */
+.vg-held{padding:20px 16px 16px!important}
+.vg-kop{display:flex;align-items:center;gap:14px}
+.vg-vlam{flex:none;display:flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:50%;background:linear-gradient(160deg,#ffb52e,#ff5a1f);color:#fff}
+.vg-vlam .li{width:32px;height:32px;fill:rgba(255,255,255,.28)}
+.vg-vlam.uit{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink2)}
+.vg-vlam.uit .li{fill:none}
+.vg-kop b{display:block;font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:25px;line-height:1.1;color:var(--ink)}
+.vg-kop div span{display:block;margin-top:5px;font-size:15px;line-height:1.3;color:var(--ink2)}
+.vg-ring{position:relative;display:flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;font-style:normal;color:var(--ink)}
+.vg-ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--sc,var(--lime)) var(--pct),color-mix(in srgb,var(--ink) 11%,transparent) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px))}
+.vg-ring.vol{background:var(--lime);color:var(--lime-ink)}
+.vg-ring.vol::before{display:none}
+.vg-ring .li{width:18px;height:18px;stroke-width:3}
+.vg-week{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:20px -4px 0}
+.vg-week button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 0;border-radius:16px;font-size:13px;font-weight:600;color:var(--ink2)}
+.vg-week button[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);font-weight:800}
+.vg-dag{display:flex;justify-content:space-between;gap:10px;margin-top:10px;padding:12px 14px;border-radius:16px;font-size:15px;color:var(--ink2);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.vg-dag b{color:var(--ink)}
+#vgTrain[hidden],#vgTot[hidden],#view-stats .gcard[hidden]{display:none}
+.vg-tel{margin-left:auto;padding:4px 11px;border-radius:99px;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.vg-tel:empty{display:none}
+.vg-tel.goed{background:#2fbf5b;color:#06210f}
+.vg-meds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.vg-meds button{min-width:0;padding:12px 2px 10px;border-radius:18px;text-align:center;color:var(--ink)}
+.vg-meds button[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.vg-ring.med{width:64px;height:64px;margin:0 auto 9px;color:var(--ink2)}
+.vg-ring.med .li{position:relative;width:26px;height:26px;stroke-width:2}
+.vg-ring.med::after{content:"";position:absolute;inset:9px;border-radius:50%;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.heeft .vg-ring.med{color:var(--lime-ink)}
+.heeft .vg-ring.med::after{background:var(--lime)}
+.vg-ring.med .li{z-index:1}
+.vg-meds b{display:block;font-size:14px;font-weight:700}
+.vg-meds small{display:block;margin-top:2px;font-size:12.5px;color:var(--ink2)}
+.vg-info{margin-top:10px;padding:13px 14px 15px;border-radius:18px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.vg-info>div:first-child{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:14.5px;color:var(--ink2)}
+.vg-info b{color:var(--ink)}
+.vg-info span{white-space:nowrap}
+.vg-balk{flex:1;height:10px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.vg-balk i{display:block;height:100%;border-radius:99px;background:var(--lime)}
+.vg-rij{display:flex;align-items:center;gap:12px;padding:7px 4px;font-size:14px;color:var(--ink2)}
+.vg-rij span{flex:none;width:86px}
+.vg-rij b{flex:none;min-width:44px;text-align:right;font-family:var(--num);font-variation-settings:"wdth" 108;font-weight:800;font-size:17px;color:var(--ink)}
+.vg-rij .vg-balk{height:14px}
+.vg-rij:not(.nu) .vg-balk i{background:color-mix(in srgb,var(--ink) 30%,transparent)}
+.vg-rij.nu span{font-weight:700;color:var(--ink)}
+.vg-recs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vg-recs>div{min-width:0;padding:13px 4px 12px;border-radius:18px;text-align:center;background:color-mix(in srgb,var(--sc) 20%,transparent)}
+.vg-recs span{display:block;font-size:14px;font-weight:700;color:var(--ink)}
+.vg-recs b{display:block;margin-top:6px;font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:30px;line-height:1.05;color:var(--ink)}
+.vg-recs small,.vg-recs em{display:block;font-size:12.5px;font-style:normal;color:var(--ink2)}
+.vg-recs em{min-height:17px;margin-top:7px}
+.vg-recs .leeg{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.vg-recs .leeg b{color:var(--ink2)}
+.vg-ses{display:flex;align-items:center;gap:13px;padding:10px 2px}
+.vg-ses .vg-ring{width:54px;height:54px}
+.vg-ses u{text-decoration:none;font-size:14px;font-weight:800}
+.vg-top{flex:none;text-align:right}
+.vg-top b{display:block;font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:21px;line-height:1.1;color:var(--ink)}
+.vg-top small{font-size:12.5px;color:var(--ink2)}
+.vg-tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 6px 8px;text-align:center}
+.vg-tot b{display:block;font-family:var(--num);font-variation-settings:"wdth" 108;font-weight:800;font-size:19px;color:var(--ink)}
+.vg-tot span{font-size:13px;color:var(--ink2)}
+@media (max-width:359px){.vg-kop b{font-size:21px}.vg-vlam{width:54px;height:54px}.vg-recs b{font-size:25px}.vg-ring.med{width:58px;height:58px}}
+@media (prefers-color-scheme:dark){
+  .vg-dag,.vg-info,.vg-recs .leeg,.vg-week button[aria-pressed="true"],.vg-meds button[aria-pressed="true"]{background:var(--kuil)}
+  .vg-vlam:not(.uit){box-shadow:0 6px 12px -5px rgba(0,0,0,.6)}
+  .vg-recs>div:not(.leeg){background:color-mix(in srgb,var(--sc) 34%,transparent)}
+}
 </style>
 </head>
 <body>
@@ -1520,16 +1589,17 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 <!-- ============ VOORTGANG ============ -->
 <main id="view-stats" class="view" aria-label="Voortgang">
   <h2>Voortgang</h2>
-  <div class="sumgrid">
-    <div><b id="pgToday">0</b><span>goede slagen vandaag</span></div>
-    <div><b id="pgStreak">0</b><span>dagen op rij</span></div>
-    <div><b id="pgTotal">0</b><span>slagen in totaal</span></div>
-    <div><b id="pgBest">0</b><span>km/u topsnelheid</span></div>
-  </div>
-  <section class="gcard"><h3 class="gh">Laatste 7 dagen</h3><div class="bars" id="weekBars"></div><p class="gnote" id="pgGoal"></p></section>
-  <section class="gcard"><h3 class="gh">Per sport</h3><div class="list" id="sportList"></div></section>
-  <section class="gcard"><h3 class="gh">Totaal</h3><div class="list" id="totalsList"></div></section>
-  <section class="gcard"><h3 class="gh">Laatste trainingen</h3><div class="list" id="sessionList"></div></section>
+  <section class="gcard vg-held">
+    <div class="vg-kop" id="vgKop"></div>
+    <div class="vg-week" id="vgWeek" role="group" aria-label="Laatste 7 dagen"></div>
+    <div class="vg-dag" id="vgDag" aria-live="polite"></div>
+    <button type="button" class="vk-b breed" id="vgTrain">Train nu</button>
+  </section>
+  <section class="gcard"><h3 class="gh">Medailles<span class="vg-tel" id="vgTel"></span></h3><div class="vg-meds" id="vgMeds" role="group" aria-label="Medailles"></div><div id="vgMedInfo" aria-live="polite"></div></section>
+  <section class="gcard" id="vgVgl"><h3 class="gh">Laatste 7 dagen<span class="vg-tel" id="vgVerschil"></span></h3><div id="vgBalken"></div></section>
+  <section class="gcard" id="vgRec"><h3 class="gh">Jouw records</h3><div class="vg-recs" id="vgRecs"></div></section>
+  <section class="gcard" id="vgSes"><h3 class="gh">Laatste trainingen</h3><div id="sessionList"></div></section>
+  <div class="vg-tot" id="vgTot"></div>
 </main>
 
 <!-- ============ INSTELLINGEN ============ -->
@@ -1586,7 +1656,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Slagen en records wissen</button>
-  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 127</span></p>
+  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 128</span></p>
   </section>
 </main>
 
@@ -2366,52 +2436,106 @@ function renderHome() {
 }
 
 /* ---------- Weergave: Voortgang ---------- */
-function rowHTML(title, sub, right, rightSub) {
-  return '<div class="row"><div class="l"><div>' + title + '</div>' + (sub ? '<div>' + sub + '</div>' : '') +
-    '</div><div class="r">' + right + (rightSub ? '<small>' + rightSub + '</small>' : '') + '</div></div>';
-}
 function fmtDur(ms) {
   var m = Math.round(ms / 60000);
   if (m < 60) return m + ' min';
   return Math.floor(m / 60) + ' u ' + (m % 60 ? (m % 60) + ' min' : '');
 }
+/* versie 128: reeks, medailles, vergelijking, records en trainingen */
+var VG = { dag: 6, med: '', alles: false };
+var VG_IC = {
+  vlam: '<path d="M8.500 14.500A2.500 2.500 0 0 0 11 12c0-1.400-.5-2-1-3-1.100-2.100-.2-4 2-6 .5 2.500 2 4.900 4 6.500s3 3.500 3 5.500a7 7 0 1 1-14 0c0-1.200.4-2.300 1-3a2.500 2.500 0 0 0 2.500 2.500z"/>',
+  vink: '<path d="M20 6 9 17l-5-5"/>',
+  doel: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  snel: '<path d="m12 14 4-4"/><path d="M3.300 19a10 10 0 1 1 17.400 0"/>',
+  bal: '<circle cx="12" cy="12" r="10"/><path d="M5.200 4.700a10 10 0 0 1 0 14.600"/><path d="M18.800 4.700a10 10 0 0 0 0 14.600"/>',
+  kalender: '<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>',
+  ster: '<path d="m12 2.500 2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.9z"/>'
+};
+function vgIc(n) { return '<svg class="li" viewBox="0 0 24 24" aria-hidden="true">' + VG_IC[n] + '</svg>'; }
+/* elke medaille heeft niveaus (n); v = wat je ooit haalde, nu = waar je nu staat (bij Reeks begin je na een rustdag opnieuw) */
+function vgMedailles(st, dagen, doelDagen) {
+  var s = VS(), top = Math.max(s.best.padel || 0, s.best.tennis || 0, s.best.pickleball || 0), sporten = Object.keys(SPORTS).filter(function (k) { return s.perSport[k] > 0; }).length;
+  return [
+    { id: 'slagen', ic: 'bal', naam: 'Slagen', v: s.hits, n: [100, 500, 1000, 5000, 10000, 50000], een: 'goede slag', meer: 'goede slagen' },
+    { id: 'reeks', ic: 'vlam', naam: 'Reeks', v: st.longest, nu: st.current, n: [3, 7, 14, 30, 100], een: 'dag op rij', meer: 'dagen op rij' },
+    { id: 'snel', ic: 'snel', naam: 'Snelheid', v: Math.round(top), n: [60, 80, 100, 130, 160], een: 'km/u', meer: 'km/u' },
+    { id: 'doel', ic: 'doel', naam: 'Dagdoel', v: doelDagen, n: [1, 5, 20, 50, 100], een: 'keer je dagdoel', meer: 'keer je dagdoel' },
+    { id: 'trouw', ic: 'kalender', naam: 'Trouw', v: dagen, n: [5, 20, 50, 100, 250], een: 'dag getraind', meer: 'dagen getraind' },
+    { id: 'sport', ic: 'ster', naam: 'Alleskunner', v: sporten, n: [1, 2, 3], een: 'sport gespeeld', meer: 'sporten gespeeld' }
+  ].map(function (m) {
+    m.niv = m.n.filter(function (x) { return m.v >= x; }).length; m.vol = m.niv === m.n.length;
+    m.naar = m.vol ? m.n[m.n.length - 1] : m.n[m.niv]; m.nu = m.vol || m.nu == null ? m.v : m.nu; m.pct = m.vol ? 100 : Math.min(99, Math.floor(m.nu / m.naar * 100)); return m;
+  });
+}
+function vgWanneer(t) {
+  var d = new Date(t), k = dayKey(d), nu = new Date();
+  var dag = k === dayKey(nu) ? 'Vandaag' : k === dayKey(addDays(nu, -1)) ? 'Gisteren' : d.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
+  return dag + ' om ' + d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
+}
 function renderStats() {
-  var days = VS().days, goal = data.settings.goal, today = new Date(), vals = [], max = 1, i;
-  var names = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
-  for (i = 6; i >= 0; i--) {
-    var d = addDays(today, -i), r = days[dayKey(d)] || { s: 0, h: 0 };
-    vals.push({ label: names[d.getDay()], h: r.h });
-    if (r.h > max) max = r.h;
+  var s = VS(), days = s.days, goal = Math.max(1, data.settings.goal), nu = new Date(), st = streaks(days), week = [], som = 0, vorig = 0, i;
+  var kort = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'], lang = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
+  for (i = 13; i >= 0; i--) {
+    var d = addDays(nu, -i), r = days[dayKey(d)] || { s: 0, h: 0 };
+    if (i > 6) { vorig += r.h; continue; }
+    som += r.h; week.push({ kort: kort[d.getDay()], naam: i === 0 ? 'Vandaag' : i === 1 ? 'Gisteren' : lang[d.getDay()], h: r.h, s: r.s });
   }
-  $('weekBars').innerHTML = vals.map(function (v) {
-    var cls = v.h >= goal ? 'bar goal' : (v.h > 0 ? 'bar on' : 'bar');
-    var hPct = v.h > 0 ? Math.max(6, Math.round(v.h / max * 100)) : 4;
-    return '<div class="' + cls + '" title="' + v.h + ' goede slagen"><em>' + (v.h ? fmtPts(v.h) : '') + '</em><i style="height:' + hPct + '%"></i><span>' + v.label + '</span></div>';
+  var van = week[6], gehaald = van.h >= goal, mis = goal - van.h;
+  $('vgKop').innerHTML = '<span class="vg-vlam' + (st.current ? '' : ' uit') + '">' + vgIc('vlam') + '</span><div><b>' + (st.current ? fmt(st.current) + (st.current === 1 ? ' dag' : ' dagen') + ' op rij' : 'Start je reeks') + '</b><span>' +
+    (gehaald ? 'Dagdoel gehaald, sterk!' : van.s ? 'Nog ' + fmt(mis) + (mis === 1 ? ' goede slag' : ' goede slagen') + ' tot je dagdoel.' : st.current ? 'Speel vandaag en hou je reeks levend.' : 'Speel vandaag en dag 1 staat erop.') + '</span></div>';
+  $('vgWeek').innerHTML = week.map(function (x, n) {
+    var pct = Math.min(100, Math.round(x.h / goal * 100)), vol = x.h >= goal;
+    return '<button type="button" data-vgdag="' + n + '" aria-pressed="' + (n === VG.dag) + '" aria-label="' + x.naam + ', ' + x.h + ' goede slagen"><i class="vg-ring' + (vol ? ' vol' : '') + '" style="--pct:' + (x.h ? Math.max(8, pct) : 0) + '%">' + (vol ? vgIc('vink') : '') + '</i><span>' + x.kort + '</span></button>';
+  }).join('');
+  var g = week[VG.dag] || van;
+  $('vgDag').innerHTML = '<b>' + g.naam + '</b><span>' + (g.h || g === van ? fmt(g.h) + ' / ' + fmt(goal) + ' goede slagen' : g.s ? 'nog geen goede slag' : 'rustdag') + '</span>';
+  $('vgTrain').hidden = gehaald;
+
+  var dagen = Object.keys(days).filter(function (k) { return days[k] && days[k].s > 0; }).length, doelD = Object.keys(days).filter(function (k) { return days[k] && days[k].h >= goal; }).length;
+  var meds = vgMedailles(st, dagen, doelD), open = meds.filter(function (m) { return !m.vol; }).sort(function (a, b) { return b.pct - a.pct; });
+  var kies = meds.filter(function (m) { return m.id === VG.med; })[0] || open[0] || meds[0];
+  $('vgTel').textContent = meds.reduce(function (a, m) { return a + m.niv; }, 0) + ' van ' + meds.reduce(function (a, m) { return a + m.n.length; }, 0);
+  $('vgMeds').innerHTML = meds.map(function (m) {
+    return '<button type="button" class="' + (m.niv ? 'heeft' : '') + '" data-vgmed="' + m.id + '" aria-pressed="' + (m === kies) + '"><i class="vg-ring med" style="--pct:' + m.pct + '%">' + vgIc(m.ic) + '</i><b>' + m.naam + '</b><small>' + (m.vol ? 'Voltooid' : m.niv ? 'Niveau ' + m.niv : 'Nog te halen') + '</small></button>';
+  }).join('');
+  var rest = kies.naar - kies.nu;
+  $('vgMedInfo').innerHTML = '<div class="vg-info"><div><b>' + (kies.vol ? kies.naam + ' helemaal voltooid' : kies.id === 'snel' ? 'Nog ' + rest + ' km/u sneller' : kies.id === 'doel' ? 'Nog ' + rest + ' keer je dagdoel halen' : kies.id === 'sport' ? 'Speel nog ' + rest + (rest === 1 ? ' andere sport' : ' andere sporten') : kies.id === 'trouw' ? 'Train nog ' + rest + (rest === 1 ? ' dag' : ' dagen') : 'Nog ' + fmt(rest) + ' ' + (rest === 1 ? kies.een : kies.meer)) + '</b><span>' + fmtPts(kies.nu) + ' / ' + fmtPts(kies.naar) + '</span></div><div class="vg-balk"><i style="width:' + kies.pct + '%"></i></div></div>';
+
+  var max = Math.max(som, vorig, 1), pr = vorig ? Math.round((som - vorig) / vorig * 100) : 0;
+  $('vgVgl').hidden = !som && !vorig;
+  $('vgVerschil').textContent = vorig && som > vorig ? (pr > 999 ? 'Veel beter' : '+' + pr + '%') : !vorig && som ? 'Goede start' : '';
+  $('vgVerschil').classList.toggle('goed', som > vorig);
+  $('vgBalken').innerHTML = [['Nu', som, 'nu'], ['Week ervoor', vorig, '']].map(function (x) { return '<div class="vg-rij ' + x[2] + '"><span>' + x[0] + '</span><div class="vg-balk"><i style="width:' + (x[1] ? Math.max(4, Math.round(x[1] / max * 100)) : 0) + '%"></i></div><b>' + fmtPts(x[1]) + '</b></div>'; }).join('') +
+    '<p class="gnote">' + (som > vorig ? 'Meer goede slagen dan de week ervoor. Ga zo door!' : som === vorig ? 'Precies evenveel goede slagen.' : 'Nog ' + fmt(vorig - som + 1) + ' goede slagen en je doet beter.') + '</p>';
+
+  var sp = Object.keys(SPORTS).filter(function (k) { return s.perSport[k] > 0 || s.best[k] > 0; });
+  $('vgRec').hidden = !sp.length;
+  $('vgRecs').innerHTML = Object.keys(SPORTS).map(function (k) {
+    var b = s.best[k] || 0;
+    return '<div class="' + (b ? '' : 'leeg') + '" style="--sc:' + SPORT_COL[k] + '"><span>' + SPORTS[k].name + '</span><b>' + (b ? fmt(b) : '–') + '</b><small>' + (b ? 'km/u' : 'nog niet') + '</small><em>' + (s.perSport[k] ? fmtPts(s.perSport[k]) + (s.perSport[k] === 1 ? ' slag' : ' slagen') : '') + '</em></div>';
   }).join('');
 
-  var st = streaks(days), dayCount = Object.keys(days).filter(function (k) { return days[k].s > 0; }).length;
-  var todayRec = days[dayKey(today)] || { h: 0 }, bestAll = Math.max.apply(null, Object.keys(SPORTS).map(function (k) { return VS().best[k] || 0; }));
-  $('pgToday').textContent = fmt(todayRec.h); $('pgStreak').textContent = st.current; $('pgTotal').textContent = fmt(VS().total); $('pgBest').textContent = fmt(bestAll);
-  $('pgGoal').textContent = 'Dagdoel: ' + goal + ' goede slagen. ' + (todayRec.h >= goal ? 'Vandaag gehaald!' : 'Nog ' + Math.max(0, goal - todayRec.h) + ' te gaan vandaag.');
-  var ratio = VS().total ? Math.round(VS().hits / VS().total * 100) : 0;
-  $('totalsList').innerHTML =
-    rowHTML('Slagen', fmt(VS().hits) + ' goed (' + ratio + '%)', fmt(VS().total)) +
-    rowHTML('Trainingen', dayCount + (dayCount === 1 ? ' dag' : ' dagen') + ' getraind', fmt(VS().sessions.length)) +
-    rowHTML('Reeks', 'Langste: ' + st.longest + (st.longest === 1 ? ' dag' : ' dagen'), st.current + '<small>dagen nu</small>') +
-    rowHTML('Trainingstijd', '', fmtDur(VS().timeMs));
+  var ses = s.sessions.slice().reverse(), toon = ses.slice(0, VG.alles ? 20 : 3);
+  $('vgSes').hidden = !ses.length;
+  $('sessionList').innerHTML = toon.map(function (x) {
+    var p = x.swings ? Math.min(100, Math.round(x.hits / x.swings * 100)) : 0, rec = x.peak > 0 && x.peak === s.best[x.sport];
+    return '<div class="vg-ses" style="--sc:' + (SPORT_COL[x.sport] || 'var(--lime)') + '"><i class="vg-ring" style="--pct:' + p + '%"><u>' + p + '%</u></i><div class="vk-wie"><b>' + esc((SPORTS[x.sport] || {}).name || 'Training') + (x.mode === 'tv' ? ' met laptop' : x.mode === 'control' ? ', controle' : ', kracht') + '</b><small>' + vgWanneer(x.t) + '</small><small>' + fmt(x.hits) + ' van ' + fmt(x.swings) + ' goed</small></div><div class="vg-top"><b>' + fmt(x.peak || 0) + '</b><small>' + (rec ? 'record' : 'km/u') + '</small></div></div>';
+  }).join('') + (!VG.alles && ses.length > 3 ? '<button type="button" class="bd-alles" data-vgalles="1">Toon meer trainingen</button>' : '');
 
-  $('sportList').innerHTML = Object.keys(SPORTS).map(function (k) {
-    return rowHTML(SPORTS[k].name, fmt(VS().perSport[k] || 0) + ' slagen', fmt(VS().best[k] || 0), 'km/u record');
-  }).join('');
-
-  var ses = VS().sessions.slice(-8).reverse();
-  $('sessionList').innerHTML = ses.length ? ses.map(function (x) {
-    var d = new Date(x.t);
-    var when = d.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' +
-               d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
-    var title = (SPORTS[x.sport] ? SPORTS[x.sport].name : x.sport) + ', ' + (x.mode === 'control' ? 'controle' : (x.mode === 'tv' ? 'met laptop' : 'kracht'));
-    return rowHTML(title, when + ', ' + x.hits + ' van ' + x.swings + ' goed', fmt(x.peak), 'km/u top');
-  }).join('') : '<div class="empty">Nog geen trainingen. Start er een via Vandaag.</div>';
+  $('vgTot').hidden = !s.total;
+  $('vgTot').innerHTML = [[fmtPts(s.total), s.total === 1 ? 'slag in totaal' : 'slagen in totaal'], [fmt(dagen), dagen === 1 ? 'dag getraind' : 'dagen getraind'], [s.timeMs >= 36e6 ? Math.floor(s.timeMs / 36e5) + ' uur' : fmtDur(s.timeMs), 'speeltijd']].map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
+}
+function bindVoortgang() {
+  $('view-stats').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var dag = b.getAttribute('data-vgdag'), med = b.getAttribute('data-vgmed');
+    if (b.id === 'vgTrain') { renderHome(); $('trainSheet').hidden = false; return; }
+    if (dag) VG.dag = +dag; else if (med) VG.med = med; else if (b.getAttribute('data-vgalles')) VG.alles = true; else return;
+    renderStats();
+    /* de focus blijft op wat je koos (de knoppen worden opnieuw getekend) */
+    var f = dag ? '[data-vgdag="' + dag + '"]' : med ? '[data-vgmed="' + med + '"]' : ''; if (f) $('view-stats').querySelector(f).focus({ preventScroll: true });
+  });
 }
 
 /* ---------- Weergave: Instellingen ---------- */
@@ -2757,7 +2881,7 @@ function showView(name) {
   });
   if (name === 'home') renderHome();
   if (name === 'profile') liveRefresh();   // de nieuwste gegevens (hooguit één keer per minuut)
-  if (name === 'stats') renderStats();
+  if (name === 'stats') { VG.dag = 6; VG.alles = false; renderStats(); }
   if (name === 'settings') renderSettings();
   if (name === 'profile') { renderProfile(); if (ME) cloudRefresh(); }
   window.scrollTo(0, 0);
@@ -5492,6 +5616,7 @@ function bindProfile() {
   });
   $('meDelete').addEventListener('click', deleteAccount);
   bindVrienden();
+  bindVoortgang();
 
   $('dBoard').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -5702,7 +5827,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 127, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 128, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

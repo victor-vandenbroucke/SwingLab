@@ -1565,6 +1565,41 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 .tb-waas i:nth-child(1){-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14px);mask-image:linear-gradient(180deg,transparent 0,#000 14px)}
 .tb-waas i:nth-child(2){-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(180deg,transparent 6px,#000 30px);mask-image:linear-gradient(180deg,transparent 6px,#000 30px)}
 .tb-waas::after{content:"";background-image:linear-gradient(180deg,transparent 0,color-mix(in srgb,var(--topc,var(--bg)) 55%,transparent) 26px,color-mix(in srgb,var(--topc,var(--bg)) 74%,transparent) 100%)}
+
+/* ===== VERSIE 134: melding van een nieuwe versie, met een cadeau dat openspringt ===== */
+.update{position:relative;gap:14px;padding:12px 14px 12px 12px;border-radius:24px;box-shadow:0 0 0 1px var(--line),0 10px 24px -14px rgba(0,0,0,.35)}
+.update[hidden]{display:none}
+.update p{font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.01em;min-width:0}
+.update p b{display:block;font-weight:800}
+.update p small{display:block;text-wrap:balance;margin-top:3px;font-size:13.5px;font-weight:500;letter-spacing:0;color:var(--ink2)}
+.update button{min-height:46px;min-width:108px;padding:0 16px;position:relative}
+.update canvas{position:absolute;left:0;width:100%;pointer-events:none;z-index:3}
+.up-doos{flex:none;width:58px;height:58px;display:block}
+.up-doos svg{display:block;width:100%;height:100%;overflow:visible}
+.up-grond{fill:#000;opacity:.13}
+.up-k1{fill:var(--lime)}
+.up-k2{fill:#000;opacity:.14}
+.up-lint{fill:#ffd23f}
+.up-strik{fill:#ffd23f}
+.up-bal circle{fill:#d4ec3a}
+.up-bal path{fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round}
+.up-doos svg *{transform-box:fill-box}
+.up-kist,.up-deksel{transform-origin:50% 100%}
+.up-bal{transform-origin:50% 50%}
+.update.tada{animation:upIn .6s cubic-bezier(.2,1.5,.4,1) both}
+.update.tada .up-kist{animation:upSchud .62s ease-in-out,upPlof .5s .6s ease-out}
+.update.tada .up-deksel{animation:upSchud .62s ease-in-out,upDeksel 1.5s .6s cubic-bezier(.3,.6,.4,1)}
+.update.tada .up-bal{animation:upBal 1.5s .6s linear both}
+.update.tada button:not(:disabled){animation:upKnop .5s 1.75s ease-out}
+.update .up-doos{animation:upWenk 6s 5s ease-in-out infinite;transform-origin:50% 95%}
+@keyframes upIn{from{opacity:0;transform:translateY(-14px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes upSchud{0%,100%{transform:none}15%{transform:rotate(-5deg)}35%{transform:rotate(6deg)}55%{transform:rotate(-7deg)}78%{transform:scale(1.07,.86)}}
+@keyframes upPlof{0%{transform:scale(1.07,.86)}35%{transform:scale(.94,1.1)}70%{transform:scale(1.03,.97)}100%{transform:none}}
+@keyframes upDeksel{0%{transform:none}22%{transform:translate(9px,-34px) rotate(34deg)}48%{transform:translate(13px,-30px) rotate(26deg)}78%{transform:translate(0,-6px) rotate(-5deg)}88%{transform:none}93%{transform:translateY(-2px)}100%{transform:none}}
+@keyframes upBal{0%{transform:translateY(8px) scale(.7);animation-timing-function:cubic-bezier(.2,.7,.4,1)}32%{transform:translate(-3px,-38px) rotate(150deg) scale(1.08);animation-timing-function:cubic-bezier(.6,0,.8,.4)}64%{transform:translateY(4px) rotate(320deg) scale(.9)}100%{transform:translateY(8px) rotate(360deg) scale(.7)}}
+@keyframes upKnop{0%,100%{transform:none}45%{transform:scale(1.08)}}
+@keyframes upWenk{0%,8%,100%{transform:none}2%{transform:rotate(-7deg)}4%{transform:rotate(7deg)}6%{transform:rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){.update,.update *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1585,7 +1620,15 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </div>
 
   <div class="update" id="updateBar" role="status" hidden>
-    <p>Er is een nieuwe versie beschikbaar, klik op de knop hiernaast om hem te activeren!</p>
+    <span class="up-doos" id="upDoos" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="64" height="64">
+        <ellipse class="up-grond" cx="32" cy="58" rx="19" ry="3.2"/>
+        <g class="up-bal"><circle cx="32" cy="34" r="8.5"/><path d="M26.4 27.8a9.6 9.6 0 0 1 0 12.4M37.6 27.8a9.6 9.6 0 0 0 0 12.4"/></g>
+        <g class="up-kist"><rect class="up-k1" x="13" y="33" width="38" height="24" rx="5"/><path class="up-k2" d="M51 38v14a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5v-2c10 4 27 3 38-12z"/><rect class="up-lint" x="28.5" y="33" width="7" height="24"/></g>
+        <g class="up-deksel"><path class="up-strik" d="M32 24c-3-8-13-9-13-3.6C19 24 26 24.6 32 24zm0 0c3-8 13-9 13-3.6C45 24 38 24.6 32 24z"/><rect class="up-k1" x="10" y="24" width="44" height="10.5" rx="4"/><rect class="up-lint" x="28.5" y="24" width="7" height="10.5"/></g>
+      </svg>
+    </span>
+    <p><b>Nieuwe versie</b><small>Staat klaar voor jou</small></p>
     <button type="button" id="updateBtn">Activeren</button>
   </div>
 
@@ -1681,7 +1724,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 133</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 134</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -5884,7 +5927,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 133, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 134, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 
@@ -5895,13 +5938,61 @@ function showUpdate(w) {
   waitingWorker = w;
   $('updateBar').hidden = false;
   $('updateBtn').disabled = false; $('updateBtn').textContent = 'Activeren';
+  tadaZodraZichtbaar();
+}
+/* Versie 134: het cadeau springt open met een bal en confetti, pas als je de melding echt ziet, en één keer per melding */
+var TADA = { wacht: 0, raf: 0, gespeeld: false };
+function tadaZodraZichtbaar() {
+  if (TADA.wacht || TADA.gespeeld) return;
+  TADA.wacht = setInterval(function () {
+    var el = $('updateBar'), r = el.getBoundingClientRect(); if (document.hidden || !r.width || r.top < 0 || r.bottom > innerHeight) return;
+    var op = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!op || !el.contains(op)) return;
+    clearInterval(TADA.wacht); TADA.wacht = 0; TADA.gespeeld = true; tada();
+  }, 350);
+}
+function tada() {
+  var el = $('updateBar'); el.classList.remove('tada'); void el.offsetWidth; el.classList.add('tada');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  setTimeout(function () { confetti(el, 1); }, 620); setTimeout(function () { confetti(el, 0.5); }, 1000);
+}
+/* confetti uit de doos: papiertjes, slingers en balletjes die omhoogschieten, dwarrelen en vallen */
+function confetti(el, kracht) {
+  var cv = el.querySelector('canvas'), doos = $('upDoos').getBoundingClientRect(), er = el.getBoundingClientRect(), D = Math.min(2, devicePixelRatio || 1);
+  if (!cv) { cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); el.appendChild(cv); TADA.bits = []; }
+  var boven = Math.min(170, Math.max(20, er.top - 70)), w = Math.round(er.width), h = Math.round(boven + er.height + 330);   /* nooit tot onder de statusbalk */
+  if (cv.width !== w * D || TADA.h !== h) { cv.width = w * D; cv.height = h * D; TADA.h = h; cv.style.cssText = 'top:' + -boven + 'px;height:' + h + 'px'; }
+  var sport = getComputedStyle(document.body).getPropertyValue('--lime').trim() || '#2f7bff', kl = [sport, sport, '#ffd23f', '#ff5d73', '#35d0ba', '#ffffff', '#8f7bff'];
+  var x0 = doos.left - er.left + doos.width / 2, y0 = boven + doos.top - er.top + doos.height * 0.42, n = Math.round(74 * kracht);
+  for (var i = 0; i < n; i++) {
+    var a = -Math.PI / 2 + 0.42 + (Math.random() - 0.5) * 1.75, v = (210 + Math.random() * 430) * (0.75 + 0.25 * kracht);
+    TADA.bits.push({ x: x0, y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 15, k: Math.random() * 6.28, vk: 5 + Math.random() * 9, s: 4.5 + Math.random() * 4.5,
+      c: kl[i % kl.length], t: i % 9 === 0 ? 'bal' : i % 7 === 0 ? 'sliert' : 'vel', l: 0, d: 1.7 + Math.random() * 1 });
+  }
+  if (TADA.raf) return;
+  var c = cv.getContext('2d'), vorig = performance.now();
+  (function beeld(nu) {
+    var dt = Math.min(0.034, Math.max(0, (nu - vorig) / 1000)); vorig = nu; D = cv.width / w;
+    c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, w, TADA.h);
+    TADA.bits = TADA.bits.filter(function (b) {
+      b.l += dt; if (b.l > b.d) return false;
+      var rem = Math.exp(-(b.t === 'bal' ? 0.9 : 2.3) * dt); b.vx *= rem; b.vy = b.vy * rem + (b.t === 'bal' ? 620 : 390) * dt;
+      b.x += (b.vx + Math.sin(b.k) * 26) * dt; b.y += b.vy * dt; b.r += b.vr * dt; b.k += b.vk * dt;
+      c.save(); c.globalAlpha = Math.min(1, (b.d - b.l) / 0.45); c.translate(b.x, b.y); c.fillStyle = c.strokeStyle = b.c;
+      if (b.t === 'bal') { c.fillStyle = '#d4ec3a'; c.beginPath(); c.arc(0, 0, b.s * 0.75, 0, 6.29); c.fill(); }
+      else if (b.t === 'sliert') { c.rotate(b.r * 0.3); c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); for (var j = 0; j <= 12; j++) c.lineTo(j * 1.9 - 11, Math.sin(j * 0.95 + b.k) * 3.6); c.stroke(); }
+      else { c.rotate(b.r); c.scale(1, Math.cos(b.k)); c.fillRect(-b.s / 2, -b.s * 0.32, b.s, b.s * 0.64); }
+      c.restore(); return true;
+    });
+    if (TADA.bits.length) TADA.raf = requestAnimationFrame(beeld); else { TADA.raf = 0; cv.remove(); }
+  })(vorig);
 }
 $('updateBtn').addEventListener('click', function () {
   if (!waitingWorker) { location.reload(); return; }
   updateRequested = true;
-  $('updateBtn').disabled = true; $('updateBtn').textContent = 'Even geduld…';
-  waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-  setTimeout(function () { if (updateRequested) location.reload(); }, 4000); // reserve als de overschakeling uitblijft
+  $('updateBtn').disabled = true; $('updateBtn').textContent = 'Bezig…';
+  var ww = waitingWorker; tada();
+  setTimeout(function () { ww.postMessage({ type: 'SKIP_WAITING' }); }, 1300);   /* even het feestje laten zien */
+  setTimeout(function () { if (updateRequested) location.reload(); }, 5300); // reserve als de overschakeling uitblijft
 });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.addEventListener('controllerchange', function () {

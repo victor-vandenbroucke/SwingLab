@@ -203,6 +203,29 @@ body.match .hud-top{display:none!important}
 #laad .balk{width:46vh;max-width:70vw;height:1vh;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
 #laad .balk i{display:block;height:100%;border-radius:99px;background:var(--lime);transform:scaleX(.04);transform-origin:left;transition:transform .35s ease-out}
 #laad .btn{margin-top:4vh}
+
+/* ---------- VERSIE 124: het codescherm past in elk venster ----------
+   --u is 1vh op een breed scherm en krimpt mee als het venster smaller is */
+#pair{--u:min(1vh,.6vw);padding:calc(5*var(--u)) 5vw;overflow:auto}
+#pair .pairgrid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:min(6vw,calc(9*var(--u)));max-width:calc(150*var(--u));margin:auto}
+#pair .pairgrid>div:first-child{padding:calc(5*var(--u))}
+#pair .brand{gap:calc(2*var(--u));margin-bottom:calc(4*var(--u))}
+#pair .brand img{width:calc(8*var(--u));height:calc(8*var(--u));border-radius:calc(2*var(--u))}
+#pair .brand b{font-size:calc(5*var(--u))}
+#pair .steps li{gap:calc(2.4*var(--u));font-size:calc(3.3*var(--u));margin-bottom:calc(3*var(--u))}
+#pair .steps li::before{font-size:calc(3.6*var(--u));min-width:calc(3*var(--u))}
+#pair .pairtip{font-size:max(12px,calc(2.2*var(--u)));overflow-wrap:anywhere}
+#pair .codebox{padding:calc(6*var(--u)) calc(3*var(--u))}
+#pair .codebox .lbl{font-size:calc(3*var(--u));margin-bottom:calc(2.5*var(--u))}
+#pair .code{font-size:calc(16.5*var(--u))}
+#pair .status{font-size:max(13px,calc(2.8*var(--u)));margin-top:calc(5*var(--u));min-height:calc(4*var(--u))}
+#pair .pairbtns{margin-top:calc(4.5*var(--u))}
+#pair .btn{font-size:max(13px,calc(2.6*var(--u)));padding:calc(2*var(--u)) calc(3.4*var(--u))}
+@media (max-aspect-ratio:1/1){
+  #pair{--u:min(.52vh,1vw)}
+  #pair .pairgrid{grid-template-columns:minmax(0,1fr);gap:calc(5*var(--u));max-width:calc(95*var(--u))}
+  #pair .codebox{order:-1}
+}
 </style>
 </head>
 <body>
@@ -291,7 +314,7 @@ body.match .hud-top{display:none!important}
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '123';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '124';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek);
 function $(id) { return document.getElementById(id); }

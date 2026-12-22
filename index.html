@@ -1271,6 +1271,15 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
 .bd-keuze b{flex:none;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 #bdFilter{margin-top:10px}
 #bdFilter[hidden]{display:none}
+/* ===== VERSIE 124: kleine verbeteringen ===== */
+#frList .who{flex-basis:84px}
+#dChal .selrow{grid-template-columns:1fr}
+#meEmail{margin:12px 0 0}
+@media (prefers-color-scheme:dark){
+  #view-profile .inline input,#view-profile .fld input,.gate .fld input,.sheet input[type=text]{background:var(--kuil)!important}
+  .toast{background:color-mix(in srgb, var(--topc,#0b0d10) 55%, #000);color:var(--ink);box-shadow:var(--op)}
+  #btnAdmin{background:var(--lime)!important;color:var(--lime-ink)!important}
+}
 </style>
 </head>
 <body>
@@ -1400,7 +1409,7 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Slagen en records wissen</button>
-  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 123</span></p>
+  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 124</span></p>
   </section>
 </main>
 
@@ -4849,7 +4858,7 @@ function renderGroups() {
 }
 function renderChallenges() {
   var s = data.settings;
-  $('chWhat').textContent = 'Training: ' + SPORTS[s.sport].name + ', ' + drillName(s.sport, curTvDrill()).toLowerCase() + ', tempo ' + s.level + '. Dat pas je aan bij Speel met je laptop.';
+  $('chWhat').textContent = 'Training: ' + SPORTS[s.sport].name + ', ' + drillName(s.sport, curTvDrill()).toLowerCase() + ', tempo ' + s.level + '. Kies een andere bij Speel met laptop/computer.';
   $('chFriend').innerHTML = CLOUD.friends.length ? CLOUD.friends.map(function (id) { return '<option value="' + id + '">' + esc(nameOf(id)) + '</option>'; }).join('') : '<option value="">Nog geen vrienden</option>';
   $('chSend').disabled = !CLOUD.friends.length;
   var list = CLOUD.challenges.map(function (c) {
@@ -4863,7 +4872,7 @@ function renderChallenges() {
       status = theirs == null ? 'nog niemand gespeeld' : esc(nameOf(other)) + ' haalde ' + fmt(theirs);
       acts = '<button type="button" class="pill sm" data-ch-play="' + c.id + '">Speel nu</button>' + (!iAmCh ? '<button type="button" class="pill sm ghost" data-ch-decline="' + c.id + '">Weigeren</button>' : '');
     } else status = 'jij haalde ' + fmt(mine) + ', wacht op ' + esc(nameOf(other));
-    return '<div class="brow">' + avatarHTML(CLOUD.profiles[other]) + '<div class="who"><div>' + (iAmCh ? 'Jij tegen ' : '') + esc(nameOf(other)) + (iAmCh ? '' : ' daagt je uit') + '</div><div>' + esc(what) + '. ' + status + '</div></div><div class="acts">' + acts + '</div></div>';
+    return '<div class="brow">' + avatarHTML(CLOUD.profiles[other]) + '<div class="who"><div>' + (iAmCh ? 'Jij tegen ' : '') + esc(nameOf(other)) + (iAmCh ? '' : ' daagt je uit') + '</div><div>' + esc(what) + '. ' + status.charAt(0).toUpperCase() + status.slice(1) + '.</div></div><div class="acts">' + acts + '</div></div>';
   });
   $('chList').innerHTML = list.length ? list.join('') : '<div class="empty">Nog geen uitdagingen.</div>';
 }
@@ -5156,7 +5165,7 @@ function bindProfile() {
     var kind = b.getAttribute('data-bdkind'), scope = b.getAttribute('data-bdscope'), doe = b.getAttribute('data-bddoe');
     if (kind) BD.kind = kind; else if (scope) BD.scope = scope;
     else if (b.id === 'bdMeer') { var open = $('bdFilter').hidden; $('bdFilter').hidden = !open; b.setAttribute('aria-expanded', String(open)); b.lastElementChild.textContent = open ? 'Klaar' : 'Aanpassen'; return; }
-    else if (doe === 'vriend') { $('dFriends').open = true; $('dFriends').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    else if (doe === 'vriend') { $('dFriends').open = true; $('frCode').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     else if (doe === 'laptop') { openTv(); return; }
     else if (doe === 'train') { renderHome(); $('trainSheet').hidden = false; return; }
     else return;
@@ -5358,7 +5367,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 123, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 124, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

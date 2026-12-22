@@ -3426,6 +3426,7 @@ function findBone(root, name) {
 }
 function makeRigged(av) {
   var id = modelFor(av), M = PLAYERS3D[id]; if (!M || !M.ready) return null;
+  if (!M.gedeeld) { M.gedeeld = true; M.gltf.scene.traverse(function (o) { if (o.geometry) o.geometry.userData.gedeeld = true; }); }
   var model = THREE.SkeletonUtils.clone(M.gltf.scene), root = new THREE.Group();
   var sc = 1.84 / M.height; model.scale.setScalar(sc); model.position.y = -(M.footY || 0) * sc + 0.02; root.add(model);
   var mats = [], cat = { shirt: [], bottom: [], shoes: [], hair: [], hairMesh: [], skin: [] };
@@ -3475,7 +3476,7 @@ function makeRigged(av) {
     M.decals.forEach(function (d) {
       if (d.mesh !== mn || o.userData.decalDone === d.kind) return;
       var g2 = new THREE.BufferGeometry(); ['position', 'normal', 'skinIndex', 'skinWeight'].forEach(function (a) { if (o.geometry.attributes[a]) g2.setAttribute(a, o.geometry.attributes[a]); });
-      g2.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g2.setIndex(new THREE.BufferAttribute(d.index, 1)); g2.boundingSphere = o.geometry.boundingSphere;
+      g2.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g2.setIndex(new THREE.BufferAttribute(d.index, 1)); g2.boundingSphere = o.geometry.boundingSphere; g2.userData.leent = true;
       var cv = document.createElement('canvas'); cv.width = d.kind === 'naam' ? 512 : 384; cv.height = Math.round(cv.width * d.hh / d.hw);
       var tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.encoding = THREE.sRGBEncoding; tx.anisotropy = 4; tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
       var mt = new THREE.MeshStandardMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.28, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false });
@@ -3640,7 +3641,8 @@ function prepRigPaint(model) {
   var out = [];
   model.traverse(function (o) {
     if (!o.isSkinnedMesh) return;
-    var g = o.geometry = o.geometry.clone(), sk = o.skeleton, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    var g = o.geometry = o.geometry.clone(), sk = o.skeleton; g.userData = {};   /* eigen kopie: mag wel weg */
+    var pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
     if (!pos || !si || !sw) return;
     var names = sk.bones.map(function (b) { return b.name.replace(/^mixamorig[:_]?/, '').split(/[:_]/).pop(); });
     var bp = sk.boneInverses.map(function (inv) { return new THREE.Vector3().setFromMatrixPosition(inv.clone().invert()); });
@@ -4095,7 +4097,9 @@ function luchtTextuur(E) {
 function bouwer() {
   var P = [], N = [], C = [], U = [], q = new THREE.Vector3(), nm = new THREE.Matrix3(), kl = new THREE.Color();
   var B = {
+    basis: null,   /* versie 137: alles wat volgt wordt met deze matrix geplaatst (een stoel, een bank, een camera) */
     geo: function (g, m, kleur, uvs) {
+      if (B.basis) m = m ? B.basis.clone().multiply(m) : B.basis;
       var gg = g.index ? g.toNonIndexed() : g, p = gg.attributes.position, n = gg.attributes.normal, u = gg.attributes.uv, sh = gg.attributes.color; kl.set(kleur || '#ffffff'); if (m) nm.getNormalMatrix(m);
       for (var i = 0; i < p.count; i++) {
         q.fromBufferAttribute(p, i); if (m) q.applyMatrix4(m); P.push(q.x, q.y, q.z);
@@ -4107,10 +4111,15 @@ function bouwer() {
     },
     /* w langs de breedte, h omhoog, d in de diepte; p in veldmaten [x, y, z van het midden] */
     doos: function (w, h, d, p, kleur, draai, uvs, rz) { var m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, draai || 0, rz || 0)); m.setPosition(T3(p)); return B.geo(new THREE.BoxGeometry(w, h, d), m, kleur, uvs); },
+    /* afgerond blok: r = straal van de rand, hoek = [x, y, z] in radialen */
+    rond: function (w, h, d, r, p, kleur, hoek, s) { var m = new THREE.Matrix4(); if (hoek) m.makeRotationFromEuler(new THREE.Euler(hoek[0], hoek[1] || 0, hoek[2] || 0)); m.setPosition(T3(p)); return B.geo(rondDoos(w, h, d, r, s), m, kleur); },
+    buis: function (pts, r, kleur, zij, los) { return B.geo(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(T3), false, 'catmullrom', los == null ? 0.12 : los), (pts.length - 1) * 5, r, zij || 7), null, kleur); },
+    /* gedraaide vorm: profiel = [[hoogte, straal], ...] */
+    draai: function (profiel, p, kleur, n, hoek) { var m = new THREE.Matrix4(); if (hoek) m.makeRotationFromEuler(new THREE.Euler(hoek[0], hoek[1] || 0, hoek[2] || 0)); m.setPosition(T3(p)); return B.geo(latheY(profiel, n || 14), m, kleur); },
     staaf: function (a, b, r, kleur, n) { var A = T3(a), Z = T3(b), v = Z.clone().sub(A), l = v.length(), m = new THREE.Matrix4().compose(A.add(Z).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()), new THREE.Vector3(1, 1, 1)); return B.geo(new THREE.CylinderGeometry(r, r, l, n || 5, 1, true), m, kleur); },
     deel: function (sd, t0, t1, d0, d1, z0, z1, kleur) {
       var dm = (d0 + d1) / 2, a = segPt(sd, t0, dm), b = segPt(sd, t1, dm), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      return B.doos(len + (sd.type === 'arc' ? 0.05 : 0), Math.max(0.01, z1 - z0), Math.max(0.01, d1 - d0), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (z0 + z1) / 2], kleur, Math.atan2(b[1] - a[1], b[0] - a[0]));
+      return B.doos(len + (sd.type === 'arc' ? 0.05 : 0), Math.max(0.01, z1 - z0), Math.max(0.01, d1 - d0), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (z0 + z1) / 2], kleur, Math.atan2(b[1] - a[1], b[0] - a[0]), [len / 2.4, 0.4]);
     },
     klaar: function (mat) {
       var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
@@ -4121,37 +4130,204 @@ function bouwer() {
   return B;
 }
 function mengHex(a, b, t) { return '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString(); }
+/* bladeren voor de bomen: linksboven een tak met blaadjes, rechtsboven naalden, linksonder een palmblad, rechtsonder effen (stam en kern) */
+function bladTextuur() {
+  return canvasTex('blad137', 1024, 1024, function (c, w) {
+    var h = w / 2, r = mulberry(77), i, a, d, x, y; c.clearRect(0, 0, w, w);
+    function grijs(m) { var v = Math.round(255 * (m + r() * (1 - m))); return 'rgb(' + v + ',' + v + ',' + v + ')'; }
+    for (i = 0; i < 210; i++) { a = r() * 6.283; d = Math.pow(r(), 0.6) * h * 0.42; x = h / 2 + Math.cos(a) * d; y = h / 2 + Math.sin(a) * d; c.save(); c.translate(x, y); c.rotate(a + (r() - 0.5) * 2.2); c.fillStyle = grijs(0.5); c.beginPath(); var l = 17 + r() * 16; c.moveTo(-l, 0); c.quadraticCurveTo(0, -l * 0.52, l, 0); c.quadraticCurveTo(0, l * 0.52, -l, 0); c.fill(); c.strokeStyle = 'rgba(40,40,40,.35)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-l, 0); c.lineTo(l, 0); c.stroke(); c.restore(); }
+    for (i = 0; i < 900; i++) { a = r() * 6.283; d = r() * h * 0.3; x = h * 1.5 + Math.cos(a) * d; y = h / 2 + Math.sin(a) * d; var a2 = a + (r() - 0.5) * 1.5, l2 = 24 + r() * 44; c.strokeStyle = grijs(0.45); c.lineWidth = 2.4 + r() * 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a2) * l2, y + Math.sin(a2) * l2); c.stroke(); }
+    c.strokeStyle = '#d8d8d8'; c.lineWidth = 9; c.beginPath(); c.moveTo(h / 2, w - 4); c.lineTo(h / 2, h + 20); c.stroke();
+    for (i = 0; i < 46; i++) { y = w - 26 - i * (h - 60) / 46; l = h * 0.47 * Math.sin(Math.min(1, (i + 7) / 50) * 2.75 + 0.2) + 14; [-1, 1].forEach(function (s) { c.strokeStyle = grijs(0.55); c.lineWidth = 6.5; c.beginPath(); c.moveTo(h / 2, y); c.quadraticCurveTo(h / 2 + s * l * 0.5, y - 26, h / 2 + s * l, y - 34 - r() * 14); c.stroke(); }); }
+    c.fillStyle = '#ffffff'; c.fillRect(h, h, h, h); for (i = 0; i < 1500; i++) { c.fillStyle = 'rgba(0,0,0,' + r() * 0.2 + ')'; c.fillRect(h + r() * h, h + r() * h, 2 + r() * 4, 12 + r() * 40); }
+  });
+}
+function boomMat(d) {
+  var m = new THREE.MeshLambertMaterial({ vertexColors: true, map: bladTextuur(), alphaTest: 0.38, side: THREE.DoubleSide, color: new THREE.Color(d, d, d) });
+  /* de achterkant van een blad krijgt hetzelfde licht als de voorkant */
+  m.onBeforeCompile = function (sh) { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize( vNormal ); vec3 geometryNormal = normal;'); };
+  m.customProgramCacheKey = function () { return 'boom'; };
+  return m;
+}
+
+/* ingangen in de onderste ring: om de twee trappen een portaal van vijf rijen hoog */
+function poorten(sd) {
+  var uit = []; if (sd.type !== 'line' || sd.rows < 13 || sd.behind) return uit;   /* niet achteraan: daar staat de camera tijdens het spelen */
+  var n = Math.max(1, Math.round(segLen(sd, 0) / 0.72)); for (var k = 13; k < n - 4; k += 28) uit.push({ k: k, n: n, r: 4 });
+  return uit;
+}
+/* ---------- VERSIE 137: echte vormen en materialen ----------
+   rondDoos: blok met afgeronde randen. glim: materiaal dat zijn omgeving weerspiegelt (G3.omg, per locatie gemaakt in omgeving()).
+   fijn: extra korrel van dichtbij over een grote textuur. mensVorm: mensen voor het publiek en rond het veld. */
+function rondDoos(w, h, d, r, s) {
+  var k = 2 * (s || 2) + 1, g = new THREE.BoxGeometry(1, 1, 1, k, k, k), p = g.attributes.position, n = g.attributes.normal, hs = 0.5 / k, v = new THREE.Vector3();
+  r = Math.min(r, w / 2, h / 2, d / 2);
+  for (var i = 0; i < p.count; i++) {
+    var x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = x < 0 ? -1 : 1, b = y < 0 ? -1 : 1, c = z < 0 ? -1 : 1;
+    v.set(x - a * hs, y - b * hs, z - c * hs); if (Math.abs(v.x) < 1e-5) v.x = 0; if (Math.abs(v.y) < 1e-5) v.y = 0; if (Math.abs(v.z) < 1e-5) v.z = 0; v.normalize();
+    p.setXYZ(i, a * (w / 2 - r) + v.x * r, b * (h / 2 - r) + v.y * r, c * (d / 2 - r) + v.z * r); n.setXYZ(i, v.x, v.y, v.z);
+  }
+  return g;
+}
+function glim(o, kracht) { var m = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, envMap: G3.omg || null, envMapIntensity: kracht }, o)); m.userData.omg = true; return m; }
+/* de weerspiegeling per locatie: de lucht buiten, rijen lampen binnen */
+function omgeving(E, lucht) {
+  if (!G3.pm) G3.pm = new THREE.PMREMGenerator(G3.r);
+  var s = new THREE.Scene(), oud = G3.omgDoel, weg = [], buiten = E.outdoor && lucht;
+  function bij(geo, mat) { var m = new THREE.Mesh(geo, mat); weg.push(geo, mat); s.add(m); return m; }
+  if (buiten) bij(new THREE.SphereGeometry(50, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ map: lucht, side: THREE.BackSide }));
+  else bij(new THREE.BoxGeometry(60, 24, 60), new THREE.MeshBasicMaterial({ color: E.hal ? '#8a8276' : '#23262e', side: THREE.BackSide }));
+  bij(new THREE.CircleGeometry(60, 24), new THREE.MeshBasicMaterial({ color: mengHex(E.floor || courtCol(E).out, '#000000', isDonker(E) ? 0.45 : 0.1) })).rotation.x = -Math.PI / 2;
+  if (!buiten || isDonker(E)) for (var i = 0; i < 12; i++) bij(new THREE.PlaneGeometry(6, 1.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5.2, 5.6), side: THREE.DoubleSide })).position.set(-15 + (i % 4) * 10, 11, -16 + Math.floor(i / 4) * 16);
+  s.children.forEach(function (m) { if (m.geometry.type === 'PlaneGeometry') m.rotation.x = Math.PI / 2; });
+  G3.omgDoel = G3.pm.fromScene(s, 0.02); G3.omg = G3.omgDoel.texture;
+  G3.scene.traverse(function (o) { [].concat(o.material || []).forEach(function (m) { if (m.userData && m.userData.omg) { m.envMap = G3.omg; m.needsUpdate = true; } }); });
+  if (oud) oud.dispose(); weg.forEach(function (x) { x.dispose(); });
+}
+function fijnTextuur(soort) {
+  return canvasTex('fijn-' + soort, 512, 512, function (c, w) {
+    var r = mulberry(hashStr(soort)), i, x, y, a, l; c.fillStyle = '#808080'; c.fillRect(0, 0, w, w);
+    function streep(n, hoek, sp, l0, l1, dk) { for (i = 0; i < n; i++) { x = r() * w; y = r() * w; a = hoek + (r() - 0.5) * sp; l = l0 + r() * l1; c.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,' + dk * r() + ')' : 'rgba(0,0,0,' + dk * r() + ')'; c.lineWidth = 0.7 + r() * 1.1; [0, -w, w].forEach(function (o) { if (o && x + o > w + 20 || x + o < -20) return; c.beginPath(); c.moveTo(x + o, y); c.lineTo(x + o + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }); } }
+    if (soort === 'gras') streep(26000, -1.57, 1.5, 5, 13, 0.75);
+    else if (soort === 'turf') streep(26000, -1.57, 3, 3, 7, 0.6);
+    else { for (i = 0; i < 60000; i++) { c.fillStyle = r() < 0.5 ? 'rgba(255,255,255,' + 0.5 * r() + ')' : 'rgba(0,0,0,' + 0.5 * r() + ')'; l = 1 + r() * (soort === 'grond' ? 5 : 1.6); c.fillRect(r() * w, r() * w, l, l); } if (soort === 'beton') for (i = 0; i < 70; i++) { c.fillStyle = 'rgba(0,0,0,' + (0.15 + r() * 0.3) + ')'; c.beginPath(); c.arc(r() * w, r() * w, 1 + r() * 2.4, 0, 6.3); c.fill(); } }
+  });
+}
+/* rx, ry: hoe vaak de korrel herhaald wordt over de hele textuur; k: hoe sterk */
+function fijn(m, soort, rx, ry, k) {
+  var t = fijnTextuur(soort); t.anisotropy = 4;
+  m.onBeforeCompile = function (sh) {
+    sh.uniforms.fijnT = { value: t }; sh.uniforms.fijnR = { value: new THREE.Vector3(rx, ry, k) };
+    sh.fragmentShader = 'uniform sampler2D fijnT; uniform vec3 fijnR;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= 1.0 + ( texture2D( fijnT, vUv * fijnR.xy ).r - 0.5 ) * fijnR.z;');
+  };
+  m.customProgramCacheKey = function () { return 'fijn'; };
+  return m;
+}
+/* een doek dat ergens over hangt: pad = [diepte, hoogte] van voor naar achter, met golfjes en een gekleurde rand */
+function doekVorm(breed, pad, kl, rand) {
+  var cu = new THREE.CatmullRomCurve3(pad.map(function (q) { return new THREE.Vector3(0, q[1], -q[0]); })), N = 22, K = 10, p = [], c = [], ix = [], a = new THREE.Color(kl), b = new THREE.Color(rand), top = Math.max.apply(null, pad.map(function (q) { return q[1]; }));
+  for (var i = 0; i <= N; i++) { var q = cu.getPoint(i / N); for (var j = 0; j <= K; j++) { var u = j / K - 0.5, af = Math.min(1, (top - q.y) * 4); p.push(u * breed * (1 - af * 0.04), q.y, q.z + Math.sin(j * 1.7 + (i < N / 2 ? 0 : 2)) * 0.013 * af); var k = i === 2 || i === 3 || i === N - 2 || i === N - 3 ? b : a, s = 0.9 + 0.1 * Math.sin(j * 1.7 + 1.2) * af; c.push(k.r * s, k.g * s, k.b * s); if (i < N && j < K) { var o = i * (K + 1) + j; ix.push(o, o + 1, o + K + 2, o, o + K + 2, o + K + 1); } } }
+  var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
+/* het doek van een parasol: acht banen, licht hangend, met een schulprand */
+function parasolVorm(r, h, a, b) {
+  var p = [], c = [], n = 8, R = 5, K = 6, A = new THREE.Color(a), Z = new THREE.Color(b);
+  function pt(s, k, j) { var an = (s + k / K) / n * 6.2832, f = j / R, rr = r * f * (1 - 0.05 * Math.sin(k / K * Math.PI) * f); return [Math.cos(an) * rr, h * (1 - Math.pow(f, 1.25)) - 0.035 * Math.sin(k / K * Math.PI) * f, Math.sin(an) * rr]; }
+  function vlak(q, kl, s) { [0, 1, 2, 0, 2, 3].forEach(function (i) { p.push(q[i][0], q[i][1], q[i][2]); c.push(kl.r * s, kl.g * s, kl.b * s); }); }
+  for (var s = 0; s < n; s++) for (var k = 0; k < K; k++) { for (var j = 0; j < R; j++) vlak([pt(s, k, j), pt(s, k, j + 1), pt(s, k + 1, j + 1), pt(s, k + 1, j)], s % 2 ? Z : A, 1); var q0 = pt(s, k, R), q1 = pt(s, k + 1, R), d0 = 0.1 + 0.05 * Math.sin(k / K * Math.PI), d1 = 0.1 + 0.05 * Math.sin((k + 1) / K * Math.PI); vlak([q0, [q0[0], q0[1] - d0, q0[2]], [q1[0], q1[1] - d1, q1[2]], q1], s % 2 ? Z : A, 0.86); }
+  var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
+}
+
+/* ---- mensen: één vorm per houding, met keuzes erin (armen, kapsel, mouwen, zonnebril) ----
+   lokaal: x rechts, y omhoog, -z vooruit. deel: 0 shirt, 1 broek, 2 huid, 3 haar, 4 schoen, 5 onderarm, 6 zwart, 7 pet.
+   keuze: 1-3 armen, 11 haar, 12 lang haar, 13 pet, 20 zonnebril; 0 = altijd */
+function mensVorm(pose, fijnheid) {   /* fijnheid: 2 = rond het veld, 1 = eerste rijen, 0 = verder weg */
+  var P = [], N = [], C = [], D = [], O = [], I = [], hoog = fijnheid > 1, ver = !fijnheid, ns = hoog ? 10 : ver ? 3 : 5, bs = hoog ? 16 : ver ? 6 : 7, bt = hoog ? 12 : ver ? 4 : 5, Yy = new THREE.Vector3(0, 1, 0);
+  function bij(g, m, deel, keuze) {
+    if (m) g.applyMatrix4(m); var p = g.attributes.position, n = g.attributes.normal, b = P.length / 3, i;
+    for (i = 0; i < p.count; i++) { var y = p.getY(i), s = pose === 'zit' ? clamp(0.55 + y * 0.52, 0.55, 1) : clamp(0.78 + y * 0.2, 0.78, 1); P.push(p.getX(i), y, p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(s, s, s); D.push(deel); O.push(keuze || 0); }
+    if (g.index) for (i = 0; i < g.index.count; i++) I.push(b + g.index.getX(i)); else for (i = 0; i < p.count; i++) I.push(b + i);
+  }
+  function lid(a, b, r0, r1, deel, keuze) { var A = new THREE.Vector3(a[0], a[1], a[2]), v = new THREE.Vector3(b[0], b[1], b[2]).sub(A), l = v.length(); bij(new THREE.CylinderGeometry(r1, r0, l, ns, 1, true), new THREE.Matrix4().compose(A.addScaledVector(v, 0.5), new THREE.Quaternion().setFromUnitVectors(Yy, v.normalize()), new THREE.Vector3(1, 1, 1)), deel, keuze); }
+  function bol(x, y, z, a, b, c, deel, keuze, w, h, rx, th) { bij(new THREE.SphereGeometry(1, w || bs, h || bt, 0, 6.2832, 0, th || Math.PI), new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationX(rx || 0)).multiply(new THREE.Matrix4().makeScale(a, b, c)), deel, keuze); }
+  function schoen(x, y, z) { bol(x, y, z - 0.05, 0.048, 0.045, 0.125, 4, 0, hoog ? 10 : 4, hoog ? 6 : ver ? 2 : 3); }
+  var tb = { zit: 0.43, staan: 0.9, juich: 0.9, knie: 0.5 }[pose], hel = { zit: 0.09, staan: 0, juich: 0.04, knie: -0.14 }[pose], sy = tb + 0.45, kop = tb + 0.7, sz = Math.sin(hel) * 0.45 + (pose === 'zit' ? 0.06 : 0), kz = Math.sin(hel) * 0.62 + (pose === 'zit' ? 0.04 : -0.01);
+  /* romp: heupen, taille, borst en schouders */
+  var rg = new THREE.LatheGeometry((ver ? [[0.15, -0.04], [0.15, 0.18], [0.178, 0.42], [0.05, 0.545]] : [[0.145, -0.04], [0.16, 0.05], [0.15, 0.18], [0.172, 0.34], [0.178, 0.44], [0.13, 0.51], [0.05, 0.545]]).map(function (q) { return new THREE.Vector2(q[0], q[1]); }), hoog ? 16 : ver ? 6 : 8); rg.scale(1.12, 1, 0.68);
+  bij(rg, new THREE.Matrix4().makeTranslation(0, tb, pose === 'zit' ? 0.06 : 0).multiply(new THREE.Matrix4().makeRotationX(hel)), 0);
+  lid([0, tb + 0.5, sz], [0, tb + 0.64, kz], 0.048, 0.045, 2);
+  bol(0, kop, kz, 0.084, 0.112, 0.098, 2);
+  if (hoog) { bol(0, kop - 0.01, kz - 0.097, 0.013, 0.022, 0.018, 2, 0, 8, 6); [-1, 1].forEach(function (s) { bol(s * 0.083, kop, kz + 0.004, 0.012, 0.026, 0.018, 2, 0, 8, 6); bol(s * 0.031, kop + 0.018, kz - 0.088, 0.011, 0.007, 0.008, 6, 0, 8, 6); }); }
+  bol(0, kop + 0.012, kz + 0.008, 0.092, 0.118, 0.106, 3, 11, bs, hoog ? 8 : 3, 0.5, 1.72);
+  bol(0, kop - 0.09, kz + 0.075, 0.085, 0.15, 0.045, 3, 12, hoog ? 12 : 4, hoog ? 8 : 3);
+  bol(0, kop + 0.02, kz, 0.094, 0.115, 0.108, 7, 13, bs, hoog ? 6 : 2, 0, 1.5); bol(0, kop + 0.035, kz - 0.12, 0.07, 0.012, 0.075, 7, 13, hoog ? 12 : 4, hoog ? 4 : 2);
+  if (!ver) bij(new THREE.BoxGeometry(0.145, 0.026, 0.03), new THREE.Matrix4().makeTranslation(0, kop + 0.018, kz - 0.09), 6, 20);
+  /* benen */
+  [-1, 1].forEach(function (s) {
+    var h, k, e;
+    if (pose === 'zit') { h = [s * 0.085, 0.49, 0.06]; k = [s * 0.11, 0.51, -0.35]; e = [s * 0.115, 0.08, -0.37]; }
+    else if (pose === 'knie') { h = [s * 0.08, 0.5, 0]; if (s > 0) { k = [0.12, 0.47, -0.4]; e = [0.12, 0.07, -0.34]; } else { k = [-0.1, 0.07, -0.1]; e = [-0.1, 0.07, 0.32]; } }
+    else { h = [s * 0.085, 0.94, 0]; k = [s * 0.1, 0.5, -0.02]; e = [s * 0.105, 0.08, 0.015]; }
+    lid(h, k, 0.082, 0.06, 1); lid(k, e, 0.058, 0.042, 1); if (hoog || (pose === 'zit' && !ver)) bol(k[0], k[1], k[2], 0.06, 0.06, 0.06, 1, 0, hoog ? 10 : 4, hoog ? 8 : 3);
+    schoen(e[0], 0.045, e[2] + (pose === 'knie' && s < 0 ? 0.05 : 0));
+    /* armen: schouder, elleboog, hand */
+    var S0 = [s * 0.185, sy - 0.01, sz], arm = pose === 'juich' ? [[[s * 0.3, sy + 0.24, sz], [s * 0.24, sy + 0.53, sz - 0.05]]] : pose === 'zit' ? [[[s * 0.25, sy - 0.24, sz - 0.03], [s * 0.12, 0.57, -0.24]], [[s * 0.24, sy - 0.2, sz - 0.14], [s * 0.035, sy - 0.03, sz - 0.34]], [[s * 0.24, sy - 0.23, sz - 0.05], [-s * 0.09, sy - 0.2, sz - 0.2]]].concat(hoog ? [[[s * 0.23, sy - 0.12, sz - 0.2], [s * 0.075, 1.04, kz - 0.2 - (s < 0 ? 0.08 : 0)]]] : [])
+      : [[[s * 0.235, sy - 0.27, 0.02], [s * 0.22, sy - 0.52, -0.05]], [[s * 0.27, sy - 0.2, -0.1], [s * 0.07, sy + 0.17, -0.25]], [[s * 0.24, sy - 0.24, -0.02], [-s * 0.09, sy - 0.2, -0.17]]];
+    arm.forEach(function (a, i) { var kz2 = arm.length > 1 ? i + 1 : 0; lid(S0, a[0], 0.056, 0.044, 0, kz2); if (hoog) { bol(a[0][0], a[0][1], a[0][2], 0.043, 0.043, 0.043, 5, kz2, 8, 6); } lid(a[0], a[1], 0.041, 0.031, 5, kz2); bol(a[1][0], a[1][1], a[1][2], 0.036, 0.042, 0.036, 2, kz2, hoog ? 10 : ver ? 3 : 4, hoog ? 8 : ver ? 2 : 3); });
+    if (!ver) bol(S0[0], S0[1], S0[2], 0.062, 0.058, 0.06, 0, 0, hoog ? 10 : 4, hoog ? 8 : 3);
+  });
+  var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('deel', new THREE.Float32BufferAttribute(D, 1)); g.setAttribute('keuze', new THREE.Float32BufferAttribute(O, 1)); g.setIndex(I);
+  return g;
+}
+function mensWeg(k, o) { return (k > 0 && k < 5 && k !== o[0]) || (k === 11 && o[1] > 1) || (k === 12 && o[1] !== 1) || (k === 13 && o[1] !== 2) || (k === 20 && !o[3]); }
+/* één ingekleurde mens voor bij het decor: k = { shirt, broek, huid, haar, schoen }, o = [armen, kapsel, lange mouwen, zonnebril] */
+function mensKleur(pose, k, o) {
+  var v = mensVorm(pose, 2), d = v.attributes.deel, z = v.attributes.keuze, c = v.attributes.color, ix = v.index, uit = [], kl = [k.shirt, k.broek, k.huid, k.haar, k.schoen || '#e8e8e6', o[2] ? k.shirt : k.huid, '#101216', k.pet || k.shirt].map(function (h) { return new THREE.Color(h); });
+  for (var i = 0; i < d.count; i++) { var q = kl[d.getX(i)], s = c.getX(i); c.setXYZ(i, q.r * s, q.g * s, q.b * s); }
+  for (i = 0; i < ix.count; i += 3) if (!mensWeg(z.getX(ix.getX(i)), o)) uit.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2));
+  v.setIndex(uit); return v;
+}
+/* het publiek: alle kleuren en keuzes per persoon in de grafische kaart, dus één tekenopdracht voor duizenden mensen */
+function publiekMat(tint) {
+  var m = new THREE.MeshLambertMaterial({ color: tint, vertexColors: true });
+  m.onBeforeCompile = function (sh) {
+    sh.vertexShader = 'attribute float deel; attribute float keuze; attribute vec3 iBroek; attribute vec3 iHuid; attribute vec3 iHaar; attribute vec4 iKeuze;\n' + sh.vertexShader
+      .replace('#include <color_vertex>', 'vec3 kk = instanceColor; if ( deel > 6.5 ) kk = iKeuze.z > 0.5 ? vec3( 0.93 ) : instanceColor; else if ( deel > 5.5 ) kk = vec3( 0.06 ); else if ( deel > 4.5 ) kk = iKeuze.z > 0.5 ? instanceColor : iHuid; else if ( deel > 3.5 ) kk = vec3( 0.75 ) - iBroek * 0.6; else if ( deel > 2.5 ) kk = iHaar; else if ( deel > 1.5 ) kk = iHuid; else if ( deel > 0.5 ) kk = iBroek; vColor = kk * color;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n if ( ( keuze > 0.5 && keuze < 4.0 && abs( keuze - iKeuze.x ) > 0.5 ) || ( keuze > 10.5 && keuze < 11.5 && iKeuze.y > 1.5 ) || ( keuze > 11.5 && keuze < 12.5 && abs( iKeuze.y - 1.0 ) > 0.5 ) || ( keuze > 12.5 && keuze < 13.5 && abs( iKeuze.y - 2.0 ) > 0.5 ) || ( keuze > 19.0 && iKeuze.w < 0.5 ) ) transformed = vec3( 0.0, 0.5, 0.0 );');
+  };
+  m.customProgramCacheKey = function () { return 'publiek'; };
+  return m;
+}
+/* zachte schaduw onder meubels */
+function contactMat() { return new THREE.MeshBasicMaterial({ map: canvasTex('contact', 64, 64, function (c, w) { var im = c.createImageData(w, w); for (var y = 0; y < w; y++) for (var x = 0; x < w; x++) { var a = Math.abs(x / (w - 1) * 2 - 1), b = Math.abs(y / (w - 1) * 2 - 1); im.data[(y * w + x) * 4 + 3] = 150 * (1 - trap(0.45, 1, a)) * (1 - trap(0.45, 1, b)); } c.putImageData(im, 0, 0); }), transparent: true, depthWrite: false }); }
 
 /* Bomen: elke soort één keer gemaakt, daarna vaak neergezet met een andere maat, draai en tint */
 function boomVorm(soort, rnd) {
-  var B = bouwer(), M = function (x, y, z, sx, sy, sz) { return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 3, rnd() * 3, rnd() * 3)), new THREE.Vector3(1, 1, 1)).premultiply(new THREE.Matrix4().makeScale(1, 1, 1)).multiply(new THREE.Matrix4().makeScale(sx, sy || sx, sz || sx)); };
-  function pluk(x, y, z, r, plat, kleur) {
-    var g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position, n = maakRuis(1 + Math.floor(rnd() * 999)), c = [];
-    for (var i = 0; i < p.count; i++) { var a = p.getX(i), b = p.getY(i), d = p.getZ(i), f = 0.62 + 0.75 * fbm(n, a * 4.2 + d * 1.6 + 19, b * 4.2 - d * 1.9 + 19, 4), bl = fbm(n, a * 11 + d * 5 + 60, b * 11 - d * 6 + 60, 2); p.setXYZ(i, a * f * r, b * f * r * plat, d * f * r); var s = clamp(0.5 + 0.42 * b + (f - 1) * 1.5 + (bl - 0.5) * 0.9, 0.22, 1.3); c.push(s, s, s); }
-    /* ronde normalen met wat van de bobbels erin: bladerdek in plaats van harde vlakken */
-    g.computeVertexNormals(); var no = g.attributes.normal; for (i = 0; i < p.count; i++) { var l0 = Math.hypot(p.getX(i), p.getY(i) / plat, p.getZ(i)) || 1, vx = p.getX(i) / l0 + no.getX(i) * 0.18, vy = p.getY(i) / plat / l0 + no.getY(i) * 0.18, vz = p.getZ(i) / l0 + no.getZ(i) * 0.18, l1 = Math.hypot(vx, vy, vz) || 1; no.setXYZ(i, vx / l1, vy / l1, vz / l1); }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); B.geo(g, new THREE.Matrix4().makeTranslation(x, y, z), kleur);
-  }
-  function stam(h, r0, r1, kleur, buig) { for (var i = 0; i < 5; i++) { var a = i / 5, b = (i + 1) / 5; B.staaf([buig * a * a, 0, h * a], [buig * b * b, 0, h * b], r0 + (r1 - r0) * a, kleur, 7); } }
-  if (soort === 'palm') {
-    stam(9, 0.3, 0.19, '#8a6f52', 1);
-    for (var f = 0; f < 17; f++) {
-      var az = f / 17 * 6.283 + rnd() * 0.3, op = 0.75 - (f % 3) * 0.55 + rnd() * 0.2, l = 3.3 + rnd() * 0.9, px = 1, py = 9, vr = op, g2 = new THREE.BufferGeometry(), v2 = [], x = 1, z = 9, cs = Math.cos(az), sn = Math.sin(az), vorig = null;
-      for (var j = 0; j <= 7; j++) { var br = 0.62 * Math.sin(Math.min(1, (j + 0.7) / 7.4) * Math.PI) + 0.03, pt = [px, py, br]; if (vorig) [[1, 0], [-1, 0]].forEach(function (zz) { var A = vorig, Z = pt, s2 = zz[0], hang = 0.42; function V(p, o) { var rr = p[0] - 1; v2.push(1 + cs * rr - sn * o * s2, p[1] - Math.abs(o) * hang, sn * rr + cs * o * s2); } V(A, 0); V(Z, 0); V(Z, Z[2]); V(A, 0); V(Z, Z[2]); V(A, A[2]); }); vorig = pt; px += Math.cos(vr) * l / 7; py += Math.sin(vr) * l / 7; vr -= 0.24; }
-      g2.setAttribute('position', new THREE.Float32BufferAttribute(v2, 3)); g2.computeVertexNormals(); B.geo(g2, null, f % 2 ? '#4f7d33' : '#3d6a2c');
+  var B = bouwer(), EFFEN = [0.55, 0.05, 0.4, 0.4], BLAD = [0, 0.5, 0.5, 0.5], NAALD = [0.5, 0.5, 0.5, 0.5], PALM = [0, 0, 0.5, 0.5];
+  function uv(g, v) { var u = g.attributes.uv; for (var i = 0; i < u.count; i++) u.setXY(i, v[0] + clamp(u.getX(i), 0, 1) * v[2], v[1] + clamp(u.getY(i), 0, 1) * v[3]); return g; }
+  function kroon(x, y, z, r, plat, kleur, vak, n, maat) {
+    var g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position, no = g.attributes.normal, c = [], i, ru = maakRuis(1 + Math.floor(rnd() * 999));
+    for (i = 0; i < p.count; i++) { var a = p.getX(i), b = p.getY(i), d = p.getZ(i), f = r * (0.6 + 0.35 * fbm(ru, a * 3 + 9, b * 3 + d * 2 + 9, 2)); p.setXYZ(i, a * f, b * f * plat, d * f); no.setXYZ(i, a, b, d); var s0 = 0.3 + 0.16 * b; c.push(s0, s0, s0); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); uv(g, EFFEN); B.geo(g, new THREE.Matrix4().makeTranslation(x, y, z), kleur);
+    var P = [], N = [], C = [], U = [], X = new THREE.Vector3(), Y = new THREE.Vector3(), R = new THREE.Vector3(), q = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+    for (i = 0; i < n; i++) {
+      var h = 1 - 2 * (i + 0.5) / n, an = i * 2.39996 + rnd() * 0.6, sr = Math.sqrt(1 - h * h); R.set(Math.cos(an) * sr, h, Math.sin(an) * sr);
+      var rr = r * (0.74 + rnd() * 0.3), m = r * maat * (0.75 + rnd() * 0.5), ox = R.x * rr, oy = R.y * rr * plat, oz = R.z * rr;
+      Y.set(rnd() - 0.5, rnd() - 0.2, rnd() - 0.5).normalize(); X.crossVectors(Y, R).normalize(); Y.crossVectors(R, X).applyAxisAngle(X, (rnd() - 0.5) * 1.3);
+      var li = clamp(0.62 + 0.36 * h + (rnd() - 0.5) * 0.34, 0.3, 1.15), wa = 1 + (rnd() - 0.5) * 0.16;
+      q.forEach(function (k) { P.push(ox + (X.x * k[0] + Y.x * k[1]) * m, oy + (X.y * k[0] + Y.y * k[1]) * m, oz + (X.z * k[0] + Y.z * k[1]) * m); N.push(R.x, R.y + 0.25, R.z); C.push(li * wa, li, li * 0.94); U.push(vak[0] + (k[0] + 1) / 2 * vak[2], vak[1] + (k[1] + 1) / 2 * vak[3]); });
     }
-    pluk(1, 8.9, 0, 0.5, 0.8, '#5a4a30');
+    var bl = new THREE.BufferGeometry(); bl.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bl.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); bl.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); bl.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); B.geo(bl, new THREE.Matrix4().makeTranslation(x, y, z), kleur);
+  }
+  function tak(a, b, r0, r1, kleur) { var A = T3(a), v = T3(b).sub(A), l = v.length(); B.geo(uv(new THREE.CylinderGeometry(r1, r0, l, 8, 1, true), EFFEN), new THREE.Matrix4().compose(A.addScaledVector(v, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()), new THREE.Vector3(1, 1, 1)), kleur); }
+  function stam(h, r0, r1, kleur, buig, n, ring) { n = n || 6; for (var i = 0; i < n; i++) { var a = i / n, b = (i + 1) / n, ra = r0 + (r1 - r0) * a, rb = r0 + (r1 - r0) * b; tak([buig * a * a, 0, h * a], [buig * b * b, 0, h * b], ring ? rb * 0.94 : ra * (i ? 1 : 1.25), ring ? ra * 1.1 : rb, ring && i % 2 ? mengHex(kleur, '#000000', 0.16) : kleur); } }
+  if (soort === 'palm') {
+    stam(9, 0.27, 0.17, '#94806a', 1, 22, true); kroon(1, 8.85, 0, 0.42, 0.9, '#6a5636', EFFEN, 0, 1);
+    for (var f = 0; f < 26; f++) {
+      var dood = f > 22, az = f * 2.39996 + rnd() * 0.3, op = dood ? -0.9 : 1.05 - f / 23 * 1.35, l = (dood ? 2 : 3.5) + rnd() * 0.8, px = 0, py = 9, vr = op, v2 = [], u2 = [], c2 = [], cs = Math.cos(az), sn = Math.sin(az), vorig = null, br = dood ? 0.4 : 0.92, S = 8;
+      for (var j = 0; j <= S; j++) {
+        var pt = [px, py, j / S];
+        if (vorig) [1, -1].forEach(function (s2) { [[vorig, 0], [pt, 0], [pt, 1], [vorig, 0], [pt, 1], [vorig, 1]].forEach(function (k) { var p = k[0], o = k[1] * br; v2.push(1 + cs * p[0] - sn * o * s2, p[1] - o * 0.5, sn * p[0] + cs * o * s2); u2.push(PALM[0] + (0.5 + s2 * k[1] * 0.5) * PALM[2], PALM[1] + p[2] * PALM[3]); var li = 0.62 + 0.4 * (1 - f / 26) + (k[1] ? 0.1 : -0.08); c2.push(li, li, li); }); });
+        vorig = pt; px += Math.cos(vr) * l / S; py += Math.sin(vr) * l / S; vr -= 0.2 + 0.02 * j;
+      }
+      var g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(v2, 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(u2, 2)); g2.setAttribute('color', new THREE.Float32BufferAttribute(c2, 3)); g2.computeVertexNormals(); var n2 = g2.attributes.normal; for (var q2 = 0; q2 < n2.count; q2++) if (n2.getY(q2) < 0) n2.setXYZ(q2, -n2.getX(q2), -n2.getY(q2), -n2.getZ(q2));
+      B.geo(g2, null, dood ? '#a08a5c' : f % 3 ? '#5d8c3c' : '#4a7831');
+    }
   } else if (soort === 'pijn') {       /* parasolden, zoals in Rome */
-    stam(9.5, 0.42, 0.26, '#6a4a36', 0.7);
-    for (var a1 = 0; a1 < 5; a1++) { var h1 = a1 / 5 * 6.283; B.staaf([0.5, 0, 7.8], [0.7 + Math.cos(h1) * 2.2, Math.sin(h1) * 2.2, 10], 0.11, '#6a4a36'); pluk(0.7 + Math.cos(h1) * 2.5, 10.6 + rnd() * 0.5, Math.sin(h1) * 2.5, 2.4, 0.5, '#3a5f2f'); }
-    pluk(0.7, 11.4, 0, 3, 0.48, '#456b35');
-  } else if (soort === 'cipres') { stam(1.4, 0.2, 0.2, '#5a4030', 0); for (var c2 = 0; c2 < 7; c2++) pluk((rnd() - 0.5) * 0.2, 1.6 + c2 * 1.25, (rnd() - 0.5) * 0.2, 1.15 * Math.sin((c2 + 1.6) / 8.8 * Math.PI) + 0.12, 1.35, c2 % 2 ? '#2c4a2a' : '#34552f'); }
-  else { stam(4.6, 0.32, 0.2, '#5c4433', 0.3); pluk(0.3, 6.6, 0, 2.5, 0.95, '#4b7a35'); for (var b1 = 0; b1 < 6; b1++) { var h2 = b1 / 6 * 6.283; pluk(0.3 + Math.cos(h2) * 1.9, 5.6 + (b1 % 3) * 0.8, Math.sin(h2) * 1.9, 1.75, 0.9, b1 % 2 ? '#3f6b2f' : '#568a3c'); } }
+    stam(8.4, 0.42, 0.25, '#7d5a44', 0.6, 8);
+    for (var a1 = 0; a1 < 7; a1++) { var h1 = a1 / 7 * 6.283 + rnd() * 0.4, ver = 2.3 + rnd() * 0.7; tak([0.5, 0, 7.6 + (a1 % 3) * 0.3], [0.7 + Math.cos(h1) * ver * 0.8, Math.sin(h1) * ver * 0.8, 10], 0.13, 0.05, '#7d5a44'); kroon(0.7 + Math.cos(h1) * ver, 10.4 + rnd() * 0.5, Math.sin(h1) * ver, 1.75, 0.5, a1 % 2 ? '#4a7340' : '#537d44', NAALD, 64, 0.42); }
+    kroon(0.7, 11.1, 0, 2.5, 0.5, '#5a854a', NAALD, 100, 0.36);
+  } else if (soort === 'cipres') { stam(1.6, 0.2, 0.17, '#6a4e3a', 0, 2); for (var k2 = 0; k2 < 8; k2++) kroon((rnd() - 0.5) * 0.16, 1.4 + k2 * 1.12, (rnd() - 0.5) * 0.16, 1.02 * Math.sin((k2 + 1.7) / 9.6 * Math.PI) + 0.1, 1.25, k2 % 2 ? '#3a5f38' : '#41683c', NAALD, 46, 0.5); }
+  else {
+    stam(4.2, 0.32, 0.2, '#6d5341', 0.3, 5);
+    for (var b1 = 0; b1 < 7; b1++) { var h2 = b1 / 7 * 6.283 + rnd() * 0.3, vr2 = 1.75 + rnd() * 0.4, hz = 5.3 + (b1 % 3) * 0.85; tak([0.2, 0, 3.6], [0.3 + Math.cos(h2) * vr2 * 0.7, Math.sin(h2) * vr2 * 0.7, hz - 0.4], 0.12, 0.05, '#6d5341'); kroon(0.3 + Math.cos(h2) * vr2, hz, Math.sin(h2) * vr2, 1.55, 0.9, ['#5b8a42', '#4f7d3a', '#66954a'][b1 % 3], BLAD, 70, 0.4); }
+    kroon(0.3, 7.1, 0, 2, 0.85, '#6a9b4c', BLAD, 100, 0.36);
+  }
   return B.klaar().geometry;
 }
 function bomen(g, soort, plekken, waas, mate) {
   if (!plekken.length) return;
-  var rnd = mulberry(hashStr(soort)), geo = boomVorm(soort, rnd), mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(mate ? 1 : 0.68, mate ? 1 : 0.68, mate ? 1 : 0.68) }), m = new THREE.InstancedMesh(geo, mat, plekken.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Yy = new THREE.Vector3(0, 1, 0);
+  var rnd = mulberry(hashStr(soort)), geo = boomVorm(soort, rnd), m = new THREE.InstancedMesh(geo, boomMat(mate ? 1 : 0.92), plekken.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Yy = new THREE.Vector3(0, 1, 0);
   plekken.forEach(function (p, i) { var s = (p[3] || 1) * (0.82 + rnd() * 0.4); Q.setFromAxisAngle(Yy, rnd() * 6.283); M.compose(T3([p[0], p[1], p[2] || 0]), Q, new THREE.Vector3(s, s * (0.92 + rnd() * 0.2), s)); m.setMatrixAt(i, M); var k = 0.82 + rnd() * 0.36; m.setColorAt(i, new THREE.Color(k, k, k * 0.95).lerp(new THREE.Color(waas || '#ffffff'), mate || 0)); });
   m.frustumCulled = false; g.add(m);
 }
@@ -4193,51 +4369,100 @@ function lichtVlek(g, p, maat, kleur, dekking) { var s = new THREE.Sprite(new TH
 
 /* de tribunes: beton, trappen, stoelen, borstwering, loges, dak */
 function bouwTribunes(g, E, lay) {
-  var B = bouwer(), beton = E.beton || (isDonker(E) ? '#4c5058' : '#a9aba9'), b2 = mengHex(beton, '#000000', 0.12), wand = E.wand || '#14171c', V = bouwer(), GL = bouwer();
-  lay.sides.forEach(function (sd) {
-    var np = segPieces(sd), top0 = sd.front[2], n = sd.type === 'line' ? Math.max(1, Math.round(segLen(sd, 0) / 0.72)) : 0;
+  var B = bouwer(), H = bouwer(), beton = E.beton || (isDonker(E) ? '#565a62' : '#b4b6b3'), b2 = mengHex(beton, '#000000', 0.12), wand = E.wand || '#14171c', V = bouwer(), GL = bouwer(), PL = bouwer(), licht = mengHex(beton, '#ffffff', 0.2), staal = '#c2c7cb';
+  lay.sides.forEach(function (sd, si) {
+    var np = segPieces(sd), top0 = sd.front[2], n = sd.type === 'line' ? Math.max(1, Math.round(segLen(sd, 0) / 0.72)) : 0, i, r, t0, t1;
+    function P(t, d, z) { var q = segPt(sd, t, d); return [q[0], q[1], z]; }
     function rijen(d0, z0, tel, st, over) {
-      for (var i = 0; i < np; i++) for (var r = 0; r < tel; r++) B.deel(sd, i / np, (i + 1) / np, d0 + r * st, d0 + (r + 1) * st, over ? z0 + (r - 1.2) * over : 0, z0 + (r + 1) * (over || sd.rise), r % 2 ? beton : b2);
-      for (var k = 13; k < n; k += 14) for (r = 0; r < tel; r++) { var rs = over || sd.rise, t0 = k / n + 0.004, t1 = (k + 1) / n - 0.004; B.deel(sd, t0, t1, d0 + r * st, d0 + r * st + st * 0.5, z0 + r * rs, z0 + r * rs + rs * 0.5 + 0.02, mengHex(beton, '#ffffff', 0.16)); B.deel(sd, t0, t1, d0 + r * st, d0 + r * st + 0.06, z0 + r * rs + rs * 0.44, z0 + r * rs + rs * 0.5 + 0.035, '#e8c84a'); }
+      for (var i = 0; i < np; i++) for (var r = 0; r < tel; r++) { B.deel(sd, i / np, (i + 1) / np, d0 + r * st, d0 + (r + 1) * st, over ? z0 + (r - 1.2) * over : 0, z0 + (r + 1) * (over || sd.rise), r % 2 ? beton : b2); B.deel(sd, i / np, (i + 1) / np, d0 + r * st - 0.012, d0 + r * st + 0.05, z0 + (r + 1) * (over || sd.rise) - 0.05, z0 + (r + 1) * (over || sd.rise) + 0.004, licht); }
+      for (var k = 13; k < n; k += 14) {
+        for (r = 0; r < tel; r++) { var rs = over || sd.rise, t0 = k / n + 0.004, t1 = (k + 1) / n - 0.004; B.deel(sd, t0, t1, d0 + r * st, d0 + r * st + st * 0.5, z0 + r * rs, z0 + r * rs + rs * 0.5 + 0.02, licht); B.deel(sd, t0, t1, d0 + r * st, d0 + r * st + 0.045, z0 + r * rs + rs * 0.47, z0 + r * rs + rs * 0.5 + 0.03, '#d9bd52'); }
+        /* leuning in het midden van de trap */
+        var th = (k + 0.5) / n, rs2 = over || sd.rise, poort = !over && poorten(sd).some(function (q) { return q.k === k; }), van = poort ? 9.6 : 0.6;
+        if (tel > van + 2 && !sd.behind) { H.staaf(P(th, d0 + van * st, z0 + van * rs2 + 1.05), P(th, d0 + (tel - 0.4) * st, z0 + (tel - 0.4) * rs2 + 1.05), 0.024, staal); for (r = Math.ceil(van); r < tel; r += 3) H.staaf(P(th, d0 + r * st + 0.2, z0 + r * rs2), P(th, d0 + r * st + 0.2, z0 + (r + 0.24) * rs2 + 1.05), 0.02, staal); }
+      }
     }
-    for (var i = 0; i < np; i++) { B.deel(sd, i / np, (i + 1) / np, -0.12, 0.02, 0, top0 + 0.02, wand); B.deel(sd, i / np, (i + 1) / np, -0.1, 0.02, top0 + 0.01, top0 + 0.08, mengHex(wand, '#ffffff', 0.22)); }
+    for (i = 0; i < np; i++) { B.deel(sd, i / np, (i + 1) / np, -0.12, 0.02, 0, top0 + 0.02, wand); B.deel(sd, i / np, (i + 1) / np, -0.13, 0.03, top0 + 0.01, top0 + 0.07, mengHex(wand, '#ffffff', 0.3)); }
+    /* hek op de eerste rij */
+    var ph = sd.type === 'arc' ? np : Math.max(2, Math.round(segLen(sd, 0) / 1.6)), hz = lay.small ? 0.42 : 0.5;
+    for (i = 0; i < ph; i++) { H.staaf(P(i / ph, -0.04, top0 + 0.06), P(i / ph, -0.04, top0 + hz), 0.02, staal); H.staaf(P(i / ph, -0.04, top0 + hz), P((i + 1) / ph, -0.04, top0 + hz), 0.026, staal, 6); H.staaf(P(i / ph, -0.04, top0 + hz * 0.56), P((i + 1) / ph, -0.04, top0 + hz * 0.56), 0.012, staal, 4); }
     rijen(0, top0, sd.rows, sd.step);
-    var dT = sd.rows * sd.step, zT = top0 + sd.rows * sd.rise;
+    /* ingangen */
+    poorten(sd).forEach(function (q) {
+      var a = (q.k - 1) / q.n, b = (q.k + 2) / q.n, w = 0.09 / segLen(sd, 0), d0 = q.r * sd.step, d1 = d0 + 5 * sd.step, z0 = top0 + q.r * sd.rise, z1 = z0 + 5 * sd.rise;
+      B.deel(sd, a, a + w * 2, d0 - 0.06, d1, z0, z1 + 0.03, licht); B.deel(sd, b - w * 2, b, d0 - 0.06, d1, z0, z1 + 0.03, licht); B.deel(sd, a, b, d0 - 0.06, d1, z1 - 0.28, z1 + 0.03, licht); B.deel(sd, a, b, d0 + 0.2, d1, z0, z1 - 0.2, '#0c0d10');
+      PL.deel(sd, a + w * 2, b - w * 2, d0 + 0.17, d0 + 0.19, z0 + 0.02, z1 - 0.28, '#221d18'); PL.deel(sd, a + w * 5, b - w * 5, d0 + 0.05, d0 + 0.16, z1 - 0.34, z1 - 0.3, '#fff0cf');
+      [[a, d0], [b, d0], [a, d1], [b, d1], [(a + b) / 2, d0]].forEach(function (p) { H.staaf(P(p[0], p[1], z1), P(p[0], p[1], z1 + 0.95), 0.022, staal); }); [0.95, 0.5].forEach(function (h) { H.staaf(P(a, d0, z1 + h), P(b, d0, z1 + h), 0.024, staal); H.staaf(P(a, d0, z1 + h), P(a, d1, z1 + h), 0.024, staal); H.staaf(P(b, d0, z1 + h), P(b, d1, z1 + h), 0.024, staal); });
+    });
+    var dT = sd.rows * sd.step, zT = top0 + sd.rows * sd.rise, dB = dT + 0.12, zB = zT + 1.02;
     for (i = 0; i < np; i++) { if (!sd.upper) { B.deel(sd, i / np, (i + 1) / np, dT, dT + 0.12, 0, zT + 0.95, wand); B.deel(sd, i / np, (i + 1) / np, dT - 0.02, dT + 0.14, zT + 0.95, zT + 1.02, mengHex(wand, '#ffffff', 0.35)); } }
     if (sd.upper) {
       for (i = 0; i < np; i++) {
-        var t0 = i / np, t1 = (i + 1) / np; B.deel(sd, t0, t1, dT, dT + 3, zT - 0.25, zT, b2); B.deel(sd, t0, t1, dT + 1.5, dT + 3, zT + 2.05, zT + 2.3, wand); B.deel(sd, t0, t1, dT + 1.42, dT + 1.56, zT + 2.2, zT + 3.2, wand);
+        t0 = i / np; t1 = (i + 1) / np; B.deel(sd, t0, t1, dT, dT + 3, zT - 0.25, zT, b2); B.deel(sd, t0, t1, dT + 1.5, dT + 3, zT + 2.05, zT + 2.3, wand); B.deel(sd, t0, t1, dT + 1.42, dT + 1.56, zT + 2.2, zT + 3.2, wand);
         V.deel(sd, t0, t1, dT + 2.7, dT + 2.85, zT, zT + 2.1, '#ffd9a0'); GL.deel(sd, t0, t1, dT + 1.56, dT + 1.62, zT, zT + 2.1, '#bcd9ee');
       }
+      /* de loges: tussenwanden, een toonbank en een lichtlijn */
+      var nl = Math.max(2, Math.round(segLen(sd, dT + 2.1) / 3)); for (i = 0; i <= nl; i++) { t0 = i / nl; var ww = 0.05 / segLen(sd, dT + 2); if (sd.type === 'line') { B.deel(sd, clamp(t0 - ww, 0, 1), clamp(t0 + ww, 0.0001, 1), dT + 1.5, dT + 2.8, zT, zT + 2.1, wand); } H.staaf(P(t0, dT + 1.54, zT), P(t0, dT + 1.54, zT + 2.1), 0.03, '#23262c'); }
+      for (i = 0; i < np; i++) { B.deel(sd, i / np, (i + 1) / np, dT + 1.62, dT + 1.86, zT + 0.92, zT + 0.98, '#6a4f38'); PL.deel(sd, i / np, (i + 1) / np, dT + 2.2, dT + 2.3, zT + 2.0, zT + 2.04, '#fff3d6'); H.staaf(P(i / np, dT + 1.46, zT + 3.62), P((i + 1) / np, dT + 1.46, zT + 3.62), 0.026, staal); }
       rijen(dT + 2.9, zT + 2.2, 11, sd.step, 0.48 * 1.15);
-      var dU = dT + 2.9 + 11 * sd.step, zU = zT + 2.2 + 11 * 0.48 * 1.15;
+      var dU = dT + 2.9 + 11 * sd.step, zU = zT + 2.2 + 11 * 0.48 * 1.15; dB = dU + 0.2; zB = zU + 1.1;
       for (i = 0; i < np; i++) B.deel(sd, i / np, (i + 1) / np, dU, dU + 0.2, 0, zU + 1.1, wand);
       if (heeft(E, 'dakring')) for (i = 0; i < np; i++) {      /* overkapping boven de tweede ring */
-        B.deel(sd, i / np, (i + 1) / np, dU - 8.5, dU + 1.5, zU + 4.1, zU + 4.45, E.dakkleur || '#eceeea'); B.deel(sd, i / np, (i + 1) / np, dU - 8.7, dU - 8.4, zU + 3.7, zU + 4.6, mengHex(E.dakkleur || '#eceeea', '#000000', 0.18));
-        var pt = segPt(sd, (i + 0.5) / np, dU), pv = segPt(sd, (i + 0.5) / np, dU - 8.4); B.staaf([pt[0], pt[1], zU], [pt[0], pt[1], zU + 4.2], 0.18, '#c8cbc8'); B.staaf([pt[0], pt[1], zU + 2], [pv[0], pv[1], zU + 4.1], 0.09, '#c8cbc8');
+        var dk = E.dakkleur || '#eceeea'; B.deel(sd, i / np, (i + 1) / np, dU - 8.5, dU + 1.5, zU + 4.1, zU + 4.45, dk); B.deel(sd, i / np, (i + 1) / np, dU - 8.7, dU - 8.4, zU + 3.7, zU + 4.6, mengHex(dk, '#000000', 0.18));
+        var sp = sd.type === 'line' ? Math.max(3, Math.round(segLen(sd, dU) / 5.5)) : 1;
+        for (var s = 0; s < sp; s++) { var ts = (i + (s + 0.5) / sp) / np, pt = segPt(sd, ts, dU), pv = segPt(sd, ts, dU - 8.4); H.staaf([pt[0], pt[1], zU], [pt[0], pt[1], zU + 4.2], 0.16, '#d5d8d6', 8); H.staaf([pt[0], pt[1], zU + 1.6], [pv[0], pv[1], zU + 4.0], 0.08, '#d5d8d6', 6); H.staaf([pt[0], pt[1], zU + 4.0], [pv[0], pv[1], zU + 4.0], 0.07, '#d5d8d6', 6); }
       }
     }
+    /* de buitenkant: betonnen ribben, een lichte sokkel en een kleurband */
+    if (E.outdoor) { var nr = sd.type === 'arc' ? np : Math.max(3, Math.round(segLen(sd, 0) / 3.6)); for (i = 0; i <= nr; i++) { t0 = i / nr; var wr = 0.16 / segLen(sd, dB); B.deel(sd, clamp(t0 - wr, 0, 1), clamp(t0 + wr, 0.0001, 1), dB, dB + 0.45, 0, zB - 0.4, beton); } for (i = 0; i < np; i++) { B.deel(sd, i / np, (i + 1) / np, dB, dB + 0.5, zB - 0.45, zB - 0.05, licht); B.deel(sd, i / np, (i + 1) / np, dB, dB + 0.55, 0, 0.35, b2); B.deel(sd, i / np, (i + 1) / np, dB, dB + 0.12, zB * 0.45, zB * 0.45 + 0.7, accHex(E)); } }
   });
-  var m = B.klaar(); m.castShadow = m.receiveShadow = true; g.add(m);
-  if (!V.leeg()) { g.add(V.klaar(new THREE.MeshBasicMaterial({ vertexColors: true, color: isDonker(E) ? 0xb08a58 : 0x6a5a44 }))); g.add(GL.klaar(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false }))); }
-  /* alle stoelen, ook de lege */
-  var st = crowdSeats(E).stoelen, sk = E.stand === 'rainbow' ? '#5a5f68' : (E.stand || '#5f6a70'), SB2 = bouwer(); SB2.geo(new THREE.BoxGeometry(0.5, 0.05, 0.42), new THREE.Matrix4().makeTranslation(0, 0.4, 0)); SB2.geo(new THREE.BoxGeometry(0.5, 0.46, 0.05), new THREE.Matrix4().makeTranslation(0, 0.63, 0.22));
+  var bt = canvasTex('beton137', 512, 512, function (c, w) { c.fillStyle = '#f4f4f2'; c.fillRect(0, 0, w, w); c.drawImage(ruisDoek(256, 256, 9, 6, 6, '#6b655c', function (v) { return trap(0.42, 0.85, v) * 0.42; }), 0, 0, w, w); c.drawImage(ruisDoek(512, 512, 12, 60, 60, '#3c3a36', function (v) { return trap(0.5, 0.9, v) * 0.35; }), 0, 0, w, w); var r = mulberry(3); for (var i = 0; i < 26; i++) { var x = r() * w, gr = c.createLinearGradient(0, 0, 0, w * 0.6); gr.addColorStop(0, 'rgba(50,46,40,.16)'); gr.addColorStop(1, 'rgba(50,46,40,0)'); c.fillStyle = gr; c.fillRect(x, 0, 3 + r() * 12, w * 0.6); } });
+  var m = B.klaar(new THREE.MeshLambertMaterial({ vertexColors: true, map: bt })); m.castShadow = m.receiveShadow = true; g.add(m);
+  var hk = H.klaar(glim({ roughness: 0.35, metalness: 0.7 }, 0.9)); hk.castShadow = true; g.add(hk);
+  if (!PL.leeg()) g.add(PL.klaar(new THREE.MeshBasicMaterial({ vertexColors: true })));
+  if (!V.leeg()) { g.add(V.klaar(new THREE.MeshBasicMaterial({ vertexColors: true, color: isDonker(E) ? 0xb08a58 : 0x6a5a44 }))); g.add(GL.klaar(glim({ roughness: 0.06, transparent: true, opacity: 0.22, depthWrite: false }, 1.3))); }
+  /* alle stoelen, ook de lege: een kuipje met gebogen rug op een stalen poot */
+  var st = crowdSeats(E).stoelen, sk = E.stand === 'rainbow' ? '#5a5f68' : (E.stand || '#5f6a70'), SB2 = bouwer();
+  function deeltje(w, h, d, x, y, z, rx, ry, kl) { SB2.geo(new THREE.BoxGeometry(w, h, d), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, 0)).setPosition(x, y, z), kl); }
+  deeltje(0.42, 0.035, 0.38, 0, 0.42, -0.01, 0.06, 0, '#ffffff'); deeltje(0.42, 0.05, 0.05, 0, 0.405, -0.2, 0.5, 0, '#d8d8d8');
+  deeltje(0.2, 0.42, 0.03, 0, 0.66, 0.235, 0.14, 0, '#ffffff'); deeltje(0.15, 0.4, 0.03, -0.165, 0.65, 0.205, 0.14, 0.42, '#f2f2f2'); deeltje(0.15, 0.4, 0.03, 0.165, 0.65, 0.205, 0.14, -0.42, '#f2f2f2'); deeltje(0.05, 0.42, 0.06, 0, 0.21, 0.12, 0, 0, '#4a4a4a');
   var im = new THREE.InstancedMesh(SB2.klaar().geometry, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, st.length)), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Yy = new THREE.Vector3(0, 1, 0), een = new THREE.Vector3(1, 1, 1), rn = mulberry(3), kl = new THREE.Color();
-  im.count = st.length; st.forEach(function (s, i) { Q.setFromAxisAngle(Yy, Math.atan2(-s.face[0], s.face[1])); M.compose(T3([s.x, s.y, s.z]), Q, een); im.setMatrixAt(i, M); im.setColorAt(i, kl.set(sk).multiplyScalar(0.86 + rn() * 0.26)); }); im.frustumCulled = false; im.receiveShadow = true; g.add(im);
+  im.count = st.length; st.forEach(function (s, i) { Q.setFromAxisAngle(Yy, Math.atan2(-s.face[0], s.face[1])); M.compose(T3([s.x, s.y, s.z]), Q, een); im.setMatrixAt(i, M); im.setColorAt(i, kl.set(sk).multiplyScalar(0.9 + rn() * 0.2)); }); im.frustumCulled = false; im.receiveShadow = true; g.add(im);
 }
 /* wie en wat er rond het veld staat: ballenkinderen, lijnrechters, fotografen en tv-camera's */
 function bouwRandfiguren(g, E, hw, L) {
-  var B = bouwer(), gg = crowdGeos();
-  function mens(x, y, kijk, kleur, huid, zit, z) { var m = new THREE.Matrix4().makeRotationY(Math.atan2(-kijk[0], kijk[1])); m.setPosition(T3([x, y, z || 0])); B.geo(zit ? gg.sitBody : gg.vipBody, m, kleur); B.geo(zit ? gg.sitHead : gg.upHead, m, SKIN[huid]); }
-  function camera(x, y, hoek) {
-    [0, 2.1, 4.2].forEach(function (a) { B.staaf([x + Math.cos(a) * 0.42, y + Math.sin(a) * 0.42, 0], [x, y, 1.25], 0.025, '#1b1d21'); });
-    B.doos(0.3, 0.34, 0.72, [x, y, 1.46], '#24272d', hoek); B.doos(0.36, 0.05, 0.4, [x, y, 1.68], '#101215', hoek); B.doos(0.03, 0.04, 0.06, [x + 0.17, y, 1.55], '#ff3b30', hoek);
+  var B = bouwer(), Z = bouwer(), Me = bouwer(), Li = bouwer(), alle = [B, Z, Me, Li], rnd = mulberry(hashStr(E.venue + 'rand')), HAAR = ['#1e1713', '#3a281c', '#6a4a2c', '#b08a52', '#14110f'];
+  function zet(x, y, tx, ty) { var m = new THREE.Matrix4().makeRotationY(Math.atan2(tx - x, -(ty - y))); m.setPosition(T3([x, y, 0])); alle.forEach(function (b) { b.basis = m; }); }
+  /* p: plaats in het huidige assenstelsel; -y is vooruit */
+  function mens(pose, p, k, o) { B.geo(mensKleur(pose, Object.assign({ huid: SKIN[Math.floor(rnd() * 5)], haar: HAAR[Math.floor(rnd() * 5)] }, k), o), new THREE.Matrix4().makeRotationY(Math.PI).setPosition(T3(p)), '#ffffff'); }
+  function buisje(a, b, r, kl, n) { Z.staaf(a, b, r, kl, n || 14); Z.geo(new THREE.CircleGeometry(r, n || 14), new THREE.Matrix4().setPosition(T3([b[0], b[1] - 0.0005, b[2]])), '#0a0c10'); }
+  function lens(y0, z, l, r, wit) { buisje([0, y0, z], [0, y0 - l * 0.7, z], r * 0.86, wit ? '#e9e7e0' : '#17191d'); buisje([0, y0 - l * 0.7, z], [0, y0 - l, z], r, '#111317'); Z.geo(new THREE.SphereGeometry(r * 0.8, 12, 6, 0, 6.2832, 0, 1), new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(T3([0, y0 - l + r * 0.45, z])), '#2a3e66'); }
+  function camera(x, y, tx, ty) {
+    zet(x, y, tx, ty);
+    [0.5, 2.6, 4.7].forEach(function (a) { var ex = Math.cos(a) * 0.5, ey = Math.sin(a) * 0.5; Me.staaf([ex, ey, 0.04], [ex * 0.12, ey * 0.12, 1.12], 0.018, '#3a3e45', 8); Me.staaf([ex, ey, 0.1], [0, 0, 0.16], 0.01, '#6d737b', 6); Z.draai([[0, 0], [0, 0.05], [0.03, 0.05], [0.045, 0]], [ex, ey, 0], '#111317', 12); });
+    Z.draai([[0, 0], [0, 0.075], [0.06, 0.085], [0.14, 0.05], [0.18, 0.05], [0.18, 0]], [0, 0, 1.1], '#1b1e23', 16);
+    Z.rond(0.2, 0.25, 0.5, 0.035, [0, 0.06, 1.43], '#1d2025', null, 3); Z.rond(0.21, 0.13, 0.24, 0.03, [0, 0.38, 1.42], '#131519'); lens(-0.19, 1.43, 0.36, 0.085, false); Z.rond(0.26, 0.2, 0.09, 0.02, [0, -0.55, 1.43], '#0f1114');
+    Me.buis([[0, -0.1, 1.55], [0, -0.08, 1.64], [0, 0.2, 1.64], [0, 0.22, 1.55]], 0.014, '#2a2d33', 8, 0.3); Z.rond(0.13, 0.1, 0.2, 0.02, [-0.17, -0.02, 1.54], '#15171b'); Li.doos(0.1, 0.07, 0.004, [-0.17, 0.084, 1.54], '#7fb2e6'); Me.staaf([0.06, 0.08, 1.24], [0.2, 0.55, 1.02], 0.012, '#2a2d33', 8); Li.doos(0.03, 0.03, 0.02, [0.06, -0.2, 1.57], '#ff3b30');
+    Z.buis([[0, 0.3, 1.3], [0.15, 0.5, 0.5], [0.3, 0.8, 0.02], [0.2, 1.3, 0.015]], 0.012, '#101215', 6, 0.5);
+    mens('staan', [0.02, 0.62, 0], { shirt: '#23262d', broek: '#1a1c21', pet: '#16181c' }, [2, 2, 1, 0]);
   }
-  var kind = E.accent && !/^#f/i.test(E.accent) ? E.accent : SPORT_HEX[S.sport], ver = L + (S.sport === 'padel' ? 3.6 : 4.7);
-  mens(-hw - 2.6, ver, [0.3, -1], kind, 0); mens(hw + 2.6, ver, [-0.3, -1], kind, 2); if (S.sport === 'tennis') { mens(-1.9, ver + 0.3, [0, -1], '#26365a', 1); mens(2.2, ver + 0.3, [0, -1], '#26365a', 4); }
-  camera(hw + 4.4, L + 3.7, 0.5); mens(hw + 4.75, L + 4.35, [-0.6, -1], '#22252b', 1); camera(-hw - 5, L + 1.6, -0.7);
-  var fy = L / 2 + (S.sport === 'tennis' ? 3.4 : 1); for (var i = 0; i < 4; i++) { var y = fy + i * 1.05; B.doos(0.4, 0.4, 0.4, [hw + 5.75, y, 0.2], '#1a1c20'); mens(hw + 5.75, y, [-1, 0], ['#30353f', '#5a4a3a', '#2d4a5a', '#6a2f33'][i], (i * 2 + 1) % 5, true); B.doos(0.34, 0.13, 0.13, [hw + 5.25, y, 0.98], '#0e0f12'); }
-  var m2 = B.klaar(); m2.castShadow = m2.receiveShadow = true; g.add(m2);
+  function fotograaf(x, y, k) {
+    zet(x, y, 0, L / 2 + (rnd() - 0.5) * 4); Z.draai([[0, 0], [0, 0.17], [0.03, 0.17], [0.05, 0.035], [0.36, 0.035], [0.38, 0.17], [0.42, 0.17], [0.43, 0]], [0, 0, 0], '#1a1d22', 16);
+    mens('zit', [0, 0, 0], { shirt: k[0], broek: k[1], schoen: '#2a2c31' }, [4, k[2], 1, 0]);
+    /* de camera voor het oog: huis, zoeker en een lange witte lens */
+    Z.rond(0.15, 0.105, 0.075, 0.02, [0, -0.21, 1.12], '#111317'); Z.rond(0.06, 0.04, 0.06, 0.012, [0, -0.2, 1.185], '#111317'); lens(-0.24, 1.115, 0.34, 0.05, true); Me.staaf([0, -0.4, 0.02], [0, -0.4, 1.06], 0.011, '#8d939b', 8);
+    Z.rond(0.36, 0.26, 0.2, 0.05, [0.45, 0.05, 0.13], '#22252b'); Z.buis([[0.32, 0.05, 0.25], [0.45, 0.05, 0.36], [0.58, 0.05, 0.25]], 0.01, '#101215', 6, 0.4);
+  }
+  var kind = E.accent && !/^#f/i.test(E.accent) ? E.accent : SPORT_HEX[S.sport], ver = L + (S.sport === 'padel' ? 3.6 : 4.7), kk = { shirt: kind, broek: '#1c2435', pet: '#f2f2ef' }, wedstrijd = E.iconic === 'wimbledon' ? { shirt: '#2c3f73', broek: '#eeece4', pet: '#2c3f73' } : { shirt: '#26365a', broek: '#c9c1ae', pet: '#26365a' };
+  zet(-hw - 2.6, ver, 0, 0); mens('staan', [0, 0, 0], kk, [1, 2, 0, 0]); zet(hw + 2.6, ver, 0, 0); mens('staan', [0, 0, 0], kk, [1, 1, 0, 0]);
+  if (S.sport !== 'padel') { zet(-hw - 0.95, L / 2 - 0.35, 0, L / 2 - 0.35); mens('knie', [0, 0, 0], kk, [1, 2, 0, 0]); zet(-hw - 3.7, -3, 0, 6); mens('staan', [0, 0, 0], kk, [1, 0, 0, 0]); zet(hw + 3.7, -3, 0, 6); mens('staan', [0, 0, 0], kk, [1, 2, 0, 0]); }
+  if (S.sport === 'tennis') [[-4.1, 0], [0.9, 2], [4.3, 1]].forEach(function (q) { zet(q[0], ver + 0.4, q[0] * 0.8, 0); mens('staan', [0, 0, 0], wedstrijd, [3, q[1], 1, 0]); });
+  camera(hw + 4.4, L + 3.7, 0, L / 2); camera(-hw - 5, L + 1.6, 0, L / 2 - 2); if (S.sport !== 'padel') camera(-hw - 5.1, -3.6, 0, L / 2);
+  var fy = L / 2 + (S.sport === 'tennis' ? 3.4 : 1.4), KL = [['#343a45', '#22252c', 0], ['#5a4a3a', '#2c2f36', 2], ['#2d4a5a', '#3a3128', 1], ['#6a2f33', '#23262d', 3], ['#3e4a35', '#2a2d33', 2]]; for (var i = 0; i < 5; i++) fotograaf(hw + 5.6 - (i % 2) * 0.35, fy + i * 1.15 + [0, 0.18, -0.12, 0.2, 0][i], KL[i]);
+  /* gravel: het sleepnet en de bezem liggen klaar */
+  if (E.surface === 'clay') { zet(-hw - 5.6, L * 0.86, -hw, L * 0.86); Z.rond(2.2, 0.12, 0.14, 0.05, [0, 0, 0.07], '#8a6a44'); B.geo(doekVorm(2.1, [[-0.1, 0.1], [0.1, 0.04], [0.5, 0.02], [0.9, 0.015]], '#3c5a3a', '#3c5a3a'), new THREE.Matrix4(), '#ffffff'); }
+  [[B, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })], [Z, glim({ roughness: 0.4 }, 0.5)], [Me, glim({ roughness: 0.3, metalness: 0.8 }, 1)]].forEach(function (q) { var m2 = q[0].klaar(q[1]); m2.castShadow = m2.receiveShadow = true; g.add(m2); });
+  g.add(Li.klaar(new THREE.MeshBasicMaterial({ vertexColors: true })));
 }
 /* binnen: een donkere arena met spanten en spots, of een hal met ijzeren bogen en daglicht */
 function bouwDak(g, E, lay, hw, L) {
@@ -4283,7 +4508,9 @@ function bouwMasten(g, E, hw, L) {
   [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (q) {
     var x = q[0] * (hw + 20.5), y = q[1] > 0 ? L + 15 : -13, z = 21; B.staaf([x, y, 0], [x, y, z], 0.28, '#8d9299', 8);
     var kx = -q[0], ky = q[1] > 0 ? -1.1 : 1.1, hk = Math.atan2(kx, -ky), M = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.42, hk, 0, 'YXZ')); M.setPosition(T3([x, y, z + 0.6]));
-    B.geo(new THREE.BoxGeometry(5, 2.9, 0.3), M, '#2a2d33');
+    B.geo(rondDoos(5, 2.9, 0.24, 0.05), M, '#2a2d33'); B.staaf([x, y, 0], [x, y, 1.2], 0.5, '#7b8087', 12);
+    for (var rr = 0; rr < 4; rr++) B.geo(new THREE.BoxGeometry(5.1, 0.07, 0.5), M.clone().multiply(new THREE.Matrix4().makeTranslation(0, -1.38 + rr * 0.92, 0.05)), '#454a52');
+    for (var tr = 0; tr < 15; tr++) { B.staaf([x - 0.34, y - 0.12, 3 + tr * 1.2], [x - 0.34, y + 0.12, 3 + tr * 1.2], 0.025, '#5d636b', 4); } [-0.12, 0.12].forEach(function (o) { B.staaf([x - 0.34, y + o, 2.6], [x - 0.34, y + o, 20.4], 0.03, '#5d636b', 4); });
     for (var r = 0; r < 3; r++) for (var k = 0; k < 6; k++) Lm.geo(new THREE.CircleGeometry(0.33, 14), M.clone().multiply(new THREE.Matrix4().makeTranslation(-2.05 + k * 0.82, -0.9 + r * 0.9, 0.17)), '#ffffff');
     if (nacht && q[1] > 0) { lichtVlek(g, [x - q[0] * 0.4, y - 0.5, z + 0.6], 15, 0xdce8ff, 0.62); lichtVlek(g, [x - q[0] * 0.4, y - 0.5, z + 0.6], 5.5, 0xffffff, 0.9); }
   });
@@ -4303,10 +4530,10 @@ function buildStadium3D(E) {
   modelRust = Math.max(modelRust, performance.now() + 3000);   /* het bouwen duurt even: dat telt niet als haperen */
   var c = court(), hw = c.Wd / 2, L = c.L, nY = L / 2, g = new THREE.Group(), lay = standLayout(E), sf = sfeer(E), rnd = mulberry(hashStr(E.venue + 'decor')), waas = (E.lucht || E.sky)[(E.lucht || E.sky).length - 1];
   /* lucht en grond */
-  var sky = new THREE.Mesh(new THREE.SphereGeometry(330, 64, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ map: luchtTextuur(E), side: THREE.BackSide, depthWrite: false })); sky.position.copy(T3([0, nY, -6])); sky.renderOrder = -5; if (E.outdoor) g.add(sky);
-  var aanZee = heeft(E, 'zee'), gl = aanZee ? L + 42 + 160 : 640, grond = new THREE.Mesh(new THREE.PlaneGeometry(640, gl), new THREE.MeshLambertMaterial({ map: grondTextuur(E) })); grond.rotation.x = -Math.PI / 2; grond.position.copy(T3([0, aanZee ? (L + 42 - 160) / 2 : nY, -0.04])); g.add(grond);
+  var sky = new THREE.Mesh(new THREE.SphereGeometry(330, 64, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ map: luchtTextuur(E), side: THREE.BackSide, depthWrite: false })); sky.position.copy(T3([0, nY, -6])); sky.renderOrder = -5; if (E.outdoor) g.add(sky); omgeving(E, E.outdoor ? sky.material.map : null);
+  var aanZee = heeft(E, 'zee'), gl = aanZee ? L + 42 + 160 : 640, grond = new THREE.Mesh(new THREE.PlaneGeometry(640, gl), fijn(new THREE.MeshLambertMaterial({ map: grondTextuur(E) }), 'grond', 160, gl / 4, 0.7)); grond.rotation.x = -Math.PI / 2; grond.position.copy(T3([0, aanZee ? (L + 42 - 160) / 2 : nY, -0.04])); g.add(grond);
   /* het veld: 's avonds en binnen glanst de vloer een beetje */
-  var v = veldTextuur(E), helder = { dag: 0.6, goud: 0.74, avond: 0.5, hal: E.hal ? 0.42 : 0.47 }[sf], mv = new THREE.Mesh(new THREE.PlaneGeometry(v.X1 - v.X0, v.Y1 - v.Y0), new THREE.MeshStandardMaterial({ map: v.tex, roughness: 1, color: new THREE.Color(helder, helder, helder) }));
+  var v = veldTextuur(E), helder = { dag: 0.6, goud: 0.74, avond: 0.5, hal: E.hal ? 0.42 : 0.47 }[sf], bs = surfaceType(E), glans = !E.outdoor && bs !== 'turf', bm = new THREE.MeshStandardMaterial({ map: v.tex, roughness: glans ? 0.62 : 1, envMap: glans ? G3.omg : null, envMapIntensity: 0.16, color: new THREE.Color(helder, helder, helder) }), fr = bs === 'grass' ? 0.9 : bs === 'turf' ? 0.7 : 0.8, mv = new THREE.Mesh(new THREE.PlaneGeometry(v.X1 - v.X0, v.Y1 - v.Y0), fijn(bm, bs === 'grass' ? 'gras' : bs === 'turf' ? 'turf' : 'korrel', (v.X1 - v.X0) / fr, (v.Y1 - v.Y0) / fr, bs === 'grass' ? 0.95 : 0.6)); bm.userData.omg = glans;
   mv.rotation.x = -Math.PI / 2; mv.position.copy(T3([(v.X0 + v.X1) / 2, (v.Y0 + v.Y1) / 2, 0])); mv.receiveShadow = true; g.add(mv);
   bouwTribunes(g, E, lay); bouwRandfiguren(g, E, hw, L);
   if (!E.outdoor) bouwDak(g, E, lay, hw, L);
@@ -4401,23 +4628,25 @@ function segBox3D(g, sd, t0, t1, d0, d1, z0, z1, mat) {
 function crowdSeats(E) {
   var lay = standLayout(E), seats = [], vip = [], stoelen = [], rnd = mulberry(hashStr(E.city + E.venue + 'zitplaatsen'));
   lay.sides.forEach(function (sd) {
-    function rows(d0, z0, count, rise) {
+    var po = poorten(sd);
+    function rows(d0, z0, count, rise, onder) {
       for (var r = 0; r < count; r++) {
         var d = d0 + r * sd.step + sd.step * 0.62, n = Math.max(1, Math.round(segLen(sd, d) / 0.72));
         for (var k = 0; k < n; k++) {
           if (sd.type === 'line' && k % 14 === 13) continue;                   // trap
-          var t = (k + 0.5) / n, p = segPt(sd, t, d), plek = { x: p[0], y: p[1], z: z0 + (r + 1) * rise, face: segFace(sd, t), behind: sd.behind };
+          if (onder && po.some(function (q) { return Math.abs(k - q.k) < 2 && r >= q.r && r < q.r + 5; })) continue;   /* ingang */
+          var t = (k + 0.5) / n, p = segPt(sd, t, d), plek = { voor: onder && r < 4, x: p[0], y: p[1], z: z0 + (r + 1) * rise, face: segFace(sd, t), behind: sd.behind };
           stoelen.push(plek); if (rnd() <= (E.crowd || 0)) seats.push(plek);
         }
       }
     }
-    rows(0, sd.front[2], sd.rows, sd.rise);
+    rows(0, sd.front[2], sd.rows, sd.rise, true);
     if (sd.upper) {
       var dTop = sd.rows * sd.step, topZ = sd.front[2] + sd.rows * sd.rise, dv = dTop + 2.1, nb = Math.max(2, Math.round(segLen(sd, dv) / 3));
       for (var b = 0; b < nb; b++) for (var q = 0; q < 2; q++) {                // loges: mensen achter het glas
         if (rnd() > 0.75) continue;
         var tt = (b + 0.32 + q * 0.36) / nb, pv = segPt(sd, tt, dv);
-        vip.push({ x: pv[0], y: pv[1], z: topZ + 0.3, face: segFace(sd, tt), behind: sd.behind });
+        vip.push({ x: pv[0], y: pv[1], z: topZ, face: segFace(sd, tt), behind: sd.behind });
       }
       rows(dTop + 2.9, topZ + 2.2, 11, 0.48 * 1.15);
     }
@@ -4432,31 +4661,11 @@ function mergeGeos(list, shades) {
   return out;
 }
 function boxAt(w, hh, d, x, y, z, rx, rz) { var g = new THREE.BoxGeometry(w, hh, d); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); g.translate(x, y, z); return g; }
-/* eenvoudige mensen voor het publiek (lokaal: x rechts, y omhoog, -z vooruit naar de baan) */
-function crowdGeos() {
-  if (G3.cgeo) return G3.cgeo;
-  /* hoofd met haar: de achterkant en de bovenkant zijn donkerder (versie 135) */
-  var head = function (y, z) {
-    var s = new THREE.SphereGeometry(0.108, 7, 5).toNonIndexed(), p = s.attributes.position, c = [], i;
-    for (i = 0; i < p.count; i += 3) { var my = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, mz = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, haar = my > 0.048 || (mz > 0.012 && my > -0.05); for (var j = 0; j < 3; j++) { if (haar) c.push(0.26, 0.21, 0.19); else c.push(1, 1, 1); } }
-    s.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); s.scale(0.92, 1.1, 1); s.translate(0, y, z); return s;
-  };
-  var romp = function (hgt, y, z, rx) { var g = new THREE.CylinderGeometry(0.2, 0.155, hgt, 6); g.scale(1, 1, 0.62); if (rx) g.rotateX(rx); g.translate(0, y, z); return g; };
-  var D = 0.28;   // broek: donkere tint van de kleur van het shirt
-  G3.cgeo = {
-    sitBody: mergeGeos([romp(0.5, 0.72, 0.06, -0.08), boxAt(0.08, 0.34, 0.09, -0.2, 0.68, -0.04, 0.55), boxAt(0.08, 0.34, 0.09, 0.2, 0.68, -0.04, 0.55),
-      boxAt(0.13, 0.13, 0.44, -0.09, 0.47, -0.18), boxAt(0.13, 0.13, 0.44, 0.09, 0.47, -0.18), boxAt(0.11, 0.45, 0.11, -0.09, 0.225, -0.4), boxAt(0.11, 0.45, 0.11, 0.09, 0.225, -0.4)], [1, 1, 1, D, D, D, D]),
-    sitHead: head(1.08, 0.04),
-    upBody: mergeGeos([romp(0.52, 1.2, 0), boxAt(0.08, 0.52, 0.09, -0.27, 1.68, 0, 0, 0.38), boxAt(0.08, 0.52, 0.09, 0.27, 1.68, 0, 0, -0.38), boxAt(0.13, 0.94, 0.13, -0.09, 0.47, 0), boxAt(0.13, 0.94, 0.13, 0.09, 0.47, 0)], [1, 1, 1, D, D]),
-    upHead: head(1.58, 0),
-    vipBody: mergeGeos([romp(0.52, 1.2, 0), boxAt(0.08, 0.55, 0.09, -0.22, 1.16, 0), boxAt(0.08, 0.55, 0.09, 0.22, 1.16, 0), boxAt(0.13, 0.94, 0.13, -0.09, 0.47, 0), boxAt(0.13, 0.94, 0.13, 0.09, 0.47, 0)], [1, 1, 1, D, D])
-  };
-  return G3.cgeo;
-}
 /* versie 120: het vorige stadion echt uit het geheugen van de grafische chip halen (gedeelde onderdelen worden vanzelf opnieuw geladen) */
 function ruimOp(g) {
   g.traverse(function (o) {
-    if (o.geometry) o.geometry.dispose();
+    if (o.geometry && o.geometry.userData.leent) ['position', 'normal', 'skinIndex', 'skinWeight'].forEach(function (a) { o.geometry.deleteAttribute(a); });   /* geleend van het shirt: laten staan */
+    if (o.geometry && !o.geometry.userData.gedeeld) o.geometry.dispose();   /* het model van een speler wordt gedeeld: niet weggooien, anders verdwijnt een andere speler even */
     [].concat(o.material || []).forEach(function (m) { ['map', 'normalMap', 'bumpMap', 'emissiveMap', 'alphaMap', 'roughnessMap'].forEach(function (k) { if (m[k]) m[k].dispose(); }); m.dispose(); });
     if (o.isInstancedMesh) o.dispose();
     if (o.skeleton) o.skeleton.dispose();
@@ -4466,40 +4675,48 @@ var PANTS = ['#1d1f24', '#2a3140', '#3a3f4a', '#4a3e32', '#22324a'];
 function buildCrowd3D(E) {
   if (G3.crowd) { G3.crowd.meshes.forEach(function (m) { G3.scene.remove(m); ruimOp(m); }); G3.crowd = null; }
   if (!E || !E.crowd) return;
-  var cs = crowdSeats(E), gg = crowdGeos(), rnd = mulberry(hashStr(E.city + 'publiek')), all = cs.seats;
+  var cs = crowdSeats(E), rnd = mulberry(hashStr(E.city + 'publiek')), all = cs.seats;
   // hooguit 4500 toeschouwers, zodat het ook op een gewone tv vlot blijft
   if (all.length > 4500) { var keep = 4500 / all.length; all = all.filter(function () { return rnd() < keep; }); }
   /* door elkaar schudden: de eersten in elke groep bewegen de hele tijd een beetje (zie updateCrowd) */
   for (var wi = all.length - 1; wi > 0; wi--) { var wj = Math.floor(rnd() * (wi + 1)), wt = all[wi]; all[wi] = all[wj]; all[wj] = wt; }
-  var dim = { dag: 0.92, goud: 0.86, avond: 0.5, hal: 0.5 }[sfeer(E)], tint = new THREE.Color(dim, dim, dim * (isDonker(E) ? 1.12 : 0.97)), kleuren = E.publiek || CROWD;
-  var matBody = new THREE.MeshLambertMaterial({ color: tint, vertexColors: true }), matHead = new THREE.MeshLambertMaterial({ color: tint, vertexColors: true });
-  var Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), zero = new THREE.Matrix4().makeScale(0, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+  var dim = { dag: 0.95, goud: 0.9, avond: 0.56, hal: 0.56 }[sfeer(E)], mat = publiekMat(new THREE.Color(dim, dim, dim * (isDonker(E) ? 1.1 : 0.97))), kleuren = E.publiek || CROWD, zonnig = E.outdoor && !isDonker(E);
+  var BROEK = ['#22304a', '#2c3a56', '#16181d', '#3b3f47', '#8b7a5e', '#4b5a74', '#c9bfa8', '#5a4636'], HAAR = ['#17120f', '#2b1e16', '#4a3222', '#7a5836', '#c09a5c', '#8c8782', '#5c2f1e', '#1c1a1a'];
+  var Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), zero = new THREE.Matrix4().makeScale(0, 0, 0), Y = new THREE.Vector3(0, 1, 0), kl = new THREE.Color();
   var C = { meshes: [], groups: [], cheerUntil: 0, wasCheer: false, zero: zero, key: E.city + E.venue + S.sport };
-  function inst(geo, mat, count) { var m = new THREE.InstancedMesh(geo, mat, Math.max(1, count)); m.frustumCulled = false; m.count = count; m.setColorAt(0, new THREE.Color(0xffffff)); G3.scene.add(m); C.meshes.push(m); return m; }   /* versie 120: altijd een kleurlijst, ook als de groep leeg is; anders kan het hele publiek wit worden (ze delen hetzelfde materiaal) */
-  function group(list, behind) {
-    var n = list.length, G = { behind: behind, sit: [inst(gg.sitBody, matBody, n), inst(gg.sitHead, matHead, n)], stand: [inst(gg.upBody, matBody, n), inst(gg.upHead, matHead, n)], base: [], up: new Uint8Array(n) };
+  function lijst(n) { return { b: new Float32Array(n * 3), h: new Float32Array(n * 3), r: new Float32Array(n * 3), k: new Float32Array(n * 4) }; }
+  function inst(pose, L, count, fijnheid) {
+    var geo = mensVorm(pose, fijnheid); [['iBroek', L.b, 3], ['iHuid', L.h, 3], ['iHaar', L.r, 3], ['iKeuze', L.k, 4]].forEach(function (q) { geo.setAttribute(q[0], new THREE.InstancedBufferAttribute(q[1], q[2])); });
+    var m = new THREE.InstancedMesh(geo, mat, Math.max(1, count)); m.frustumCulled = false; m.count = count; m.setColorAt(0, new THREE.Color(0xffffff)); G3.scene.add(m); C.meshes.push(m); return m;   /* versie 120: altijd een kleurlijst, ook als de groep leeg is; anders kan het hele publiek wit worden (ze delen hetzelfde materiaal) */
+  }
+  function persoon(L, i, staand) {
+    kl.set(BROEK[Math.floor(rnd() * BROEK.length)]).toArray(L.b, i * 3); kl.set(SKIN[Math.floor(rnd() * SKIN.length)]).toArray(L.h, i * 3); kl.set(HAAR[Math.floor(rnd() * HAAR.length)]).toArray(L.r, i * 3);
+    var a = rnd(), h = rnd(); L.k[i * 4] = staand ? (a < 0.6 ? 1 : 3) : a < 0.52 ? 1 : a < 0.7 ? 2 : 3; L.k[i * 4 + 1] = h < 0.4 ? 0 : h < 0.74 ? 1 : h < (zonnig ? 0.96 : 0.84) ? 2 : zonnig || h > 0.9 ? 3 : 0; L.k[i * 4 + 2] = rnd() < (zonnig ? 0.3 : 0.6) ? 1 : 0; L.k[i * 4 + 3] = zonnig && rnd() < 0.4 ? 1 : 0;
+  }
+  function shirt(uit) { return uit.set(kleuren[Math.floor(rnd() * kleuren.length)]).multiplyScalar(0.86 + rnd() * 0.24); }
+  function group(list, behind, fijnheid) {
+    var n = list.length, L = lijst(Math.max(1, n)), G = { behind: behind, sit: [inst('zit', L, n, fijnheid)], stand: [inst('juich', L, n, fijnheid)], base: [], up: new Uint8Array(n) }, sk = new THREE.Color();
     G.stand.forEach(function (m) { m.visible = false; });
     list.forEach(function (s, i) {
-      Q.setFromAxisAngle(Y, Math.atan2(-s.face[0], s.face[1]) + (rnd() - 0.5) * 0.25); Mx.compose(T3([s.x, s.y, s.z]), Q, one);
-      var shirt = new THREE.Color(kleuren[Math.floor(rnd() * kleuren.length)]).multiplyScalar(0.86 + rnd() * 0.24), skin = new THREE.Color(SKIN[Math.floor(rnd() * SKIN.length)]);
-      G.sit[0].setMatrixAt(i, Mx); G.sit[1].setMatrixAt(i, Mx); G.sit[0].setColorAt(i, shirt); G.sit[1].setColorAt(i, skin);
-      G.stand[0].setMatrixAt(i, zero); G.stand[1].setMatrixAt(i, zero); G.stand[0].setColorAt(i, shirt); G.stand[1].setColorAt(i, skin);
-      G.base.push({ p: T3([s.x, s.y, s.z]), q: Q.clone(), ph: rnd() * 6.28 });
+      persoon(L, i); var br = 0.94 + rnd() * 0.14, ho = 0.93 + rnd() * 0.12, sch = new THREE.Vector3(br, ho, br);
+      Q.setFromAxisAngle(Y, Math.atan2(-s.face[0], s.face[1]) + (rnd() - 0.5) * 0.4); Mx.compose(T3([s.x, s.y, s.z]), Q, sch); shirt(sk);
+      G.sit[0].setMatrixAt(i, Mx); G.sit[0].setColorAt(i, sk); G.stand[0].setMatrixAt(i, zero); G.stand[0].setColorAt(i, sk);
+      G.base.push({ p: T3([s.x, s.y, s.z]), q: Q.clone(), ph: rnd() * 6.28, s: sch });
     });
     G.sit.concat(G.stand).forEach(function (m) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
     C.groups.push(G); return G;
   }
-  group(all.filter(function (s) { return !s.behind; }), false);
-  group(all.filter(function (s) { return s.behind; }), true);       // de tribune achter de camera: alleen tijdens de vlucht
+  group(all.filter(function (s) { return !s.behind && s.voor; }), false, 1);   /* eerste vier rijen: fijner model */
+  group(all.filter(function (s) { return !s.behind && !s.voor; }), false, 0);
+  group(all.filter(function (s) { return s.behind; }), true, 0);       // de tribune achter de camera: alleen tijdens de vlucht
   ['front', 'back'].forEach(function (k) {
-    var list = cs.vip.filter(function (s) { return (k === 'back') === !!s.behind; }), n = list.length;
-    var body = inst(gg.vipBody, matBody, n), head = inst(gg.upHead, matHead, n);
-    list.forEach(function (s, i) { Q.setFromAxisAngle(Y, Math.atan2(-s.face[0], s.face[1])); Mx.compose(T3([s.x, s.y, s.z]), Q, one); body.setMatrixAt(i, Mx); head.setMatrixAt(i, Mx); body.setColorAt(i, new THREE.Color(rnd() < 0.5 ? '#1d2230' : CROWD[Math.floor(rnd() * CROWD.length)])); head.setColorAt(i, new THREE.Color(SKIN[Math.floor(rnd() * SKIN.length)])); });
-    [body, head].forEach(function (m) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.userData.behind = k === 'back'; });
+    var list = cs.vip.filter(function (s) { return (k === 'back') === !!s.behind; }), n = list.length, L = lijst(Math.max(1, n)), body = inst('staan', L, n, 0), een = new THREE.Vector3(1, 1, 1), sk = new THREE.Color();
+    list.forEach(function (s, i) { persoon(L, i, true); Q.setFromAxisAngle(Y, Math.atan2(-s.face[0], s.face[1])); Mx.compose(T3([s.x, s.y, s.z]), Q, een); body.setMatrixAt(i, Mx); if (rnd() < 0.5) sk.set('#1d2230'); else shirt(sk); body.setColorAt(i, sk); });
+    body.instanceMatrix.needsUpdate = true; if (body.instanceColor) body.instanceColor.needsUpdate = true; body.userData.behind = k === 'back';
   });
   C.groups.forEach(function (G) { G.sit.concat(G.stand).forEach(function (m) { m.userData.behind = G.behind; }); });
   /* flitsende camera's, alleen 's avonds en binnen */
-  C.flits = []; if (isDonker(E) && C.groups[0].base.length) for (var fl = 0; fl < 5; fl++) { var fs = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xf2f6ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); fs.visible = false; fs.userData.na = 0; G3.scene.add(fs); C.meshes.push(fs); C.flits.push(fs); }
+  C.flits = []; if (isDonker(E) && C.groups[1].base.length) for (var fl = 0; fl < 5; fl++) { var fs = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xf2f6ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); fs.visible = false; fs.userData.na = 0; G3.scene.add(fs); C.meshes.push(fs); C.flits.push(fs); }
   G3.crowd = C;
 }
 /* juichen: een groot deel van het publiek staat recht, armen omhoog, en springt */
@@ -4513,20 +4730,20 @@ function updateCrowd(now, tour) {
   var C = G3.crowd; if (!C) return;
   C.meshes.forEach(function (m) { if (m.userData.behind) m.visible = !!tour && (m.visible || true); });
   var on = now < C.cheerUntil;
-  C.flits.forEach(function (s) { if (now > s.userData.na) { var b0 = C.groups[0].base; s.position.copy(b0[Math.floor(Math.random() * b0.length)].p); s.position.y += 1.05; s.userData.t = now; s.userData.na = now + (on ? 250 : 900) + Math.random() * (on ? 900 : 5200); } var a = (now - s.userData.t) / 130; s.visible = a < 1; if (s.visible) { s.scale.setScalar(1.5 * (1 - a * 0.5)); s.material.opacity = 1 - a; } });
+  C.flits.forEach(function (s) { if (now > s.userData.na) { var b0 = C.groups[1].base; s.position.copy(b0[Math.floor(Math.random() * b0.length)].p); s.position.y += 1.05; s.userData.t = now; s.userData.na = now + (on ? 250 : 900) + Math.random() * (on ? 900 : 5200); } var a = (now - s.userData.t) / 130; s.visible = a < 1; if (s.visible) { s.scale.setScalar(1.5 * (1 - a * 0.5)); s.material.opacity = 1 - a; } });
   /* een deel van het publiek leeft: wiegen, voorover buigen, wat praten met de buur */
-  if (!on && !C.wasCheer) {
-    var Mi = new THREE.Matrix4(), Pi = new THREE.Vector3(), Qi = new THREE.Quaternion(), Ei = new THREE.Euler(), een = new THREE.Vector3(1, 1, 1), ti = now / 1000, G0 = C.groups[0], nl = Math.min(220, G0.base.length);
-    for (var li = 0; li < nl; li++) { var bl = G0.base[li], wg = Math.sin(ti * (0.7 + (li % 7) * 0.13) + bl.ph); Ei.set(li % 3 ? -0.05 - 0.07 * wg : 0.02 * wg, li % 4 ? 0 : 0.5 * wg, (li % 3 ? 0.03 : 0.1) * wg); Qi.setFromEuler(Ei).premultiply(bl.q); Pi.copy(bl.p); if (li % 11 === 0) Pi.y += Math.max(0, wg) * 0.12; Mi.compose(Pi, Qi, een); G0.sit[0].setMatrixAt(li, Mi); G0.sit[1].setMatrixAt(li, Mi); }
-    G0.sit.forEach(function (m) { m.instanceMatrix.updateRange.offset = 0; m.instanceMatrix.updateRange.count = nl * 16; m.instanceMatrix.needsUpdate = true; });
-  }
+  if (!on && !C.wasCheer) [0, 1].forEach(function (gi) {
+    var Mi = new THREE.Matrix4(), Pi = new THREE.Vector3(), Qi = new THREE.Quaternion(), Ei = new THREE.Euler(), ti = now / 1000, G0 = C.groups[gi], nl = Math.min(gi ? 160 : 120, G0.base.length), sm = G0.sit[0];
+    for (var li = 0; li < nl; li++) { var bl = G0.base[li], wg = Math.sin(ti * (0.7 + (li % 7) * 0.13) + bl.ph); Ei.set(li % 3 ? -0.05 - 0.07 * wg : 0.02 * wg, li % 4 ? 0 : 0.5 * wg, (li % 3 ? 0.03 : 0.1) * wg); Qi.setFromEuler(Ei).premultiply(bl.q); Pi.copy(bl.p); if (li % 11 === 0) Pi.y += Math.max(0, wg) * 0.12; Mi.compose(Pi, Qi, bl.s); sm.setMatrixAt(li, Mi); }
+    sm.instanceMatrix.updateRange.offset = 0; sm.instanceMatrix.updateRange.count = nl * 16; sm.instanceMatrix.needsUpdate = true;
+  });
   if (on || C.wasCheer) {
-    var M = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), t = now / 1000, fade = on ? Math.min(1, (C.cheerUntil - now) / 500) : 0;
+    var M = new THREE.Matrix4(), P = new THREE.Vector3(), t = now / 1000, fade = on ? Math.min(1, (C.cheerUntil - now) / 500) : 0;
     C.groups.forEach(function (G) {
       for (var i = 0; i < G.base.length; i++) {
         var b = G.base[i];
-        if (on && G.up[i]) { P.copy(b.p); P.y += Math.max(0, Math.sin(t * 8.5 + b.ph)) * 0.22 * fade; M.compose(P, b.q, one); G.stand[0].setMatrixAt(i, M); G.stand[1].setMatrixAt(i, M); G.sit[0].setMatrixAt(i, C.zero); G.sit[1].setMatrixAt(i, C.zero); }
-        else { M.compose(b.p, b.q, one); G.sit[0].setMatrixAt(i, M); G.sit[1].setMatrixAt(i, M); G.stand[0].setMatrixAt(i, C.zero); G.stand[1].setMatrixAt(i, C.zero); }
+        if (on && G.up[i]) { P.copy(b.p); P.y += Math.max(0, Math.sin(t * 8.5 + b.ph)) * 0.22 * fade; M.compose(P, b.q, b.s); G.stand[0].setMatrixAt(i, M); G.sit[0].setMatrixAt(i, C.zero); }
+        else { M.compose(b.p, b.q, b.s); G.sit[0].setMatrixAt(i, M); G.stand[0].setMatrixAt(i, C.zero); }
       }
       G.sit.concat(G.stand).forEach(function (m) { m.instanceMatrix.updateRange.count = -1; m.instanceMatrix.needsUpdate = true; });
     });
@@ -4679,6 +4896,11 @@ function buildArena3D(E) {
     var beh = sd.behind, np = segPieces(sd), fz = Math.max(0.9, sd.front[2]), topZ = sd.front[2] + sd.rows * sd.rise, dTop = sd.rows * sd.step;
     function stripAt(d, z) { if (!E.neon) return; for (var i = 0; i < np; i++) { item(segBox3D(new THREE.Group(), sd, i / np, (i + 1) / np, d - 0.022, d + 0.022, z - 0.022, z + 0.022, neonCore), beh); item(segBox3D(new THREE.Group(), sd, i / np, (i + 1) / np, d - 0.11, d + 0.11, z - 0.11, z + 0.11, neonHalo), beh); } }
     function panelAt(d, z0, hgt) {
+      if (sd.type === 'arc') {   /* versie 137: in een bocht één doorlopend bord, zodat het logo niet platgedrukt wordt */
+        var bl = segLen(sd, d), bk = E.bord || ['#0d1528', '#070b16'], hb = 144, wb = Math.round(hb * bl / hgt), tb = canvasTex('bocht' + wb + bk + SL_V, wb, hb, function (c2, w, hh) { var gr = c2.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, bk[0]); gr.addColorStop(1, bk[1]); c2.fillStyle = gr; c2.fillRect(0, 0, w, hh); var ah = hh * 0.6, aw = slAdWidth(c2, ah); if (aw < w * 0.9) drawSLAd(c2, (w - aw) / 2, hh * 0.8, ah); });
+        for (var bi = 0; bi < np; bi++) { var tt = tb.clone(); tt.needsUpdate = true; tt.repeat.set(1 / np, 1); tt.offset.set((np - 1 - bi) / np, 0); tt.anisotropy = 8; item(segBox3D(new THREE.Group(), sd, bi / np, (bi + 1) / np, d - 0.03, d + 0.03, z0, z0 + hgt, new THREE.MeshBasicMaterial({ map: tt })), beh); }
+        return;
+      }
       for (var i = 0; i < np; i++) {
         var p0 = segPt(sd, i / np, d), p1 = segPt(sd, (i + 1) / np, d), len = Math.sqrt((p1[0] - p0[0]) * (p1[0] - p0[0]) + (p1[1] - p0[1]) * (p1[1] - p0[1]));
         var t = tileTex(E).clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.set(Math.max(1, Math.round(len / (TILE_ASPECT * hgt))), 1);
@@ -4733,120 +4955,110 @@ function renderTour(now, overlay) {
   return true;
 }
 
-/* Een zittende of juichende mens voor de coaches en de scheidsrechter */
-function makeFigure(cols) {
-  var A = athleteGeo(), geo = G3.geo, g = new THREE.Group();
-  var mat = { skin: new THREE.MeshPhysicalMaterial({ color: new THREE.Color(cols.skin), roughness: 0.5, sheen: 0.5, sheenColor: new THREE.Color('#ffc8a8') }), shirt: M3(cols.shirt), pants: M3(cols.pants), shoe: M3(cols.shoe || '#f2f2f2', { roughness: 0.5 }), hair: M3(cols.hair || '#3a2a1e', { roughness: 0.95 }) };
-  function part(gg, m) { var x = new THREE.Mesh(gg, m); x.castShadow = true; x.receiveShadow = true; g.add(x); return x; }
-  var P = { thigh: [part(A.thigh, mat.pants), part(A.thigh, mat.pants)], calf: [part(A.calf, mat.pants), part(A.calf, mat.pants)], foot: [part(geo.sph, mat.shoe), part(geo.sph, mat.shoe)], knee: [part(geo.sph, mat.pants), part(geo.sph, mat.pants)],
-    torso: part(A.torso, mat.shirt), pelvis: part(geo.sph, mat.pants), shoulder: [part(geo.sph, mat.shirt), part(geo.sph, mat.shirt)], armU: [part(A.armU, mat.shirt), part(A.armU, mat.shirt)],
-    fore: [part(A.fore, mat.skin), part(A.fore, mat.skin)], hand: [part(geo.sph, mat.skin), part(geo.sph, mat.skin)], neck: part(geo.cyl, mat.skin), head: part(geo.sph, mat.skin), hair: part(geo.cap, mat.hair) };
-  return { g: g, P: P };
-}
-function figJoints(o, ang, pose, opt) {
-  opt = opt || {};
-  var f = [Math.cos(ang), Math.sin(ang)], r = [f[1], -f[0]];
-  function W(lx, ly, lz) { return [o[0] + r[0] * lx + f[0] * ly, o[1] + r[1] * lx + f[1] * ly, lz]; }
-  var J = { f: f, r: r };
-  if (pose === 'sit') {
-    var s = opt.seatZ || 0.47, fz = opt.feetZ || 0;
-    J.hip = [W(-0.1, 0, s + 0.06), W(0.1, 0, s + 0.06)]; J.knee = [W(-0.12, 0.44, s + 0.07), W(0.12, 0.44, s + 0.07)]; J.ank = [W(-0.13, 0.5, fz + 0.08), W(0.13, 0.5, fz + 0.08)];
-    J.pelvis = W(0, 0, s + 0.12); J.neck = W(0, -0.03, s + 0.66); J.head = W(0, -0.01, s + 0.84); J.sh = [W(-0.21, -0.03, s + 0.6), W(0.21, -0.03, s + 0.6)];
-    J.el = [W(-0.26, 0.12, s + 0.36), W(0.26, 0.12, s + 0.36)]; J.wr = [W(-0.17, 0.36, s + 0.27), W(0.17, 0.36, s + 0.27)];
-  } else {
-    var j = opt.jump || 0;
-    J.hip = [W(-0.1, 0, 0.95 + j), W(0.1, 0, 0.95 + j)]; J.knee = [W(-0.11, 0.04, 0.5 + j), W(0.11, 0.04, 0.5 + j)]; J.ank = [W(-0.12, 0, 0.08 + j), W(0.12, 0, 0.08 + j)];
-    J.pelvis = W(0, 0, 1.0 + j); J.neck = W(0, 0, 1.5 + j); J.head = W(0, 0.01, 1.69 + j); J.sh = [W(-0.21, 0, 1.45 + j), W(0.21, 0, 1.45 + j)];
-    J.el = [W(-0.36, 0.03, 1.72 + j), W(0.36, 0.03, 1.72 + j)]; J.wr = [W(-0.33, 0.07, 2.02 + j), W(0.33, 0.07, 2.02 + j)];
-  }
-  return J;
-}
-function poseFigure(F, J) {
-  var P = F.P;
-  [0, 1].forEach(function (i) {
-    setLimb(P.thigh[i], J.hip[i], J.knee[i], 1.05); setLimb(P.calf[i], J.knee[i], J.ank[i], 1.05); setSph(P.knee[i], J.knee[i], 0.06);
-    setSph(P.foot[i], [J.ank[i][0] + J.f[0] * 0.08, J.ank[i][1] + J.f[1] * 0.08, Math.max(0.05, J.ank[i][2] - 0.04)], 0.07, 1, 0.6, 1);
-    setSph(P.shoulder[i], J.sh[i], 0.075); setLimb(P.armU[i], J.sh[i], J.el[i], 1); setLimb(P.fore[i], J.el[i], J.wr[i], 1); setSph(P.hand[i], J.wr[i], 0.046);
-  });
-  var Ab = T3(J.pelvis), At = T3(J.neck), Yt = At.clone().sub(Ab), lt = Yt.length(); Yt.divideScalar(lt);
-  var Xt = T3(J.sh[1]).sub(T3(J.sh[0])); Xt.addScaledVector(Yt, -Xt.dot(Yt)).normalize(); var Zt = new THREE.Vector3().crossVectors(Xt, Yt);
-  setBasis(P.torso, Ab.clone().addScaledVector(Yt, lt * 0.5), Xt, Yt, Zt, 0.215, lt, 0.135);
-  setSph(P.pelvis, J.pelvis, 0.17, 1.05, 0.75, 0.8);
-  setLimb(P.neck, J.neck, [J.head[0], J.head[1], J.head[2] - 0.08], 0.05);
-  setSph(P.head, J.head, 0.108, 0.9, 1.08, 1);
-  var Hc = T3(J.head), Up = new THREE.Vector3(0, 1, 0), Fv = T3([J.f[0], J.f[1], 0]), Yh = Up.clone().multiplyScalar(Math.cos(0.45)).addScaledVector(Fv, -Math.sin(0.45)).normalize(), Xh = T3([J.r[0], J.r[1], 0]), Zh = new THREE.Vector3().crossVectors(Xh, Yh);
-  setBasis(P.hair, Hc.clone().addScaledVector(Yh, -0.005), Xh, Yh, Zh, 0.118, 0.125, 0.12);
-}
-function stripeTex(a, b) { return canvasTex('streep' + a + b, 32, 32, function (c, w) { c.fillStyle = a; c.fillRect(0, 0, w, w); c.fillStyle = b; for (var i = 0; i < 4; i++) c.fillRect(0, i * 8 + 2, w, 3); }); }
 /* rond het veld, zoals bij een groot toernooi: per team een witte sofa met flessen, tassen, een handdoek en de rackets,
    een coach op zijn stoel, en bij tennis een scheidsrechter op zijn hoge stoel */
 function removeCoach(H3) { if (!H3) return; [H3.g, H3.cloth && H3.cloth.g, H3.racket, H3.blob].forEach(function (g) { if (g) { G3.scene.remove(g); ruimOp(g); } }); }
 function buildCourtside3D() {
   if (G3.props) {
-    // eerst de vorige coaches weghalen (anders bleven ze als bevroren figuren staan)
-    (G3.props.coaches || []).forEach(function (co) { removeCoach(co.H3); co.H3 = null; });
+    /* eerst de vorige mensen weghalen (anders bleven ze als bevroren figuren staan) */
+    G3.props.coaches.concat(G3.props.ump || []).forEach(function (co) { removeCoach(co.H3); co.H3 = null; });
     G3.scene.remove(G3.props.g); ruimOp(G3.props.g); G3.props = null;
   }
-  var c = court(), hw = c.Wd / 2, L = c.L, nY = L / 2, g = new THREE.Group();
-  var off = S.sport === 'padel' ? 1.9 : S.sport === 'tennis' ? 3.0 : 2.3, bx = -(hw + off);
-  var white = M3('#f3f3f0', { roughness: 0.35 }), cushion = M3('#e6e6e2', { roughness: 0.5 }), black = M3('#16181c', { roughness: 0.6 });
-  function box(w, hh, d, p, mat, rotZ) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat); b.position.copy(T3(p)); if (rotZ) b.rotation.y = rotZ; b.castShadow = true; b.receiveShadow = true; g.add(b); return b; }
-  var coaches = [];
-  [[nY - 2.3, 0, '#B9E631'], [nY + 2.3, 1, '#f2f2f2']].forEach(function (q, ti) {
-    var y = q[0];
-    // witte sofa (afmetingen langs de zijlijn: y is de breedte)
-    box(0.8, 0.42, 1.8, [bx - 0.1, y, 0.21], white);                      // onderstel
-    box(0.7, 0.12, 1.66, [bx - 0.06, y, 0.48], cushion);                  // zitkussen
-    box(0.2, 0.52, 1.8, [bx - 0.42, y, 0.66], white);                     // rugleuning
-    box(0.8, 0.62, 0.17, [bx - 0.1, y - 0.92, 0.31], white); box(0.8, 0.62, 0.17, [bx - 0.1, y + 0.92, 0.31], white);   // armleuningen
-    // handdoek over de armleuning
-    var tw = new THREE.MeshStandardMaterial({ map: stripeTex('#1b2236', '#f2f2f2'), roughness: 0.95 });
-    box(0.62, 0.02, 0.24, [bx - 0.1, y + 0.92, 0.635], tw); box(0.02, 0.42, 0.24, [bx + 0.21, y + 0.92, 0.43], tw);
-    // flessen voor de sofa
-    [['#cfe8ff', 0.7], ['#e0303a', 1], ['#c8e03a', 0.95]].forEach(function (b, k) {
-      var mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(b[0]), transparent: b[1] < 1, opacity: b[1], roughness: 0.15 });
-      var bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.22, 12), mat); bottle.position.copy(T3([bx + 0.42, y - 0.55 + k * 0.12, 0.11])); bottle.castShadow = true; g.add(bottle);
-      var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.04, 10), M3('#f4f4f4')); cap.position.copy(T3([bx + 0.42, y - 0.55 + k * 0.12, 0.24])); g.add(cap);
-    });
-    // een tas per speler en de rackets tegen de sofa
-    var nPl = MS ? MS.teams[ti].length : (S.sport === 'tennis' ? 1 : 2);
-    for (var pi = 0; pi < nPl; pi++) {
-      var bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.72, 6, 12), M3(pi ? '#1b1d22' : (ti ? '#2fb8c8' : SPORT_HEX[S.sport]), { roughness: 0.6 }));
-      bag.rotation.x = Math.PI / 2; bag.position.copy(T3([bx - 0.05, y + (pi ? 1.35 : -1.35), 0.17])); bag.castShadow = true; g.add(bag);
-      var rk = makeRacket3D(S.sport); rk.position.copy(T3([bx + 0.38, y + (pi ? 0.35 : -0.15), 0.32])); rk.rotation.set(0, Math.PI / 2, 0.35); g.add(rk);
-    }
-    // coach op een stoel naast de sofa
-    var cy = y + (ti ? 1.9 : -1.9);
-    box(0.45, 0.06, 0.45, [bx - 0.1, cy, 0.46], black); box(0.06, 0.5, 0.45, [bx - 0.32, cy, 0.72], black);
-    [[-0.3, -0.18], [-0.3, 0.18], [0.1, -0.18], [0.1, 0.18]].forEach(function (lg) { box(0.04, 0.44, 0.04, [bx + lg[0] * 0.6, cy + lg[1], 0.22], black); });
-    var cav = zuinigAv({ gender: Math.random() < 0.5 ? 'v' : 'm', skin: ['s0', 's1', 's2', 's3', 's4'][Math.floor(Math.random() * 5)], hair: 'eigen', hairCol: ['zwart', 'bruin', 'blond'][Math.floor(Math.random() * 3)], shirt: ti ? 'zwart' : 'sport', shorts: 'zwart', shoes: 'wit', extra: Math.random() < 0.3 ? 'pet' : 'geen' });
-    coaches.push({ H3: null, av: cav, o: [bx - 0.12, cy], team: ti, cheerUntil: 0, standing: false });   // het echte model komt erbij zodra het geladen is
-  });
-  var ump = null;
-  if (S.sport === 'tennis') {
-    // hoge scheidsrechtersstoel aan het net met de scheidsrechter erop
-    var ux = hw + 1.4, dark = M3('#1f2a3a', { roughness: 0.5 });
-    [[-0.3, -0.3], [-0.3, 0.3], [0.3, -0.3], [0.3, 0.3]].forEach(function (lg) { box(0.07, 1.9, 0.07, [ux + lg[0], nY + lg[1], 0.95], dark); });
-    box(0.8, 0.08, 0.8, [ux, nY, 1.92], dark); box(0.55, 0.06, 0.5, [ux, nY, 2.0], M3('#2a3a52')); box(0.08, 0.6, 0.55, [ux + 0.27, nY, 2.3], M3('#2a3a52'));
-    for (var st = 0; st < 4; st++) box(0.06, 0.04, 0.5, [ux - 0.38, nY, 0.4 + st * 0.45], dark);
-    box(0.5, 0.05, 0.3, [ux - 0.25, nY, 1.55], dark);        // voetsteun
-    var U = makeFigure({ skin: SKIN[2], shirt: '#9cc3e6', pants: '#1d2a44', hair: '#2a1e16' });
-    g.add(U.g); poseFigure(U, figJoints([ux + 0.05, nY], Math.PI, 'sit', { seatZ: 2.03, feetZ: 1.55 }));
-    ump = U;
+  var E = env() || {}, c = court(), hw = c.Wd / 2, L = c.L, nY = L / 2, g = new THREE.Group(), zon = E.outdoor && sfeer(E) !== 'avond', acc = accHex(E), sportKl = SPORT_HEX[S.sport];
+  var off = S.sport === 'padel' ? 2 : S.sport === 'tennis' ? 3.1 : 2.4, bx = -(hw + off), huis = (E.bord && E.bord[0]) || '#14203c', licht = E.hal ? '#b9b8b2' : E.iconic === 'wimbledon' ? '#e4e1d3' : '#dddcd6';
+  var St = bouwer(), Pl = bouwer(), Me = bouwer(), Li = bouwer(), Gl = bouwer(), alle = [St, Pl, Me, Li, Gl], hoekNu = null;
+  function zet(x, y, hoek) { hoekNu = new THREE.Matrix4().makeRotationY(hoek); hoekNu.setPosition(T3([x, y, 0])); alle.forEach(function (b) { b.basis = hoekNu; }); }
+  function sticker(w, h, p, tex, hoek) { var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })), M = new THREE.Matrix4(); if (hoek) M.makeRotationFromEuler(new THREE.Euler(hoek[0], hoek[1] || 0, hoek[2] || 0)); M.setPosition(T3(p)); m.applyMatrix4(hoekNu.clone().multiply(M)); m.receiveShadow = true; g.add(m); }
+  function vlek(w, d, p) { var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), contactMat()); m.applyMatrix4(hoekNu.clone().multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(T3([p[0], p[1], 0.012])))); m.renderOrder = 1; g.add(m); }
+  function fles(x, y, z, kl, dop, n, s) { s = s || 1; Pl.draai([[0, 0], [0.002, 0.031], [0.012, 0.034], [0.06, 0.034], [0.068, 0.031], [0.13, 0.031], [0.137, 0.034], [0.155, 0.031], [0.178, 0.013], [0.195, 0.013]].map(function (q) { return [q[0] * s, q[1] * s]; }), [x, y, z], kl, n); Pl.draai([[0, 0.017], [0.022, 0.016], [0.024, 0]].map(function (q) { return [q[0] * s, q[1] * s]; }), [x, y, z + 0.193 * s], dop, n); Pl.draai([[0.072, 0.0325], [0.126, 0.0325]].map(function (q) { return [q[0] * s, q[1] * s]; }), [x, y, z], '#f4f5f6', n); }
+  function parasol(x, y, h, r) { Me.staaf([x, y, 0.05], [x, y, h + 0.34], 0.024, '#e4e6e8', 10); if (h > 2.2 && r > 1) { Pl.draai([[0, 0], [0, 0.3], [0.05, 0.3], [0.09, 0.24], [0.11, 0.05], [0.3, 0.045], [0.3, 0]], [x, y, 0], '#2a2e35', 20); } St.geo(parasolVorm(r, 0.42, E.iconic === 'wimbledon' ? '#1c4a30' : acc, '#f5f3ec'), new THREE.Matrix4().setPosition(T3([x, y, h])), '#ffffff'); for (var i = 0; i < 8; i++) { var a = i / 8 * 6.2832; Me.staaf([x, y, h - 0.12], [x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, h + 0.19], 0.007, '#cfd3d6', 4); } Pl.draai([[0, 0.02], [0.05, 0.016], [0.08, 0]], [x, y, h + 0.41], '#f0f0ee', 10); }
+  function tas(x, y, kl, hoek, groot) {
+    var s = new THREE.Shape(), k = groot ? 1.22 : 1; s.moveTo(-0.11, 0); s.quadraticCurveTo(-0.165, 0.01, -0.17, 0.2 * k); s.bezierCurveTo(-0.18, 0.5 * k, -0.14, 0.62 * k, 0, 0.62 * k); s.bezierCurveTo(0.14, 0.62 * k, 0.18, 0.5 * k, 0.17, 0.2 * k); s.quadraticCurveTo(0.165, 0.01, 0.11, 0); s.closePath();
+    var ge = new THREE.ExtrudeGeometry(s, { depth: 0.13, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.03, bevelSegments: 4, curveSegments: 10 }); ge.translate(0, 0.03, -0.065);
+    var M = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.14, hoek, 0, 'YXZ')); M.setPosition(T3([x, y, 0])); var oud = hoekNu, nieuw = hoekNu.clone().multiply(M); [St, Pl, Me].forEach(function (b) { b.basis = nieuw; });
+    St.geo(ge, null, kl);
+    var om = s.getPoints(10).map(function (p) { return [p.x * 1.19, 0.012, p.y * 1.045 + 0.03]; }); Pl.buis(om, 0.006, mengHex(kl, '#ffffff', 0.55), 5, 0.4);
+    St.rond(0.24, 0.26 * k, 0.05, 0.022, [0, -0.125, 0.2 * k], mengHex(kl, '#000000', 0.22)); Pl.buis([[-0.1, -0.152, 0.3 * k], [0.1, -0.152, 0.3 * k]], 0.004, '#d8dade', 5);
+    [-1, 1].forEach(function (z) { St.buis([[z * 0.07, 0.11, 0.56 * k], [z * 0.09, 0.19, 0.42 * k], [z * 0.1, 0.18, 0.22 * k], [z * 0.09, 0.11, 0.1 * k]], 0.016, '#1a1c21', 6, 0.4); }); St.buis([[-0.05, 0, 0.66 * k], [-0.03, 0, 0.71 * k], [0.03, 0, 0.71 * k], [0.05, 0, 0.66 * k]], 0.01, '#1a1c21', 6, 0.4);
+    hoekNu = nieuw; sticker(0.13, 0.13, [0, -0.153, 0.19 * k], shirtLogoTex()); hoekNu = oud; [St, Pl, Me].forEach(function (b) { b.basis = oud; }); vlek(0.6, 0.45, [x, y]);
   }
-  G3.props = { g: g, coaches: coaches, ump: ump, sport: S.sport, teams: MS ? MS.teams.map(function (t) { return t.length; }).join(',') : '' };
+  function koelkast(x) {
+    var y = 0.08, kl = '#191c22'; vlek(0.8, 0.8, [x, y]);
+    Pl.rond(0.035, 0.88, 0.5, 0.012, [x - 0.235, y, 0.46], kl); Pl.rond(0.035, 0.88, 0.5, 0.012, [x + 0.235, y, 0.46], kl); Pl.rond(0.5, 0.05, 0.52, 0.015, [x, y, 0.9], kl); Pl.rond(0.5, 0.12, 0.5, 0.015, [x, y, 0.08], kl); Pl.doos(0.46, 0.8, 0.02, [x, y + 0.235, 0.5], kl);
+    Li.doos(0.42, 0.72, 0.01, [x, y + 0.2, 0.51], '#b9cede'); Li.doos(0.4, 0.012, 0.03, [x, y - 0.16, 0.865], '#ffffff');
+    for (var r = 0; r < 3; r++) { var z = 0.16 + r * 0.24; Me.doos(0.43, 0.01, 0.4, [x, y, z], '#c3c8cd'); for (var k = 0; k < 5; k++) fles(x - 0.16 + k * 0.08, y - 0.12, z + 0.006, ['#bfe0f4', '#ff9a3a', '#d6ec4a'][r], ['#2f7bff', '#ffffff', '#1c1f25'][r], 8); }
+    Gl.doos(0.43, 0.72, 0.008, [x, y - 0.245, 0.51], '#cfe4f2'); [[0.47, 0.03, 0, 0.13], [0.47, 0.03, 0, 0.88]].forEach(function (q) { Pl.rond(q[0], q[1], 0.03, 0.01, [x, y - 0.255, q[3]], '#0f1114'); }); [-1, 1].forEach(function (s) { Pl.rond(0.03, 0.78, 0.03, 0.01, [x + s * 0.22, y - 0.255, 0.505], '#0f1114'); }); Me.buis([[x + 0.19, y - 0.27, 0.62], [x + 0.19, y - 0.31, 0.6], [x + 0.19, y - 0.31, 0.44], [x + 0.19, y - 0.27, 0.42]], 0.009, '#d5d9dc', 6);
+    [0, 1, 2].forEach(function (i) { St.rond(0.34 - i * 0.012, 0.055, 0.25, 0.024, [x - 0.03 + i * 0.008, y, 0.952 + i * 0.052], i === 1 ? acc : '#f4f3ef', [0, 0.05 * (i - 1), 0]); });
+  }
+  function bank(ti) {
+    vlek(2.5, 1.35, [0, 0]);
+    St.rond(3, 0.016, 1.55, 0.008, [0, -0.12, 0.006], mengHex(huis, '#000000', 0.25), null, 1);
+    [-1, 1].forEach(function (s) {
+      var x = s * 0.9; Me.buis([[x, 0.33, 0.03], [x, -0.27, 0.03], [x, -0.33, 0.07], [x, -0.35, 0.6], [x, -0.3, 0.655], [x, 0.24, 0.665]], 0.02, '#c4c9ce', 8, 0.35); Me.buis([[x, 0.3, 0.03], [x, 0.32, 0.5], [x, 0.4, 1.0]], 0.02, '#c4c9ce', 8, 0.35);
+      St.rond(0.075, 0.045, 0.46, 0.02, [x, -0.06, 0.695], '#23262c'); Pl.rond(0.09, 0.025, 0.09, 0.01, [x, -0.3, 0.013], '#15171b'); Pl.rond(0.09, 0.025, 0.09, 0.01, [x, 0.3, 0.013], '#15171b');
+    });
+    Me.staaf([-0.9, -0.24, 0.35], [0.9, -0.24, 0.35], 0.018, '#c4c9ce', 8); Me.staaf([-0.9, 0.27, 0.35], [0.9, 0.27, 0.35], 0.018, '#c4c9ce', 8);
+    Pl.rond(1.76, 0.045, 0.6, 0.018, [0, 0, 0.385], '#20242b'); Pl.rond(1.76, 0.5, 0.03, 0.014, [0, 0.355, 0.78], huis, [-0.16]);
+    for (var k = -1; k <= 1; k++) { St.rond(0.575, 0.125, 0.57, 0.05, [k * 0.583, -0.015, 0.465], licht, null, 3); St.rond(0.575, 0.45, 0.115, 0.05, [k * 0.583, 0.275, 0.755], licht, [-0.16], 3); St.buis([[k * 0.583 - 0.25, 0.262, 0.965], [k * 0.583 + 0.25, 0.262, 0.965]], 0.006, acc, 5); }
+    Pl.rond(1.6, 0.21, 0.02, 0.01, [0, -0.275, 0.245], huis); sticker(0.84, 0.19, [0, -0.288, 0.245], swingPlate(E));
+    St.geo(doekVorm(0.42, [[0.155, 0.6], [0.175, 0.8], [0.25, 1.0], [0.335, 1.03], [0.41, 0.98], [0.42, 0.8], [0.41, 0.62]], '#f6f5f1', ti ? '#27416f' : acc), new THREE.Matrix4().makeTranslation(ti ? -0.55 : 0.55, 0, 0), '#ffffff');
+    [['#bfe0f4', '#2f7bff'], ['#ff7a3a', '#ffffff'], ['#d6ec4a', '#1c1f25']].forEach(function (b, i) { fles(-0.3 + i * 0.1, -0.47, 0.016, b[0], b[1], 14, 1.15); });
+    /* rackets op de zitting en ballen in een koker */
+    var nPl = MS ? MS.teams[ti].length : (S.sport === 'tennis' ? 1 : 2);
+    for (var pi = 0; pi < nPl; pi++) { var rk = makeRacket3D(S.sport), M = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2 + 0.05, 0, (pi ? -1 : 1) * 1.25)); M.setPosition(T3([pi ? 0.18 : -0.2, -0.04, 0.55 + pi * 0.03])); rk.applyMatrix4(hoekNu.clone().multiply(M)); rk.traverse(function (o) { if (o.isMesh) o.castShadow = true; }); g.add(rk); }
+    Pl.draai([[0, 0], [0, 0.038], [0.2, 0.038], [0.2, 0.034], [0.205, 0]], [0.05, -0.47, 0.016], '#e2e83a', 14); Pl.draai([[0.2, 0.04], [0.222, 0.04], [0.224, 0]], [0.05, -0.47, 0.016], '#1b1e24', 14);
+    tas(ti ? 1.22 : -1.22, 0.05, ti ? '#2a8f9d' : mengHex(sportKl, '#000000', 0.12), 0.25, S.sport === 'tennis'); if (nPl > 1) tas(ti ? 1.24 : -1.24, -0.42, '#23262d', -0.5, false);
+    koelkast(ti ? -1.38 : 1.38);
+  }
+  function stoel(x) {
+    vlek(0.8, 0.8, [x, 0]); St.rond(0.47, 0.06, 0.45, 0.025, [x, 0, 0.44], '#23272f'); St.rond(0.46, 0.38, 0.05, 0.022, [x, 0.235, 0.77], '#23272f', [-0.16]);
+    [-1, 1].forEach(function (s) { var a = x + s * 0.235; Me.buis([[a, -0.24, 0.02], [a, -0.19, 0.42], [a, 0.17, 0.42], [a, 0.27, 0.95]], 0.013, '#c9ced2', 7, 0.3); Me.staaf([a, 0.25, 0.02], [a, 0.1, 0.42], 0.013, '#c9ced2', 7); });
+    St.buis([[x - 0.2, 0.285, 0.95], [x + 0.2, 0.285, 0.95]], 0.012, acc, 6);
+  }
+  /* de hoge stoel: ladder vooraan, voetplaat, gevoerde zitting, tablet, microfoon en buiten een parasol */
+  function scheidsstoel(zS) {
+    var F = zS - 0.47, kl = E.iconic === 'wimbledon' ? '#24533a' : E.surface === 'clay' ? '#5d4630' : mengHex(huis, '#ffffff', 0.14), al = '#c9cdd1';
+    function op(z) { return [0.42 - 0.13 * z / zS, -0.62 + 0.38 * z / zS]; }
+    vlek(1.4, 1.6, [0, -0.05]);
+    [-1, 1].forEach(function (s) {
+      Me.staaf([s * 0.42, -0.62, 0], [s * 0.29, -0.24, zS - 0.08], 0.024, al, 10); Me.staaf([s * 0.42, 0.52, 0], [s * 0.29, 0.24, zS - 0.08], 0.024, al, 10); Pl.rond(0.11, 0.05, 0.11, 0.02, [s * 0.42, -0.62, 0.025], '#15171b'); Pl.rond(0.11, 0.05, 0.11, 0.02, [s * 0.42, 0.52, 0.025], '#15171b');
+      Me.staaf([s * 0.395, -0.54, 0.35], [s * 0.32, 0.3, zS * 0.78], 0.012, al, 7); Me.staaf([s * 0.395, 0.45, 0.35], [s * 0.32, -0.32, zS * 0.78], 0.012, al, 7);
+      Me.buis([[s * 0.44, -0.66, zS * 0.42], [s * 0.38, -0.5, zS - 0.12], [s * 0.35, -0.32, zS + 0.23], [s * 0.35, -0.2, zS + 0.27], [s * 0.35, 0.2, zS + 0.27], [s * 0.33, 0.27, zS]], 0.014, al, 8, 0.35); St.rond(0.07, 0.04, 0.36, 0.018, [s * 0.35, -0.02, zS + 0.29], '#1f2228');
+      Pl.rond(0.02, 0.46, 0.52, 0.01, [s * 0.315, 0, zS - 0.3], kl); sticker(0.5, 0.112, [s * 0.328, 0, zS - 0.26], swingPlate(E), [0, s * Math.PI / 2]);
+    });
+    for (var z = 0.28; z < F - 0.12; z += 0.29) { var q = op(z); Pl.rond(2 * q[0] - 0.03, 0.028, 0.13, 0.01, [0, q[1] + 0.02, z], '#2a2e35'); }
+    Me.staaf([-0.39, 0.45, 0.35], [0.39, 0.45, 0.35], 0.014, al, 7); Me.staaf([-0.33, 0.33, zS * 0.65], [0.33, 0.33, zS * 0.65], 0.014, al, 7);
+    Pl.rond(0.64, 0.03, 0.42, 0.012, [0, -0.4, F - 0.016], '#2a2e35'); Pl.rond(0.62, 0.05, 0.56, 0.02, [0, 0, zS - 0.1], kl);
+    St.rond(0.52, 0.1, 0.5, 0.04, [0, -0.01, zS - 0.045], '#262a31', null, 3); St.rond(0.52, 0.6, 0.09, 0.04, [0, 0.28, zS + 0.33], '#262a31', [-0.12], 3); Pl.rond(0.55, 0.62, 0.025, 0.012, [0, 0.335, zS + 0.33], kl, [-0.12]); sticker(0.48, 0.108, [0, 0.352, zS + 0.36], swingPlate(E), [0.12, Math.PI]);
+    Me.buis([[0.35, -0.19, zS + 0.28], [0.33, -0.33, zS + 0.33], [0.2, -0.42, zS + 0.35]], 0.01, '#8b9097', 6, 0.4); Pl.rond(0.27, 0.014, 0.19, 0.006, [0.16, -0.44, zS + 0.38], '#101216', [0.7]); Li.doos(0.24, 0.002, 0.16, [0.16, -0.444, zS + 0.387], '#6fa8e8');
+    Me.buis([[-0.35, -0.2, zS + 0.28], [-0.34, -0.33, zS + 0.42], [-0.22, -0.4, zS + 0.56], [-0.13, -0.38, zS + 0.6]], 0.006, '#1a1c20', 6, 0.5); Pl.geo(new THREE.SphereGeometry(0.024, 10, 8), new THREE.Matrix4().makeScale(1, 1, 1.3).setPosition(T3([-0.11, -0.37, zS + 0.605])), '#15171b');
+    fles(-0.24, -0.5, F, '#bfe0f4', '#2f7bff', 10);
+    if (zon) { Me.staaf([0, 0.39, zS - 0.1], [0, 0.39, zS + 1.2], 0.016, '#e4e6e8', 8); parasol(0, 0.39, zS + 1.15, 0.92); }
+  }
+  var coaches = [];
+  [[nY - 2.45, 0], [nY + 2.45, 1]].forEach(function (q) {
+    var ti = q[1], cx = ti ? 1.95 : -1.95; zet(bx, q[0], Math.PI / 2); bank(ti); stoel(cx); if (zon) parasol(ti ? 0.75 : -0.75, 0.72, 2.35, 1.25);
+    var cav = zuinigAv({ gender: Math.random() < 0.5 ? 'v' : 'm', skin: ['s0', 's1', 's2', 's3', 's4'][Math.floor(Math.random() * 5)], hair: 'eigen', hairCol: ['zwart', 'bruin', 'blond'][Math.floor(Math.random() * 3)], shirt: ti ? 'zwart' : 'sport', shorts: 'zwart', shoes: 'wit', extra: Math.random() < 0.3 ? 'pet' : 'geen' });
+    coaches.push({ H3: null, av: cav, o: [bx - 0.03, q[0] + cx, 0], hoek: Math.PI / 2, team: ti, cheerUntil: 0 });   /* het echte model komt erbij zodra het geladen is */
+  });
+  var zS = S.sport === 'pickleball' ? 1.55 : 1.9, ux = hw + (S.sport === 'tennis' ? 1.8 : S.sport === 'padel' ? 1.55 : 1.7);
+  zet(ux, nY, -Math.PI / 2); scheidsstoel(zS);
+  var ump = { H3: null, av: zuinigAv({ gender: Math.random() < 0.5 ? 'v' : 'm', skin: ['s0', 's1', 's2', 's3'][Math.floor(Math.random() * 4)], hair: 'eigen', hairCol: 'bruin', shirt: 'navy', shorts: 'zwart', shoes: 'wit', extra: zon ? 'pet' : 'geen' }), o: [ux - 0.01, nY, zS - 0.49], hoek: -Math.PI / 2, team: 2, cheerUntil: 0 };
+  [[St, glim({ roughness: 0.85, side: THREE.DoubleSide }, 0.25)], [Pl, glim({ roughness: 0.32 }, 0.55)], [Me, glim({ roughness: 0.28, metalness: 0.85 }, 1.1)]].forEach(function (q) { var m = q[0].klaar(q[1]); m.castShadow = m.receiveShadow = true; g.add(m); });
+  g.add(Li.klaar(new THREE.MeshBasicMaterial({ vertexColors: true }))); var ruit = Gl.klaar(glim({ roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false }, 1.4)); ruit.renderOrder = 2; g.add(ruit);
+  G3.props = { g: g, coaches: coaches, ump: ump, sport: S.sport, plek: E.city + E.venue, teams: MS ? MS.teams.map(function (t) { return t.length; }).join(',') : '' };
   G3.scene.add(g);
 }
 /* een echt mens die zit (dijen vooruit, onderbenen naar beneden, handen op de knieën) of rechtstaat om te juichen */
 function poseSeated(H3, o, ang, cheer, now, dt) {
   var B = H3.B, w = { x: o[0], y: o[1], team: 0, faceW: new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang)) };
-  H3.g.position.copy(T3([o[0], o[1], 0])); H3.g.rotation.set(0, ang, 0);
+  H3.g.position.copy(T3([o[0], o[1], o[2] || 0])); H3.g.rotation.set(0, ang, 0);
   if (H3.act.idle) H3.act.idle.setEffectiveWeight(1); if (H3.act.walk) H3.act.walk.setEffectiveWeight(0); if (H3.act.run) H3.act.run.setEffectiveWeight(0);
   restPose(H3); H3.mixer.update(dt); applyBody(H3, bodyOf(H3.av)); H3.g.updateMatrixWorld(true);
   organic(H3, w, now, dt, 0);
   var F = w.faceW, Up = new THREE.Vector3(0, 1, 0), Sd = new THREE.Vector3().crossVectors(F, Up).normalize();
   if (!cheer) {
-    var hipY = B.hips ? wpos(B.hips).y : 0.95; H3.g.position.y += 0.56 - hipY; H3.g.updateMatrixWorld(true);
+    var hipY = B.hips ? wpos(B.hips).y : 0.95; H3.g.position.y += 0.57 + (o[2] || 0) - hipY; H3.g.updateMatrixWorld(true);
     [['lUp', 'lLeg', 'lFoot'], ['rUp', 'rLeg', 'rFoot']].forEach(function (k) {
       var up = B[k[0]], kn = B[k[1]], ft = B[k[2]]; if (!up || !kn || !ft) return;
       var d1 = wpos(kn).sub(wpos(up)).normalize(); rotBoneWorld(up, new THREE.Quaternion().setFromUnitVectors(d1, F.clone().multiplyScalar(0.96).add(new THREE.Vector3(0, -0.08, 0)).normalize()));
@@ -4867,13 +5079,13 @@ function poseSeated(H3, o, ang, cheer, now, dt) {
 function updateCourtside(now, dt) {
   var Pp = G3.props; if (!Pp) return;
   dt = dt || 0.016;
-  Pp.coaches.forEach(function (co) {
+  Pp.coaches.concat(Pp.ump || []).forEach(function (co) {
     var id = modelFor(co.av), M = PLAYERS3D[id];
     if (!co.H3) { if (!M.ready) { loadModel(id); return; } co.H3 = makeRigged(co.av); co.H3.av = co.av; tintRig(co.H3, co.av, S.sport); }
     var trainerHere = isTraining() && co.team === 1;          // tijdens een training staat deze coach als trainer op het veld (niet ook nog op zijn stoel)
     if (trainerHere) { co.H3.g.visible = false; co.H3.cloth.g.visible = false; return; }
     tintRig(co.H3, co.av, S.sport);
-    poseSeated(co.H3, co.o, Math.PI / 2, now < co.cheerUntil, now, dt);
+    poseSeated(co.H3, co.o, co.hoek, now < co.cheerUntil, now, dt);
   });
 }
 
@@ -4984,8 +5196,15 @@ function buildNet3D() {
   var t2 = tex.clone(); t2.needsUpdate = true; t2.anisotropy = 8; t2.repeat.set(2 * hw / 0.075, 0.95 / 0.075);
   var geo = new THREE.PlaneGeometry(1, 1, NX, NZ), mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t2, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 1 }));
   var back = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x0b0d10, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }));
-  var tgeo = new THREE.PlaneGeometry(1, 1, NX, 1), tape = new THREE.Mesh(tgeo, M3('#f6f6f2', { side: THREE.DoubleSide, roughness: 0.5 }));
-  var posts = [-1, 1].map(function (sd) { var pm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 1, 12), M3('#2a2d33', { metalness: 0.6, roughness: 0.4 })); pm.castShadow = true; return pm; });
+  var tgeo = new THREE.PlaneGeometry(1, 1, NX, 1), bandT = canvasTex('netband137', 512, 32, function (cx, w, hh) { cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, w, hh); for (var i = 0; i < 1400; i++) { cx.fillStyle = 'rgba(70,74,84,' + Math.random() * 0.09 + ')'; cx.fillRect(Math.random() * w, Math.random() * hh, 1 + Math.random() * 5, 1); } cx.strokeStyle = 'rgba(90,95,105,.55)'; cx.lineWidth = 1.3; cx.setLineDash([6, 4]); [5, hh - 5].forEach(function (y) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(w, y); cx.stroke(); }); }), tape = new THREE.Mesh(tgeo, M3('#ffffff', { map: bandT, side: THREE.DoubleSide, roughness: 0.6, emissive: new THREE.Color('#2a2a2a') })); bandT.wrapS = THREE.RepeatWrapping; bandT.repeat.set(hw * 1.6, 1);
+  /* versie 137: echte netpalen met voet, dop, katrol en (rechts) een slinger; de maten worden door updateNet3D met de hoogte vermenigvuldigd */
+  var posts = [-1, 1].map(function (sd) {
+    var hg = netTop(hw) + 0.07, B = bouwer(), kl = env() && env().iconic === 'wimbledon' ? '#214a33' : '#30343b', h0 = -hg / 2; B.basis = new THREE.Matrix4().makeScale(1, 1 / hg, 1);
+    B.draai([[0, 0], [0, 0.11], [0.018, 0.11], [0.03, 0.06], [0.05, 0.047], [hg - 0.05, 0.043], [hg - 0.045, 0.053], [hg - 0.012, 0.053], [hg, 0.035], [hg + 0.004, 0]], [0, 0, h0], kl, 18);
+    B.rond(0.05, 0.11, 0.075, 0.012, [-sd * 0.03, 0, h0 + hg - 0.13], '#c5cace'); for (var hk = 0; hk < 6; hk++) B.rond(0.02, 0.016, 0.03, 0.006, [-sd * 0.05, 0, h0 + 0.12 + hk * (hg - 0.3) / 5], '#c5cace');
+    if (sd > 0) { B.draai([[0, 0], [0, 0.035], [0.05, 0.035], [0.05, 0]], [0.04, 0, h0 + hg * 0.62], '#8b9198', 12, [0, 0, -Math.PI / 2]); B.staaf([0.1, 0, h0 + hg * 0.62], [0.1, -0.13, h0 + hg * 0.55], 0.009, '#c5cace', 8); B.staaf([0.1, -0.13, h0 + hg * 0.55], [0.17, -0.13, h0 + hg * 0.55], 0.013, '#15171b', 8); }
+    var pm = B.klaar(glim({ roughness: 0.35, metalness: 0.4 }, 0.7)); pm.castShadow = true; return pm;
+  });
   mesh.castShadow = true; tape.castShadow = true;
   mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t2, alphaTest: 0.5 });   // schaduw met het mazenpatroon
   /* de witte trekband in het midden (niet bij padel) */
@@ -5022,7 +5241,7 @@ function buildCage3D() {
   });
   var glassFar = new THREE.MeshBasicMaterial({ map: ruit, color: isDonker(env()) ? 0xb4c4da : 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
   var glassNear = glassFar.clone(); glassNear.opacity = 0.05;
-  var steel = M3('#1a1c20', { metalness: 0.7, roughness: 0.35 }), steelNear = M3('#1a1c20', { metalness: 0.7, roughness: 0.35, transparent: true });
+  var steel = glim({ metalness: 0.45, roughness: 0.38 }, 0.8), steelNear = glim({ metalness: 0.45, roughness: 0.38, transparent: true }, 0.8), LED = bouwer();
   G3.cageNear = [{ m: glassNear, play: 0.035, tour: 0.5 }, { m: steelNear, play: 0.14, tour: 1 }];
   var meshTex = canvasTex('cagemesh-recht', 32, 32, function (cx, w) { cx.clearRect(0, 0, w, w); cx.strokeStyle = 'rgba(20,22,26,.9)'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(w / 2, 0); cx.lineTo(w / 2, w); cx.moveTo(0, w / 2); cx.lineTo(w, w / 2); cx.stroke(); });   // gelast gaas: rechte staven
   function panel(x0, y0, x1, y1, z0, z1, kind, near) {
@@ -5033,30 +5252,48 @@ function buildCage3D() {
     var m = new THREE.Mesh(pg, mat);
     m.position.copy(T3([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2])); m.rotation.y = Math.atan2(y1 - y0, x1 - x0); g.add(m);
   }
-  function post(x, y, hgt, near) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.07, hgt, 0.07), near ? steelNear : steel); m.position.copy(T3([x, y, hgt / 2])); g.add(m); }
-  function rail(x0, y0, x1, y1, z, near) { var len = Math.hypot(x1 - x0, y1 - y0), m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.05), near ? steelNear : steel); m.position.copy(T3([(x0 + x1) / 2, (y0 + y1) / 2, z])); m.rotation.y = Math.atan2(y1 - y0, x1 - x0); g.add(m); }
+  /* versie 137: al het staal samen in twee vormen (ver en dichtbij), met voetplaten, bouten, glasklemmen, doppen en een deurlijst */
+  var SV = bouwer(), SD = bouwer(), zwart = '#24272d', inox = '#c9ced3';
+  function bw(near) { return near ? SD : SV; }
+  function klem(x, y, z, hoek, near) {      /* ronde glasklem met een bout, aan beide kanten van de plaat */
+    [-1, 1].forEach(function (s) { var n = [Math.sin(hoek) * s, -Math.cos(hoek) * s]; bw(near).staaf([x + n[0] * 0.034, y + n[1] * 0.034, z], [x + n[0] * 0.05, y + n[1] * 0.05, z], 0.03, inox, 10); var m = new THREE.Matrix4().makeRotationY(Math.atan2(n[0], -n[1])); m.setPosition(T3([x + n[0] * 0.05, y + n[1] * 0.05, z])); bw(near).geo(new THREE.CircleGeometry(0.03, 10), m, '#9aa1a8'); });
+  }
+  function post(x, y, hgt, near, hoek) {
+    var B = bw(near); B.rond(0.07, hgt, 0.07, 0.01, [x, y, hgt / 2], zwart, null, 1); B.rond(0.2, 0.016, 0.2, 0.004, [x, y, 0.009], zwart, null, 1); B.rond(0.082, 0.02, 0.082, 0.006, [x, y, hgt + 0.006], '#0f1114', null, 1);
+    [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function (q) { B.staaf([x + q[0] * 0.073, y + q[1] * 0.073, 0.012], [x + q[0] * 0.073, y + q[1] * 0.073, 0.034], 0.011, inox, 6); });
+    if (hoek != null) [0.35, 1.5, 2.65].forEach(function (z) { [-0.075, 0.075].forEach(function (o) { klem(x + Math.cos(hoek) * o, y + Math.sin(hoek) * o, z, hoek, near); }); });
+  }
+  function rail(x0, y0, x1, y1, z, near) { var len = Math.hypot(x1 - x0, y1 - y0); bw(near).rond(len, 0.05, 0.05, 0.008, [(x0 + x1) / 2, (y0 + y1) / 2, z], zwart, [0, Math.atan2(y1 - y0, x1 - x0), 0], 1); }
   [0, L].forEach(function (yb) {
     var near = yb === 0, dir = near ? 1 : -1;
     function Y(d) { return yb + dir * d; }
     panel(-hw, yb, hw, yb, 0, 3, 'glass', near); panel(-hw, yb, hw, yb, 3, 4, 'mesh', near);
-    for (var x = -hw; x <= hw + 0.01; x += 2) if (!near || Math.abs(x) > hw - 0.1) post(x, yb, 4, near);
+    for (var x = -hw; x <= hw + 0.01; x += 2) if (!near || Math.abs(x) > hw - 0.1) post(x, yb, 4, near, 0);
     rail(-hw, yb, hw, yb, 4, near); rail(-hw, yb, hw, yb, 3, near);
     [-hw, hw].forEach(function (xs) {
       // panoramisch: glas over de hele zijkant, gaas alleen in de hoeken boven 3 m, een deur bij het net
       panel(xs, Y(0), xs, Y(nY - 1.7), 0, 3, 'glass', near); panel(xs, Y(0), xs, Y(2), 3, 4, 'mesh', near);
       panel(xs, Y(nY - 0.9), xs, Y(nY), 0, 3, 'glass', near);
       panel(xs, Y(nY - 1.7), xs, Y(nY - 0.9), 2.1, 3, 'glass', near);
-      [0, 2, 4, 6, 8, nY - 1.7, nY - 0.9].forEach(function (d) { post(xs, Y(d), d < 2.01 ? 4 : 3, near); });
+      [0, 2, 4, 6, 8, nY - 1.7, nY - 0.9].forEach(function (d) { post(xs, Y(d), d < 2.01 ? 4 : 3, near, d > 0 ? Math.PI / 2 : null); });
+      /* de deuropening: bovenlijst en een gevoerde stijl, en het openstaande deurblad tegen de kooi */
+      var bx = bw(near), da = Y(nY - 1.7), db = Y(nY - 0.9), bu = xs > 0 ? 1 : -1; rail(xs, da, xs, db, 2.1, near); [da, db].forEach(function (y) { bx.rond(0.1, 1.9, 0.1, 0.035, [xs, y, 1.0], '#3a3f47', null, 2); });
+      var dq = [xs + bu * 0.1, da], de = [xs + bu * 0.16, da - dir * 0.82]; [[dq, 0], [de, 0]].forEach(function (q) { bx.staaf([q[0][0], q[0][1], 0.04], [q[0][0], q[0][1], 2.06], 0.022, zwart, 8); }); [0.06, 1.05, 2.05].forEach(function (z) { bx.staaf([dq[0], dq[1], z], [de[0], de[1], z], 0.02, zwart, 8); }); bx.rond(0.03, 0.13, 0.05, 0.01, [de[0] + bu * 0.03, de[1] + dir * 0.06, 1.02], inox);
       rail(xs, Y(0), xs, Y(2), 4, near); rail(xs, Y(2), xs, Y(nY), 3, near); rail(xs, Y(0), xs, Y(nY), 0.03, near);
     });
   });
   // vier lichtmasten langs de kooi, zoals op de foto
   [-1, 1].forEach(function (sd) { [L * 0.22, L * 0.78].forEach(function (yy) {
-    var x = sd * (hw + 0.7), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 6.6, 10), yy < L / 2 ? steelNear : steel);
-    pole.position.copy(T3([x, yy, 3.3])); g.add(pole);
-    var head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.32, 0.12), steel); head.position.copy(T3([x - sd * 0.25, yy, 6.65])); head.rotation.z = sd * 0.5; g.add(head);
-    var lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.24), new THREE.MeshBasicMaterial({ color: 0xfff8e8 })); lamp.position.copy(T3([x - sd * 0.29, yy, 6.6])); lamp.rotation.set(-Math.PI / 2 + 0.6, 0, 0); g.add(lamp);
+    /* versie 137: een taps toelopende mast met voet, arm en twee ledlampen met koelribben */
+    var x = sd * (hw + 0.7), B = bw(yy < L / 2), k = sd * 0.42;
+    B.draai([[0, 0], [0, 0.2], [0.025, 0.2], [0.03, 0.1], [0.16, 0.088], [3.2, 0.07], [6.7, 0.052], [6.74, 0]], [x, yy, 0], zwart, 14); [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function (q) { B.staaf([x + q[0] * 0.11, yy + q[1] * 0.11, 0.02], [x + q[0] * 0.11, yy + q[1] * 0.11, 0.06], 0.015, inox, 6); }); B.rond(0.02, 0.36, 0.1, 0.008, [x - sd * 0.085, yy, 0.8], '#3a3f47');
+    SV.rond(0.07, 0.07, 1.3, 0.015, [x - sd * 0.08, yy, 6.6], zwart);
+    [-0.36, 0.36].forEach(function (o) {
+      var hx = x - sd * 0.32, hz = 6.62, M = new THREE.Matrix4().makeRotationZ(k); M.setPosition(T3([hx, yy + o, hz])); SV.geo(rondDoos(0.5, 0.07, 0.56, 0.02), M, zwart); for (var r = -3; r <= 3; r++) SV.geo(new THREE.BoxGeometry(0.44, 0.05, 0.012), M.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.055, r * 0.07)), '#3a3f47');
+      for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) LED.geo(new THREE.BoxGeometry(0.125, 0.012, 0.145), M.clone().multiply(new THREE.Matrix4().makeTranslation(a * 0.148, -0.038, b * 0.17)), '#fffaf0');
+    });
   }); });
+  g.add(SV.klaar(steel)); g.add(SD.klaar(steelNear)); g.add(LED.klaar(new THREE.MeshBasicMaterial({ vertexColors: true })));
   G3.cage = g; G3.scene.add(g);
 }
 /* licht per locatie: de zon buiten overdag, schijnwerpers binnen en 's avonds */
@@ -5064,7 +5301,7 @@ function setLights3D(E) {
   /* versie 135: vier sferen: dag, goud (lage zon), avond en hal */
   var c0 = court(), L = c0.L, hw = c0.Wd / 2, sf = sfeer(E), floodsOn = false;
   if (sf === 'goud') {
-    G3.hemi.color.set('#f3d9d0'); G3.hemi.groundColor.set('#5a4038'); G3.hemi.intensity = 0.78; G3.sun.color.set('#ffc083'); G3.sun.intensity = 1.35; G3.sun.position.copy(T3([-24, L + 16, 13]));
+    G3.hemi.color.set('#f3d9d0'); G3.hemi.groundColor.set('#86614f'); G3.hemi.intensity = 0.78; G3.sun.color.set('#ffc083'); G3.sun.intensity = 1.35; G3.sun.position.copy(T3([-24, L + 16, 13]));
     G3.catcher.material.opacity = 0.4;
   } else if (sf === 'avond' || sf === 'hal') {
     // avond of binnen: vier lichtmasten, elk met een eigen schaduw; het hoofdlicht werpt zelf geen schaduw meer
@@ -5072,7 +5309,7 @@ function setLights3D(E) {
     floodsOn = 4; G3.catcher.material.opacity = 0.3;
   } else {
     // overdag: een lagere zon, zodat je het silhouet van elke speler duidelijk op de baan ziet
-    G3.hemi.color.set('#dcebff'); G3.hemi.groundColor.set('#55534a'); G3.hemi.intensity = 0.8; G3.sun.color.set('#fff3df'); G3.sun.intensity = 1.6; G3.sun.position.copy(T3([-20, L * 0.3, 17]));
+    G3.hemi.color.set('#dcebff'); G3.hemi.groundColor.set('#837e70'); G3.hemi.intensity = 0.8; G3.sun.color.set('#fff3df'); G3.sun.intensity = 1.6; G3.sun.position.copy(T3([-20, L * 0.3, 17]));
     G3.catcher.material.opacity = 0.5;
   }
   G3.sun.castShadow = !floodsOn;
@@ -5117,6 +5354,8 @@ function liveOf(w, now) {
   return { y: s.y, z: s.z };
 }
 var perf3 = { t0: 0, n: 0, last: 0, q: 0 };
+/* tekenprogramma's (shaders) nooit weggooien: anders moet elk volgend veld ze opnieuw maken, en dat hapert 1 tot 3 seconden */
+function houdVast() { var p = G3.r.info.programs, i; if (!p || p.length === G3.vast) return; for (i = 0; i < p.length; i++) if (!p[i].blijft) { p[i].blijft = true; p[i].usedTimes++; } G3.vast = p.length; }
 function lighter3D(q) {
   if (!G3 || !G3.scene) return;
   G3.px = -1;                                       // pixelverhouding opnieuw instellen bij het volgende beeld
@@ -5162,7 +5401,7 @@ function render3D(now, tourCam) {
     if (G3.arena) G3.arena.g.children.forEach(function (o) { if (o.userData.behind) o.visible = !!tourCam; });
     var tk = MS ? MS.teams.map(function (t) { return t.length; }).join(',') : '';
     var built = false;
-    if (!G3.props || G3.props.sport !== S.sport || G3.props.teams !== tk) { buildCourtside3D(); built = true; }
+    if (!G3.props || G3.props.sport !== S.sport || G3.props.teams !== tk || (Ec && G3.props.plek !== Ec.city + Ec.venue)) { buildCourtside3D(); built = true; }
     if ((built || !G3.compiled) && G3.r && G3.r.compile && G3.cam) { try { G3.r.compile(G3.scene, G3.cam); } catch (e) {} G3.compiled = true; }
     updateCrowd(now, tourCam); updateCourtside(now, G3.dtLast || 0.016); updateTrainer(now, G3.dtLast || 0.016);
     if (G3.cageNear) G3.cageNear.forEach(function (o) { var v = tourCam ? o.tour : o.play; if (o.m.opacity !== v) { o.m.opacity = v; o.m.depthWrite = v > 0.9; } });
@@ -5208,7 +5447,7 @@ function render3D(now, tourCam) {
       B.gl.position.copy(B.m.position); B.gl.scale.setScalar(br * 5);
     });
     updateNet3D(now);
-    G3.r.render(G3.scene, cam);
+    G3.r.render(G3.scene, cam); houdVast();
     if (tourCam === true) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
     ctx.drawImage(G3.r.domElement, 0, 0, W, H);
     if (tourCam) return true;

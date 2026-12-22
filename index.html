@@ -1600,62 +1600,85 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 @keyframes upKnop{0%,100%{transform:none}45%{transform:scale(1.08)}}
 @keyframes upWenk{0%,8%,100%{transform:none}2%{transform:rotate(-7deg)}4%{transform:rotate(7deg)}6%{transform:rotate(-4deg)}}
 @media (prefers-reduced-motion:reduce){.update,.update *{animation:none!important}}
-/* ===== VERSIE 139: trofeehal met schappen en een spot boven elke trofee ===== */
+/* ===== VERSIE 140: moderne trofeehal, een brede spot boven elke trofee ===== */
 /* de hal is in licht en donker even schemerig: alleen zo komen de spots en het metaal tot hun recht */
-.tr-mini{position:relative;flex:none;width:58px!important;height:74px!important;border-radius:14px!important;overflow:hidden;background:radial-gradient(90% 60% at 50% 0,rgba(255,226,170,.42),transparent 72%),linear-gradient(180deg,#232c3c,#131923)!important;display:block!important}
-.tr-mini img{position:absolute;left:3px;bottom:3px;width:52px;height:auto}
-.tr-mini .li{position:absolute;left:17px;bottom:14px;color:#8793a8}
-#galerij{--hal:#101622;--hal2:#0b0f18;color:#f3f5f9;flex-direction:column;align-items:stretch;justify-content:flex-start;-webkit-backdrop-filter:none;backdrop-filter:none;background-image:linear-gradient(180deg,var(--tb) 0,var(--tb) calc(var(--sb) + 4px),var(--hal) calc(var(--sb) + 60px),var(--hal2) 100%)!important;animation:galIn .3s ease both}
+.tr-mini{position:relative;flex:none;width:58px!important;height:78px!important;border-radius:16px!important;overflow:hidden;background:radial-gradient(70% 80% at 50% 0,rgba(255,226,170,.4),rgba(255,226,170,0)),linear-gradient(180deg,#26365a,#111827)!important;display:block!important}
+.tr-mini img{position:absolute;left:3px;bottom:2px;width:52px;height:auto}
+.tr-mini .li{position:absolute;left:17px;bottom:16px;color:#8793a8}
+/* bovenaan de kleur van de statusbalk, die zacht overgaat in de donkere hal: nooit een harde lijn */
+#galerij{--hal:#0d121b;color:#f3f5f9;flex-direction:column;align-items:stretch;justify-content:flex-start;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none}
+#galerij,#galWaas{background-image:linear-gradient(180deg,var(--tb) 0,var(--tb) calc(var(--sb) + 2px),color-mix(in srgb,var(--tb) 90%,var(--hal)) calc(var(--sb) + 14px),color-mix(in srgb,var(--tb) 68%,var(--hal)) calc(var(--sb) + 36px),color-mix(in srgb,var(--tb) 38%,var(--hal)) calc(var(--sb) + 64px),color-mix(in srgb,var(--tb) 14%,var(--hal)) calc(var(--sb) + 96px),var(--hal) calc(var(--sb) + 136px))!important}
+@media (prefers-color-scheme:light){#galerij,#galWaas{background-image:linear-gradient(180deg,var(--tb) 0,var(--tb) calc(var(--sb) + 2px),color-mix(in srgb,var(--tb) 78%,var(--hal)) calc(var(--sb) + 10px),color-mix(in srgb,var(--tb) 44%,var(--hal)) calc(var(--sb) + 26px),color-mix(in srgb,var(--tb) 24%,var(--hal)) calc(var(--sb) + 46px),color-mix(in srgb,var(--tb) 9%,var(--hal)) calc(var(--sb) + 78px),var(--hal) calc(var(--sb) + 120px))!important}}
 @keyframes galIn{from{opacity:0}}
-.gal-kop{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:560px;margin:0 auto;padding:calc(var(--sb) + 14px) 20px 12px}
+@keyframes galOp{from{opacity:0;transform:translateY(18px)}}
+.gal-kop{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:600px;margin:0 auto;padding:calc(var(--sb) + 14px) 20px 12px}
 .gal-kop h2{margin:0;color:#fff}
-.gal-kop p{margin:4px 0 0;font-size:15px;color:#b4bdcc}
 #galerij .rk-x{background:rgba(255,255,255,.12);color:#fff}
-#galRol{flex:1;min-height:0;max-width:none;max-height:none!important;padding:8px 0 calc(env(safe-area-inset-bottom,0px) + 34px);border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none!important;-webkit-mask:linear-gradient(180deg,transparent 0,#000 14px);mask:linear-gradient(180deg,transparent 0,#000 14px)}
+#galRol{flex:1;min-height:0;max-width:none;max-height:none!important;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 40px);border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none!important;-webkit-mask:linear-gradient(180deg,transparent 0,rgba(0,0,0,.5) 14px,#000 34px);mask:linear-gradient(180deg,transparent 0,rgba(0,0,0,.5) 14px,#000 34px)}
 #galRol::before,#galRol::after{display:none!important}
-#galRek{position:relative;max-width:560px;margin:0 auto;padding:0 10px}
-/* de kast: een houten lijst rond elk vak, met een donkere achterwand */
-.tr-rek{position:relative;padding:0 9px;background:linear-gradient(90deg,#2a1a0f 0,#6d4629 3px,#54331c 6px,#2b1a0e 9px,transparent 9px,transparent calc(100% - 9px),#2b1a0e calc(100% - 9px),#54331c calc(100% - 6px),#6d4629 calc(100% - 3px),#2a1a0f 100%)}
-.tr-lijst{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;height:36px;margin:0 -9px;background:repeating-linear-gradient(1deg,transparent 0 6px,rgba(20,8,0,.16) 6px 7px,transparent 7px 13px),linear-gradient(180deg,#865a37,#6b4427 55%,#472a15);box-shadow:0 7px 12px rgba(0,0,0,.55)}
-.tr-rek:first-child .tr-lijst{border-radius:12px 12px 0 0}
-.tr-lijst span{font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:15px;color:#ffe9c6;text-shadow:0 -1px 1px rgba(30,12,0,.8)}
-.tr-rij{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:repeat(3,1fr);background:linear-gradient(180deg,rgba(0,0,0,.5),transparent 46px),radial-gradient(130% 100% at 50% 40%,color-mix(in srgb,var(--lime) 17%,#1b2333),#0c111b 88%)}
-.tr-vak{position:relative;display:block;min-width:0;padding:0;color:#fff;text-align:center;-webkit-tap-highlight-color:transparent}
-.tr-nis{position:relative;display:block;height:206px}
-/* de spot: armatuur, lichtbundel, gloed op de achterwand en een lichtplek op het schap */
-.tr-lamp{position:absolute;z-index:3;left:50%;top:0;width:26px;height:17px;margin-left:-13px}
-.tr-lamp::before{content:"";position:absolute;left:10px;top:0;width:6px;height:6px;background:linear-gradient(90deg,#8c6a33,#f0d08a 45%,#7a5a28)}
-.tr-lamp::after{content:"";position:absolute;left:2px;top:5px;width:22px;height:11px;border-radius:5px 5px 2px 2px/8px 8px 2px 2px;background:radial-gradient(60% 34% at 50% 100%,#fff6dd,#ffd98a 55%,transparent),linear-gradient(90deg,#6b5021,#f3d692 38%,#a67f3b 70%,#5e4519)}
-.tr-licht{position:absolute;left:50%;top:14px;width:220%;height:206px;margin-left:-110%;opacity:0;pointer-events:none;background:conic-gradient(from 151deg at 50% 0,transparent 0,rgba(255,196,100,.08) 6deg,rgba(255,204,116,.36) 17deg,rgba(255,224,160,.66) 29deg,rgba(255,204,116,.36) 41deg,rgba(255,196,100,.08) 52deg,transparent 58deg);-webkit-mask:linear-gradient(180deg,#000,rgba(0,0,0,.62) 50%,rgba(0,0,0,.34));mask:linear-gradient(180deg,#000,rgba(0,0,0,.62) 50%,rgba(0,0,0,.34))}
-.tr-plank{position:absolute;z-index:1;left:0;right:0;bottom:0;height:20px;background:linear-gradient(180deg,#2b190d,#5b3a21 70%,#7b5232)}
-.tr-plank::before{content:"";position:absolute;inset:0;opacity:0;background:radial-gradient(46% 78% at 50% 52%,rgba(255,226,166,.78),rgba(255,206,130,.24) 62%,transparent)}
-.tr-plank::after{content:"";position:absolute;left:20%;right:20%;top:3px;height:12px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,.4) 60%,transparent)}
-.tr-nis img,.tr-nis .li{position:absolute;z-index:2;left:50%;bottom:4px;transform:translateX(-50%)}
-.tr-nis img{width:min(100%,130px);height:auto;transition:transform .18s ease;-webkit-user-drag:none}
-.tr-nis .li{width:44px;height:44px;bottom:40px;color:#6d7a90}
-.tr-vak:active img{transform:translateX(-50%) scale(1.05)}
-.tr-vak:focus-visible{outline:3px solid #ffd98a;outline-offset:-3px;z-index:4}
-.heeft .tr-licht,.heeft .tr-plank::before{opacity:1;animation:trAan .7s linear var(--w) both}
-.heeft .tr-nis img{animation:trBeeld .7s linear var(--w) both}
-.tr-vak:not(.heeft) .tr-licht{opacity:.17}
-.tr-vak:not(.heeft) .tr-lamp::after{background:linear-gradient(90deg,#4d3a18,#a88f5c 38%,#6f5527 70%,#46330f)}
-@keyframes trAan{0%{opacity:0}12%{opacity:.75}20%{opacity:.12}34%{opacity:.9}42%{opacity:.4}100%{opacity:1}}
-@keyframes trBeeld{0%{filter:brightness(.25)}12%{filter:brightness(.85)}20%{filter:brightness(.35)}34%{filter:brightness(1)}42%{filter:brightness(.6)}100%{filter:none}}
-.tr-voet{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50px;padding:5px 3px 7px;background:repeating-linear-gradient(180deg,transparent 0 9px,rgba(20,8,0,.13) 9px 10px,transparent 10px 17px),linear-gradient(180deg,#a87447 0,#7f5432 5px,#6a4326 62%,#422613)}
-.tr-voet b{font-size:13.5px;font-weight:700;line-height:1.15;color:#fff;text-shadow:0 1px 2px rgba(25,8,0,.8)}
-.tr-voet small{margin-top:2px;font-size:12.5px;font-weight:600;color:#ffdf9f;text-shadow:0 1px 2px rgba(25,8,0,.8)}
-.tr-vak:not(.heeft) .tr-voet b{color:#ecdcc8}.tr-vak:not(.heeft) .tr-voet small{color:#d5bc9c}
-.tr-onder{height:16px;border-radius:0 0 12px 12px;background:linear-gradient(180deg,#54331c,#2c190c);box-shadow:0 14px 20px rgba(0,0,0,.6)}
+#galRek{position:relative;max-width:600px;margin:0 auto;padding:14px 16px 0;animation:galOp .4s cubic-bezier(.2,.8,.3,1) both}
+/* hoe vol je hal is */
+.tr-telt{display:flex;align-items:center;gap:14px;margin:0 4px 18px;font-size:15px;color:#b4bdcc}
+.tr-telt b{color:#fff;font-weight:700}
+.tr-telt i{flex:1;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.12)}
+.tr-telt i::before{content:"";display:block;width:var(--pct);height:100%;border-radius:99px;background:var(--lime)}
+/* de spot: een rond armatuur dat over zijn hele breedte licht geeft */
+.tr-lamp{position:absolute;z-index:3;left:22%;right:22%;top:0;height:9px;border-radius:50%;background:radial-gradient(closest-side,#fffdf6 0,#fff3d8 72%,#ffe3ac 100%);box-shadow:0 0 0 2px #323b4b,0 0 0 3px #080b11,0 3px 14px 2px rgba(255,226,170,.55)}
+.tr-licht{position:absolute;left:0;right:0;top:4px;bottom:6px;pointer-events:none;mix-blend-mode:screen;background:url(trofeeen/licht.webp) 50% 0/100% 100% no-repeat}
+/* een vak: donkere wand, een glanzend schap over de hele breedte */
+.tr-rek{margin:0 0 26px}
+.tr-kop{display:flex;align-items:baseline;justify-content:space-between;margin:0 6px 10px}
+.tr-kop h3{margin:0;font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:19px;color:#fff}
+.tr-kop span{font-size:14px;font-weight:600;color:#a4aec0}
+.tr-wand{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;background:radial-gradient(120% 90% at 50% 30%,color-mix(in srgb,var(--lime) 13%,#1c2433),#111723 80%);box-shadow:0 18px 34px rgba(0,0,0,.45)}
+.tr-rij{display:grid;grid-template-columns:repeat(3,1fr);padding:0 6px}
+.tr-vak{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-width:0;padding:0;color:#fff;text-align:center;-webkit-tap-highlight-color:transparent}
+#galerij .tr-vak:active:not(:disabled){transform:none!important}
+#galRek{--nh:196px}
+.tr-nis{position:relative;display:block;flex:none;height:var(--nh);padding-top:12px}
+.tr-nis .tr-lamp{top:12px}.tr-nis .tr-licht{top:16px}
+/* het schap loopt achter alle vakken door en beweegt nooit mee */
+.tr-wand::after{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(var(--nh) - 28px);height:28px;background:linear-gradient(180deg,#0b0f17,#252e3f 60%,#39445a)}
+.tr-wand::before{content:"";position:absolute;z-index:1;left:0;right:0;top:var(--nh);height:7px;background:linear-gradient(180deg,#6f7d97,#2a3345 30%,#161c28);box-shadow:0 10px 16px rgba(0,0,0,.5);pointer-events:none}
+.tr-plek{position:absolute;left:4%;right:4%;bottom:2px;height:26px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,232,186,.62),rgba(255,220,160,.2) 66%,transparent)}
+.tr-plek::after{content:"";position:absolute;left:20%;right:20%;top:7px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,.4) 60%,transparent)}
+.tr-nis img,.tr-nis .li{position:absolute;z-index:2;left:50%;bottom:7px;transform:translateX(-50%)}
+.tr-nis img{width:min(102%,124px);height:auto;transition:transform .28s cubic-bezier(.2,.9,.3,1.3);-webkit-user-drag:none}
+.tr-nis .li{width:44px;height:44px;bottom:46px;color:#6d7a90}
+.tr-vak:active img{transform:translate(-50%,-7px) scale(1.05)}
+.tr-vak.weg img{opacity:0;transition:none}
+.tr-vak:focus-visible{outline:3px solid #ffd98a;outline-offset:-4px;border-radius:20px;z-index:4}
+.heeft .tr-licht,.heeft .tr-plek,.heeft .tr-lamp{animation:trAan .6s ease-out var(--w) both}
+.tr-vak:not(.heeft) .tr-licht{opacity:.13}
+.tr-vak:not(.heeft) .tr-plek{background:none}
+.tr-vak:not(.heeft) .tr-lamp{background:#3b4558;box-shadow:0 0 0 2px #283041,0 0 0 3px #080b11}
+@keyframes trAan{from{opacity:0}}
+.tr-voet{display:flex;flex-direction:column;align-items:center;min-height:62px;padding:17px 3px 13px}
+.tr-voet b{font-size:14px;font-weight:700;line-height:1.15;color:#fff}
+.tr-vak:not(.heeft) .tr-voet b{color:#a4aec0}
+.tr-stip{display:flex;gap:4px;margin-top:8px}
+.tr-stip i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.16)}
+.tr-stip .ok{background:linear-gradient(145deg,var(--ml),var(--mk))}
+/* je pronkstuk: de beste trofee, groot bovenaan */
+.tr-pronk{width:100%;margin:0 0 28px;border-radius:30px;overflow:hidden;isolation:isolate;background:radial-gradient(90% 70% at 50% 36%,color-mix(in srgb,var(--lime) 24%,#202a3c),#111723 86%);box-shadow:0 20px 38px rgba(0,0,0,.5)}
+.tr-pronk .tr-nis{height:300px}
+.tr-pronk .tr-lamp{top:16px;left:50%;right:auto;width:154px;height:15px;margin-left:-77px}
+.tr-pronk .tr-licht{top:23px;bottom:4px;left:50%;right:auto;width:275px;margin-left:-137.5px}
+.tr-pronk .tr-plek{left:50%;right:auto;width:270px;margin-left:-135px;bottom:2px;height:52px}
+.tr-pronk .tr-plek::after{top:16px;height:24px}
+.tr-pronk .tr-nis img{width:auto;height:262px;bottom:16px}
+.tr-pronk .tr-voet{position:relative;padding:14px 16px 20px;background:linear-gradient(180deg,rgba(0,0,0,.22),transparent)}
+.tr-pronk .tr-voet b{font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:24px}
+.tr-pronk .tr-voet small{margin-top:5px;font-size:15px;color:#c3cbd8}
 /* een trofee van dichtbij: draaibaar op een voetstuk, met de uitleg eronder */
-#galWaas{position:absolute;inset:0;background-image:linear-gradient(180deg,var(--tb) 0,var(--tb) calc(var(--sb) + 4px),#0c111b calc(var(--sb) + 70px),#0c111b 100%);animation:galIn .22s ease both}
+#galWaas{position:absolute;inset:0;animation:galIn .24s ease both}
 .gal-kaart{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;width:100%;max-width:520px;margin:0 auto;padding:var(--sb) 0 0;text-align:center;overflow:hidden}
 .gal-kaart[hidden]{display:none}
 .gal-kaart .rk-x{position:absolute;z-index:4;top:calc(var(--sb) + 14px);right:20px}
 #gkMed{position:relative;flex:1;align-self:stretch;min-height:150px;touch-action:none}
-#gkMed .tr-lamp{top:calc(0px - var(--sb));height:calc(var(--sb) + 26px);transform:scale(1.35);transform-origin:50% 0}
-#gkMed .tr-lamp::before{height:calc(var(--sb)*.74 + 12px)}#gkMed .tr-lamp::after{top:calc(var(--sb)*.74 + 11px)}
-#gkMed .tr-licht{top:30px;height:calc(100% + 330px);opacity:1;animation:trAan .6s linear both}
-#gkMed.uit .tr-licht{opacity:.2;animation:none}
+#gkMed .tr-lamp{top:22px;left:50%;right:auto;width:178px;height:17px;margin-left:-89px;animation:trAan .5s ease-out both}
+#gkMed .tr-licht{top:30px;bottom:auto;left:50%;right:auto;width:318px;margin-left:-159px;height:calc(100% - 30px);animation:trAan .5s ease-out both}
+#gkMed.uit .tr-licht{opacity:.16;animation:none}#gkMed.uit .tr-lamp{background:#3b4558;box-shadow:0 0 0 2px #283041,0 0 0 3px #080b11;animation:none}
 #gkMed>img{position:absolute;left:50%;bottom:7.500%;height:80%;width:auto;transform:translateX(-50%)}
 #gkMed>.li{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;color:#6d7a90}
 #gk3d{position:absolute;inset:0;opacity:0;transition:opacity .25s ease}
@@ -1677,10 +1700,10 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 .gk-voet{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:14px;color:#b4bdcc}
 .gk-voet b{color:#fff;font-weight:700;text-align:right}
 #gkBalk[hidden]{display:none}
-@media (max-width:359px){.tr-nis{height:176px}.tr-voet b{font-size:12.5px}#gkNiv i{width:32px;height:32px}.gk-info{padding:16px 14px 14px}}
+@media (max-width:359px){#galRek{--nh:168px}.tr-voet b{font-size:12.5px}#gkNiv i{width:32px;height:32px}.gk-info{padding:16px 14px 14px}}
 @media (orientation:landscape) and (max-height:520px){.gal-kaart{flex-direction:row;max-width:860px;gap:10px}#gkMed{align-self:stretch;min-width:0}.gk-info{flex:0 0 370px;align-self:center;max-height:calc(100% - 24px);margin:0 76px 0 0;overflow:auto}}
-@media (min-width:560px){.tr-nis{height:236px}.tr-nis img{width:min(100%,154px)}}
-@media (prefers-reduced-motion:reduce){#galerij,#galWaas,.gk-info,.tr-licht,.tr-plank::before,.tr-nis img{animation:none!important}}
+@media (min-width:560px){#galRek{--nh:246px}.tr-nis img{width:min(100%,158px)}}
+@media (prefers-reduced-motion:reduce){#galRek,#galWaas,.gk-info,.tr-licht,.tr-lamp,.tr-plek{animation:none!important}.tr-nis img{transition:none!important}}
 </style>
 </head>
 <body>
@@ -1805,7 +1828,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 139</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 140</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2163,7 +2186,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 
 <!-- ============ COMPETITIE ============ -->
 <div class="backdrop" id="galerij" role="dialog" aria-modal="true" aria-labelledby="galTitel" hidden>
-  <header class="gal-kop" id="galKop"><div><h2 id="galTitel">Jouw trofeeën</h2><p id="galTel"></p></div><button type="button" class="rk-x" id="galDicht" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+  <header class="gal-kop" id="galKop"><h2 id="galTitel">Jouw trofeeën</h2><button type="button" class="rk-x" id="galDicht" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
   <div class="sheet" id="galRol"><div id="galRek"></div></div>
   <div id="galWaas" hidden></div>
   <div class="gal-kaart" id="galKaart" role="dialog" aria-labelledby="gkNaam" hidden>
@@ -2673,11 +2696,11 @@ function vgMedailles(st, dagen, doelDagen) {
   });
 }
 function medNog(m) { return m.vol ? 'Hoogste niveau gehaald' : 'Nog ' + fmt(m.naar - m.nu) + (m.eenheid || '') + ' tot niveau ' + (m.niv + 1); }
-/* ---------- versie 139: de trofeehal, een kast met schappen en een spot boven elke trofee ---------- */
+/* ---------- versie 140: de trofeehal, met je pronkstuk, schappen en een brede spot boven elke trofee ---------- */
 /* metaal per niveau: donker, midden, licht (zoals METAAL in trofeekijk.js) */
 var MED_KL = [['#7a4320', '#b9763f', '#e0a873'], ['#7d868f', '#b4bcc4', '#e4e9ed'], ['#a87a12', '#e0ab2c', '#f9dc7c'], ['#6590a0', '#a5cbd8', '#dff1f6'], ['#1f86b4', '#4fb4ea', '#b0e4fc'], ['#5a2fb4', '#8a5fe8', '#c3a6fb']];
 /* de foto's in trofeeen/ zijn gemaakt van de 3D-modellen: <id>-<niveau>.webp, 0 = nog niet behaald */
-function trBeeld(m, niv, traag) { return '<img alt="" width="320" height="452" draggable="false"' + (traag ? ' loading="lazy"' : '') + ' src="trofeeen/' + m.id + '-' + niv + '.webp" data-ic="' + m.ic + '">'; }
+function trBeeld(m, niv, traag) { return '<img alt="" width="440" height="624" draggable="false"' + (traag ? ' loading="lazy"' : '') + ' src="trofeeen/' + m.id + '-' + niv + '.webp?2" data-ic="' + m.ic + '">'; }
 /* zonder internet en nog nooit geladen: dan het icoon */
 document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.getAttribute('data-ic')) t.outerHTML = vgIc(t.getAttribute('data-ic')); }, true);
 function medLijst() {
@@ -2688,12 +2711,17 @@ var GAL = { lijst: [], terug: null, nr: 0 };
 var TR_LICHT = '<span class="tr-licht"></span><span class="tr-lamp"></span>';
 function openGalerij() {
   var l = GAL.lijst = medLijst(), n = l.filter(function (m) { return m.niv; }).length;
-  $('galTel').textContent = n + ' van ' + l.length + ' in je kast';
-  $('galRek').innerHTML = VG_REK.map(function (naam, r) {
-    return '<section class="tr-rek" aria-label="' + naam + '"><div class="tr-lijst"><span>' + naam + '</span></div><div class="tr-rij">' + l.filter(function (m) { return m.rek === r; }).map(function (m, i) {
-      return '<button type="button" class="tr-vak' + (m.niv ? ' heeft' : '') + '" data-med="' + m.id + '" style="--w:' + (150 + Math.min(r, 3) * 260 + i * 170) + 'ms" aria-label="' + m.naam + ', ' + (m.niv ? 'niveau ' + m.niv : 'nog niet behaald') + '"><span class="tr-nis">' + TR_LICHT + '<span class="tr-plank"></span>' + trBeeld(m, m.niv, r > 2) + '</span><span class="tr-voet"><b>' + m.naam + '</b><small>' + (m.niv ? (m.vol ? 'Voltooid' : 'Niveau ' + m.niv) : 'Nog niet') + '</small></span></button>';
-    }).join('') + '</div></section>';
-  }).join('') + '<div class="tr-onder"></div>';
+  /* het pronkstuk is de trofee met het hoogste niveau, bij gelijke stand die waar je het verst in bent */
+  var top = l.slice().sort(function (a, b) { return b.niv - a.niv || b.pct - a.pct; })[0];
+  $('galRek').innerHTML = '<div class="tr-telt" id="galTel"><span><b>' + n + '</b> van ' + l.length + ' behaald</span><i style="--pct:' + Math.round(n / l.length * 100) + '%"></i></div>' +
+    (top.niv ? '<button type="button" class="tr-vak tr-pronk heeft" data-med="' + top.id + '" style="--w:60ms"><span class="tr-nis">' + TR_LICHT + '<span class="tr-plek"></span>' + trBeeld(top, top.niv) + '</span><span class="tr-voet"><b>' + top.naam + '</b><small>Je pronkstuk, ' + (top.vol ? 'voltooid' : 'niveau ' + top.niv) + '</small></span></button>' : '') +
+    VG_REK.map(function (naam, r) {
+      var rij = l.filter(function (m) { return m.rek === r; });
+      return '<section class="tr-rek" aria-label="' + naam + '"><div class="tr-kop"><h3>' + naam + '</h3><span>' + rij.filter(function (m) { return m.niv; }).length + ' van ' + rij.length + '</span></div><div class="tr-wand"><div class="tr-rij">' + rij.map(function (m, i) {
+        return '<button type="button" class="tr-vak' + (m.niv ? ' heeft' : '') + '" data-med="' + m.id + '" style="--w:' + (160 + Math.min(r, 2) * 160 + i * 110) + 'ms" aria-label="' + m.naam + ', ' + (m.niv ? 'niveau ' + m.niv + ' van ' + m.n.length : 'nog niet behaald') + '"><span class="tr-nis">' + TR_LICHT + '<span class="tr-plek"></span>' + trBeeld(m, m.niv, r > 1) + '</span><span class="tr-voet"><b>' + m.naam + '</b><span class="tr-stip">' +
+          m.n.map(function (x, k) { return '<i' + (k < m.niv ? ' class="ok" style="--mk:' + MED_KL[k][1] + ';--ml:' + MED_KL[k][2] + '"' : '') + '></i>'; }).join('') + '</span></span></button>';
+      }).join('') + '</div></div></section>';
+    }).join('');
   medKaart(null); $('galerij').hidden = false; setTopColor(); $('galRol').scrollTop = 0; $('galDicht').focus({ preventScroll: true });
 }
 function sluitGalerij() {
@@ -2712,13 +2740,13 @@ function trToon(m, niv) {
   var el = $('gkMed'), nr = ++GAL.nr; if (window.SwingKijk) SwingKijk.sluit();
   el.className = niv ? '' : 'uit'; el.innerHTML = TR_LICHT + trBeeld(m, niv) + '<div id="gk3d"></div>';
   /* de foto even groot en op dezelfde plek als de 3D-trofee die er zo overheen komt */
-  var hg = el.clientHeight || 400, H = Math.max(204, 142 * hg / (el.clientWidth || 390)), im = el.querySelector('img'); im.style.height = (17500 / H).toFixed(1) + '%'; im.style.bottom = ((H / 2 - 91) * 100 / H).toFixed(1) + '%';
+  var hg = el.clientHeight || 400, H = Math.max(182, 128 * hg / (el.clientWidth || 390)), im = el.querySelector('img'); im.style.height = (15600 / H).toFixed(1) + '%'; im.style.bottom = ((H / 2 - 83.5) * 100 / H).toFixed(1) + '%';
   Array.prototype.forEach.call($('gkNiv').children, function (li, i) { li.classList.toggle('toon', i === niv - 1 && m.niv > 1); });
   trLaad().then(function () { return document.fonts && document.fonts.load ? document.fonts.load('800 60px Archivo', m.naam).catch(function () {}) : 0; }).then(function () {
     setTimeout(function () {   /* eerst de foto laten zien, dan pas rekenen */
       if (nr !== GAL.nr || $('galKaart').hidden) return;
       try { SwingKijk.open($('gk3d'), m.id, niv, m.naam, function () { el.classList.add('is3d'); }); } catch (e) { /* geen 3D op dit toestel: de foto blijft staan */ }
-    }, 60);
+    }, 460);
   }).catch(function () {});
 }
 function medKaart(id) {
@@ -2732,7 +2760,14 @@ function medKaart(id) {
   }).join('');
   $('gkBalk').hidden = m.vol; $('gkBalk').firstChild.style.width = m.pct + '%';
   $('gkNog').textContent = medNog(m); $('gkNu').textContent = (m.nu !== m.v ? 'Beste: ' : 'Nu: ') + fmt(m.v) + (m.eenheid || '');
-  GAL.nu = m; trToon(m, m.niv); $('gkDicht').focus({ preventScroll: true });
+  GAL.nu = m; trToon(m, m.niv); trVlieg(); $('gkDicht').focus({ preventScroll: true });
+}
+/* alleen de trofee komt van het schap naar je toe: het schap, de lamp en de naam blijven staan */
+function trVlieg() {
+  var van = GAL.terug && GAL.terug.querySelector('img'), im = $('gkMed').querySelector('img'); if (!van || !im || !im.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var a = van.getBoundingClientRect(), b = im.getBoundingClientRect(), vak = GAL.terug; if (!a.width || !b.width) return;
+  vak.classList.add('weg'); setTimeout(function () { vak.classList.remove('weg'); }, 460);
+  im.animate([{ transform: 'translate(calc(-50% + ' + (a.left + a.width / 2 - b.left - b.width / 2).toFixed(1) + 'px),' + (a.top + a.height / 2 - b.top - b.height / 2).toFixed(1) + 'px) scale(' + (a.width / b.width).toFixed(3) + ')' }, { transform: 'translate(-50%,0) scale(1)' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.25,1)' });
 }
 function bindGalerij() {
   $('galerij').addEventListener('click', function (e) {
@@ -4940,7 +4975,7 @@ function setTopColor() {
     var c = m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)] : base, k = dark ? 0.16 : 0.13;
     var hx = function (arr) { return '#' + arr.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); };
     var mix = base.map(function (v, i) { return v * (1 - k) + c[i] * k; }), out = hx(mix);
-    var kb = dark ? 0.4 : 0.42, band = $('galerij') && !$('galerij').hidden ? '#101622' : hx(base.map(function (v, i) { return v * (1 - kb) + c[i] * kb; }));   // statusbalk en bovenkant: dezelfde heldere sporttint
+    var kb = dark ? 0.4 : 0.42, band = hx(base.map(function (v, i) { return v * (1 - kb) + c[i] * kb; }));   // statusbalk en bovenkant: dezelfde heldere sporttint
     var ACC2 = { padel: '#00c8ff', tennis: '#ffc23a', pickleball: '#7de3b0' }; document.documentElement.style.setProperty('--acc2', ACC2[data.settings.sport] || '#00c8ff');
     document.documentElement.style.setProperty('--topc', out); document.documentElement.style.setProperty('--topk', hex); document.documentElement.style.setProperty('--topband', band);
     ['themeLight', 'themeDark'].forEach(function (id) { var t = document.getElementById(id); if (t) t.setAttribute('content', band); });
@@ -6133,7 +6168,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 139, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 140, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

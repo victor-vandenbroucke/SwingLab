@@ -2810,9 +2810,9 @@ function startMatch() {
 /* vlot bewegen zoals een mens: versnellen, afremmen bij aankomst, en op tijd bij de bal zijn */
 function moveRunner(w, tx, ty, dt, now) {
   var dx = tx - w.x, dy = ty - w.y, d = Math.sqrt(dx * dx + dy * dy);
-  var vmax = 6.2, want = Math.min(vmax, d * 3.2);
-  if (w.cT && w.cT > now) want = Math.min(8.5, Math.max(want, d / Math.max(0.12, (w.cT - now) / 1000 - 0.1)));
-  var tvx = d > 0.01 ? dx / d * want : 0, tvy = d > 0.01 ? dy / d * want : 0, k = 1 - Math.exp(-dt * 7);
+  var vmax = 6.2, want = Math.min(vmax, d * 3.2), haast = w.cT && w.cT > now;
+  if (haast) want = Math.min(8.5, Math.max(want, d / Math.max(0.12, (w.cT - now) / 1000 - 0.25)));
+  var tvx = d > 0.01 ? dx / d * want : 0, tvy = d > 0.01 ? dy / d * want : 0, k = 1 - Math.exp(-dt * (haast ? 11 : 7));
   w.vx = (w.vx || 0) + (tvx - (w.vx || 0)) * k; w.vy = (w.vy || 0) + (tvy - (w.vy || 0)) * k;
   w.x += w.vx * dt; w.y += w.vy * dt;
   if (S.sport === 'padel') {
@@ -2979,54 +2979,70 @@ function shotChoices(b, recv, twoBounce, kind) {
   list.push(last);
   return list;
 }
+/* Hoe snel moet deze speler lopen om op tijd bij punt p te zijn? Een armlengte hoeft hij niet te lopen. */
+function loopSnelheid(w, p, t) { return Math.max(0, dist2([w.x, w.y], p) - 1.1) / Math.max(0.1, t - 0.15); }
+function loopMax(w) { return w.kind === 'human' ? 8.5 : 5.4 + 2 * botLvl(w); }
+/* Aan het net: het punt op de rechte vlucht waar de speler de bal uit de lucht kan nemen. Te hoog, te laag of te ver = niets. */
+function raakInLucht(wps, recv, lob) {
+  var A = wps[0], B = wps[1], nY = court().L / 2, yn = zoneY(recv.team, 'net'), best = null, bc = 1e9;
+  for (var i = 4; i < 60; i++) {
+    var t = B.t * i / 60, f = i / 60, z = A.p[2] + A.vz * t - G / 2 * t * t, p = [A.p[0] + (B.p[0] - A.p[0]) * f, A.p[1] + (B.p[1] - A.p[1]) * f, z];
+    if (recv.team === 0 ? p[1] > nY - 0.8 : p[1] < nY + 0.8) continue;
+    if (lob ? (z < 2 || z > 2.5 || A.vz - G * t > 0) : (z < 0.4 || z > 2.4)) continue;
+    if (Math.abs(p[1] - yn) > (lob ? 5.5 : 1.4) || loopSnelheid(recv, p, t) > loopMax(recv)) continue;
+    var c = Math.abs(p[1] - yn) + Math.abs(z - (lob ? 2.3 : 1.2)) * 0.8;
+    if (c < bc) { bc = c; best = { p: p, t: t }; }
+  }
+  return best;
+}
+/* Na de stuit vliegt de bal met zijn eigen snelheid en richting verder, bij padel ook via het glas.
+   Uit die baan kiest de speler het beste raakpunt voor de tweede stuit. */
+function raakNaStuit(wps, recv, spinF) {
+  var C = court(), L = C.L, nY = L / 2, A = wps[0], B = wps[1], T = B.t, sb = surfBounce(), k = sb.keep * spinF;
+  var bx = C.glass ? C.Wd / 2 - 0.05 : 99, by = C.glass ? 0.05 : -99;   /* een bal vlak bij het glas moet ertegen kaatsen, niet erdoor */
+  var sim = simulateVel([clamp(B.p[0], -bx, bx), clamp(B.p[1], by, L - by), 0.001], [(B.p[0] - A.p[0]) / T * k, (B.p[1] - A.p[1]) / T * k, sb.e * Math.abs(A.vz - G * T)], 2.6);
+  var eind = sim.bounceTimes[0] || 2.4, near = recv.team === 0, bc = 1e9, bi = -1, bw = null;
+  for (var i = 4; i < sim.pts.length - 1; i++) {
+    var t = i * sim.dt, p = sim.pts[i]; if (t > eind - 0.03) break;
+    var diep = near ? -p[1] : p[1] - L, naarNet = near ? nY - p[1] : p[1] - nY;
+    if (naarNet < 0.4 || (C.glass && (diep > -0.25 || Math.abs(p[0]) > C.Wd / 2 - 0.2))) continue;
+    var v = loopSnelheid(recv, p, T + t), c = Math.abs(p[2] - 1) * 1.6 + v * 0.25 + Math.max(0, v - loopMax(recv) * 0.92) * 6 + (p[2] < 0.3 ? 2 : 0)
+      + Math.max(0, diep - (near ? 1 : 2)) * 3 + Math.max(0, Math.abs(p[0]) - (C.Wd / 2 + 1.5)) * 3 + (t < 0.2 ? 1 : 0);
+    if (c < bc) { bc = c; bi = i; bw = p; }
+  }
+  if (bi < 0) { bi = Math.max(1, Math.min(sim.pts.length - 1, Math.round(eind * 0.6 / sim.dt))); bw = sim.pts[bi]; }
+  var tc = bi * sim.dt, uit = sim.wallHits.filter(function (w) { return w.t < tc - 0.01; }).map(function (w) { return { p: w.p, kind: 'wall', t: T + w.t }; });
+  uit.push({ p: bw.slice(), kind: '', t: T + tc });
+  return uit;
+}
 function launchShot(hitter, from, land, recv, vh, now, firstT, kind) {
   var C = court(), L = C.L, nY = L / 2, toNear = recv.team === 0, wps, cx, cy, cz = 1.0, glass = false;
   kind = kind || 'drive';
-  // lob naar iemand aan het net: vaak een smash of bandeja, anders terug naar achteren
+  /* versie 117: de bal volgt zijn eigen lijn (rechtdoor, stuit, glas). De ontvanger zoekt waar hij hem kan raken en loopt ernaartoe. */
   var twoBounce = S.sport === 'pickleball' && (MS.shotNo || 0) < 2;   // pickleball: de return en de derde bal moeten eerst stuiten
-  var overhead = !twoBounce && kind === 'lob' && recv.zone === 'net' && Math.random() < 0.6;
-  if (kind === 'lob' && recv.zone === 'net' && !overhead) setZone(recv.team, 'back');
-  var volley = !twoBounce && recv.zone === 'net' && kind !== 'lob' && kind !== 'serve' && kind !== 'drop';
-  if (overhead) {
-    // de bal wordt boven het hoofd geraakt, iets achter de netpositie
-    cy = zoneY(recv.team, 'net') + (toNear ? -1.3 : 1.3);
-    var tt0 = clamp((cy - from[1]) / ((land[1] - from[1]) || 0.001), 0.3, 1);
-    cx = inCageX(from[0] + (land[0] - from[0]) * tt0); cz = 2.35;
-    wps = [{ p: from.slice(), kind: '', t: 0 }, { p: [cx, cy, cz], kind: '', t: 0 }];
-    wps[1].t = Math.max(0.9, dist2(from, wps[1].p) / vh);
-  } else if (volley) {
-    // aan het net: de bal wordt uit de lucht genomen, voor hij stuitst
-    cy = zoneY(recv.team, 'net');
-    var tt = clamp((cy - from[1]) / ((land[1] - from[1]) || 0.001), 0.2, 1);
-    cx = inCageX(from[0] + (land[0] - from[0]) * tt); cz = 1.15;
-    wps = [{ p: from.slice(), kind: '', t: 0 }, { p: [cx, cy, cz], kind: '', t: 0 }];
-    wps[1].t = Math.max(0.35, dist2(from, wps[1].p) / vh) * (recv.kind === 'human' ? 1.25 : 1);   // iets meer tijd voor een volley
-    if (recv.kind === 'human') showShot(recv.name + ': volley! Tik hem terug of houd je racket ervoor');
+  var aanNet = !twoBounce && recv.zone === 'net' && kind !== 'serve' && kind !== 'drop';
+  var T1 = firstT || Math.max(0.35, dist2(from, land) / vh);
+  if (aanNet && kind !== 'lob' && recv.kind === 'human') T1 *= 1.25;   // iets meer tijd voor een volley
+  wps = buildPath([{ p: from.slice(), kind: '', t: 0 }, { p: [land[0], land[1], 0], kind: 'ground', t: T1 }]);
+  T1 = wps[1].t;
+  var volley = false, overhead = false, uitLucht = aanNet && (kind !== 'lob' || Math.random() < 0.6) ? raakInLucht(wps, recv, kind === 'lob') : null;
+  if (uitLucht) {
+    overhead = uitLucht.p[2] > 1.9; volley = !overhead;
+    wps = [wps[0], { p: uitLucht.p, kind: '', t: uitLucht.t }];
+    if (volley && recv.kind === 'human') showShot(recv.name + ': volley! Tik hem terug of houd je racket ervoor');
   } else {
-    var deep = toNear ? land[1] < 4.2 : land[1] > L - 4.2;
-    glass = S.sport === 'padel' && deep && kind !== 'drop' && (recv.kind === 'human' || Math.random() < 0.75);
-    wps = [{ p: from.slice(), kind: '', t: 0 }, { p: [land[0], land[1], 0], kind: 'ground', t: 0 }];
-    wps[1].t = firstT || Math.max(0.35, dist2(from, wps[1].p) / vh);
-    if (glass) {
-      // padel: na de stuits tegen de achterwand en dan terug het veld in
-      var wallP = [clamp(land[0] * 1.05, -C.Wd / 2 + 0.3, C.Wd / 2 - 0.3), toNear ? 0 : L, 0.9 + Math.random() * 0.6];
-      cx = inCageX(wallP[0] * 0.85); cy = toNear ? 1.7 : L - 1.7;
-      wps.push({ p: wallP, kind: 'wall', t: wps[1].t + Math.max(0.2, dist2(wps[1].p, wallP) / (vh * 0.7 * surfBounce().sp)) });
-      wps.push({ p: [cx, cy, 1.0], kind: '', t: wps[2].t + Math.max(0.3, dist2(wallP, [cx, cy]) / (vh * 0.45)) });
-    } else {
-      var by = zoneY(recv.team, recv.zone === 'net' && kind !== 'lob' ? 'net' : 'back');
-      cy = toNear ? clamp(Math.min(land[1] - 1.6, by + 0.6), -1.0, land[1] - 0.8) : clamp(Math.max(land[1] + 1.6, by - 0.6), land[1] + 0.8, L + 1.0);
-      if (kind === 'drop') { cy = toNear ? clamp(land[1] - 1.2, 0, nY - 0.6) : clamp(land[1] + 1.2, nY + 0.6, L); cz = 0.55; }
-      cx = inCageX(land[0] + (recv.x0 - land[0]) * 0.25); cy = inCageY(cy);
-      var spinF = hitter.kind === 'human' ? ({ topspin: 1.1, slice: 0.84, lob: 0.95 })[S.lastSpin] || 1 : 1;   // topspin komt sneller door, slice blijft hangen
-      wps.push({ p: [cx, cy, cz], kind: '', t: wps[1].t + Math.max(0.28, dist2(wps[1].p, [cx, cy]) / (vh * (kind === 'drop' ? 0.45 : 0.7) * surfBounce().sp * spinF)) });   // gras sneller, gravel trager
-    }
+    if (aanNet) setZone(recv.team, 'back');   // de bal gaat over de speler aan het net heen
+    var spinF = hitter.kind === 'human' ? ({ topspin: 1.1, slice: 0.84, lob: 0.95 })[S.lastSpin] || 1 : 1;   // topspin komt sneller door, slice blijft hangen
+    raakNaStuit(wps, recv, spinF).forEach(function (q) { if (q.kind === 'wall') glass = true; wps.push(q); });
   }
+  var eind = wps[wps.length - 1].p; cx = eind[0]; cy = eind[1]; cz = eind[2];
   buildPath(wps);
   if (window.__shotLog) window.__shotLog.push({ overhead: overhead, kind: kind, volley: volley, glass: glass, recvZone: recv.zone, recvTeam: recv.team, hitter: hitter.name });  // alleen voor tests
   MS.who.forEach(function (o) { if (o !== recv) goHome(o); });
   var Tf = wps[wps.length - 1].t, b = { kind: 'in', match: true, dr: { type: overhead ? 'overhead' : (volley ? 'volley' : 'ground'), P: cy }, side: 1, anySide: false, t0: now, Tf: Tf, wps: wps, evIdx: 1,
     c: [cx, cy, cz], tContact: now + Tf * 1000, judged: false, wrong: false, cand: null, trail: [], hitter: hitter, recv: recv, shot: kind, volley: volley || overhead, overhead: overhead, viaGlass: glass };
+  /* te snel of te ver: een bot haalt hem dan niet meer */
+  b.nietTeHalen = recv.kind === 'bot' && loopSnelheid(recv, [cx, cy], Tf) > loopMax(recv);
   if (overhead) showShot(recv.name + ': smash!');
   if (kind === 'smash' || (hitter && hitter.sk === 'over' && kind !== 'serve')) shake(0.5);
   // aan welke kant van de ontvanger komt de bal: forehand of backhand?
@@ -3037,7 +3053,7 @@ function launchShot(hitter, from, land, recv, vh, now, firstT, kind) {
   if (Math.abs(relx) < 0.35) sideR = recv.hand === 'left' ? -1 : 1;     // recht op het lijf: forehand
   var reach = cz > 1.8 ? 0.25 : 0.78;
   b.side = sideR * face;
-  recv.tx = inCageX(cx - sideR * face * reach); recv.ty = inCageY(cy - face * 0.25); recv.cT = b.tContact;
+  recv.tx = inCageXT(cx - sideR * face * reach); recv.ty = inCageY(cy - face * 0.25); recv.cT = b.tContact;
   recv.sk = cz > 1.8 ? 'over' : ((sideR > 0) === (recv.hand !== 'left') ? 'fh' : 'bh');
   b.expDir = recv.sk === 'bh' ? 'bh' : 'fh';
   if (recv.kind === 'human') {
@@ -3221,7 +3237,7 @@ function matchTick(now) {
   if (MS.state === 'rally' && b && !b.judged && b.kind === 'in' && MS.receiver && MS.receiver.kind === 'human' && now > b.tContact + 45 &&
       !(isBlockable(b) && now <= b.tContact + 320 && MS.receiver.p && blockPose(MS.receiver.p, MS.receiver.team === 1, now))) continueBall(b, now);
   if (MS.state === 'rally' && b && !b.judged) {
-    if (MS.receiver.kind === 'bot') { if (now >= b.tContact - 15) botHit(b, now); }
+    if (MS.receiver.kind === 'bot') { if (now >= b.tContact - 15) { if (b.nietTeHalen || dist2([MS.receiver.x, MS.receiver.y], b.c) > 2) botTeLaat(b, now); else botHit(b, now); } }
     else if (isBlockable(b) && now >= b.tContact - 30 && now <= b.tContact + 320 && MS.receiver.p && blockPose(MS.receiver.p, MS.receiver.team === 1, now)) {
       var bp = blockPose(MS.receiver.p, MS.receiver.team === 1, now);
       b.block = true;
@@ -3233,6 +3249,12 @@ function matchTick(now) {
       pointTo(1 - MS.receiver.team, MS.receiver.name + ' mist de bal');
     }
   }
+}
+/* versie 117: de bal is te snel of te ver weg. Hij vliegt gewoon door en het punt is voor wie sloeg */
+function botTeLaat(b, now) {
+  var w = MS.receiver;
+  continueBall(b, now); b.judged = true; MS.state = 'busy';
+  later(function () { pointTo(1 - w.team, w.name + ' kan er niet bij'); }, 700);
 }
 /* een bot raakt de bal: meestal goed terug, soms een fout, afhankelijk van het niveau */
 function botHit(b, now) {
@@ -3312,7 +3334,7 @@ function onMatchSwing(pl, m) {
   w.sk = b.overhead ? 'over' : (m.dir === 'bh' ? 'bh' : 'fh');   // je eigen keuze
   // de speler staat bij de bal op het moment dat jij slaat (ook als je vroeger of later koos dan verwacht)
   var pb = ballPos(b, now), fc = w.team === 0 ? 1 : -1, sdx = (m.dir === 'bh') === (w.hand !== 'left') ? -1 : 1;
-  w.tx = inCageX(pb[0] - sdx * fc * 0.7); w.ty = inCageY(pb[1] - fc * 0.25); w.x += (w.tx - w.x) * 0.6; w.y += (w.ty - w.y) * 0.6; w.cT = now;
+  w.tx = inCageXT(pb[0] - sdx * fc * 0.7); w.ty = inCageY(pb[1] - fc * 0.25); w.x += (w.tx - w.x) * 0.6; w.y += (w.ty - w.y) * 0.6; w.cT = now;
   var speed = clamp(+m.speed || 0, 0, 160), lift = typeof m.lift === 'number' ? m.lift : null, faceAz = typeof m.az === 'number' ? clamp(m.az, -35, 35) : null;
   var p = ballPos(b, now), mir = w.team === 1, ph = mir ? [-p[0], L - p[1], p[2]] : p;
   balls = balls.filter(function (x) { return x !== b; });

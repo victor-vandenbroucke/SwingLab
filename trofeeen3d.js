@@ -1,4 +1,4 @@
-/* SwingLab: 21 trofeeën als echte 3D-modellen (versie 140: eenvoudiger en abstracter, gemaakt om te printen).
+/* SwingLab: 33 trofeeën als echte 3D-modellen (versie 140: eenvoudiger en abstracter, gemaakt om te printen).
    Maten in mm, y is omhoog, de voet staat op y = 0 en de naam kijkt naar +z.
    Regels voor elke vorm: nergens vlakker dan 45 graden overhangen (dus geen ondersteuning nodig), geen dunne deeltjes,
    en zo weinig mogelijk kleuren in dezelfde laag. Elk onderdeel is een gesloten vorm.
@@ -171,7 +171,18 @@ var SwingTrofee = (function () {
   /* handvat van een racket: zwart, met drie brede ringen */
   Doos.prototype.steel = function (h) { var p = [[0, B - 1], [7.4, B - 1]]; for (var k = 1; k < 4; k++) { var y = B + h * k / 4; p.push([7.4, y - 1.6], [6.2, y - 0.4], [6.2, y + 0.4], [7.4, y + 1.6]); } p.push([7.4, B + h], [0, B + h]); return this.bij('voet', draai(p, { seg: 36, rand: 0.3 }), 30); };
 
-  /* ---------- de 21 trofeeën ---------- */
+  /* druppel: een cirkel met een punt van 45 graden (op = punt omhoog), q = straal waarmee de punt is afgerond */
+  function druppel(x, y, r, q, op) { var u = [], n = N(48, 24), s = op ? -1 : 1, k, a; for (k = 0; k <= n; k++) { a = -PI / 4 + 1.5 * PI * k / n; u.push([x + Math.cos(a) * r, y + s * Math.sin(a) * r]); } for (k = 0; k <= 8; k++) { a = 1.25 * PI + PI / 2 * k / 8; u.push([x + Math.cos(a) * q, y + s * (-(r - q) * Math.SQRT2 + Math.sin(a) * q)]); } return op ? u.reverse() : u; }
+  /* staaf met ronde einden van (x0,y0) naar (x1,y1) */
+  function staaf(x0, y0, x1, y1, r) { var w = Math.atan2(y1 - y0, x1 - x0), u = [], n = N(12, 8), k; for (k = 0; k <= n; k++) { var a = w - PI / 2 + PI * k / n; u.push([x1 + Math.cos(a) * r, y1 + Math.sin(a) * r]); } for (k = 0; k <= n; k++) { a = w + PI / 2 + PI * k / n; u.push([x0 + Math.cos(a) * r, y0 + Math.sin(a) * r]); } return u; }
+  /* padelracket dat schuin uit de voet komt: slank genoeg om ook onder een hoek zonder ondersteuning te printen */
+  Doos.prototype.racket = function (x, z, hoek) {
+    var g = [[0, 79], [0, 88], [0, 70], [8, 79], [-8, 79]].map(function (c) { return cirkel(c[0], c[1], 2.3, N(14, 10)).reverse(); }), o = { x: x, y: B, z: z, rz: hoek };
+    this.bij('metaal', zet(plaat(spiegel([[4.6, -4]].concat(rond([[4.6, 40], [6, 47], [11, 59], [16, 71], [17.6, 81], [15.600, 91.500], [9, 98.500], [0, 100.500]]))), 9.6, 1.8, g), o), 30);
+    return this.bij('accent', zet(plaat(spiegel(rond([[0, 55], [5, 57.5], [10.5, 68], [13, 80], [11, 90], [6, 94.5], [0, 96]])), 11.2, 0.8, g), o), 34);
+  };
+
+  /* ---------- de trofeeën ---------- */
   var T = {
     /* Goede slagen: één vloeiende kelk met de bal erin */
     goed: function (d) {
@@ -282,6 +293,93 @@ var SwingTrofee = (function () {
       for (k = 0; k < 8; k++) { var l = (k + 1) % 8, m = (k + 7) % 8, g = 2 * k, g1 = g + 1, g2 = (g + 2) % 16; v.push([k, 8 + k, l], [k, 8 + m, 16 + g, 8 + k], [8 + k, 16 + g, 16 + g1], [8 + k, 16 + g1, 16 + g2], [48 + m, 48 + k, 32 + g], [48 + k, 32 + g1, 32 + g], [48 + k, 32 + g2, 32 + g1], [56, 48 + k, 48 + m]); }
       for (k = 0; k < n; k++) v.push([16 + k, 32 + k, 32 + (k + 1) % n, 16 + (k + 1) % n]);
       d.bij('accent', zet(richt(vlakken(p, v)), { y: y + 6, ry: PI / 8 }), 3); d.bij('metaal', draai([[0, B - 1], [23, B - 1], [23, B + 3]].concat(krul([[17, B + 8], [10, B + 18], [9, B + 26]]), [[20.5, B + 38.5], [20.5, B + 42], [0, B + 42]]), { seg: 64, rand: 0.8 }));
+    },
+
+    /* ---------- versie 143: twaalf nieuwe trofeeën ---------- */
+    /* Winnaar: een beker met twee gekruiste rackets erachter */
+    winst: function (d) {
+      d.voet(); [-1, 1].forEach(function (s) { d.racket(-s * 1, s < 0 ? -17 : -9, -s * 0.37); });
+      d.bij('metaal', zet(draai([[0, B - 1], [19, B - 1], [19, B + 1.5]].concat(krul([[14, B + 5.5], [8, B + 14], [7.2, B + 23], [10, B + 32], [17, B + 43], [21.5, B + 54], [23, B + 65]], 18), [[20, B + 65], [18.5, B + 58], [0, B + 58]]), { seg: 72, rand: 0.9 }), { z: 7, y: B * 0.12, s: 0.88 }), 40); d.bal(0, B + 59, 7, 15);
+    },
+    /* Winstreeks: een trap van bekertjes */
+    winreeks: function (d) {
+      d.voet(); [0, 1, 2].forEach(function (k) {
+        var x = -21.5 + 21.5 * k, h = 11 + 20 * k; d.plak('accent', [[-11, -1], [11, -1], [11, h], [-11, h]], 34, 1.2, { x: x }, 30);
+        d.bij('metaal', zet(draai([[0, h - 1], [8.8, h - 1], [8.8, h + 1.6]].concat(krul([[6.4, h + 4], [3.9, h + 9], [3.9, h + 14], [6.6, h + 20], [9.4, h + 27], [10.3, h + 35]], 14), [[8.6, h + 35], [8, h + 31], [0, h + 31]]), { seg: 48, rand: 0.6 }), { x: x, y: B }), 40); if (k === 2) d.bal(x, B + h + 36, 0, 7.6);
+      });
+    },
+    /* Reuzendoder: de grote bal barst onder de kleine */
+    reus: function (d) {
+      d.voet(); d.kelk(0, B + 36, 0, 35, 14); var b = [], lijnen = [[[0.12, 0], [0.42, 0.42], [0.66, -0.1], [0.94, 0.26], [1.18, -0.12], [1.5, 0.14]], [[0.66, -0.1], [0.86, -0.5], [1.12, -0.62]], [[0.94, 0.26], [1.06, 0.62], [1.3, 0.72]], [[0.12, 3], [0.5, 3.4], [0.8, 2.9], [1.15, 3.3]]];
+      lijnen.forEach(function (l) { for (var k = 1; k < l.length; k++) for (var j = 0; j <= 12; j++) { var t = j / 12, v = l[k - 1][0] + (l[k][0] - l[k - 1][0]) * t, u = l[k - 1][1] + (l[k][1] - l[k - 1][1]) * t; b.push(V(Math.sin(v) * Math.sin(u), Math.cos(v), Math.sin(v) * Math.cos(u))); } });
+      d.bij('accent', bol(0, B + 36, 0, 35, function (q) { var c = -1; for (var j = 0; j < b.length; j++) c = Math.max(c, q.dot(b[j])); return 1 - 0.055 * (1 - glad((Math.acos(Math.min(1, c)) - 0.03) / 0.055)); }, 260, 170), 60);
+      d.kelk(0, B + 84, 0, 14, 6); d.bal(0, B + 84, 0, 14);
+    },
+    /* Perfect: de bal precies in het midden van een gouden ring */
+    perfect: function (d) {
+      d.voet(); d.bij('metaal', zet(plaat(druppel(0, 42, 38, 7, true), 15, 2.4, [druppel(0, 42, 28, 3, true).reverse()]), { y: B }), 30); d.plak('metaal', [[-15, -1], [15, -1], [27, 15.2], [0, 7], [-27, 15.2]], 15, 1.6);
+      d.bij('metaal', draai([[0, B + 9], [5, B + 9], [5, B + 27], [0, B + 27]], { seg: 40 })); d.kelk(0, B + 45, 0, 18, 5); d.bal(0, B + 45, 0, 18);
+    },
+    /* Foutloos: een ketting van ballen met een vinkje */
+    foutloos: function (d) {
+      d.voet(); var cy = 43, R = 41, r = 24, m = (R + r) / 2, h = (R - r) / 2, top = 69, u = [], n = N(40, 20), k, a;
+      for (k = 0; k <= n; k++) { a = PI + k / n * PI; u.push([Math.cos(a) * R, cy + Math.sin(a) * R]); } for (k = 0; k <= 12; k++) { a = k / 12 * PI; u.push([m + Math.cos(a) * h, top + Math.sin(a) * h]); }
+      for (k = 0; k <= n; k++) { a = 2 * PI - k / n * PI; u.push([Math.cos(a) * r, cy + Math.sin(a) * r]); } for (k = 0; k <= 12; k++) { a = k / 12 * PI; u.push([-m + Math.cos(a) * h, top + Math.sin(a) * h]); }
+      d.plak('metaal', u, 15, 2, null, 30); d.plak('metaal', [[-15, -1], [15, -1], [29, 14], [0, 6], [-29, 14]], 15, 1.6);
+      [[-m, top - 1], [-m, cy + 1], [m, cy + 1], [m, top - 1]].concat([-0.72, 0, 0.72].map(function (q) { return [Math.sin(q * 1.05) * m, cy - Math.cos(q * 1.05) * m]; })).forEach(function (q) { [0, PI].forEach(function (w) { d.bij('bal', zet(koepel(6.4, 7.2), { x: q[0], y: B + q[1], ry: w }), 50); }); });
+      d.plak('accent', [[-4, 14], [22, 65], [12.5, 70], [-4.8, 34], [-12.6, 42], [-19.8, 33]], 17, 1.8);
+    },
+    /* De muur: hier komt geen bal voorbij */
+    muur: function (d) {
+      d.voet(); var H = 11.4, rij = [[-31, -10.6, 10.6, 31], [-31, -21, 0, 21, 31], [-31, -10.6, 10.6, 31], [-31, -21, 0, 21, 31], [-31, -15.6, null, 15.6, 31], [-31, -19, null, 19, 31]];
+      rij.forEach(function (q, y) { for (var k = 1; k < q.length; k++) { var a = q[k - 1], b = q[k]; if (a == null || b == null) continue; var w = b - a, x = (a + b) / 2, y0 = y * H; d.plak('accent', [[-w / 2 - 0.2, -1], [w / 2 + 0.2, -1], [w / 2 + 0.2, H - 0.9], [-w / 2 - 0.2, H - 0.9]], 19, 0, { x: x, y: B + y0 }, 30); d.plak('metaal', [[-w / 2 + 0.9, 0.2], [w / 2 - 0.9, 0.2], [w / 2 - 0.9, H - 0.6], [-w / 2 + 0.9, H - 0.6]], 22.4, 1.8, { x: x, y: B + y0 }, 30); } });
+      d.kelk(0, B + 57, 0, 14.6, 6); d.bal(0, B + 57, 0, 14.6);
+    },
+    /* Vrienden: een high five */
+    vrienden: function (d) {
+      d.voet(); /* een hand uit één stuk, met de duim naar rechts */
+      var vg = [[13.4, 18, 85], [4.5, 6.2, 94], [-4.5, -6.2, 95], [-13.4, -18.2, 83]], hand = [[-10, -3], [10, -3], [10, 24], [17.2, 36]].concat(staaf(9, 32, 28.5, 63, 4.8).slice(0, N(12, 8) + 1), [[17.4, 53]]);
+      vg.forEach(function (f, k) { if (k) hand.push([(f[0] + vg[k - 1][0]) / 2, 61]); hand = hand.concat(staaf(f[0], 62, f[1], f[2], 3.9).slice(0, N(12, 8) + 1)); }); hand.push([-17.3, 58], [-17.2, 36], [-10, 24]);
+      [1, -1].forEach(function (s) {
+        var M = { x: -s * 5.5, y: B, z: s * 7, rz: s * 0.15 }, op = function (st, pt, dik, rand) { d.bij(st, zet(plaat(s < 0 ? pt : pt.map(function (q) { return [-q[0], q[1]]; }).reverse(), dik, rand), M), 30); };
+        op(s > 0 ? 'metaal' : 'accent', hand, 14.6, 2.2); op('bal', [[-9.6, 5.5], [9.6, 5.5], [11.4, 7.6], [11.4, 18], [-11.4, 18], [-11.4, 7.6]], 16.6, 1.7);
+      });
+    },
+    /* Duels: een rond schild met twee gekruiste rackets */
+    duels: function (d) {
+      d.voet(); var sch = function (o) { return spiegel([[10 - o * 0.7, o ? 14 : -1]].concat(rond([[12 - o * 0.7, 2 + o * 1.9], [27 - o, 20 + o * 0.9], [36 - o, 42], [38 - o, 64], [37 - o, 84]]), o ? [[37 - o, 88], [20, 87], [0, 95]] : [[42, 92], [36, 99], [21, 94], [0, 104]])); };
+      d.plak('metaal', sch(0), 17, 2.4, null, 24); d.plak('accent', sch(6.5), 19, 0.9, null, 24);
+      var g = [[0, 29], [0, 35.500], [0, 22.500], [6, 29], [-6, 29]].map(function (c) { return cirkel(c[0], c[1], 1.7, N(12, 9)).reverse(); });
+      [-1, 1].forEach(function (s) { var o = { y: B + 41, rz: -s * 0.57 }; d.bij('metaal', zet(plaat(spiegel([[2.9, -25]].concat(rond([[2.9, 3], [4.2, 8], [9.5, 15.500], [13.2, 24], [13.4, 32], [10.5, 40], [5.5, 44], [0, 45]]))), 23.6, 1.7, g), o), 34); d.bij('bal', zet(plaat(spiegel(rond([[0, 12], [4.5, 14], [8.5, 21], [9.8, 29.500], [7.8, 37], [4, 40.500], [0, 41.500]])), 24.8, 0.6, g), o), 34); });
+    },
+    /* Samen spelen: twee rackets naast elkaar */
+    samen: function (d) {
+      d.voet(); [[-17.6, 1, 'metaal', 'accent'], [17.6, 0.88, 'accent', 'metaal']].forEach(function (q, j) {
+        var x = q[0], s = q[1], p = [[0, B - 1], [6.6, B - 1]]; for (var k = 1; k < 4; k++) { var y = B + 29 * s * k / 4; p.push([6.6, y - 1.5], [5.5, y - 0.4], [5.5, y + 0.4], [6.6, y + 1.5]); } p.push([6.6, B + 29.5 * s], [0, B + 29.5 * s]); d.bij('voet', zet(draai(p, { seg: 32, rand: 0.3 }), { x: x }), 30);
+        var g = [[0, 0], [0, 9], [0, -9], [8, 0], [-8, 0]].map(function (c) { return cirkel(c[0] * s, (76 + c[1]) * s, 2.3, N(14, 10)).reverse(); });
+        d.bij(q[2], zet(plaat(spiegel([[6.6 * s, 29 * s]].concat(rond([[7.6, 32], [13, 43], [17.5, 56], [19.2, 71], [18, 87], [11.500, 98], [0, 102]].map(function (c) { return [c[0] * s, c[1] * s]; })))), 13, 2, g), { x: x, y: B }), 34);
+        d.bij(q[3], zet(plaat(spiegel(rond([[0, 49], [7, 51.5], [12, 60], [14, 74], [12.6, 87], [7.500, 94], [0, 96.5]].map(function (c) { return [c[0] * s, c[1] * s]; }))), 14.8, 0.8, g), { x: x, y: B }), 34);
+      }); d.bal(0, B + 8.4, 19, 12);
+    },
+    /* Marathon: een stopwatch */
+    marathon: function (d) {
+      d.voet(); var y = 44, k; d.plak('metaal', [[-15, -1], [15, -1], [29, 16], [-29, 16]], 18, 1.8); d.bij('metaal', zet(schijf(40, 19, 2.2), { y: B + y })); d.bij('accent', zet(schijf(32.5, 21.2, 0.9), { y: B + y }));
+      d.plak('metaal', [[-5, 80], [5, 80], [5, 88], [10.5, 93.5], [10.5, 101], [-10.5, 101], [-10.5, 93.5], [-5, 88]], 15, 1.6); d.bij('metaal', zet(plaat([[-5.6, 36], [5.6, 36], [5.6, 50], [-5.6, 50]], 13, 1.6), { y: B + y, rz: -PI / 4 }), 24);
+      for (k = 0; k < 12; k++) d.bij('metaal', zet(plaat([[-1.5, k % 3 ? 25 : 21.5], [1.5, k % 3 ? 25 : 21.5], [1.5, 29.5], [-1.5, 29.5]], 23, 0.8), { y: B + y, rz: k * PI / 6 }), 24);
+      [1, -1].forEach(function (s) { d.bij('metaal', zet(plaat([[-3, -6], [3, -6], [1.7, 21], [-1.7, 21]], 2.6, 0.9), { y: B + y, z: s * 11, rz: -s * 0.78 }), 24); d.bij('bal', zet(koepel(5.4, 12), { y: B + y, ry: s > 0 ? 0 : PI }), 50); });
+    },
+    /* Volle week: zeven zuilen, een voor elke dag, met de ster in het midden */
+    volweek: function (d) {
+      d.voet(); d.bij('metaal', draai([[0, B - 1], [10, B - 1], [10, B + 56], [18, B + 64], [18, B + 71.500], [0, B + 71.500]], { seg: 64, rand: 1.2 }), 40);
+      for (var k = 0; k < 7; k++) { var a = (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 2 * PI / 7; d.bij('accent', zet(draai([[0, B - 1], [8.4, B - 1], [8.4, B + 10 + k * 7], [0, B + 10 + k * 7]], { seg: 44, rand: 1.4 }), { x: Math.sin(a) * 21, z: Math.cos(a) * 21 }), 40); }
+      d.bij('metaal', zet(ster(28.500, 3.6, 9.500), { y: B + 85 }), 12);
+    },
+    /* Trouwe speler: een boom die blijft groeien, met vruchten in de kleur van je niveau */
+    trouw: function (d) {
+      d.voet(); d.bij('metaal', draai([[0, B - 1], [18, B - 1]].concat(krul([[13.5, B + 2.500], [8.8, B + 9], [7.4, B + 18], [7.8, B + 34], [9.4, B + 52]], 14), [[0, B + 62]]), { seg: 56, rand: 0.6 }), 40);
+      function kroon(x, y, z, r, van) { var k = r * 0.75, h = y - r * 0.62; d.bij('bal', zet(draai([[0, h - k + van], [van, h - k + van], [k, h], [0, h + 3]], { n: 14, rand: 0 }), { x: x, y: B, z: z }), 4); d.bij('bal', bol(x, B + y, z, r, null, 1, 1), 4); }
+      [[-24, 56, 0, 18.5], [24, 61, -1, 17.5]].forEach(function (q) { d.bij('metaal', buis(lijn([[0, B + 4, 0], [q[0] * 0.56, B + q[1] - 36, 0], [q[0] * 0.98, B + q[1] - 16, q[2]]]), function () { return 5.8; }, { stap: 16, seg: 16 }), 60); kroon(q[0], q[1], q[2], q[3], 5); }); kroon(0, 83, 0, 26, 8);
+      [[-10, 85, 0, 26], [11, 83.500, 0, 26], [1, 99, 0, 26], [-27, 57, 0, 18.5], [28, 62, -1, 17.5]].forEach(function (q, k) { var c = k < 3 ? [0, 83] : k === 3 ? [-24, 56] : [24, 61], z = Math.sqrt(Math.max(1, q[3] * q[3] - Math.pow(q[0] - c[0], 2) - Math.pow(q[1] - c[1], 2))) - 0.4; [1, -1].forEach(function (s) { d.bij('metaal', zet(koepel(5.4, z), { x: q[0], y: B + q[1], ry: s > 0 ? 0 : PI }), 50); }); });
     }
   };
   /* een bol veelvlak: elk vlak naar buiten richten */

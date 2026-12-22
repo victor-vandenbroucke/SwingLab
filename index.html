@@ -1843,7 +1843,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 142</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 143</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2662,18 +2662,57 @@ var VG_IC = {
   scherm: '<rect x="4" y="4" width="16" height="12" rx="2"/><path d="M2 20h20"/>',
   beker: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5.500H4.200c0 3 1.100 4.500 3.300 5M17 5.500h2.800c0 3-1.100 4.500-3.300 5"/><path d="M12 14v4M8.500 20.500h7M10 18h4"/>',
   klok: '<circle cx="12" cy="12" r="9.500"/><path d="M12 6.500V12l3.500 2"/>',
+  medaille: '<circle cx="12" cy="15" r="6"/><path d="M8.500 10 5.500 3h4L12 8l2.500-5h4l-3 7"/>',
+  trap: '<path d="M3 20.500v-5h6v-5h6v-5h6v15z"/>',
+  reus: '<circle cx="12" cy="15.500" r="6"/><circle cx="12" cy="5.500" r="3"/>',
+  ring: '<path d="m12 2.500 5.500 6.400a7.500 7.500 0 1 1-11 0z"/><circle cx="12" cy="14" r="2.500"/>',
+  vinken: '<path d="M2.500 12.500 7 17l9.500-10"/><path d="m12 16 1 1 8.500-10"/>',
+  muur: '<rect x="3" y="4.500" width="18" height="15" rx="1.500"/><path d="M3 9.500h18M3 14.500h18M9 4.500v5M15 4.500v5M12 9.500v5M9 14.500v5M15 14.500v5"/>',
+  hand: '<path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.500V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.800 0-4.500-.860-5.990-2.340l-3.600-3.600a2 2 0 0 1 2.830-2.820L7 15"/>',
+  schild: '<path d="M12 2.500 20 5v6.500c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V5z"/><path d="m9 8.500 6 6M15 8.500l-6 6"/>',
+  samen: '<circle cx="9" cy="8" r="4"/><path d="M2.500 20.500a6.500 6.500 0 0 1 13 0"/><path d="M16 4.300a4 4 0 0 1 0 7.400M18.500 14.700a6.500 6.500 0 0 1 3 5.800"/>',
+  stopwatch: '<circle cx="12" cy="14" r="8"/><path d="m12 14 3-3M9.500 2.500h5M12 2.500V6"/>',
+  zuilen: '<path d="M3 20.500v-4M7.500 20.500v-7M12 20.500V10M16.500 20.500v-7M21 20.500v-4"/><circle cx="12" cy="5" r="1.500"/>',
+  boom: '<path d="M12 21.500V13M12 17l2.500-2.500"/><path d="M8 16.500a4 4 0 0 1-.7-7.900 5 5 0 0 1 9.400 0 4 4 0 0 1-.7 7.900"/>',
   shirt: '<path d="M8.500 3.500 3 6l2 5 2.200-.8V20.500h9.600V10.200L19 11l2-5-5.500-2.500a3.600 3.600 0 0 1-7 0z"/>'
 };
 function vgIc(n) { return '<svg class="li" viewBox="0 0 24 24" aria-hidden="true">' + VG_IC[n] + '</svg>'; }
 /* elke trofee heeft niveaus (n); v = wat je ooit haalde, nu = waar je nu staat (bij Reeks begin je na een rustdag opnieuw) */
-var VG_REK = ['Slagen', 'Records', 'Volhouden', 'Sporten', 'Momenten', 'Spelen', 'Toewijding'];
+var VG_REK = ['Slagen', 'Records', 'Volhouden', 'Sporten', 'Momenten', 'Spelen', 'Toewijding', 'Wedstrijden', 'Precisie', 'Samen', 'Uithouding'];
+/* ---------- versie 143: wat er tijdens het spelen op het grote scherm gebeurt, telt voor de nieuwe trofeeën ----------
+   stats.tel = tellers, stats.rij = de reeks waar je nu in zit, stats.med = je beste ooit, stats.duels = gewonnen uitdagingen */
+function trTel(k) { var t = isObj(data.stats.tel) ? data.stats.tel : (data.stats.tel = {}); t[k] = (+t[k] || 0) + 1; }
+function trReeks(k, goed) {
+  var r = isObj(data.stats.rij) ? data.stats.rij : (data.stats.rij = {}), m = isObj(data.stats.med) ? data.stats.med : (data.stats.med = {}), was = +r[k] || 0;
+  r[k] = goed ? was + 1 : 0; if (r[k] > (+m[k] || 0)) m[k] = r[k]; return r[k] !== was;
+}
+function trSlag(m) {
+  if (m.verdict === 'Let') return;
+  if (m.hit && m.perfect) trTel('perfect');
+  if (m.hit && /^Blok/.test(m.verdict)) trTel('muur');
+  if (trReeks('foutloos', !!m.hit)) save();
+}
+function trWedstrijd(m, sterker) {
+  if (m.won) trTel('winst'); trReeks('winreeks', !!m.won);
+  if (m.won && m.ranked && sterker) trTel('reus');
+  if (lobbyCount() > 1) trTel('samen');
+  save();
+}
+/* gewonnen duels onthouden: het account haalt alleen de laatste 30 op */
+function trDuels() {
+  if (!ME || data.meta.haalRij || data.meta.owner !== ME.id) return;
+  var l = Array.isArray(data.stats.duels) ? data.stats.duels : [], n = l.length;
+  CLOUD.challenges.forEach(function (c) { var k = String(c.id).slice(0, 8); if (chStand(c).st === 'gewonnen' && l.indexOf(k) < 0) l.push(k); });
+  if (l.length !== n) { data.stats.duels = l.slice(-80); saveLocal(); cloudSoon(); }
+}
 /* ander = { s, sp, med }: de cijfers van een andere speler, die worden alleen gelezen */
 function vgMedailles(st, dagen, doelDagen, ander) {
   var s = ander ? ander.s : VS(), top = Math.max(s.best.padel || 0, s.best.tennis || 0, s.best.pickleball || 0), sporten = Object.keys(SPORTS).filter(function (k) { return s.perSport[k] > 0; }).length;
-  var topDag = 0, weken = {}, weekend = 0, tref = 0, beste = 0, vroeg = 0, laat = 0, laptop = 0, k;
-  for (k in s.days) { var r = s.days[k]; if (!r || !(r.s > 0)) continue; var d = keyToDate(k), wd = d.getDay(), wk = dayKey(addDays(d, -((wd + 6) % 7))); topDag = Math.max(topDag, r.h || 0); weken[wk] = (weken[wk] || 0) + (r.h || 0); if (wd === 0 || wd === 6) weekend++; }
+  var topDag = 0, weken = {}, weekend = 0, tref = 0, beste = 0, vroeg = 0, laat = 0, laptop = 0, duur = 0, perWeek = {}, maanden = {}, tel = isObj(s.tel) ? s.tel : {}, rij = isObj(data.stats.rij) ? data.stats.rij : {}, k;
+  for (k in s.days) { var r = s.days[k]; if (!r || !(r.s > 0)) continue; var d = keyToDate(k), wd = d.getDay(), wk = dayKey(addDays(d, -((wd + 6) % 7))); topDag = Math.max(topDag, r.h || 0); weken[wk] = (weken[wk] || 0) + (r.h || 0); if (wd === 0 || wd === 6) weekend++; perWeek[wk] = (perWeek[wk] || 0) + 1; maanden[k.slice(0, 7)] = 1; }
   s.sessions.forEach(function (x) {
     var u = new Date(x.t).getHours(); if (u >= 5 && u < 9) vroeg++; if (u >= 21 || u < 5) laat++; if (x.mode === 'tv') laptop++;
+    duur = Math.max(duur, Math.floor(Math.min((x.dur || 0) / 6e4, (x.swings || 0) / 2)));   /* alleen als je ook echt slaat */
     beste = Math.max(beste, x.hits || 0); if (x.swings >= 20) tref = Math.max(tref, Math.min(100, Math.floor(x.hits / x.swings * 100)));
   });
   var lijst = [
@@ -2697,13 +2736,25 @@ function vgMedailles(st, dagen, doelDagen, ander) {
     { id: 'rang', rek: 5, ic: 'beker', naam: 'Competitie', uit: 'SwingPoints uit ranking. Elk niveau is een divisie.', v: ander ? ander.sp : mySP(), n: DIVS.slice(1).map(function (x) { return x[3]; }), eenheid: ' SP' },
     { id: 'tijd', rek: 6, ic: 'klok', naam: 'Speeltijd', uit: 'Uren gespeeld, alles samen.', v: Math.floor(s.timeMs / 36e5), n: [1, 5, 10, 25, 50], eenheid: ' uur' },
     { id: 'week', rek: 6, ic: 'kalender', naam: 'Topweek', uit: 'De meeste goede slagen in één week.', v: Object.keys(weken).reduce(function (a, w) { return Math.max(a, weken[w]); }, 0), n: [200, 500, 1000, 2000, 5000] },
-    { id: 'kast', rek: 6, ic: 'shirt', naam: 'Verzamelaar', uit: 'Spullen gekocht in de winkel.', v: ander ? 0 : data.settings.owned.filter(function (x) { return !/^(div|venue):/.test(x); }).length, n: [1, 5, 10, 20, 30] }
+    { id: 'kast', rek: 6, ic: 'shirt', naam: 'Verzamelaar', uit: 'Spullen gekocht in de winkel.', v: ander ? 0 : data.settings.owned.filter(function (x) { return !/^(div|venue):/.test(x); }).length, n: [1, 5, 10, 20, 30] },
+    { id: 'winst', rek: 7, ic: 'medaille', naam: 'Winnaar', uit: 'Gewonnen wedstrijden op het grote scherm.', v: +tel.winst || 0, n: [1, 5, 20, 50, 100] },
+    { id: 'winreeks', rek: 7, ic: 'trap', naam: 'Winstreeks', uit: 'Win wedstrijden na elkaar, zonder te verliezen.', v: ander ? 0 : +rij.winreeks || 0, nu: +rij.winreeks || 0, n: [2, 3, 5, 8, 12] },
+    { id: 'reus', rek: 7, ic: 'reus', naam: 'Reuzendoder', uit: 'Win in ranking van een tegenstander uit een hogere divisie.', v: +tel.reus || 0, n: [1, 3, 10, 25, 50] },
+    { id: 'perfect', rek: 8, ic: 'ring', naam: 'Perfect', uit: 'Perfecte slagen op het grote scherm.', v: +tel.perfect || 0, n: [10, 100, 500, 2000, 5000] },
+    { id: 'foutloos', rek: 8, ic: 'vinken', naam: 'Foutloos', uit: 'Goede slagen na elkaar op het grote scherm, zonder fout.', v: ander ? 0 : +rij.foutloos || 0, nu: +rij.foutloos || 0, n: [10, 20, 40, 75, 150] },
+    { id: 'muur', rek: 8, ic: 'muur', naam: 'De muur', uit: 'Ballen geblokt door je racket stil voor je te houden.', v: +tel.muur || 0, n: [5, 25, 100, 300, 1000] },
+    { id: 'vrienden', rek: 9, ic: 'hand', naam: 'Vrienden', uit: 'Vrienden die je in de app hebt.', v: ME && !ander ? CLOUD.friends.length : 0, n: [1, 3, 5, 10, 20] },
+    { id: 'duels', rek: 9, ic: 'schild', naam: 'Duels', uit: 'Uitdagingen gewonnen van je vrienden.', v: Array.isArray(s.duels) ? s.duels.length : 0, n: [1, 5, 15, 30, 60] },
+    { id: 'samen', rek: 9, ic: 'samen', naam: 'Samen spelen', uit: 'Wedstrijden met 2 of meer telefoons op één scherm.', v: +tel.samen || 0, n: [1, 5, 20, 50, 100] },
+    { id: 'marathon', rek: 10, ic: 'stopwatch', naam: 'Marathon', uit: 'Je langste training.', v: duur, n: [10, 20, 30, 45, 60], eenheid: ' min' },
+    { id: 'volweek', rek: 10, ic: 'zuilen', naam: 'Volle week', uit: 'Weken waarin je elke dag speelde, van maandag tot zondag.', v: Object.keys(perWeek).filter(function (w) { return perWeek[w] > 6; }).length, n: [1, 2, 5, 10, 25] },
+    { id: 'trouw', rek: 10, ic: 'boom', naam: 'Trouwe speler', uit: 'Maanden waarin je minstens een keer speelde.', v: Object.keys(maanden).length, n: [1, 3, 6, 12, 24] }
   ];
   /* een trofee raak je nooit kwijt: het hoogste ooit blijft bewaard, ook als oude trainingen uit de lijst vallen of je SP zakt */
   var hoog = ander ? ander.med : isObj(data.stats.med) ? data.stats.med : {}, nieuw = false;
   lijst.forEach(function (m) {
     var ooit = Math.max(+hoog[m.id] || 0, m.v); (ME && !ander ? CLOUD.others : []).forEach(function (o) { if (o && isObj(o.med)) ooit = Math.max(ooit, +o.med[m.id] || 0); });
-    if (/^(vroeg|laat|laptop|tref|beste|rang|doel|kast)$/.test(m.id)) { if (ooit > (+hoog[m.id] || 0)) { hoog[m.id] = ooit; nieuw = true; } m.v = ooit; }
+    if (/^(vroeg|laat|laptop|tref|beste|rang|doel|kast|winreeks|foutloos|vrienden|marathon)$/.test(m.id)) { if (ooit > (+hoog[m.id] || 0)) { hoog[m.id] = ooit; nieuw = true; } m.v = ooit; }
   });
   if (nieuw && !ander) { data.stats.med = hoog; saveLocal(); }
   return lijst.map(function (m) {
@@ -4340,7 +4391,7 @@ function tvOnData(m) {
     $('tvVerdict').textContent = m.won ? 'Gewonnen!' : 'Verloren';
     $('tvVerdict').className = 'tv-verdict num ' + (m.won ? 'good' : 'bad');
     $('tvSub').textContent = m.text + (m.st ? '. Jij: ' + m.st.hits + ' van ' + m.st.swings + ' slagen goed, ' + m.st.perfect + ' perfect.' : '');
-    var stronger = !!(m.oppDiv != null ? m.oppDiv > divIndexFor(mySP()) : false);
+    var stronger = !!(m.oppDiv != null ? m.oppDiv > divIndexFor(mySP()) : false); trWedstrijd(m, stronger);
     if (m.ranked) {
       if (metAccount()) beloon('ranked', 0, m.won, stronger).then(function (d) { if (d && TVS) $('tvSub').textContent += ' ' + divLabel(); renderRankCard(); });
       else { var dm = applyDivision(data.settings.sport, m.won, stronger); save(); $('tvSub').textContent += ' ' + dm; if (/^Promotie/.test(dm)) toast(dm); }
@@ -4354,12 +4405,12 @@ function tvOnData(m) {
   }
   if (m.type === 'venues') { TVS.venues = { sport: m.sport, list: m.list || [] }; renderVenuePick(); return; }
   if (m.type === 'phase') { TVS.tvPhase = m.phase; if (TVS.step === 'play') renderPlayDrills(); return; }
-  if (m.type === 'outcome') { if (m.text) $('tvSub').textContent = m.text + (m.points ? ', +' + m.points : ''); return; }
+  if (m.type === 'outcome') { if (m.outcome && m.outcome !== 'in') trReeks('foutloos', false); if (m.text) $('tvSub').textContent = m.text + (m.points ? ', +' + m.points : ''); return; }
   if (m.type === 'result') {
     var el = $('tvVerdict');
     el.textContent = m.verdict;
     el.className = 'tv-verdict num ' + (m.hit ? 'good' : 'bad');
-    if (m.swung) tvCommit(m);
+    trSlag(m); if (m.swung) tvCommit(m);
     if (m.hit) buzz(m.perfect ? [20, 30, 20] : 25);
   } else if (m.type === 'round') {
     TVS.rounds++;
@@ -5216,6 +5267,9 @@ function combineStats(list) {
     Object.keys(s.best).forEach(function (k) { out.best[k] = Math.max(out.best[k] || 0, s.best[k] || 0); });
     Object.keys(s.days).forEach(function (k) { var d = s.days[k] || {}, o = out.days[k] || (out.days[k] = { s: 0, h: 0 }); o.s += d.s || 0; o.h += d.h || 0; });
     out.sessions = out.sessions.concat(s.sessions || []);
+    if (isObj(s.tel)) { out.tel = out.tel || {}; Object.keys(s.tel).forEach(function (k) { out.tel[k] = (+out.tel[k] || 0) + (+s.tel[k] || 0); }); }
+    ['med', 'rij'].forEach(function (g) { if (isObj(s[g])) { out[g] = out[g] || {}; Object.keys(s[g]).forEach(function (k) { out[g][k] = Math.max(+out[g][k] || 0, +s[g][k] || 0); }); } });
+    if (Array.isArray(s.duels)) out.duels = (out.duels || []).concat(s.duels).filter(function (x, i, l) { return l.indexOf(x) === i; });
   });
   out.sessions.sort(function (a, b) { return a.t - b.t; });
   out.sessions = out.sessions.slice(-200);
@@ -5328,7 +5382,7 @@ function cloudLoadSocial() {
     CLOUD.friends = fr.filter(function (f) { return f.status === 'accepted'; }).map(function (f) { return f.requester === me.id ? f.addressee : f.requester; });
     CLOUD.incoming = fr.filter(function (f) { return f.status === 'pending' && f.addressee === me.id; }).map(function (f) { return f.requester; });
     CLOUD.outgoing = fr.filter(function (f) { return f.status === 'pending' && f.requester === me.id; }).map(function (f) { return f.addressee; });
-    CLOUD.groups = r[2] || []; CLOUD.members = r[3] || []; CLOUD.challenges = r[4] || [];
+    CLOUD.groups = r[2] || []; CLOUD.members = r[3] || []; CLOUD.challenges = r[4] || []; trDuels();
   });
 }
 
@@ -6225,7 +6279,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 142, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 143, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

@@ -1967,13 +1967,13 @@ function studioSetup() {
   if (STUDIO.wacht && performance.now() < STUDIO.wacht) return false;   /* versie 120: even wachten op jouw uiterlijk, anders laden we eerst een verkeerd model */
   if (!G3.studio) {
   var sc = new THREE.Scene(); sc.background = new THREE.Color('#141922');
-  sc.add(new THREE.HemisphereLight(0xe8f0ff, 0x2a2e36, 0.8));
+  var hemi = new THREE.HemisphereLight(0xe8f0ff, 0x2a2e36, 0.8); sc.add(hemi);
   var key = new THREE.DirectionalLight(0xffffff, 1.35); key.position.set(2.5, 6, -5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
   var kc = key.shadow.camera; kc.left = -3; kc.right = 3; kc.top = 3; kc.bottom = -1; kc.near = 1; kc.far = 20; key.shadow.bias = -0.0005; sc.add(key);
   var rim = new THREE.DirectionalLight(0x9fc4ff, 0.9); rim.position.set(-4, 3, 5); sc.add(rim);
   var floor = new THREE.Mesh(new THREE.CircleGeometry(3.2, 72), new THREE.MeshStandardMaterial({ color: 0x14181f, roughness: 0.85 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
   var ring = new THREE.Mesh(new THREE.RingGeometry(3.1, 3.2, 72), new THREE.MeshBasicMaterial({ color: new THREE.Color(SPORT_HEX[S.sport]) })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.002; sc.add(ring);
-  G3.studio = { scene: sc, cam: new THREE.PerspectiveCamera(30, 1, 0.1, 60), chars: [null, null], ring: ring,
+  G3.studio = { scene: sc, cam: new THREE.PerspectiveCamera(30, 1, 0.1, 60), chars: [null, null], ring: ring, floor: floor, hemi: hemi,
     w: [{ x: 0.75, y: 0, team: 0, hand: 'right', spd: 0, runPh: 0, name: 'Man' }, { x: -0.75, y: 0, team: 0, hand: 'right', spd: 0, runPh: 0, name: 'Vrouw' }] };
   }
   var st = G3.studio, ok = true;
@@ -2006,22 +2006,29 @@ function renderRacketStudio(now) {
     g.position.y = -(b.min.y + b.max.y) / 2; R0.draai.add(g); R0.w = sz.x; R0.h = sz.y; R0.key = key;
   }
   if (STUDIO.rkAuto) STUDIO.rkY += Math.min(50, now - R0.last) * 0.0005; R0.last = now;
-  var sig = [key, STUDIO.rkX, STUDIO.rkY, W, H, px].join(); if (R0.sig === sig) return; R0.sig = sig;   // niets veranderd: niet opnieuw tekenen (spaart batterij)
+  var sig = [key, STUDIO.rkX, STUDIO.rkY, W, H, px, DONKER && DONKER.matches].join(); if (R0.sig === sig) return; R0.sig = sig;   // niets veranderd: niet opnieuw tekenen (spaart batterij)
   R0.draai.rotation.set(STUDIO.rkX || 0, STUDIO.rkY || 0, 0);
   var cam = R0.cam, t = Math.tan(cam.fov * Math.PI / 360); cam.aspect = W / H; cam.position.set(0, 0, Math.max(R0.h / 2 / t, R0.w / 2 / t / cam.aspect) * 1.1 + 0.1); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
-  var gr = ctx.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, Math.max(W, H) * 0.7); gr.addColorStop(0, '#35445c'); gr.addColorStop(1, '#141b26'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  studioGrond();
   var enc = r.outputEncoding; r.outputEncoding = THREE.sRGBEncoding; r.render(R0.scene, cam); r.outputEncoding = enc;
   ctx.drawImage(r.domElement, 0, 0, W, H);
   if (!STUDIO.rkOk) { STUDIO.rkOk = true; try { parent.postMessage({ type: 'swinglab-racket-ok' }, location.origin); } catch (e) {} }
 }
+/* versie 144: achtergrond van Jouw speler. Licht overdag, zodat je ook een donkere speler goed ziet; rustig donkerblauw in de donkere modus */
+var DONKER = null; try { DONKER = matchMedia('(prefers-color-scheme: dark)'); } catch (e) {}
+function studioGrond() {
+  var d = DONKER && DONKER.matches, g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, d ? '#3a475c' : '#e6ecf4'); g.addColorStop(1, d ? '#182130' : '#a9b9ce'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); return d;
+}
 function renderStudio(now) {
   if (STUDIO.solo && STUDIO.focus === 'racket' && G3 && USE3D) { renderRacketStudio(now); return; }
   if (G3 && G3.rkStudio) G3.rkStudio.sig = '';
-  ctx.fillStyle = '#141922'; ctx.fillRect(0, 0, W, H);
-  if (!studioSetup()) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '600 22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(!USE3D ? 'De karakters hebben 3D nodig' : (STUDIO.chars.some(function (c) { return PLAYERS3D[modelFor(c.av)].failed; }) ? 'Een 3D-model kon niet geladen worden' : 'Karakters laden…'), W / 2, H / 2); ctx.textAlign = 'left'; return; }
+  var donker = true; if (STUDIO.solo) donker = studioGrond(); else { ctx.fillStyle = '#141922'; ctx.fillRect(0, 0, W, H); }
+  if (!studioSetup()) { ctx.fillStyle = donker ? 'rgba(255,255,255,.8)' : 'rgba(20,28,40,.75)'; ctx.font = '600 22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(!USE3D ? 'De karakters hebben 3D nodig' : (STUDIO.chars.some(function (c) { return PLAYERS3D[modelFor(c.av)].failed; }) ? 'Een 3D-model kon niet geladen worden' : 'Karakters laden…'), W / 2, H / 2); ctx.textAlign = 'left'; return; }
   var st = G3.studio, dt = Math.min(0.05, Math.max(0, (now - (st.last || now)) / 1000)); st.last = now;
   var px = Math.min(DPR, 1.5); if (G3.w !== W || G3.h !== H || G3.px !== px) { G3.r.setPixelRatio(px); G3.r.setSize(W, H, false); G3.w = W; G3.h = H; G3.px = px; }
   st.ring.material.color.set(SPORT_HEX[S.sport]);
+  if (STUDIO.solo) { st.scene.background = null; var dk = PLAYERS3D[modelFor(STUDIO.chars[0].av)].dark; st.hemi.intensity = dk ? 2.2 : 0.8;   /* anders zie je het gezicht van een donkere speler amper */ st.floor.material.color.set(donker ? (dk ? '#0f141d' : '#1b2433') : dk ? '#31343a' : '#565a63'); }
   STUDIO.chars.forEach(function (c, i) {
     var w = st.w[i], a = STUDIO.anim, thc = (STUDIO.rot || 0) * Math.PI / 180, sg = i === 0 ? 1 : -1; w.av = c.av; w.name = c.name != null ? c.name : c.label;
     var off = STUDIO.chars.length === 1 ? 0 : 0.75;
@@ -3438,7 +3445,7 @@ function makeRigged(av) {
     o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
     var list = [].concat(o.material).map(function (m0) {
       var m = m0.clone(), n = m.name || ''; m.userData.map0 = m.map; m.userData.r0 = m.roughness; mats.push(m);
-      if (/jersey number/i.test(n)) { o.visible = false; o.userData.hideAlways = true; }
+      if (/jersey number/i.test(n) || (id === 'm_donker' && /^skin details$/i.test(n))) { o.visible = false; o.userData.hideAlways = true; }   /* versie 144: dat laagje maakte het haar van de donkere man wit */
       else if (/collar|cuffs/i.test(n)) cat.shirt.push(m);
       else if (/^skin$/i.test(n)) cat.skin.push(m);
       else if (/hair|buzz|braid|afro|cornrow|mohawk/i.test(n)) { cat.hair.push(m); cat.hairMesh.push(o); }
@@ -3625,7 +3632,28 @@ function realLook(H3, av, sport) {
   C.hair.forEach(function (m) { tintHair(m, AVC.hairCol[av.hairCol] || '#5a3a22'); });   // haarkleur werkt nu ook op donker haar
   C.hairMesh.forEach(function (o) { o.visible = av.hair === 'eigen'; });
   var tint = SKIN_TINT[PLAYERS3D[H3.modelId].dark ? 'donker' : 'licht'][av.skin] || '#ffffff';
-  C.skin.forEach(function (m) { m.color.set(tint); });
+  var kaal = av.hair === 'kaal' && PLAYERS3D[H3.modelId].dark;
+  C.skin.forEach(function (m) { m.color.set(tint); if (PLAYERS3D[H3.modelId].dark) { var hm = kaal ? kaleHuid(m.userData.map0) : m.userData.map0; if (m.map !== hm) { m.map = hm; m.needsUpdate = true; } } });
+}
+/* versie 144: bij een donkere huid is kort haar op de hoofdhuid getekend. Voor "Kaal" wordt dat deel van de textuur huidkleur */
+function kaleHuid(tex) {
+  if (!tex || !tex.image) return tex; tex.userData = tex.userData || {}; if (tex.userData.kaal) return tex.userData.kaal;
+  try {
+    var img = tex.image, w = img.width || 1024, h = img.height || 1024, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var c = cv.getContext('2d'); c.drawImage(img, 0, 0, w, h);
+    var x0 = Math.round(w * 0.63), x1 = Math.round(w * 0.86), y0 = Math.round(h * 0.17), y1 = Math.round(h * 0.86), d = c.getImageData(x0, y0, x1 - x0, y1 - y0), p = d.data, i;
+    /* huidkleur van het voorhoofd meten, een tikje donkerder want de schedel vangt meer licht */
+    var vh = c.getImageData(Math.round(w * 0.775), Math.round(h * 0.47), Math.round(w * 0.025), Math.round(h * 0.07)).data, k = [0, 0, 0];
+    for (i = 0; i < vh.length; i += 4) { k[0] += vh[i]; k[1] += vh[i + 1]; k[2] += vh[i + 2]; }
+    k = k.map(function (v) { return v / (vh.length / 4) * 0.86; });
+    for (i = 0; i < p.length; i += 4) {
+      var x = (i / 4 % d.width) / d.width, f = Math.max(0, Math.min(1, (34 - (p[i] - p[i + 2])) / 18)) * Math.max(0, Math.min(1, (1 - x) / 0.22)), n = ((p[i] + p[i + 1] + p[i + 2]) / 3 - 24) * 0.25;
+      p[i] += (k[0] + n - p[i]) * f; p[i + 1] += (k[1] + n - p[i + 1]) * f; p[i + 2] += (k[2] + n - p[i + 2]) * f;
+    }
+    c.putImageData(d, x0, y0);
+    var t = new THREE.CanvasTexture(cv); t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.encoding = tex.encoding; t.anisotropy = tex.anisotropy; t.userData.gedeeld = true;
+    tex.userData.kaal = t; return t;
+  } catch (e) { return tex; }
 }
 /* lichaamsbouw toepassen op het skelet: na elke animatiestap, zodat het tijdens het bewegen klopt */
 function applyBody(H3, b) {

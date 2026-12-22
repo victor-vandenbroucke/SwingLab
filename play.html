@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d1424">
+<meta property="og:site_name" content="SwingLab">
+<meta property="og:title" content="SwingLab op je laptop">
+<meta property="og:description" content="Speel of kijk live mee op het grote scherm.">
+<meta property="og:image" content="https://victor-vandenbroucke.github.io/SwingLab/icon-512.png">
+<meta name="twitter:card" content="summary">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -314,7 +319,7 @@ body.match .hud-top{display:none!important}
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '126';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '127';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek);
 function $(id) { return document.getElementById(id); }

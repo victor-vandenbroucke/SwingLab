@@ -10,6 +10,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SwingLab">
 <meta name="description" content="Train je slagen voor padel, tennis en pickleball met je telefoon als racket.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SwingLab">
+<meta property="og:title" content="SwingLab: je telefoon is je racket">
+<meta property="og:description" content="Speel gratis padel, tennis en pickleball, alleen of tegen je vrienden.">
+<meta property="og:url" content="https://victor-vandenbroucke.github.io/SwingLab/">
+<meta property="og:image" content="https://victor-vandenbroucke.github.io/SwingLab/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta name="twitter:card" content="summary">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -1325,6 +1334,10 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   .toast{background:color-mix(in srgb, var(--topc,#0b0d10) 55%, #000);color:var(--ink);box-shadow:var(--op)}
   #btnAdmin{background:var(--lime)!important;color:var(--lime-ink)!important}
 }
+/* versie 127: voorbeeld van het bericht dat je doorstuurt */
+.inv-bel{margin:0 0 16px;padding:14px 16px;border-radius:20px 20px 6px 20px;font-size:15px;line-height:1.42;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere;background:color-mix(in srgb,var(--lime) 18%,transparent)}
+#view-profile #pfInvites:not(:empty){margin:0 0 14px}
+#pfInvites .vk-verzoek{margin:0;background-color:color-mix(in srgb,var(--lime) 22%,var(--surface))}
 /* ===== VERSIE 126: Profiel met spelerskaart, vrienden, duels en groepen ===== */
 .pf-kaart{display:flex;flex-direction:column;align-items:center;gap:0;margin:4px 0 18px;padding:24px 18px 18px;border-radius:26px;text-align:center;background-color:var(--lg2-tint);background-image:var(--lg2-fill);box-shadow:var(--lg2-rim)}
 .pf-foto{position:relative;display:block;padding:6px;border-radius:50%;cursor:pointer;background:conic-gradient(var(--divc,#9aa3ab) var(--pct,50%),color-mix(in srgb,var(--ink) 11%,transparent) 0)}
@@ -1573,7 +1586,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Slagen en records wissen</button>
-  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 126</span></p>
+  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 127</span></p>
   </section>
 </main>
 
@@ -1907,8 +1920,9 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 <div class="backdrop" id="inviteSheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="invTitle">
     <div class="rk-top"><h2 id="invTitle">Online uitnodigen</h2><button type="button" class="rk-x" id="invClose" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-    <p class="sheet-p" id="invText"></p>
-    <button type="button" class="start" id="invShare">Delen (WhatsApp, Berichten…)</button>
+    <p class="sheet-p">Dit bericht stuur je door:</p>
+    <p class="inv-bel" id="invText"></p>
+    <button type="button" class="start" id="invShare">Verstuur</button>
     <div id="invFriends" class="adlist"></div>
 
   </div>
@@ -4900,9 +4914,34 @@ function drillName(sport, id) { var l = TV_DRILLS[sport] || []; for (var i = 0; 
 var LEVEL_NAMES = { rustig: 'rustig', normaal: 'normaal', snel: 'snel' };
 
 /* ---------- online spelen: uitnodigen (delen of via een vriend in de app) ---------- */
+/* versie 127: elk bericht dat je doorstuurt heeft dezelfde opbouw: vraag, code, stappen, link, je naam */
+function appLink() { return location.origin + location.pathname.replace(/[^/]*$/, ''); }
+function bericht(o) {
+  var p = (ME && ME.profile) || {}, ik = p.first_name || String(p.display_name || '').trim().split(/\s+/)[0] || '';
+  return [o.vraag, o.uitleg, o.label + ': ' + o.code, 'Zo doe je mee:\n' + o.stappen.map(function (s, i) { return (i + 1) + '. ' + s; }).join('\n'), appLink(), o.extra, 'Tot op de baan!' + (ik ? '\n' + ik : '')]
+    .filter(Boolean).join('\n\n');
+}
 function inviteText(code) {
-  var base = location.origin + location.pathname.replace(/[^/]*$/, '');
-  return 'Speel online mee met SwingLab!\n\nMijn code: ' + code + '\n\n1. Open SwingLab: ' + base + '\n2. Tik op "Speel met laptop/computer".\n3. Tik de code ' + code + ' in.\n\nLive meekijken op je laptop:\n' + base + 'play.html?kijk=' + code + '\n\n(SwingLab is gratis: je telefoon is je racket.)';
+  return bericht({
+    vraag: 'Hoi! Speel je nu mee met mij? Ik sta klaar voor een spelletje ' + SPORTS[data.settings.sport].name.toLowerCase() + '.',
+    label: 'Code van het spel', code: code,
+    stappen: ['Open de link hieronder op je telefoon', 'Tik op "Speel met laptop/computer"', 'Vul de code in'],
+    extra: 'Liever kijken? Open dit op je laptop:\n' + appLink() + 'play.html?kijk=' + code
+  });
+}
+function vriendTekst(code) {
+  return bericht({
+    vraag: 'Hoi! Speel je mee met mij in SwingLab?', uitleg: 'Je telefoon is je racket, voor padel, tennis en pickleball. Het is gratis.',
+    label: 'Mijn vriendcode', code: code,
+    stappen: ['Open de link hieronder en maak een account', 'Tik op Profiel en open Vrienden', 'Vul mijn code in']
+  });
+}
+function groepTekst(g) {
+  return bericht({
+    vraag: 'Hoi! Kom je bij onze groep ' + g.name + ' in SwingLab?', uitleg: 'We hebben een eigen klassement. Je telefoon is je racket en het is gratis.',
+    label: 'Code van de groep', code: g.code,
+    stappen: ['Open de link hieronder en maak een account', 'Tik op Profiel en open Club of groep', 'Vul de code in']
+  });
 }
 function openInvite() {
   var code = TVS && TVS.code; if (!code) { toast('Verbind eerst met je laptop.'); return; }
@@ -4927,7 +4966,7 @@ function loadInvites(nu) {
     });
   }).then(function (rows) {
     var box = $('pfInvites'); if (!box) return;
-    box.innerHTML = (rows || []).map(function (r) { return '<div class="brow">' + avatarHTML(CLOUD.profiles[r.from_user]) + '<div class="who"><div>' + esc(nameOf(r.from_user)) + '</div><div>nodigt je uit voor ' + esc((SPORTS[r.sport] || {}).name || 'een match') + ' (code ' + esc(r.code) + ')</div></div><div class="acts"><button type="button" class="pill sm" data-join="' + esc(r.code) + '">Meedoen</button><button type="button" class="pill sm ghost" data-inv-weg="' + esc(r.id) + '">Weigeren</button></div></div>'; }).join('');
+    box.innerHTML = (rows || []).map(function (r) { return '<div class="vk-verzoek">' + avatarHTML(CLOUD.profiles[r.from_user]) + '<div class="vk-wie"><b>' + esc(nameOf(r.from_user)) + '</b><small>Speel je nu mee? ' + esc((SPORTS[r.sport] || {}).name || 'Een spel') + ' staat klaar.</small></div><div class="vk-knoppen"><button type="button" class="vk-b" data-join="' + esc(r.code) + '">Meedoen</button><button type="button" class="vk-b stil" data-inv-weg="' + esc(r.id) + '">Weigeren</button></div></div>'; }).join('');
   }, function () {});
 }
 /* versie 115: de code blijft bewaard, ook als de app eerst even opnieuw laadt of uitleg toont. Verbinden gebeurt binnen je tik (nodig voor de bewegingssensor) */
@@ -5023,7 +5062,7 @@ function deel(tekst) {
 }
 function deelMijnCode() {
   var c = ME && ME.profile && ME.profile.friend_code; if (!c) return;
-  deel('Speel mee met mij in SwingLab. Mijn vriendcode is ' + c + '. ' + location.origin + location.pathname);
+  deel(vriendTekst(c));
 }
 function pfFoto(id) { return avatarHTML(CLOUD.profiles[id] || (ME && id === ME.id ? ME.profile : null)); }
 function voornaam(id) { return id === ME.id ? 'Jij' : String(nameOf(id)).trim().split(/\s+/)[0]; }
@@ -5411,7 +5450,7 @@ function bindProfile() {
     var b = e.target.closest('button'); if (!b) return;
     var code = b.getAttribute('data-gr-code'), leave = b.getAttribute('data-gr-leave'), bord = b.getAttribute('data-gr-bord'), nodig = b.getAttribute('data-gr-deel');
     if (bord) { BD.scope = 'g:' + bord; BD.alles = false; renderBoardControls(); loadBoard(); $('dBoard').open = true; $('dBoard').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    if (nodig) { var g = CLOUD.groups.filter(function (x) { return x.id === nodig; })[0]; if (g) deel('Kom bij onze groep ' + g.name + ' in SwingLab. De groepscode is ' + g.code + '. ' + location.origin + location.pathname); return; }
+    if (nodig) { var g = CLOUD.groups.filter(function (x) { return x.id === nodig; })[0]; if (g) deel(groepTekst(g)); return; }
     if (code) { if (navigator.clipboard) navigator.clipboard.writeText(code).then(function () { toast('Groepscode gekopieerd.'); }, function () {}); return; }
     if (leave && confirm('Deze groep verlaten?')) q(SB.rpc('leave_group', { p_group: leave })).then(cloudLoadSocial).then(renderProfile, function (e2) { toast(cloudErr(e2)); });
   });
@@ -5494,12 +5533,12 @@ function bind() {
   $('pfSync').addEventListener('click', function () { if (CLOUD.syncErr && ME) { if (!ME.profile) cloudAfterLogin(); else { CLOUD.syncedAt = 0; cloudRefresh(); } } });
   $('tossBtn').addEventListener('click', doToss);
   $('invClose').addEventListener('click', function () { $('inviteSheet').hidden = true; });
-  $('invShare').addEventListener('click', function () { var t = $('invText').textContent; if (navigator.share) navigator.share({ title: 'SwingLab online', text: t }).catch(function () {}); else { try { navigator.clipboard.writeText(t); toast('Gekopieerd.'); } catch (e) {} } });
+  $('invShare').addEventListener('click', function () { deel($('invText').textContent); });
   $('invFriends').addEventListener('click', function (e) { var b = e.target.closest('[data-inv]'); if (b) sendInvite(b.getAttribute('data-inv')); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-join]'); if (b) { joinWithCode(b.getAttribute('data-join')); return; }
     var w = e.target.closest && e.target.closest('[data-inv-weg]'); if (!w) return;
-    var rij = w.closest('.brow'); if (rij) rij.remove();
+    var rij = w.closest('.vk-verzoek'); if (rij) rij.remove();
     SB.from('invites').delete().eq('id', w.getAttribute('data-inv-weg')).then(function () {}, function () {});
   });
   $('btnAdmin').addEventListener('click', openAdmin);
@@ -5663,7 +5702,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 126, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 127, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

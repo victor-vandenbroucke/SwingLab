@@ -1255,7 +1255,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 112</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 113</span></p>
   </section>
 </main>
 
@@ -2120,7 +2120,7 @@ function startTabbalk() {
   function actiefDoel() { var a = nav.querySelector('button[aria-current="page"]'); return a ? a.getAttribute('data-view') : null; }
 
   /* ---------- de vloeistof ---------- */
-  var F = { x: null, v: 0, xt: 0, vt: 0, doel: 0, w: 0, til: 0, tilNu: 0, tx: 0, ty: -1, vx: 0, vy: 0, q: 0, vq: 0, loop: 0, last: 0, zien: false };
+  var F = { x: null, v: 0, xt: 0, vt: 0, doel: 0, w: 0, til: 0, tilNu: 0, tx: 0, ty: 0, vx: 0, vy: 0, q: 0, vq: 0, loop: 0, last: 0, zien: false };
   /* maten van de bol, in px */
   var BOL_R = 26,    /* straal van de bol */
       RING = 1,      /* de rand van de balk loopt recht in de bol over (zoals in het voorbeeld) */
@@ -2223,16 +2223,16 @@ function startTabbalk() {
     F.v += (k * (F.doel - F.x) - c * F.v) * dt; F.x += F.v * dt;
     F.vt += (340 * (F.x - F.xt) - 26 * F.vt) * dt; F.xt += F.vt * dt;
     F.tilNu += (F.til - F.tilNu) * Math.min(1, dt * 14);
-    /* de punt sleept achter de beweging aan en komt daarna terug bovenaan; de vorm schommelt na zoals water */
-    var dx = Math.max(-1.35, Math.min(1.35, -F.v / 420)), dy = -Math.max(.12, 1 - Math.abs(dx) * .85);
+    /* stil is het een rond bolletje; bij bewegen sleept er een punt achteraan; de vorm schommelt na zoals water */
+    var dx = Math.max(-1.35, Math.min(1.35, -F.v / 420)), dy = -Math.abs(dx) * .12;
     F.vx += (260 * (dx - F.tx) - 17 * F.vx) * dt; F.tx += F.vx * dt;
     F.vy += (260 * (dy - F.ty) - 17 * F.vy) * dt; F.ty += F.vy * dt;
     F.vq += (-520 * F.q - 8.5 * F.vq + Math.max(-26, Math.min(26, (Math.abs(F.v) - Math.abs(v0)) / dt * -.0022))) * dt;
     F.q = Math.max(-.16, Math.min(.16, F.q + F.vq * dt));
     teken();
     var rust = !vast && Math.abs(F.doel - F.x) < .3 && Math.abs(F.v) < 5 && Math.abs(F.x - F.xt) < .3 && Math.abs(F.vt) < 5 && Math.abs(F.til - F.tilNu) < .01 &&
-      Math.abs(F.tx) < .01 && Math.abs(F.ty + 1) < .01 && Math.abs(F.q) < .003 && Math.abs(F.vq) < .05;
-    if (rust) { F.x = F.xt = F.doel; F.v = F.vt = 0; F.tilNu = F.til; F.tx = F.q = F.vx = F.vy = F.vq = 0; F.ty = -1; teken(); F.loop = 0; F.last = 0; return; }
+      Math.abs(F.tx) < .01 && Math.abs(F.ty) < .01 && Math.abs(F.q) < .003 && Math.abs(F.vq) < .05;
+    if (rust) { F.x = F.xt = F.doel; F.v = F.vt = 0; F.tilNu = F.til; F.tx = F.q = F.vx = F.vy = F.vq = 0; F.ty = 0; teken(); F.loop = 0; F.last = 0; return; }
     F.loop = requestAnimationFrame(stap);
   }
   function start() { if (!F.loop) { F.last = 0; F.loop = requestAnimationFrame(stap); } }
@@ -2278,7 +2278,7 @@ function startTabbalk() {
     F.w = w; F.doel = x; toonPil(true);
     if (F.x === null || rustig()) {
       if (F.loop) { cancelAnimationFrame(F.loop); F.loop = 0; }
-      F.x = F.xt = x; F.v = F.vt = 0; F.tilNu = F.til = 0; F.tx = F.q = F.vx = F.vy = F.vq = 0; F.ty = -1; teken(); return;
+      F.x = F.xt = x; F.v = F.vt = 0; F.tilNu = F.til = 0; F.tx = F.q = F.vx = F.vy = F.vq = 0; F.ty = 0; teken(); return;
     }
     if (animeer) { start(); return; }
     if (!F.loop) { F.x = F.xt = x; F.v = F.vt = 0; teken(); }
@@ -4032,6 +4032,8 @@ function setTopColor() {
     ['themeLight', 'themeDark'].forEach(function (id) { var t = document.getElementById(id); if (t) t.setAttribute('content', band); });
   } catch (e) {}
 }
+/* versie 113: wisselt de telefoon van licht naar donker (bv. 's avonds) terwijl de app openstaat, dan volgt de achtergrond mee */
+try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", setTopColor); } catch (e) {}
 function myFirst() { var p = (typeof ME !== 'undefined' && ME && ME.profile) || {}; return (p.first_name || String(myName()).trim().split(/\s+/)[0] || 'Speler').slice(0, 14); }
 /* punten tellen vloeiend op */
 function countTo(el, to) {
@@ -4970,7 +4972,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 112, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 113, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

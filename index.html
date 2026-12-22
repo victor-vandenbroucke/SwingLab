@@ -1325,6 +1325,125 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   .toast{background:color-mix(in srgb, var(--topc,#0b0d10) 55%, #000);color:var(--ink);box-shadow:var(--op)}
   #btnAdmin{background:var(--lime)!important;color:var(--lime-ink)!important}
 }
+/* ===== VERSIE 126: Profiel met spelerskaart, vrienden, duels en groepen ===== */
+.pf-kaart{display:flex;flex-direction:column;align-items:center;gap:0;margin:4px 0 18px;padding:24px 18px 18px;border-radius:26px;text-align:center;background-color:var(--lg2-tint);background-image:var(--lg2-fill);box-shadow:var(--lg2-rim)}
+.pf-foto{position:relative;display:block;padding:6px;border-radius:50%;cursor:pointer;background:conic-gradient(var(--divc,#9aa3ab) var(--pct,50%),color-mix(in srgb,var(--ink) 11%,transparent) 0)}
+#view-profile .pf-foto .avatar.big{display:flex;width:104px;height:104px;font-size:34px;background-color:#fff;box-shadow:none!important}
+.pf-cam{position:absolute;right:2px;bottom:4px;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--lime);color:var(--lime-ink)}
+.pf-cam .li{width:18px;height:18px}
+#view-profile .pf-kaart .pf-name{margin-top:14px;font-size:26px!important}
+#view-profile #pfDivision{order:0;width:auto}
+.pf-div{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:9px}
+.pf-div i{display:block;width:30px;height:30px}
+.pf-div i svg,.vk-div i svg{display:block;width:100%;height:100%}
+.pf-div span{font-size:15px;color:var(--ink2)}
+.pf-div b{margin-right:7px;color:var(--ink);font-weight:700}
+.pf-sp{margin-top:6px;font-size:14px;color:var(--ink2)}
+.pf-sp b{margin-right:8px;color:var(--ink);font-weight:700}
+.pf-codes{display:flex;gap:8px;justify-content:center;margin-top:16px}
+#view-profile .pf-codes .pf-code{display:flex;align-items:center;gap:9px;margin:0;padding:10px 16px;font-size:15px;letter-spacing:.04em;background:color-mix(in srgb,var(--ink) 8%,transparent);box-shadow:none!important}
+.pf-code .li{width:17px;height:17px;color:var(--ink2)}
+#view-profile .pf-kaart .pf-sync:not(:empty){margin-top:12px}
+#pfInvites:empty{display:none}
+/* knoppen */
+.vk-b{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;padding:10px 16px;border-radius:99px;font-size:14px;font-weight:700;line-height:1.2;cursor:pointer;background:var(--lime);color:var(--lime-ink)}
+.vk-b .li{width:17px;height:17px}
+.vk-b.stil{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
+.vk-b.rood{color:#e5484d}
+.vk-b.groen{background:#2fbf5b;color:#06210f}
+.vk-b.breed{display:flex;box-sizing:border-box;width:100%;margin-top:10px;padding:14px;font-size:15px}
+.vk-b:disabled{opacity:.4}
+.vk-ic{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin-right:-8px;border-radius:50%;color:var(--ink2)}
+/* koppen van de delen */
+#view-profile details>summary{gap:13px;padding:13px 18px 13px 14px!important}
+.sm-ic{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:14px;background:color-mix(in srgb,var(--lime) 20%,transparent);color:var(--ink)}
+.sm-ic .li{width:21px;height:21px}
+.sm-t{flex:1;min-width:0;line-height:1.25}
+.sm-t small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-profile summary .badge,#view-profile summary .sumlive{margin:0}
+#view-profile .pf-sub{margin:20px 0 10px}
+.vk-leeg{padding:16px 14px;border-radius:18px;font-size:14px;line-height:1.4;text-align:center;color:var(--ink2);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.vk-leeg b{display:block;margin-bottom:3px;font-size:16px;color:var(--ink)}
+.vk-leeg .vk-b{margin-top:12px}
+/* vrienden */
+.vk-rij,.vk-verzoek{display:flex;align-items:center;gap:11px;padding:9px 0}
+.vk-rij .avatar,.vk-verzoek .avatar{flex:none;width:46px;height:46px;font-size:15px}
+.vk-rij.live .avatar{outline:3px solid #2fbf5b;outline-offset:2px}
+.vk-rij.wacht .avatar,.vk-rij.wacht .vk-wie{opacity:.65}
+.vk-wie{flex:1;min-width:0;text-align:left}
+.vk-wie b{display:block;font-size:16px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vk-wie small{display:block;margin-top:2px;font-size:13px;line-height:1.3;color:var(--ink2)}
+.vk-wie small.playing{display:flex;color:#1f9a47}
+.vk-wie small.vk-div{display:flex;align-items:center;gap:5px}
+.vk-div i{display:block;width:16px;height:16px}
+.vk-verzoek{flex-wrap:wrap;margin-bottom:8px;padding:14px;border-radius:20px;background:color-mix(in srgb,var(--lime) 17%,transparent)}
+.vk-knoppen{display:flex;gap:8px;width:100%}
+.vk-knoppen .vk-b{flex:1;padding:12px 14px}
+.vk-extra{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}
+.vk-extra .vk-b{flex:1 1 auto}
+.vk-in{display:flex;gap:8px}
+.vk-in[hidden]{display:none}
+.vk-in input,.me-naam input{flex:1;min-width:0;width:100%;padding:13px 15px;border:0;border-radius:16px;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);box-shadow:0 0 0 1px var(--line)}
+.vk-in input:focus,.me-naam input:focus{outline:2px solid var(--lime);outline-offset:0}
+.vk-in .vk-b{padding:0 18px}
+/* duels */
+.ch-duel{margin-bottom:10px;padding:14px;border-radius:20px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.ch-duel.beurt{background:color-mix(in srgb,var(--lime) 17%,transparent)}
+.ch-top{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center}
+.ch-top small{font-size:13px;line-height:1.3;color:var(--ink2)}
+.ch-tag{flex:none;padding:5px 11px;border-radius:99px;font-size:12.5px;font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.beurt .ch-tag{background:var(--lime);color:var(--lime-ink)}
+.gewonnen .ch-tag{background:#2fbf5b;color:#06210f}
+.ch-vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:12px 0 4px}
+.ch-vs>div{min-width:0;text-align:center}
+.ch-vs .avatar{width:52px;height:52px;margin:0 auto;font-size:17px}
+.ch-vs b{display:block;margin-top:6px;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-vs strong,.ch-vs small{display:flex;align-items:center;justify-content:center;height:26px}
+.ch-vs strong{font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:20px;color:var(--ink)}
+.ch-vs small{font-size:12.5px;color:var(--ink2)}
+.ch-vs i{font-style:normal;font-size:13px;color:var(--ink2)}
+.gewonnen .ch-vs>div:last-child strong,.verloren .ch-vs>div:first-child strong{color:var(--ink2)}
+.ch-duel .vk-knoppen{margin-top:8px}
+.ch-wie{display:flex;gap:6px;overflow-x:auto;margin:0 -4px;padding:4px;scrollbar-width:none}
+.ch-wie::-webkit-scrollbar{display:none}
+.ch-wie>button{flex:0 0 72px;padding:6px 2px;font-size:13px;font-weight:600;color:var(--ink2);text-align:center}
+.ch-wie .avatar{width:54px;height:54px;margin:0 auto 7px;font-size:17px}
+.ch-wie button span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-wie .avatar span{display:inline}
+.ch-wie button[aria-pressed="true"]{color:var(--ink);font-weight:800}
+.ch-wie button[aria-pressed="true"] .avatar{outline:3px solid var(--lime);outline-offset:2px}
+.ch-wie .vk-leeg{flex:1}
+#chKeuze{margin:8px 0 4px}
+#chKeuze[hidden],#chMeer[hidden],#chSend[hidden]{display:none}
+#dChal #chKeuze .selrow{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+#chSend{margin-top:10px}
+/* groepen */
+.vk-groep{margin-bottom:12px;padding:14px;border-radius:20px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.vk-gkop{display:flex;align-items:center}
+.vk-gkop .vk-wie b{font-size:17px;font-weight:800}
+.vk-gezichten{display:flex;align-items:center;gap:6px;margin:10px 0 14px}
+.vk-gezichten .avatar{width:38px;height:38px;font-size:13px}
+.vk-gezichten span{font-size:13px;font-weight:700;color:var(--ink2)}
+.vk-groep .vk-extra{padding:10px 0 0}
+#grWat{margin:14px 0 10px}
+/* mijn gegevens */
+.me-naam{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.me-naam label{min-width:0}
+.me-naam span{display:block;margin:0 0 5px 3px;font-size:13px;color:var(--ink2)}
+#view-profile #meSave{background:var(--lime)!important;color:var(--lime-ink)!important}
+#view-profile #meEmail{margin:16px 0 0;text-align:center}
+#view-profile #meDelete{display:block;width:auto;margin:6px auto 0;padding:10px 14px;font-size:14px;font-weight:600;background:none!important;border:0!important;box-shadow:none!important}
+@media (max-width:359px){.vk-rij{gap:8px}.vk-rij .vk-b{padding:10px 12px}}
+@media (prefers-color-scheme:dark){
+  .pf-kaart{box-shadow:var(--lg2-rim),var(--op)}
+  #view-profile .pf-foto .avatar.big{background-color:color-mix(in srgb,var(--topk,#2f7bff) 38%,var(--topc,#0b0d10))}
+  .pf-foto[style*="#15171c"]{--divc:#e9ecf2!important}
+  .vk-in input,.me-naam input{background:var(--kuil);box-shadow:var(--in)}
+  .vk-b:not(.stil):not(:disabled){box-shadow:0 5px 11px -5px rgba(0,0,0,.6)}
+  .vk-leeg,.ch-duel:not(.beurt),.vk-groep{background:var(--kuil)}
+  .vk-wie small.playing{color:#4fd67a}
+  .vk-b.rood,#view-profile #meDelete{color:#ff7a7e!important}
+}
 </style>
 </head>
 <body>
@@ -1454,7 +1573,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Slagen en records wissen</button>
-  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 125</span></p>
+  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 126</span></p>
   </section>
 </main>
 
@@ -1487,19 +1606,21 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </div>
 
   <div id="pfLoggedIn" hidden>
-    <div class="pf-head">
-      <div class="avatar big" id="pfAvatar"></div>
-      <div id="pfInvites" class="invites"></div>
+    <input id="mePhoto" type="file" accept="image/*" hidden>
+    <div id="pfInvites" class="invites"></div>
+    <div class="pf-kaart">
+      <label class="pf-foto" id="pfRing" for="mePhoto" aria-label="Profielfoto kiezen">
+        <span class="avatar big" id="pfAvatar"></span>
+        <span class="pf-cam"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
+      </label>
+      <div class="pf-name" id="pfName"></div>
       <div id="pfDivision"></div>
-      <div class="pf-headtxt">
-        <div class="pf-name" id="pfName"></div>
-        <button type="button" class="pf-code" id="pfCode"></button>
-        <div class="pf-sync" id="pfSync"></div>
-      </div>
+      <div class="pf-codes"><button type="button" class="pf-code" id="pfCode" aria-label="Vriendcode kopiëren"></button><button type="button" class="vk-b" id="pfDeel"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>Deel</button></div>
+      <div class="pf-sync" id="pfSync"></div>
     </div>
 
     <details id="dBoard" open>
-      <summary>Klassement</summary>
+      <summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.7V17c0 .6-.5 1-1 1.2C7.9 18.8 7 20.2 7 22"/><path d="M14 14.7V17c0 .6.5 1 1 1.2 1.1.6 2 2 2 3.8"/><path d="M18 2H6v7a6 6 0 0 0 12 0z"/></svg></span><span class="sm-t">Klassement<small>Jij tegen je vrienden</small></span></summary>
       <div class="dbody bd">
         <div class="seg" id="bdKind" role="group" aria-label="Wat wil je zien?"><button type="button" data-bdkind="week" aria-pressed="true">Meeste slagen</button><button type="button" data-bdkind="tv" aria-pressed="false">Beste score</button></div>
         <div class="bd-info"><p class="bd-uitleg" id="bdUitleg"></p><span class="bd-tijd" id="bdTijd"></span></div>
@@ -1520,50 +1641,59 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
     </details>
 
     <details id="dChal">
-      <summary>Uitdagingen <span class="badge" id="chBadge" hidden></span></summary>
+      <summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.8-1.6l9.9-10.2a.5.5 0 0 1 .9.5l-1.9 6A1 1 0 0 0 13 10h7a1 1 0 0 1 .8 1.6l-9.9 10.2a.5.5 0 0 1-.9-.5l1.9-6A1 1 0 0 0 11 14z"/></svg></span><span class="sm-t">Uitdagingen<small id="chSub"></small></span><span class="badge" id="chBadge" hidden></span></summary>
       <div class="dbody">
-        <div id="chList" class="board"></div>
-        <div class="pf-sub">Nieuwe uitdaging</div>
-        <p id="chWhat" class="pf-small"></p>
-        <div class="selrow"><label class="sel"><span>Tegen</span><select id="chFriend"></select></label></div>
-        <button type="button" class="start small" id="chSend">Daag uit</button>
+        <div id="chList"></div>
+        <div id="chNieuw">
+          <div class="pf-sub">Wie daag je uit?</div>
+          <div class="ch-wie" id="chWie" role="group" aria-label="Kies een vriend"></div>
+          <button type="button" class="bd-keuze" id="chMeer" aria-expanded="false" aria-controls="chKeuze"><span id="chWhat"></span><b>Aanpassen</b></button>
+          <div id="chKeuze" hidden>
+            <div class="seg" id="chSport" role="group" aria-label="Sport"><button type="button" data-chsport="padel">Padel</button><button type="button" data-chsport="tennis">Tennis</button><button type="button" data-chsport="pickleball">Pickleball</button></div>
+            <div class="selrow">
+              <label class="sel"><span>Training</span><select id="chDrill"></select></label>
+              <label class="sel"><span>Tempo</span><select id="chLevel"><option value="rustig">Rustig</option><option value="normaal">Normaal</option><option value="snel">Snel</option></select></label>
+            </div>
+          </div>
+          <button type="button" class="start small" id="chSend">Daag uit</button>
+        </div>
       </div>
     </details>
 
     <details id="dFriends">
-      <summary>Vrienden <span class="badge" id="frBadge" hidden></span><span class="sumlive" id="frLive" hidden><i></i>live</span></summary>
+      <summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><span class="sm-t">Vrienden<small id="frSub"></small></span><span class="sumlive" id="frLive" hidden><i></i>live</span><span class="badge" id="frBadge" hidden></span></summary>
       <div class="dbody">
-        <div id="frList" class="board"></div>
+        <div id="frList"></div>
         <div class="pf-sub">Vriend toevoegen</div>
-        <p class="pf-small">Vraag je vriend naar zijn vriendcode. Die staat bovenaan zijn profiel.</p>
-        <div class="inline"><input id="frCode" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Vriendcode" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"><button type="button" class="pill" id="frAdd">Toevoegen</button></div>
+        <div class="vk-in"><input id="frCode" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Zijn vriendcode" aria-label="Vriendcode" autocorrect="off" data-noac="1"><button type="button" class="vk-b" id="frAdd">Voeg toe</button></div>
+        <button type="button" class="vk-b stil breed" id="frDeel">Of deel jouw code</button>
       </div>
     </details>
 
     <details id="dGroups">
-      <summary>Club of groep</summary>
+      <summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.500 20.500 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.500-1.200 6.200-2.700a1.200 1.200 0 0 1 1.600 0C14.500 3.800 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span><span class="sm-t">Club of groep<small id="grSub"></small></span></summary>
       <div class="dbody">
-        <div id="grList" class="board"></div>
-        <div class="pf-sub">Lid worden</div>
-        <div class="inline"><input id="grCode" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Groepscode" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"><button type="button" class="pill" id="grJoin">Lid worden</button></div>
-        <div class="pf-sub">Nieuwe groep maken</div>
-        <div class="inline"><input id="grName" type="text" maxlength="60" placeholder="Naam, bijvoorbeeld je club" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"><button type="button" class="pill" id="grCreate">Maken</button></div>
+        <div id="grList"></div>
+        <div class="seg" id="grWat" role="group" aria-label="Lid worden of een groep maken"><button type="button" data-grwat="lid" aria-pressed="true">Lid worden</button><button type="button" data-grwat="nieuw" aria-pressed="false">Groep maken</button></div>
+        <div class="vk-in" id="grLid"><input id="grCode" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Code van de groep" aria-label="Groepscode" autocorrect="off" data-noac="1"><button type="button" class="vk-b" id="grJoin">Word lid</button></div>
+        <div class="vk-in" id="grNieuw" hidden><input id="grName" type="text" maxlength="60" placeholder="Naam van je club" aria-label="Naam van de groep" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"><button type="button" class="vk-b" id="grCreate">Maak</button></div>
       </div>
     </details>
 
     <details id="dMe">
-      <summary>Profiel bewerken</summary>
+      <summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.200 6.800a2.800 2.800 0 0 0-4-4L3.800 16.200a2 2 0 0 0-.5.8L2 21.400a.5.5 0 0 0 .6.6l4.400-1.300a2 2 0 0 0 .8-.5z"/><path d="m15 5 4 4"/></svg></span><span class="sm-t">Mijn gegevens<small>Naam, foto en account</small></span></summary>
       <div class="dbody">
-        <div class="inline"><input id="meFirst" type="text" maxlength="20" placeholder="Voornaam" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"><input id="meLast" type="text" maxlength="30" placeholder="Achternaam" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></div>
-        <input id="meName" type="hidden"><button type="button" class="pill" id="meSave">Opslaan</button>
-        <label class="pill photo">Profielfoto kiezen<input id="mePhoto" type="file" accept="image/*" hidden></label>
+        <div class="me-naam"><label><span>Voornaam</span><input id="meFirst" type="text" maxlength="20" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label><label><span>Achternaam</span><input id="meLast" type="text" maxlength="30" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label></div>
+        <input id="meName" type="hidden"><button type="button" class="vk-b breed" id="meSave" disabled>Opslaan</button>
+        <label class="vk-b stil breed" for="mePhoto">Andere profielfoto</label>
+        <button type="button" class="vk-b stil breed" id="meSpeler">Kleding en racket</button>
         <p class="pf-small" id="meEmail"></p>
+        <button type="button" id="meDelete">Account verwijderen</button>
       </div>
     </details>
     <section class="pf-actions">
       <button type="button" class="pf-act admin" id="btnAdmin" hidden>Beheer: alle accounts</button>
       <button type="button" class="pf-act" id="meLogout">Uitloggen</button>
-      <button type="button" class="pf-act danger" id="meDelete">Account verwijderen</button>
     </section>
   </div>
 </main>
@@ -3828,12 +3958,6 @@ function rankText(before, after) {
 var DIVS = [['brons', 'Brons', 'Rookie', 0], ['zilver', 'Zilver', 'Clubspeler', 300], ['goud', 'Goud', 'Competitiespeler', 700], ['platina', 'Platina', 'Master', 1200], ['diamant', 'Diamant', 'All-Star', 1800], ['pro', 'Pro', 'Pro Tour', 2500], ['legende', 'Legende', 'SwingLab Legende', 3500]];
 function divIndexFor(sp) { var i = 0; DIVS.forEach(function (d, k) { if (sp >= d[3]) i = k; }); return i; }
 function mySP() { return data.settings.sp || 0; }
-/* voortgangsbalk naar de volgende divisie */
-function divProgressHTML() {
-  var sp = mySP(), i = divIndexFor(sp), d = DIVS[i], nx = DIVS[i + 1];
-  var pct = nx ? Math.round((sp - d[3]) / (nx[3] - d[3]) * 100) : 100;
-  return '<div class="divprog"><div class="dp-top"><span class="divbadge" style="background:' + DIV_COL[d[0]] + '">' + d[1] + '</span><b>' + fmt(sp) + ' SP</b><span>' + (nx ? 'nog ' + fmt(nx[3] - sp) + ' SP tot ' + nx[1] : 'hoogste divisie') + '</span></div><div class="dp-bar"><i style="width:' + pct + '%"></i></div><div class="dp-title">' + esc(d[2]) + '</div></div>';
-}
 var DIV_COL = { brons: '#b0703a', zilver: '#9aa3ab', goud: '#d9a521', platina: '#8fb3c9', diamant: '#3fb8e6', pro: '#15171c', legende: '#6a2cc8' };
 /* versie 106: divisie-embleem (schild met ster) in de kleur van de divisie */
 function divEmblemSVG(kl) {
@@ -4868,59 +4992,134 @@ function renderProfile() {
   var p = ME.profile || {};
   var pfa = $('pfAvatar'); if (pfa) { var tmp = document.createElement('div'); tmp.innerHTML = avatarHTML(p, true); var nv = tmp.firstChild; nv.id = 'pfAvatar'; pfa.replaceWith(nv); }   // de foto houdt altijd zijn vaste plaats
   $('pfName').textContent = p.display_name || 'Speler';
-  $('pfCode').textContent = p.friend_code ? 'Vriendcode ' + p.friend_code : '';
-  $('pfSync').textContent = CLOUD.busy ? 'Bezig met synchroniseren…' : CLOUD.syncErr ? 'Synchroniseren lukt niet bij ' + CLOUD.syncErr + '. Tik om opnieuw te proberen.' : (CLOUD.syncedAt ? 'Gesynchroniseerd' : '');
+  $('pfCode').innerHTML = p.friend_code ? '<span>' + esc(p.friend_code) + '</span>' + PF_IC.kopie : ''; $('pfCode').hidden = $('pfDeel').hidden = !p.friend_code;
+  $('pfSync').textContent = CLOUD.busy ? 'Bezig met synchroniseren…' : CLOUD.syncErr ? 'Synchroniseren lukt niet bij ' + CLOUD.syncErr + '. Tik om opnieuw te proberen.' : '';
   $('pfSync').classList.toggle('err', !!CLOUD.syncErr && !CLOUD.busy);
   $('meEmail').textContent = 'Ingelogd als ' + (ME.email || '');
   if (document.activeElement !== $('meFirst')) $('meFirst').value = p.first_name || String(p.display_name || '').split(/\s+/)[0] || '';
   if (document.activeElement !== $('meLast')) $('meLast').value = p.last_name || String(p.display_name || '').split(/\s+/).slice(1).join(' ');
-  var dpx = $('pfDivision'); if (dpx) dpx.innerHTML = divProgressHTML();
+  var dpx = $('pfDivision'); if (dpx) dpx.innerHTML = pfDivHTML();
+  meGewijzigd();
   $('chBadge').hidden = !openCh; $('chBadge').textContent = openCh;
   $('frBadge').hidden = !CLOUD.incoming.length; $('frBadge').textContent = CLOUD.incoming.length;
   renderFriends(); renderGroups(); renderChallenges(); renderBoardControls(); loadBoard();
 }
 
+/* versie 126: spelerskaart, vrienden, groepen en uitdagingen */
+var PF = { meer: '', oud: false }, CH = { wie: '', sport: '', drill: '', level: '' };
+var PF_IC = {
+  kopie: '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></svg>',
+  meer: '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>'
+};
+function pfDivHTML() {
+  var sp = mySP(), i = divIndexFor(sp), d = DIVS[i], nx = DIVS[i + 1], pct = nx ? Math.round((sp - d[3]) / (nx[3] - d[3]) * 100) : 100, ring = $('pfRing');
+  ring.style.setProperty('--divc', DIV_COL[d[0]]); ring.style.setProperty('--pct', Math.max(3, pct) + '%');
+  return '<div class="pf-div"><i>' + divEmblemSVG(DIV_COL[d[0]]) + '</i><span><b>' + d[1] + '</b>' + esc(d[2]) + '</span></div>' +
+    '<div class="pf-sp"><b>' + fmtPts(sp) + ' SP</b>' + (nx ? 'nog ' + fmt(nx[3] - sp) + ' tot ' + nx[1] : 'hoogste divisie') + '</div>';
+}
+function deel(tekst) {
+  if (navigator.share) { navigator.share({ text: tekst }).catch(function () {}); return; }
+  if (navigator.clipboard) navigator.clipboard.writeText(tekst).then(function () { toast('Gekopieerd. Plak het in een bericht.'); }, function () {});
+}
+function deelMijnCode() {
+  var c = ME && ME.profile && ME.profile.friend_code; if (!c) return;
+  deel('Speel mee met mij in SwingLab. Mijn vriendcode is ' + c + '. ' + location.origin + location.pathname);
+}
+function pfFoto(id) { return avatarHTML(CLOUD.profiles[id] || (ME && id === ME.id ? ME.profile : null)); }
+function voornaam(id) { return id === ME.id ? 'Jij' : String(nameOf(id)).trim().split(/\s+/)[0]; }
+function naarDeel(id, punt) { $(id).open = true; $(punt || id).scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+
 function renderFriends() {
-  var rows = CLOUD.incoming.map(function (id) {
-    return '<div class="brow">' + avatarHTML(CLOUD.profiles[id]) + '<div class="who"><div>' + esc(nameOf(id)) + '</div><div>wil je vriend worden</div></div>' +
-      '<div class="acts"><button type="button" class="pill sm" data-fr-accept="' + id + '">Aanvaarden</button><button type="button" class="pill sm ghost" data-fr-remove="' + id + '">Weigeren</button></div></div>';
-  }).concat(CLOUD.friends.map(function (id) {
-    var code = PLAYING.map[id];
-    return '<div class="brow">' + avatarHTML(CLOUD.profiles[id]) + '<div class="who"><div>' + esc(nameOf(id)) + '</div>' + (code ? '<div class="playing"><i></i>aan het spelen</div>' : '') + '</div>' +
-      '<div class="acts">' + (code ? '<button type="button" class="watchbtn" data-watch="' + esc(code) + '">Kijk naar zijn spel</button>' : '<button type="button" class="pill sm ghost" data-fr-remove="' + id + '" data-confirm="1">Verwijderen</button>') + '</div></div>';
+  var n = CLOUD.friends.length, inn = CLOUD.incoming.length;
+  $('frSub').textContent = inn ? inn + (inn === 1 ? ' nieuw verzoek' : ' nieuwe verzoeken') : n ? n + (n === 1 ? ' vriend' : ' vrienden') : 'Voeg je eerste vriend toe';
+  var html = CLOUD.incoming.map(function (id) {
+    return '<div class="vk-verzoek">' + pfFoto(id) + '<div class="vk-wie"><b>' + esc(nameOf(id)) + '</b><small>wil je vriend worden</small></div>' +
+      '<div class="vk-knoppen"><button type="button" class="vk-b" data-fr-accept="' + id + '">Aanvaarden</button><button type="button" class="vk-b stil" data-fr-remove="' + id + '">Weigeren</button></div></div>';
+  }).concat(CLOUD.friends.slice().sort(function (a, b) { return (PLAYING.map[b] ? 1 : 0) - (PLAYING.map[a] ? 1 : 0) || nameOf(a).localeCompare(nameOf(b)); }).map(function (id) {
+    var code = PLAYING.map[id], sp = (CLOUD.profiles[id] || {}).swing_points || 0, d = DIVS[divIndexFor(sp)], open = PF.meer === 'f' + id;
+    return '<div class="vk-rij' + (code ? ' live' : '') + '">' + pfFoto(id) + '<div class="vk-wie"><b>' + esc(nameOf(id)) + '</b>' +
+      (code ? '<small class="playing"><i></i>speelt nu</small>' : '<small class="vk-div"><i>' + divEmblemSVG(DIV_COL[d[0]]) + '</i>' + d[1] + '</small>') + '</div>' +
+      (code ? '<button type="button" class="vk-b groen" data-watch="' + esc(code) + '">Kijk mee</button>' : '<button type="button" class="vk-b" data-fr-daag="' + id + '">Daag uit</button>') +
+      '<button type="button" class="vk-ic" data-meer="f' + id + '" aria-label="Meer over ' + esc(nameOf(id)) + '" aria-expanded="' + open + '">' + PF_IC.meer + '</button></div>' +
+      (open ? '<div class="vk-extra"><button type="button" class="vk-b stil rood" data-fr-remove="' + id + '" data-confirm="1">Verwijder als vriend</button></div>' : '');
   })).concat(CLOUD.outgoing.map(function (id) {
-    return '<div class="brow">' + avatarHTML(CLOUD.profiles[id]) + '<div class="who"><div>' + esc(nameOf(id)) + '</div><div>verzoek verstuurd</div></div>' +
-      '<div class="acts"><button type="button" class="pill sm ghost" data-fr-remove="' + id + '">Annuleren</button></div></div>';
+    return '<div class="vk-rij wacht">' + pfFoto(id) + '<div class="vk-wie"><b>' + esc(nameOf(id)) + '</b><small>moet je verzoek nog aanvaarden</small></div><button type="button" class="vk-b stil" data-fr-remove="' + id + '">Annuleren</button></div>';
   }));
-  $('frList').innerHTML = rows.length ? rows.join('') : '<div class="empty">Nog geen vrienden. Voeg iemand toe met zijn vriendcode.</div>';
+  bdZet('frList', html.join('') || '<div class="vk-leeg"><b>Samen is leuker</b>Tik de code van een vriend in, of deel die van jou.</div>');
   loadPlaying();
 }
 function renderGroups() {
-  $('grList').innerHTML = CLOUD.groups.length ? CLOUD.groups.map(function (g) {
-    var n = CLOUD.members.filter(function (m) { return m.group_id === g.id; }).length;
-    return '<div class="brow"><div class="who"><div>' + esc(g.name) + '</div><div>' + n + (n === 1 ? ' lid' : ' leden') + ', code ' + esc(g.code) + '</div></div>' +
-      '<div class="acts"><button type="button" class="pill sm ghost" data-gr-code="' + esc(g.code) + '">Code kopiëren</button><button type="button" class="pill sm ghost" data-gr-leave="' + g.id + '">Verlaten</button></div></div>';
-  }).join('') : '<div class="empty">Je zit nog in geen groep. Maak er een voor je club, of word lid met een code.</div>';
+  $('grSub').textContent = CLOUD.groups.length ? CLOUD.groups.map(function (g) { return g.name; }).join(', ') : 'Speel met je hele club';
+  bdZet('grList', CLOUD.groups.map(function (g) {
+    var ids = CLOUD.members.filter(function (m) { return m.group_id === g.id; }).map(function (m) { return m.user_id; }), n = ids.length, open = PF.meer === 'g' + g.id;
+    return '<div class="vk-groep"><div class="vk-gkop"><div class="vk-wie"><b>' + esc(g.name) + '</b><small>' + n + (n === 1 ? ' lid' : ' leden') + '</small></div>' +
+      '<button type="button" class="vk-ic" data-meer="g' + g.id + '" aria-label="Meer over ' + esc(g.name) + '" aria-expanded="' + open + '">' + PF_IC.meer + '</button></div>' +
+      '<div class="vk-gezichten">' + ids.slice(0, 6).map(pfFoto).join('') + (n > 6 ? '<span>+' + (n - 6) + '</span>' : '') + '</div>' +
+      '<div class="vk-knoppen"><button type="button" class="vk-b" data-gr-bord="' + g.id + '">Klassement</button><button type="button" class="vk-b stil" data-gr-deel="' + g.id + '">Nodig uit</button></div>' +
+      (open ? '<div class="vk-extra"><button type="button" class="vk-b stil" data-gr-code="' + esc(g.code) + '">Kopieer code ' + esc(g.code) + '</button><button type="button" class="vk-b stil rood" data-gr-leave="' + g.id + '">Verlaat groep</button></div>' : '') + '</div>';
+  }).join('') || '<div class="vk-leeg"><b>Nog geen groep</b>Maak er een voor je club, of word lid met een code.</div>');
+}
+function chStand(c) {
+  var iAmCh = c.challenger === ME.id, r = { c: c, iAmCh: iAmCh, wie: iAmCh ? c.opponent : c.challenger, ik: iAmCh ? c.challenger_score : c.opponent_score, zij: iAmCh ? c.opponent_score : c.challenger_score };
+  r.st = c.status === 'declined' ? 'geweigerd' : c.status === 'done' ? (r.ik > r.zij ? 'gewonnen' : r.ik === r.zij ? 'gelijk' : 'verloren') : r.ik == null ? 'beurt' : 'wacht';
+  return r;
+}
+function chHTML(r) {
+  var c = r.c, wat = (SPORTS[c.sport] ? SPORTS[c.sport].name + ', ' : '') + drillName(c.sport, c.drill).toLowerCase() + ', ' + c.level;
+  var tag = { geweigerd: 'Geweigerd', gewonnen: 'Gewonnen', gelijk: 'Gelijkspel', verloren: 'Verloren', beurt: 'Jouw beurt', wacht: 'Wacht op ' + voornaam(r.wie) }[r.st];
+  var pt = function (v) { return v == null ? '<small>' + (r.st === 'geweigerd' ? '–' : 'aan zet') + '</small>' : '<strong>' + fmt(v) + '</strong>'; };
+  return '<div class="ch-duel ' + r.st + '"><div class="ch-top"><span class="ch-tag">' + esc(tag) + '</span><small>' + esc(wat) + '</small></div>' +
+    '<div class="ch-vs"><div>' + pfFoto(ME.id) + '<b>Jij</b>' + pt(r.ik) + '</div><i>tegen</i><div>' + pfFoto(r.wie) + '<b>' + esc(voornaam(r.wie)) + '</b>' + pt(r.zij) + '</div></div>' +
+    (r.st === 'beurt' ? '<div class="vk-knoppen"><button type="button" class="vk-b" data-ch-play="' + c.id + '">Speel nu</button>' + (r.iAmCh ? '' : '<button type="button" class="vk-b stil" data-ch-decline="' + c.id + '">Weigeren</button>') + '</div>'
+      : r.st === 'gewonnen' || r.st === 'verloren' || r.st === 'gelijk' ? '<div class="vk-knoppen"><button type="button" class="vk-b stil" data-ch-weer="' + c.id + '">' + (r.st === 'verloren' ? 'Neem revanche' : 'Nog eens') + '</button></div>' : '') + '</div>';
 }
 function renderChallenges() {
-  var s = data.settings;
-  $('chWhat').textContent = 'Training: ' + SPORTS[s.sport].name + ', ' + drillName(s.sport, curTvDrill()).toLowerCase() + ', tempo ' + s.level + '. Kies een andere bij Speel met laptop/computer.';
-  $('chFriend').innerHTML = CLOUD.friends.length ? CLOUD.friends.map(function (id) { return '<option value="' + id + '">' + esc(nameOf(id)) + '</option>'; }).join('') : '<option value="">Nog geen vrienden</option>';
-  $('chSend').disabled = !CLOUD.friends.length;
-  var list = CLOUD.challenges.map(function (c) {
-    var iAmCh = c.challenger === ME.id, other = iAmCh ? c.opponent : c.challenger;
-    var mine = iAmCh ? c.challenger_score : c.opponent_score, theirs = iAmCh ? c.opponent_score : c.challenger_score;
-    var what = SPORTS[c.sport] ? SPORTS[c.sport].name + ', ' + drillName(c.sport, c.drill).toLowerCase() + ', ' + c.level : c.drill;
-    var status, acts = '';
-    if (c.status === 'declined') status = 'geweigerd';
-    else if (c.status === 'done') status = mine > theirs ? 'gewonnen, ' + fmt(mine) + ' tegen ' + fmt(theirs) : (mine === theirs ? 'gelijkspel, ' + fmt(mine) : 'verloren, ' + fmt(mine) + ' tegen ' + fmt(theirs));
-    else if (mine == null) {
-      status = theirs == null ? 'nog niemand gespeeld' : esc(nameOf(other)) + ' haalde ' + fmt(theirs);
-      acts = '<button type="button" class="pill sm" data-ch-play="' + c.id + '">Speel nu</button>' + (!iAmCh ? '<button type="button" class="pill sm ghost" data-ch-decline="' + c.id + '">Weigeren</button>' : '');
-    } else status = 'jij haalde ' + fmt(mine) + ', wacht op ' + esc(nameOf(other));
-    return '<div class="brow">' + avatarHTML(CLOUD.profiles[other]) + '<div class="who"><div>' + (iAmCh ? 'Jij tegen ' : '') + esc(nameOf(other)) + (iAmCh ? '' : ' daagt je uit') + '</div><div>' + esc(what) + '. ' + status.charAt(0).toUpperCase() + status.slice(1) + '.</div></div><div class="acts">' + acts + '</div></div>';
+  var s = data.settings, fr = CLOUD.friends, rang = { beurt: 0, wacht: 1 };
+  var alles = CLOUD.challenges.map(chStand).sort(function (a, b) { var x = rang[a.st], y = rang[b.st]; return (x == null ? 2 : x) - (y == null ? 2 : y); });
+  var nu = alles.filter(function (r) { return rang[r.st] != null; }), klaar = alles.filter(function (r) { return rang[r.st] == null; }), beurt = nu.filter(function (r) { return r.st === 'beurt'; }).length;
+  $('chSub').textContent = beurt ? (beurt === 1 ? 'Het is jouw beurt' : beurt + ' keer jouw beurt') : nu.length ? 'Wachten op je tegenstander' : 'Wie haalt de hoogste score?';
+  bdZet('chList', nu.concat(PF.oud ? klaar : klaar.slice(0, nu.length ? 1 : 2)).map(chHTML).join('') +
+    (!PF.oud && klaar.length > (nu.length ? 1 : 2) ? '<button type="button" class="bd-alles" data-ch-oud="1">Toon oudere duels</button>' : ''));
+  if (fr.indexOf(CH.wie) < 0) CH.wie = fr[0] || '';
+  /* zolang je niets kiest: dezelfde sport, training en tempo als bij Speel met laptop/computer */
+  var sp = CH.sport || s.sport, dr = CH.sport ? CH.drill || 'basis' : CH.drill || curTvDrill(), lv = CH.level || s.level;
+  CH.nu = { sport: sp, drill: dr, level: lv };
+  bdZet('chWie', fr.length ? fr.map(function (id) { return '<button type="button" data-chwie="' + id + '" aria-pressed="' + (id === CH.wie) + '">' + pfFoto(id) + '<span>' + esc(voornaam(id)) + '</span></button>'; }).join('')
+    : '<div class="vk-leeg"><b>Eerst een vriend</b>Voeg iemand toe om een duel te starten.<button type="button" class="vk-b" data-chvriend="1">Vriend toevoegen</button></div>');
+  $('chMeer').hidden = $('chSend').hidden = !fr.length; if (!fr.length) $('chKeuze').hidden = true;
+  $('chWhat').textContent = SPORTS[sp].name + ', ' + drillName(sp, dr).toLowerCase() + ', ' + lv;
+  $('chSend').textContent = CH.wie ? 'Daag ' + voornaam(CH.wie) + ' uit' : 'Daag uit';
+  Array.prototype.forEach.call($('chSport').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-chsport') === sp)); });
+  bdZet('chDrill', TV_DRILLS[sp].map(function (d) { return '<option value="' + d[0] + '">' + d[1] + '</option>'; }).join(''));
+  $('chDrill').value = dr; $('chLevel').value = lv;
+}
+function meGewijzigd() {
+  var p = (ME && ME.profile) || {}, f = p.first_name || String(p.display_name || '').split(/\s+/)[0] || '', l = p.last_name || String(p.display_name || '').split(/\s+/).slice(1).join(' ');
+  $('meSave').disabled = !$('meFirst').value.trim() || ($('meFirst').value.trim() === f && $('meLast').value.trim() === l);
+}
+function bindVrienden() {
+  $('pfDeel').addEventListener('click', deelMijnCode); $('frDeel').addEventListener('click', deelMijnCode);
+  $('meSpeler').addEventListener('click', openAvatar);
+  $('meFirst').addEventListener('input', meGewijzigd); $('meLast').addEventListener('input', meGewijzigd);
+  $('pfLoggedIn').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-meer]'); if (!b) return;
+    var m = b.getAttribute('data-meer'); PF.meer = PF.meer === m ? '' : m; renderFriends(); renderGroups();
   });
-  $('chList').innerHTML = list.length ? list.join('') : '<div class="empty">Nog geen uitdagingen.</div>';
+  $('grWat').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var lid = b.getAttribute('data-grwat') === 'lid';
+    $('grLid').hidden = !lid; $('grNieuw').hidden = lid;
+    Array.prototype.forEach.call($('grWat').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+  });
+  $('chNieuw').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var w = b.getAttribute('data-chwie'), sp = b.getAttribute('data-chsport');
+    if (w) CH.wie = w; else if (sp) { CH.sport = sp; CH.drill = ''; }
+    else if (b.getAttribute('data-chvriend')) { naarDeel('dFriends', 'frCode'); return; }
+    else if (b.id === 'chMeer') { var open = $('chKeuze').hidden; $('chKeuze').hidden = !open; b.setAttribute('aria-expanded', String(open)); b.lastElementChild.textContent = open ? 'Klaar' : 'Aanpassen'; return; }
+    else return;
+    renderChallenges();
+  });
+  $('chDrill').addEventListener('change', function () { CH.sport = CH.nu.sport; CH.drill = $('chDrill').value; renderChallenges(); });
+  $('chLevel').addEventListener('change', function () { CH.level = $('chLevel').value; renderChallenges(); });
 }
 
 /* versie 123: eenvoudig klassement. Twee keuzes (meeste slagen of beste score), jouw plaats bovenaan, en de rest van de keuzes achter "Aanpassen" */
@@ -5189,7 +5388,9 @@ function bindProfile() {
   $('frList').addEventListener('click', function (e) {
     var wb = e.target.closest('[data-watch]'); if (wb) { window.open(location.pathname.replace(/[^/]*$/, '') + 'play.html?kijk=' + wb.getAttribute('data-watch'), '_blank'); return; }
     var b = e.target.closest('button'); if (!b) return;
+    var daag = b.getAttribute('data-fr-daag'); if (daag) { CH.wie = daag; renderChallenges(); naarDeel('dChal', 'chNieuw'); return; }
     var acc = b.getAttribute('data-fr-accept'), rem = b.getAttribute('data-fr-remove');
+    if (!acc && !rem) return;
     if (rem && b.getAttribute('data-confirm') && !confirm(nameOf(rem) + ' verwijderen als vriend?')) return;
     var call = acc ? SB.rpc('accept_friend', { p_requester: acc }) : SB.rpc('remove_friend', { p_other: rem });
     q(call).then(cloudLoadSocial).then(renderProfile, function (e2) { toast(cloudErr(e2)); });
@@ -5208,20 +5409,27 @@ function bindProfile() {
   });
   $('grList').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    var code = b.getAttribute('data-gr-code'), leave = b.getAttribute('data-gr-leave');
+    var code = b.getAttribute('data-gr-code'), leave = b.getAttribute('data-gr-leave'), bord = b.getAttribute('data-gr-bord'), nodig = b.getAttribute('data-gr-deel');
+    if (bord) { BD.scope = 'g:' + bord; BD.alles = false; renderBoardControls(); loadBoard(); $('dBoard').open = true; $('dBoard').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (nodig) { var g = CLOUD.groups.filter(function (x) { return x.id === nodig; })[0]; if (g) deel('Kom bij onze groep ' + g.name + ' in SwingLab. De groepscode is ' + g.code + '. ' + location.origin + location.pathname); return; }
     if (code) { if (navigator.clipboard) navigator.clipboard.writeText(code).then(function () { toast('Groepscode gekopieerd.'); }, function () {}); return; }
     if (leave && confirm('Deze groep verlaten?')) q(SB.rpc('leave_group', { p_group: leave })).then(cloudLoadSocial).then(renderProfile, function (e2) { toast(cloudErr(e2)); });
   });
   $('chSend').addEventListener('click', function () {
-    var opp = $('chFriend').value, s = data.settings;
+    var opp = CH.wie, s = CH.nu;
     if (!opp) return;
-    q(SB.from('challenges').insert({ challenger: ME.id, opponent: opp, sport: s.sport, drill: curTvDrill(), level: s.level }))
-      .then(function () { toast('Uitdaging gestuurd naar ' + nameOf(opp) + '. Speel jouw ronde wanneer je wil.'); return cloudLoadSocial(); })
+    q(SB.from('challenges').insert({ challenger: ME.id, opponent: opp, sport: s.sport, drill: s.drill, level: s.level }))
+      .then(function () { toast('Uitdaging gestuurd naar ' + nameOf(opp) + '. Speel jouw ronde wanneer je wil.'); $('dChal').scrollIntoView({ behavior: 'smooth', block: 'start' }); return cloudLoadSocial(); })
       .then(renderProfile, function (e) { toast(cloudErr(e)); });
   });
   $('chList').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    var play = b.getAttribute('data-ch-play'), dec = b.getAttribute('data-ch-decline');
+    var play = b.getAttribute('data-ch-play'), dec = b.getAttribute('data-ch-decline'), weer = b.getAttribute('data-ch-weer');
+    if (b.getAttribute('data-ch-oud')) { PF.oud = true; renderChallenges(); return; }
+    if (weer) {
+      var w = CLOUD.challenges.filter(function (x) { return x.id === weer; })[0]; if (!w) return;
+      CH.wie = w.challenger === ME.id ? w.opponent : w.challenger; CH.sport = w.sport; CH.drill = w.drill; CH.level = w.level; renderChallenges(); $('chNieuw').scrollIntoView({ behavior: 'smooth', block: 'center' }); return;
+    }
     if (dec) { q(SB.rpc('decline_challenge', { p_challenge: dec })).then(cloudLoadSocial).then(renderProfile, function (e2) { toast(cloudErr(e2)); }); return; }
     var c = CLOUD.challenges.filter(function (x) { return x.id === play; })[0]; if (!c) return;
     var iAmCh = c.challenger === ME.id, other = iAmCh ? c.opponent : c.challenger, theirs = iAmCh ? c.opponent_score : c.challenger_score;
@@ -5244,6 +5452,7 @@ function bindProfile() {
     SB.auth.signOut().then(function () { toast('Uitgelogd.'); gateShow(true); gatePage(false); });
   });
   $('meDelete').addEventListener('click', deleteAccount);
+  bindVrienden();
 
   $('dBoard').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -5454,7 +5663,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 125, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 126, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

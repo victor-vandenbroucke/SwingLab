@@ -2433,7 +2433,7 @@ function startSolo() {
   // draaien met je vinger
   var drag = null, el = document.getElementById('cv') || document.body;
   el.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, r: STUDIO.rot || 0 }; try { el.setPointerCapture(e.pointerId); } catch (_) {} });
-  el.addEventListener('pointermove', function (e) { if (drag) STUDIO.rot = drag.r - (e.clientX - drag.x) * 0.6; });
+  el.addEventListener('pointermove', function (e) { if (drag) STUDIO.rot = drag.r + (e.clientX - drag.x) * 0.6; });   /* versie 108: draait mee met je vinger */
   ['pointerup', 'pointercancel'].forEach(function (t) { el.addEventListener(t, function () { drag = null; }); });
   el.style.touchAction = 'none';
   try { parent.postMessage({ type: 'swinglab-solo-ready' }, location.origin); } catch (e) {}

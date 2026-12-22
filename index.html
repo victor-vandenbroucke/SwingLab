@@ -1099,6 +1099,16 @@ html{background-color:var(--topband,var(--topc))!important}
 #rankSheet .rk-sp{font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:17px;text-align:right}
 #rankSheet .rk-leeg{padding:14px 12px;color:var(--ink2);font-size:14px}
 @media (prefers-color-scheme:dark){#rankSheet [style*="#15171c"] .rk-kop-naam b,#rankSheet [style*="#15171c"] .rk-wie small{color:#e9ecf2}#rankSheet .rk-kop[style*="#15171c"] .rk-kop-bar i{background:#e9ecf2}}
+/* ===== VERSIE 108: Jouw speler in twee delen ===== */
+#avatarSheet .avpart{margin:6px 0 10px;flex:none}
+#avatarSheet .avpart button{padding:11px 6px;font-size:15px;font-weight:700}
+#avCats button[data-cat="racket"]{display:none!important}
+#avCats[hidden],#avCatName[hidden]{display:none!important}
+.avrk{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(120% 90% at 50% 35%,color-mix(in srgb,var(--lime) 30%,#1b2230),#0f141c)}
+.avrk[hidden]{display:none!important}
+.avrk-face{height:78%;aspect-ratio:1/1.35;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 18px 24px rgba(0,0,0,.45))}
+.avrk-face svg{height:100%;width:auto;display:block}
+.avrk-lbl{position:absolute;left:12px;top:10px;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;font-size:12px;font-weight:700;letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -1228,7 +1238,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 107</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 108</span></p>
   </section>
 </main>
 
@@ -1602,7 +1612,8 @@ html{background-color:var(--topband,var(--topc))!important}
 <div class="backdrop" id="avatarSheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="avTitle">
     <div class="av-top"><h2 id="avTitle">Jouw speler</h2><span class="coinchip av-coins" aria-label="punten"><i></i><b id="avCoins">0</b></span><button type="button" class="donebtn" id="avX">Klaar</button></div>
-    <div class="avstage"><iframe id="avFrame" title="Jouw speler in 3D" loading="lazy"></iframe><span class="avhint">Sleep om te draaien</span></div>
+    <div class="seg avpart" role="group" aria-label="Wat pas je aan" id="avPart"><button type="button" data-part="karakter">Karakter</button><button type="button" data-part="racket">Racket</button></div>
+    <div class="avstage"><iframe id="avFrame" title="Jouw speler in 3D" loading="lazy"></iframe><span class="avhint">Sleep om te draaien</span><div class="avrk" id="avRkPrev" hidden></div></div>
     <div class="avcats" role="group" aria-label="Onderdeel" id="avCats"><button type="button" data-cat="gender" aria-label="Wie" title="Wie"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="11" r="5.5" fill="currentColor" fill-opacity=".22"/><circle cx="16" cy="11" r="5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 27c1.2-5.3 5.1-8.5 10-8.5s8.8 3.2 10 8.5" fill="currentColor" fill-opacity=".22"/><path d="M6 27c1.2-5.3 5.1-8.5 10-8.5s8.8 3.2 10 8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="skin" aria-label="Huid" title="Huid"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 28V15.5a2 2 0 0 1 4 0V22M14 21V10a2 2 0 0 1 4 0v11M18 20V11.5a2 2 0 0 1 4 0V21M22 20.5v-4a2 2 0 0 1 4 0V22c0 4-3 6.5-7 6.5h-2.5c-2.6 0-4.4-1-5.8-3L6 20.5a2 2 0 0 1 3-2.6L10 19" fill="currentColor" fill-opacity=".18"/><path d="M10 28V15.5a2 2 0 0 1 4 0V22M14 21V10a2 2 0 0 1 4 0v11M18 20V11.5a2 2 0 0 1 4 0V21M22 20.5v-4a2 2 0 0 1 4 0V22c0 4-3 6.5-7 6.5h-2.5c-2.6 0-4.4-1-5.8-3L6 20.5a2 2 0 0 1 3-2.6L10 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="hair" aria-label="Haar" title="Haar"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.3 16.5C8 10.5 11.6 6 16 6s8 4.5 7.7 10.5c-1.8-2.8-4.4-4.3-7.7-4.5-3.3.2-5.9 1.7-7.7 4.5z" fill="currentColor" fill-opacity=".85" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 21.5c1.8 1.3 4.2 1.3 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="hairCol" aria-label="Haarkleur" title="Haarkleur"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4.5c4 5 7.5 9.3 7.5 13.5a7.5 7.5 0 0 1-15 0c0-4.2 3.5-8.5 7.5-13.5z" fill="currentColor" fill-opacity=".18"/><path d="M16 4.5c4 5 7.5 9.3 7.5 13.5a7.5 7.5 0 0 1-15 0c0-4.2 3.5-8.5 7.5-13.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 19.5a3.5 3.5 0 0 0 3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="beard" id="catBeard" aria-label="Baard" title="Baard"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="13" r="7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.6 14.5c.3 7 3.6 11.5 7.4 11.5s7.1-4.5 7.4-11.5c-1.7 1.3-3.4 1.9-5 1.9-1 0-1.5-.8-2.4-.8s-1.4.8-2.4.8c-1.6 0-3.3-.6-5-1.9z" fill="currentColor" fill-opacity=".75" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.5 12h.01M18.5 12h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><button type="button" data-cat="shirt" aria-label="Shirt" title="Shirt"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M11.5 4.5 5 7.5 3 13l4.3 1.7 1.2-2.4V27.5h15V12.3l1.2 2.4L29 13l-2-5.5-6.5-3c-.6 2-2.4 3.4-4.5 3.4s-3.9-1.4-4.5-3.4z" fill="currentColor" fill-opacity=".22"/><path d="M11.5 4.5 5 7.5 3 13l4.3 1.7 1.2-2.4V27.5h15V12.3l1.2 2.4L29 13l-2-5.5-6.5-3c-.6 2-2.4 3.4-4.5 3.4s-3.9-1.4-4.5-3.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="shorts" aria-label="Broek" title="Broek"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M7.5 6h17l2 18h-8.2L16 14.5 13.7 24H5.5z" fill="currentColor" fill-opacity=".22"/><path d="M7.5 6h17l2 18h-8.2L16 14.5 13.7 24H5.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.3 9.5h17.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="shoes" aria-label="Schoenen" title="Schoenen"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M3.5 21.5v-6.5c0-1 .8-1.8 1.8-1.8h3.2l2 2.3h3.2l3-3.5h1.8c1.1 0 1.9.6 2.4 1.5l1.2 2.2c.6 1 1.6 1.7 2.8 1.9l2.6.5c1.6.3 2.8 1.7 2.8 3.4z" fill="currentColor" fill-opacity=".22"/><path d="M3.5 21.5v-6.5c0-1 .8-1.8 1.8-1.8h3.2l2 2.3h3.2l3-3.5h1.8c1.1 0 1.9.6 2.4 1.5l1.2 2.2c.6 1 1.6 1.7 2.8 1.9l2.6.5c1.6.3 2.8 1.7 2.8 3.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 21.5h25v2.5h-25z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 15.8l1.6 1.6M17.6 13.6l1.6 1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-cat="racket" aria-label="Racket" title="Racket"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="18.5" cy="12" rx="8" ry="9" transform="rotate(35 18.5 12)" fill="currentColor" fill-opacity=".22"/><ellipse cx="18.5" cy="12" rx="8" ry="9" transform="rotate(35 18.5 12)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.6 18.6 5.2 26" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M13.5 9.5l9 9M16.5 6.5l9 9M11.5 13l7.5 7.5M14 17.5l7-7M16.5 20l7-7M12.5 13.5l6.5-6.5" stroke="currentColor" stroke-width="1" stroke-opacity=".55"/></svg></button><button type="button" data-cat="extra" aria-label="Extra" title="Extra"><svg class="ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 19.5c0-6.3 4.9-11 11-11s11 4.7 11 11z" fill="currentColor" fill-opacity=".22"/><path d="M5 19.5c0-6.3 4.9-11 11-11s11 4.7 11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 19.5h18.5c3 0 5.5 1 7.5 3H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 8.5v11M10 10.5c1.5 2.5 2.2 5.5 2.2 9M22 10.5c-1.5 2.5-2.2 5.5-2.2 9" stroke="currentColor" stroke-width="1.2" stroke-opacity=".5" fill="none"/><circle cx="16" cy="7.8" r="1.4" fill="currentColor"/></svg></button></div>
     <div class="avcatname" id="avCatName">Wie</div>
     <div class="items" id="avItems"></div>
@@ -3595,7 +3606,7 @@ function myAv() {
   ['padel', 'tennis', 'pickleball'].forEach(function (sp) { var r = a.racket[sp] || (a.racket[sp] = {}); r.shape = r.shape || 'standaard'; r.frame = r.frame || 'sport'; r.face = r.face || 'zwart'; r.grip = r.grip || 'zwart'; r.strings = r.strings || 'wit'; });
   return a;
 }
-var avCat = 'gender';
+var avCat = 'gender', avCatKar = 'gender';   /* versie 108: laatst gekozen onderdeel van Karakter */
 function avItem(cat, id) { var l = AV[cat]; for (var i = 0; i < l.length; i++) if (l[i][0] === id) return l[i]; return l[0]; }
 function divReached(id) { var i = DIVS.map(function (d) { return d[0]; }).indexOf(id); return ['padel', 'tennis', 'pickleball'].some(function (sp) { var c = data.settings.career[sp]; return c && c.div != null && c.div >= i && c.ranked; }) || data.settings.owned.indexOf('div:' + id) >= 0; }
 function avOwned(cat, it) {
@@ -3837,7 +3848,7 @@ function liveRefresh(force) {
     kids.forEach(function (c) { sc.appendChild(c); });
     sh.appendChild(sc);
   }
-  function go() { split('#avatarSheet .sheet', '.av-top'); split('#adminSheet .sheet', '.ad-top', '#adSearch, #adSort'); }
+  function go() { split('#avatarSheet .sheet', '.av-top', '#avPart'); split('#adminSheet .sheet', '.ad-top', '#adSearch, #adSort'); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 /* ---------- tijdens het spelen: alleen het vlak van je eigen racket ---------- */
@@ -3997,6 +4008,12 @@ function renderAvatarSheet() {
   Array.prototype.forEach.call(document.querySelectorAll('#avCats button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-cat') === avCat)); });
   var nm = document.querySelector('#avCats button[data-cat="' + avCat + '"]'); $('avCatName').textContent = nm ? nm.getAttribute('aria-label') : '';
   sendFocus();
+  /* versie 108: twee delen. Karakter (alles behalve het racket) en Racket (voor de sport die je nu kiest) */
+  var isRk = avCat === 'racket';
+  Array.prototype.forEach.call(document.querySelectorAll('#avPart button'), function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-part') === 'racket') === isRk)); });
+  $('avCats').hidden = isRk; $('avCatName').hidden = isRk;
+  $('avRkPrev').hidden = !isRk;
+  if (isRk) $('avRkPrev').innerHTML = '<div class="avrk-face">' + racketFaceSVG(sp) + '</div><span class="avrk-lbl">' + esc(SPORTS[sp].name) + '</span>';
   if (avCat === 'racket') {
     var r = av.racket[sp], html = '<div class="rk-title">Racket voor ' + esc(SPORTS[sp].name) + '</div><div class="rk-row"><b>1. Vorm / model</b><div class="rk-opts">' +
       RK.shape[sp].map(function (it) { var own = !it[2] || data.settings.owned.indexOf('rkshape:' + sp + ':' + it[0]) >= 0; return '<button type="button" data-rk="shape" data-id="' + it[0] + '" aria-pressed="' + (r.shape === it[0]) + '" class="' + (own ? '' : 'locked') + '">' + esc(it[1]) + priceTag(own, null, it[2]) + '</button>'; }).join('') + '</div></div>';
@@ -4737,7 +4754,12 @@ function bind() {
   $('rkClose').addEventListener('click', function () { $('rankSheet').hidden = true; });
   $('rkPlay').addEventListener('click', function () { $('rankSheet').hidden = true; data.settings.match.mode = 'ranked'; save(); openTv(); });
   $('avClose').addEventListener('click', function () { $('avatarSheet').hidden = true; });
-  $('avCats').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; avCat = b.getAttribute('data-cat'); renderAvatarSheet(); });
+  $('avCats').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; avCat = b.getAttribute('data-cat'); if (avCat !== 'racket') avCatKar = avCat; renderAvatarSheet(); });
+  $('avPart').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    avCat = b.getAttribute('data-part') === 'racket' ? 'racket' : (avCatKar || 'gender');
+    renderAvatarSheet();
+  });
   $('btnInvite').addEventListener('click', openInvite);
   $('pfSync').addEventListener('click', function () { if (CLOUD.syncErr && ME) { if (!ME.profile) cloudAfterLogin(); else { CLOUD.syncedAt = 0; cloudRefresh(); } } });
   $('tossBtn').addEventListener('click', doToss);
@@ -4900,7 +4922,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 107, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 108, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

@@ -1033,9 +1033,9 @@ html{background-color:var(--topband,var(--topc))!important}
 .druppelbalk .tb span{padding-bottom:3px;margin-bottom:-3px;}
 .druppelbalk .tb{color:var(--tbtekst)!important;}
 .druppelbalk .tb.on{color:var(--tbtekst-aan)!important;}
-.druppelbalk .tb svg{position:relative;transform:translateY(calc(var(--til,0) * -16.5px)) scale(calc(1 + var(--til,0) * .08));transition:color .18s ease;}
+.druppelbalk .tb svg{position:relative;transform:translateY(calc(var(--til,0) * -9.5px)) scale(calc(1 + var(--til,0) * .08));transition:color .18s ease;}
 .druppelbalk .tb.opgetild svg{color:var(--lime-ink,#fff);}
-.druppelbalk .tbb{transform:translateY(calc(var(--til,0) * -16.5px));}
+.druppelbalk .tbb{transform:translateY(calc(var(--til,0) * -9.5px));}
 .druppelbalk .tb:active{transform:none;}
 .druppelbalk.klein .tb.on{color:var(--topk,#2f7bff)!important;}
 /* de bol steekt boven de balk uit: iets meer ruimte onderaan */
@@ -1255,7 +1255,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 113</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 114</span></p>
   </section>
 </main>
 
@@ -2124,7 +2124,7 @@ function startTabbalk() {
   /* maten van de bol, in px */
   var BOL_R = 26,    /* straal van de bol */
       RING = 1,      /* de rand van de balk loopt recht in de bol over (zoals in het voorbeeld) */
-      BOL_Y = 8,     /* middelpunt van de bol, gemeten vanaf de bovenkant van de balk */
+      BOL_Y = 15,    /* middelpunt van de bol, gemeten vanaf de bovenkant van de balk */
       ZACHT = 30;    /* hoe breed en zacht de balk overvloeit in de bol */
   /* Afstand van een punt tot de rand van een vorm (negatief = erin).
      Balk en bollen worden met een "zacht minimum" samengevoegd: zo ontstaat
@@ -2187,13 +2187,13 @@ function startTabbalk() {
     }
     var bollen = [], cx = 0;
     if (zien) {
-      var s = Math.min(.16, Math.abs(F.v) / 4200), t = 1 + F.tilNu * .08, rr = BOL_R + RING;
+      var s = Math.min(.16, Math.abs(F.v) / 4200), t = (1 + F.tilNu * .08) * .92, rr = BOL_R + RING;
       var sx = (1 + s) * t, sy = (1 - s * .5) * t, cy = BOL_Y - F.tilNu * 3;
       cx = F.x + F.w / 2;
       bollen.push({ cx: cx, cy: cy, rx: rr * sx, ry: rr * sy });
       /* het staartje: een kleinere bult die achter de bol aan vloeit */
       var d = Math.abs(F.x - F.xt);
-      if (d > 1) { var ts = Math.max(.35, 1 - d / 200) * .8; bollen.push({ cx: F.xt + F.w / 2, cy: BOL_Y + 8, rx: rr * ts, ry: rr * ts }); }
+      if (d > 1) { var ts = Math.max(.35, 1 - d / 200) * .8; bollen.push({ cx: F.xt + F.w / 2, cy: BOL_Y + 5, rx: rr * ts, ry: rr * ts }); }
       bol.style.transform = 'translate(' + cx.toFixed(2) + 'px,' + cy.toFixed(2) + 'px) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
       var om = druppelPad(BOL_R, F.tx, F.ty, F.q);
       drVorm.forEach(function (p) { p.setAttribute('d', om); });
@@ -4972,7 +4972,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 113, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 114, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

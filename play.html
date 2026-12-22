@@ -157,6 +157,9 @@ body.match .hud-top{display:none}
 :root{--lime:#2f7bff;--lime-ink:#fff}
 body.match .hud-top{display:none!important}
 .hud-top{min-width:52vh}
+.lobbycode{display:flex;align-items:center;justify-content:center;gap:2vh;margin-top:2.6vh;font-size:2.1vh;color:rgba(255,255,255,.85)}
+.lobbycode[hidden]{display:none}
+.lobbycode b{font-size:4.6vh;line-height:1;letter-spacing:.08em;color:#fff;padding:1.2vh 2.4vh;border-radius:1.8vh;background:rgba(255,255,255,.14)}
 .verdict,.shot,.points{left:0;right:0;width:-webkit-fit-content;width:fit-content;max-width:86vw;margin-inline:auto;border-radius:99px;background:rgba(12,16,26,.74)}
 .verdict{top:20vh;padding:1.5vh 4vh 1.7vh;font-size:5.6vh}
 .verdict.perfect{background:var(--lime);color:var(--lime-ink)}
@@ -219,6 +222,7 @@ body.match .hud-top{display:none!important}
     <h1 id="connectedTitle">Telefoon verbonden</h1>
     <div class="lobby" id="lobbyList"></div>
     <p id="connectedMsg">Racket op navelhoogte, recht naar het scherm. Tik dan op je telefoon.</p>
+    <div class="lobbycode" hidden></div>
   </div>
 </section>
 
@@ -255,6 +259,7 @@ body.match .hud-top{display:none!important}
     <div><b id="doneBest">0</b><span>km/u top</span></div>
   </div>
   <div class="again" id="doneAgain">Zwaai om nog een ronde te spelen</div>
+  <div class="lobbycode" hidden></div>
 </section>
 
 <script src="peerjs.min.js"></script>
@@ -708,7 +713,7 @@ function makeIncoming(dr, side, now) {
     var sxs = ((R && R.balls) % 2 === 0 ? 1 : -1) * Math.min(hw, 4.115) * 0.4;
     side = fh; anySide = true; cx = sxs + 0.25 * fh;
     if (S.sport === 'tennis') { wps = [W(sxs, P, 1.2), W(cx, P + 0.2, 2.6)]; wps[0].t = 0; wps[1].t = 1.05 * lf; }
-    else if (S.sport === 'padel') { wps = [W(sxs, P + 0.2, 1.0), W(sxs + 0.1 * fh, P + 0.3, 0, 'ground'), W(cx, P + 0.4, 0.75)]; wps[0].t = 0; wps[1].t = 0.45; wps[2].t = 0.95 * lf; }
+    else if (S.sport === 'padel' || S.sport === 'pickleball') { wps = [W(sxs, P + 0.2, 1.0), W(sxs + 0.1 * fh, P + 0.3, 0, 'ground'), W(cx, P + 0.4, 0.75)]; wps[0].t = 0; wps[1].t = 0.45; wps[2].t = 0.95 * lf; }
     else { wps = [W(sxs, P + 0.1, 0.95), W(cx, P + 0.3, 0.7)]; wps[0].t = 0; wps[1].t = 0.7 * lf; }
   } else if (dr.type === 'short') {
     // een korte bal net over het net: je moet naar voren
@@ -768,13 +773,14 @@ function launchBall(now) {
   updateHud();
 }
 
-var TOSS = { tennis: { ideal: 820, win: 260, dur: 1500 }, padel: { ideal: 700, win: 240, dur: 1300 }, pickleball: { ideal: 700, win: 240, dur: 1300 } };
+var TOSS = { tennis: { ideal: 820, win: 260, dur: 1500 }, padel: { ideal: 720, win: 280, dur: 1250 }, pickleball: { ideal: 720, win: 280, dur: 1250 } };
 function tossPos(b, now) {
   var t = (now - b.tossT0) / 1000, p0 = b.sim.pts[0];
   if (S.sport === 'tennis') { var z = 1.25 + 4.6 * t - 4.9 * t * t; return [p0[0], p0[1], Math.max(0.03, z)]; }   // omhoog tot ~2,3 m, dan weer omlaag
-  // padel en pickleball: laten vallen, één stuit, weer omhoog
-  var tb = Math.sqrt(2 * 0.95 / 9.81), z2;
-  if (t < tb) z2 = 0.95 - 4.9 * t * t; else { var u = t - tb, v0 = 9.81 * tb * 0.62; z2 = Math.max(0.03, v0 * u - 4.9 * u * u); }
+  /* padel en pickleball: de bal licht naar beneden duwen, één stuit, en weer omhoog tot bijna je heup (0,86 m). Vroeger kwam hij maar 37 cm hoog */
+  var tb = 0.313, z2;
+  if (t < tb) z2 = 0.95 - 1.5 * t - 4.9 * t * t; else { var u = t - tb; z2 = 4.1 * u - 4.9 * u * u; }
+  z2 = Math.max(0.03, z2);
   return [p0[0], p0[1], z2];
 }
 function ballPos(b, now) {
@@ -2521,7 +2527,15 @@ function magStarten() {
   }
   if ((S.phase === 'connected' || S.phase === 'pair') && players.every(function (q) { return q.ready; })) startMatch();
 }
+/* versie 116: de code blijft zichtbaar zolang er nog iemand bij kan */
+function toonCode() {
+  var kan = code && players.length > 0 && players.length < 4;
+  Array.prototype.forEach.call(document.querySelectorAll('.lobbycode'), function (el) {
+    el.hidden = !kan; el.innerHTML = kan ? '<span>Nog iemand erbij? Tik deze code in op je telefoon:</span><b class="num">' + code + '</b>' : '';
+  });
+}
 function renderLobby() {
+  toonCode();
   var many = players.length > 1 || S.mode === 'match' || S.mode === 'ranked';
   $('connectedTitle').textContent = many ? 'Lobby' : 'Telefoon verbonden';
   $('lobbyList').innerHTML = many ? players.map(function (q) {
@@ -2697,7 +2711,7 @@ function handleData(m, pl) {
   } else if (m.type === 'again') {
     if (S.phase === 'done') startCountdown();
   } else if (m.type === 'toss') {
-    if (pl && MS && MS.state === 'serveWait' && MS.srvInfo && MS.srvInfo.w.p === pl && MS.heldBall) { MS.heldBall.tossT0 = performance.now(); MS.srvInfo.t0 = performance.now(); }
+    if (pl && MS && MS.state === 'serveWait' && MS.srvInfo && MS.srvInfo.w.p === pl && MS.heldBall) { if (!MS.heldBall.tossT0) { MS.heldBall.tossT0 = performance.now(); MS.srvInfo.t0 = performance.now(); } }
   } else if (m.type === 'ping') {
     if (pl && pl.conn && pl.conn.open) { try { pl.conn.send({ type: 'pong', p: m.p, t: performance.now() }); } catch (e) {} }
   } else if (m.type === 'clock') {
@@ -3074,7 +3088,7 @@ function serve(now) {
     var hx = sx + (st === 0 ? 1 : -1) * 0.25 * (srv.hand === 'left' ? -1 : 1);
     MS.heldBall = { kind: 'out', held: true, sim: { pts: [[hx, from[1], S.sport === 'tennis' ? 1.25 : 0.95]], dt: 1, bounceTimes: [], wallHits: [], outcome: 'in', tEvent: 99, apex: 1 }, tr: now, trail: [], bounceIdx: 0, dr: { type: 'ground' } };
     balls.push(MS.heldBall); if (R) R.inc = null;
-    showShot(srv.name + (MS.srvFault ? ': tweede opslag' : ': jouw opslag') + '. Zwaai wanneer je klaar bent');
+    showShot(srv.name + (MS.srvFault ? ': tweede opslag' : ': jouw opslag') + (S.sport === 'tennis' ? '. Zwaai wanneer je klaar bent' : '. Beweeg je telefoon kort omlaag en sla als de bal opkomt'));
     sendTo(srv.p, { type: 'serveTurn', second: !!MS.srvFault });
     return;
   }
@@ -3161,16 +3175,23 @@ function pauseTimer(now) {
   el.querySelector('b').textContent = Math.ceil(left / 1000);
   el.style.setProperty('--p', (1 - left / tot).toFixed(3));
 }
+/* versie 116: de bal is niet geraakt. Bij tennis gaat hij vanzelf opnieuw omhoog; bij padel en pickleball krijg je hem terug in je hand */
+function opnieuwOpgooien(hb, now) {
+  hb.tossT0 = 0; hb.terug = now;
+  if (S.sport === 'tennis') { hb.tossAt = now + 1200; return; }
+  var w = MS.srvInfo && MS.srvInfo.w; if (w && w.p) sendTo(w.p, { type: 'serveTurn', second: !!MS.srvFault, again: true });
+}
 function matchTick(now) {
   pauseTimer(now);
   if (!MS || S.phase !== 'play') return;
   if (MS.state === 'serveWait' && MS.heldBall && MS.srvInfo && MS.srvInfo.w.kind === 'human') {
     var hb0 = MS.heldBall;
-    if (!hb0.tossT0 && !hb0.tossAt) hb0.tossAt = now + 1500;
+    var zelf = S.sport !== 'tennis';   /* versie 116: bij padel en pickleball beslis jij wanneer de bal stuit */
+    if (!zelf && !hb0.tossT0 && !hb0.tossAt) hb0.tossAt = now + 1500;
     if (!hb0.tossT0 && hb0.tossAt && now >= hb0.tossAt) { hb0.tossT0 = now; hb0.tossAt = 0; MS.srvInfo.t0 = now; if (MS.srvInfo.w.p) sendTo(MS.srvInfo.w.p, { type: 'tossNow' }); }
-    if (hb0.tossT0 && now - hb0.tossT0 > TOSS[S.sport].dur) { hb0.tossT0 = 0; hb0.tossAt = now + 1200; }   // niet geraakt: geen fout, gewoon opnieuw opgooien
+    if (hb0.tossT0 && now - hb0.tossT0 > TOSS[S.sport].dur) opnieuwOpgooien(hb0, now);   // niet geraakt: geen fout, gewoon opnieuw opgooien
   }
-  if (MS.state === 'serveWait' && MS.srvInfo && now - (MS.srvInfo.begin || (MS.srvInfo.begin = now)) > 15000) humanServe(MS.srvInfo, { speed: 50, lift: 0, az: 0 });   // te lang gewacht: dan serveert de tv voor je
+  if (MS.state === 'serveWait' && MS.srvInfo && now - (MS.srvInfo.begin || (MS.srvInfo.begin = now)) > (S.sport === 'tennis' ? 15000 : 30000)) humanServe(MS.srvInfo, { speed: 50, lift: 0, az: 0 });   // te lang gewacht: dan serveert de tv voor je
   var dt = MS.lastT ? clamp((now - MS.lastT) / 1000, 0.001, 0.05) : 0.016; MS.lastT = now;
   MS.teams.forEach(function (team) {
     if (team.length < 2) return;
@@ -3262,10 +3283,12 @@ function onMatchSwing(pl, m) {
     var tz = TOSS[S.sport], hb = MS.heldBall, nowS = performance.now();
     if (hb && hb.tossT0) {
       var dtS = nowS - (hb.tossT0 + tz.ideal) - clamp(+m.lag || 0, 0, 400);
-      if (Math.abs(dtS) > tz.win * 1.5) { hb.tossT0 = 0; hb.tossAt = nowS + 1200; showShot(dtS < 0 ? 'Te vroeg: nog een keer' : 'Te laat: nog een keer'); return; }
+      if (Math.abs(dtS) > tz.win * 1.5) { opnieuwOpgooien(hb, nowS); showShot(dtS < 0 ? 'Te vroeg: nog een keer' : 'Te laat: nog een keer'); return; }
       humanServe(MS.srvInfo, m, clamp(1 - Math.abs(dtS) / tz.win * 0.8, 0, 1)); return;
     }
-    return;   // de bal is nog niet opgegooid: wacht op de opgooi
+    /* nog niet gestuit? Dan laat je zwaai de bal stuiten (padel en pickleball); bij tennis wachten we op de opgooi */
+    if (hb && S.sport !== 'tennis' && nowS - (hb.terug || 0) > 900) { hb.tossT0 = nowS; MS.srvInfo.t0 = nowS; showShot('Sla als de bal opkomt'); }
+    return;
   }
   var b = MS.ball, w = MS.receiver;
   if (!b || b.judged || !w || w.kind !== 'human' || w.p !== pl || (b.wacht && !m.uitgesteld)) return;

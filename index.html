@@ -1165,6 +1165,11 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
 .urlbox{display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px}
 #tvSetup #tvUrl{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;line-height:1.3;padding:14px 16px!important}
 #tvSettings .mainmodes button{align-items:center!important;justify-content:center!important;text-align:center!important}
+.tv-laad{width:46px;height:46px;margin:0 auto 18px;border-radius:50%;border:4px solid color-mix(in srgb,var(--lime) 25%,transparent);border-top-color:var(--lime);animation:tvlaad .9s linear infinite}
+@keyframes tvlaad{to{transform:rotate(360deg)}}
+.tv-code{margin:-8px 0 14px;text-align:center;font-size:14px;color:var(--ink2)}
+.tv-code:empty{display:none}
+.tv-code b{font-family:var(--num);font-size:17px;letter-spacing:.06em;color:var(--ink)}
 /* je eigen naam in de lobby, leesbaar in licht en donker */
 .lobbylist span.me{background:color-mix(in srgb,var(--lime) 22%,var(--surface))!important;color:var(--ink)!important}
 .toast{width:max-content}
@@ -1295,7 +1300,7 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
 <details><summary>Alleen trainen met je telefoon</summary><div class="dbody"><ul class="pts"><li>Tik op <b>Train zonder laptop</b> en kies Kracht of Controle.</li><li>Tik op <b>Start training</b> en houd je telefoon vast als een racket.</li><li>Zwaai echt naar voren. Draaien of een polsflik telt niet.</li><li><b>Kracht</b>: elke slag boven je drempel telt.</li><li><b>Controle</b>: blijf tussen twee snelheden.</li></ul></div></details>
 <details><summary>Spelen met je laptop of computer</summary><div class="dbody"><ul class="pts"><li>Tik op <b>Speel met laptop/computer</b>.</li><li>Open op je laptop de link die je dan ziet.</li><li>Tik de code van je laptop in op je telefoon.</li><li>Groot scherm? Laptop via <b>HDMI</b> of <b>AirPlay</b> op je tv.</li><li>Wachthouding: racket op navelhoogte, recht naar het scherm.</li><li>Sla wanneer de bal bij je racket komt.</li><li>Richting verkeerd? Tik 3 keer snel in de wachthouding.</li></ul></div></details>
 <details><summary>Slagen</summary><div class="dbody"><ul class="pts"><li>Forehand of backhand kies je zelf.</li><li><b>Volley</b>: vroeg slaan, een korte tik is genoeg.</li><li><b>Blokken</b>: houd je racket stil voor je.</li><li><b>Na de bots</b> of <b>via het glas</b>: wacht langer.</li><li><b>Lob</b>: zwaai omhoog.</li><li><b>Smash</b>: hoge bal, zwaai van boven.</li></ul></div></details>
-<details><summary>Opslag</summary><div class="dbody"><ul class="pts"><li>De bal gaat vanzelf omhoog (tennis) of stuit voor je (padel, pickleball).</li><li>Sneller? Beweeg je telefoon kort omhoog.</li><li>Sla daarna met een gewone zwaai.</li><li>Goede timing: de bal gaat in het vak.</li><li>Te vroeg of te laat? Gooi gewoon opnieuw op.</li></ul></div></details>
+<details><summary>Opslag</summary><div class="dbody"><ul class="pts"><li><b>Tennis</b>: de bal gaat vanzelf omhoog, of meteen als je je telefoon kort omhoog beweegt.</li><li><b>Padel en pickleball</b>: beweeg je telefoon kort omlaag, dan stuit de bal. Hij wacht op jou.</li><li>Sla daarna met een gewone zwaai.</li><li>Goede timing: de bal gaat in het vak.</li><li>Te vroeg of te laat? Gooi gewoon opnieuw op.</li></ul></div></details>
 <details><summary>Wedstrijd en ranking</summary><div class="dbody"><ul class="pts"><li>Tot 4 telefoons met dezelfde code.</li><li>Ontbrekende spelers worden bots.</li><li><b>Ranking</b>: tegen een AI op jouw niveau.</li><li>Winst +25 SP (+30 tegen sterker), verlies -12 SP.</li><li>Divisies van Brons tot Legende.</li></ul></div></details>
 <details><summary>Spelregels</summary><div class="dbody"><ul class="pts"><li><b>Tennis</b>: 15-30-40, sets tot 6, tie-break bij 6-6.</li><li><b>Padel</b>: zoals tennis. Bij 40-40: gouden punt, voordeel of star point.</li><li><b>Pickleball</b>: alleen de serveerder scoort, games tot 11.</li><li>De lijn is altijd in.</li><li>Voetfouten en het net raken ziet het scherm niet.</li></ul></div></details>
 <details><summary>Punten en je speler</summary><div class="dbody"><ul class="pts"><li>Training en wedstrijd geven winkelpunten.</li><li>Koop kleding, kapsels en rackets bij <b>Jouw speler</b>.</li><li>Ranking geeft SwingPoints, geen winkelpunten.</li></ul></div></details>
@@ -1307,7 +1312,7 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Slagen en records wissen</button>
-  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 115</span></p>
+  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 116</span></p>
   </section>
 </main>
 
@@ -1500,6 +1505,7 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
   <div class="tv-step" id="tvSettings" hidden>
     <div class="sportbadge" id="tvSportBadge">Padel</div>
     <div class="tv-ok"><i></i>Verbonden met je laptop</div>
+    <p class="tv-code" id="tvCodeNu"></p>
     <div class="lobbylist" id="tvLobby"></div>
     <button type="button" class="pill online-btn" id="btnInvite">Iemand online uitnodigen</button>
     <p class="tv-sub small">Online: je vriend tikt jouw code in en kijkt mee op een eigen laptop.</p>
@@ -1544,7 +1550,7 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
     <div class="seg" role="group" aria-labelledby="lblHand2" id="segHand2"><button type="button" data-hand="left">Links</button><button type="button" data-hand="right">Rechts</button></div>
   </div>
 
-  <div class="tv-step" id="tvBusy" hidden><div class="tv-big">Verbinden…</div><p class="tv-sub">Even geduld.</p></div>
+  <div class="tv-step" id="tvBusy" hidden><div class="tv-laad" aria-hidden="true"></div><div class="tv-big">Verbinden…</div><p class="tv-sub">Even geduld.</p></div>
 
   <div class="tv-step readytap" id="tvReady" role="button" tabindex="0" aria-label="Tik in de wachthouding" hidden>
     <svg class="ready-ill" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
@@ -1905,37 +1911,49 @@ function speedKmh(omegaDegPerSec, radius) {
 function strokeSpeed(wx, wy, wz, radius) {
   // snelheid van de racketkop: alle draaiing die de kop verplaatst (alles behalve draaien rond het handvat, de lengte-as)
   // maal de hefboom (onderarm + virtueel racket), plus de gemeten armbeweging
-  var om = Math.sqrt(wx * wx + wz * wz), v = speedKmh(om, radius);
+  var om = Math.sqrt(wx * wx + wz * wz), f = armDeel(om), v = speedKmh(om, radius) * (0.3 + 0.7 * f);
   // de armbeweging telt alleen mee tijdens een echte draai (een slag); stilhouden = 0 km/u, anders herkent de app de wachthouding niet
-  if (om > 300 && LIN && LIN.ok) v += Math.min(6, Math.max(Math.abs(LIN.vz), LIN.vd || 0)) * 3.6 * 1.2;
+  if (om > 300 && LIN && LIN.ok) v += Math.min(6, linV()) * 3.6 * 1.2 * f;
   if (v > MAX_KMH) return Math.abs(wx) * Math.PI / 180 * radius * 3.6 > MAX_KMH ? -1 : MAX_KMH;   // onmogelijk snel: weggooien
   return v;
 }
 /* Een echte slag verplaatst je hele telefoon snel, loodrecht op het scherm (zoals een racketblad naar voren gaat)
    of van boven naar onder. Een draai in je hand of een polsflik op de plaats doet dat niet.
    Uit de versnellingsmeter: hoe snel beweegt de telefoon zelf? Dat begrenst de snelheid. */
-var LIN = { vz: 0, vd: 0, t: 0, ok: false };
+var LIN = { vx: 0, vz: 0, r: 0, ya: 0, t: 0, ok: false };
 window.__lin = LIN;  // alleen voor tests
-function linTrack(e, R, tau) {
+/* versie 116: de draaisensor geeft zijn assen als x, y, z (alpha, beta, gamma), zo doen Safari en Chrome het.
+   Vroeger las SwingLab ze in een andere volgorde, waardoor een polsdraai rond het handvat als een volle zwaai telde. */
+function gyroAssen(rr) { return [rr.alpha || 0, rr.beta || 0, rr.gamma || 0]; }
+/* Snelheid van de telefoon zelf, in de assen van het toestel. Het toestel draait mee, dus de snelheid draait mee.
+   Langs de lengte-as (y) beweegt een telefoon in een slag amper; daar zit de middelpuntzoekende kracht: kracht / draaisnelheid² = afstand tot het draaipunt (r).
+   Bij harde zwaaien zit de sensor aan zijn maximum (ongeveer 8 g). Dan houden we de laatste goede meting van r vast. */
+function linTrack(e, wx, wy, wz) {
   var acc = e && e.acceleration, now = performance.now(), dt = LIN.t ? Math.min(0.05, (now - LIN.t) / 1000) : 0.016;
   LIN.t = now;
   if (!acc || acc.z == null) { LIN.ok = false; return; }
   LIN.ok = true;
-  LIN.vz = (LIN.vz + acc.z * dt) * 0.95;
-  if (R && tau && Math.abs(tau) >= 0.5) {
-    var s = tau > 0 ? 1 : -1, aUp = s * (acc.x * R[6] + acc.y * R[7] + acc.z * R[8]);
-    LIN.vd = (LIN.vd - aUp * dt) * 0.95;
-  } else LIN.vd = 0;
+  var d = Math.PI / 180, ax = acc.x || 0, ay = acc.y || 0, az = acc.z || 0;
+  var stil = Math.sqrt(wx * wx + wy * wy + wz * wz) < 30 && Math.sqrt(ax * ax + ay * ay + az * az) < 0.6;
+  var k = Math.exp(-dt / (stil ? 0.1 : 0.6)), vx = LIN.vx + (ax - wy * d * LIN.vz) * dt, vz = LIN.vz + (az + wy * d * LIN.vx) * dt;
+  LIN.vx = vx * k; LIN.vz = vz * k;
+  var w = Math.sqrt(wx * wx + wz * wz) * d;
+  var ya = Math.abs(ay), rn = ya / (w * w || 1), vol = ya >= 70 || (ya > 35 && Math.abs(ya - LIN.ya) < 0.6); LIN.ya = ya;
+  if (w < 3) LIN.r = 0; else if (w > 5) LIN.r = vol ? Math.max(LIN.r, rn) : rn;
+}
+function linV() { return Math.sqrt(LIN.vx * LIN.vx + LIN.vz * LIN.vz); }
+/* Komt de draai uit je arm (1) of alleen uit je pols (0)? De afstand tussen de telefoon en het draaipunt verraadt het:
+   bij een polsflik zit dat punt vlak bij je hand, bij een zwaai aan je elleboog of schouder. Een polsflik geeft dus een zachte bal. */
+function armDeel(om) {
+  if (!LIN || !LIN.ok || om < 1) return 1;
+  var r = Math.max(linV() / (om * Math.PI / 180), LIN.r);
+  return Math.max(0, Math.min(1, (r - 0.17) / 0.19));
 }
 var SERVE_MODE = false;   // na "jouw opslag" op de tv: een rustige opslagzwaai telt ook (alleen voor die ene zwaai)
 function linCap() {
   if (!LIN.ok) return Infinity;              // toestel zonder versnellingsmeter: niet begrenzen
-  var L = Math.max(Math.abs(LIN.vz), Math.max(0, LIN.vd));
-  if (SERVE_MODE) return L < 0.4 ? 0 : Infinity;
-  if (L < 0.75) return 0;                     // de telefoon bewoog nauwelijks: geen slag (polsflik, ronddraaien)
-  // een echte slag: de gyroscoop meet de snelheid van de racketkop; de geschatte armbeweging valt door de demping veel te laag uit,
-  // dus die begrenst alleen ruim (vroeger bleef een volle slag zo rond 40 km/u steken)
-  return Math.max(75, L * 3.6 * 10 + 40);
+  /* de telefoon bewoog nauwelijks: geen slag (ronddraaien). Hoe hard de slag is, bepaalt armDeel */
+  return linV() < (SERVE_MODE ? 0.4 : 0.75) ? 0 : Infinity;
 }
 function judgeSwing(peak, mode, th) {
   if (mode === 'control') {
@@ -2550,10 +2568,10 @@ function onMotion(e) {
   if (!T.gotSensor) { T.gotSensor = true; $('noSensor').hidden = true; }
   var now = performance.now(), dt = T.lastMotion ? clampNum((now - T.lastMotion) / 1000, 0.004, 0.05) : 0.016;
   T.lastMotion = now;
-  var wx = rr.beta || 0, wz = rr.alpha || 0;
-  linTrack(e, null, 0);
+  var ga = gyroAssen(rr), wx = ga[0], wz = ga[2];
+  linTrack(e, wx, ga[1], wz);
 
-  var vs = strokeSpeed(wx, rr.gamma || 0, wz, T.radius);
+  var vs = strokeSpeed(wx, ga[1], wz, T.radius);
   feed(vs < 0 ? vs : Math.min(vs, linCap()), now, Math.sqrt(wx * wx + wz * wz) * dt);
 }
 
@@ -2949,6 +2967,7 @@ function venuePick(name, iconic) {
 function renderTvSettings() {
   var s = data.settings, mt = s.match, n = lobbyCount(), pm = playMode();
   $('tvLobby').innerHTML = n > 1 ? lobbyHTML() : '';
+  $('tvCodeNu').innerHTML = TVS && TVS.code && n < 4 ? 'Meer spelers? Laat ze code <b>' + esc(TVS.code) + '</b> intikken.' : '';
   Array.prototype.forEach.call(document.querySelectorAll('#segPlayMode button'), function (b) { var v = b.getAttribute('data-pm'); b.setAttribute('aria-pressed', String(v === pm)); b.disabled = (v === 'train' || v === 'ranked') && n > 1; });
   $('trainOpts').hidden = pm !== 'train'; $('matchOpts').hidden = pm !== 'match'; $('rankOpts').hidden = pm !== 'ranked';
   Array.prototype.forEach.call(document.querySelectorAll('#segMain button'), function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-main') === 'ranking') === (pm === 'ranked'))); b.disabled = b.getAttribute('data-main') === 'ranking' && n > 1; });
@@ -3040,6 +3059,7 @@ function tossCheck(e, draai, now) {
   var a = e.acceleration, R = TVS && TVS.R;
   if (!TOSS.armed || TOSS.done || !a || a.x == null || !R || Math.abs(TVS.tauAcc) < 0.5) { TOSS.sinds = 0; return; }
   var up = (a.x * R[6] + a.y * R[7] + a.z * R[8]) * (TVS.tauAcc > 0 ? 1 : -1);
+  if (TVS.sport !== 'tennis') up = Math.abs(up);   /* versie 116: bij padel en pickleball laat je de bal stuiten: kort omlaag mag ook */
   if (up < 3.5 || draai > 160) { TOSS.sinds = 0; return; }
   if (!TOSS.sinds) TOSS.sinds = now;
   if (now - TOSS.sinds >= 50) doToss();
@@ -3083,14 +3103,15 @@ function tvStartSession(code) {
       if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (w) { if (TVS === me) me.wake = w; else w.release(); }, function () {});
       // eerst de instellingen kiezen, dan pas de wachthouding
       if (TVS.sport !== data.settings.sport) { TVS.sport = data.settings.sport; TVS.radius = SPORTS[TVS.sport].radius; }
-      renderTvSettings();
-      tvStep('settings');
       racketFoto(TVS.sport);   /* alvast klaarzetten */
-      tvSend({ type: 'step', step: 'settings' });
+      /* versie 116: eerst wachten tot het scherm zegt of je de gastheer bent; tot dan zie je het laadscherm */
+      me.open = true;
+      if (me.isHost != null) tvNaLobby();
+      else me.rolTimer = setTimeout(function () { if (TVS === me && me.step === 'busy') { if (me.isHost == null) me.isHost = true; tvNaLobby(); } }, 4000);
       setPlaying(TVS.code);   // vrienden zien dat je aan het spelen bent
     });
     c.on('data', tvOnData);
-    c.on('close', function () { if (TVS === me && me.step !== 'busy') tvEnd('Verbinding met je laptop verbroken.'); });
+    c.on('close', function () { if (TVS === me && (me.step !== 'busy' || me.open)) tvEnd('Verbinding met je laptop verbroken.'); });
   });
   peer.on('disconnected', function () { if (TVS === me && !peer.destroyed) setTimeout(function () { try { if (TVS === me && peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (e) {} }, 3000); });
   peer.on('error', function (err) {
@@ -3287,14 +3308,14 @@ function tvOnMotion(e) {
   if (!TVS) return;
   var rr = e.rotationRate;
   if (!rr || (rr.alpha == null && rr.beta == null && rr.gamma == null)) return;
-  var wx = rr.beta || 0, wy = rr.gamma || 0, wz = rr.alpha || 0; // rond de x-, y- en z-as van het toestel
+  var ga = gyroAssen(rr), wx = ga[0], wy = ga[1], wz = ga[2]; // rond de x-, y- (lengte) en z-as van het toestel
   var vec = [wx, wy, wz];
   if (TVS.R) vec = vec.concat(TVS.R);
   tvTrack(e);
   tvLearnSigma(wx, wy, wz);
   var now = performance.now(), dt = TVS.lastMotion ? clampNum((now - TVS.lastMotion) / 1000, 0.004, 0.05) : 0.016;
   TVS.lastMotion = now;
-  linTrack(e, TVS.R, TVS.tauAcc);
+  linTrack(e, wx, wy, wz);
   tossCheck(e, Math.sqrt(wx * wx + wy * wy + wz * wz), now);
   var vs = strokeSpeed(wx, wy, wz, TVS.radius);
   tvFeed(vs < 0 ? vs : Math.min(vs, linCap()), now, vec, Math.sqrt(wx * wx + wz * wz) * dt);
@@ -3466,6 +3487,13 @@ function tvCalibCommit(ev) {
   tvGoPlay();
 }
 
+/* versie 116: pas na het antwoord van het scherm kies je zelf het spel (gastheer) of wacht je in de lobby (gast) */
+function tvNaLobby() {
+  if (!TVS || !TVS.open || TVS.step !== 'busy') return;
+  clearTimeout(TVS.rolTimer);
+  if (TVS.isHost === false) { renderWait(); tvStep('wait'); return; }
+  renderTvSettings(); tvStep('settings'); tvSend({ type: 'step', step: 'settings' });
+}
 function tvOnData(m) {
   if (!TVS || !m || typeof m !== 'object') return;
   if (m.type === 'lobby') {
@@ -3481,6 +3509,7 @@ function tvOnData(m) {
     if (TVS.isHost && m.mode && m.mode !== playMode() && TVS.tvPhase !== 'play' && TVS.tvPhase !== 'countdown') {
       var sl = lobbyCount() + playMode() + data.settings.sport; if (TVS.modeStuur !== sl) { TVS.modeStuur = sl; tvSendConfig(); }
     } else TVS.modeStuur = '';
+    if (TVS.step === 'busy') { tvNaLobby(); return; }
     if (TVS.step === 'play') { renderPlayDrills(); return; }
     if (TVS.step === 'settings' && !TVS.isHost) { renderWait(); tvStep('wait'); }
     else if (TVS.step === 'wait' && TVS.isHost) { renderTvSettings(); tvStep('settings'); }
@@ -3490,7 +3519,7 @@ function tvOnData(m) {
   }
   if (m.type === 'pong') { clockPong(m); return; }
   if (m.type === 'tossNow') { SERVE_MODE = true; TOSS.armed = false; TOSS.done = true; buzz([25]); $('tvVerdict').textContent = 'Nu slaan!'; return; }
-  if (m.type === 'serveTurn') { SERVE_MODE = true; showToss(); $('tvVerdict').textContent = m.second ? 'Tweede opslag' : 'Jouw opslag'; $('tvVerdict').className = 'tv-verdict num'; $('tvSub').textContent = TVS.sport === 'tennis' ? 'De bal gaat zo omhoog. Sla als hij valt.' : 'De bal stuit zo voor je. Sla als hij opkomt.'; buzz([30, 40, 30]); return; }
+  if (m.type === 'serveTurn') { SERVE_MODE = true; showToss(); $('tvVerdict').textContent = m.second ? 'Tweede opslag' : 'Jouw opslag'; $('tvVerdict').className = 'tv-verdict num'; $('tvSub').textContent = TVS.sport === 'tennis' ? 'De bal gaat zo omhoog. Sla als hij valt.' : 'Beweeg je telefoon kort omlaag: de bal stuit. Sla als hij opkomt.'; buzz([30, 40, 30]); return; }
   if (m.type === 'goReady') { if (TVS.isHost === false && (TVS.step === 'wait' || TVS.step === 'play')) tvBeginReady(); return; }
   if (m.type === 'full') { tvFail(m.reason === 'vol' ? 'Dit scherm zit vol: er spelen al 4 spelers.' : 'Op deze tv wordt nu gespeeld. Wacht tot de ronde voorbij is en probeer opnieuw.'); return; }
   if (m.type === 'score') { $('tvScore').hidden = false; $('tvScore').textContent = m.text; return; }
@@ -5199,7 +5228,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 115, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 116, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 
@@ -5239,7 +5268,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 /* alleen voor tests */
-window.__swinglab = { rankListHTML: rankListHTML, rankHeadHTML: rankHeadHTML, rkSVG: function () { return racketFaceSVG(data.settings.sport); }, sendTest: function (busy) { var sent = []; var old = TVS; TVS = { conn: { open: true, dataChannel: { bufferedAmount: busy }, send: function (m) { sent.push(m.type); } } }; tvSend({ type: 'o' }); tvSend({ type: 'o' }); tvSend({ type: 'swing', speed: 80 }); TVS = old; return sent; }, liveState: function () { return { friends: CLOUD.friends.length, map: JSON.stringify(PLAYING.map), at: PLAYING.at, busy: CLOUD.busy, logged: !!loggedIn() }; }, speedFor: function (wx, wy, wz, r, lin) { if (lin != null) { LIN.ok = true; LIN.vz = lin; LIN.vd = lin; } return strokeSpeed(wx, wy, wz, r); }, data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, soloFlight: soloFlight, setR: function (R) { if (TVS) TVS.R = R; } };
+window.__swinglab = { rankListHTML: rankListHTML, rankHeadHTML: rankHeadHTML, rkSVG: function () { return racketFaceSVG(data.settings.sport); }, sendTest: function (busy) { var sent = []; var old = TVS; TVS = { conn: { open: true, dataChannel: { bufferedAmount: busy }, send: function (m) { sent.push(m.type); } } }; tvSend({ type: 'o' }); tvSend({ type: 'o' }); tvSend({ type: 'swing', speed: 80 }); TVS = old; return sent; }, liveState: function () { return { friends: CLOUD.friends.length, map: JSON.stringify(PLAYING.map), at: PLAYING.at, busy: CLOUD.busy, logged: !!loggedIn() }; }, speedFor: function (wx, wy, wz, r, lin) { if (lin != null) { LIN.ok = true; LIN.vx = 0; LIN.vz = lin; LIN.r = 0; } return strokeSpeed(wx, wy, wz, r); }, data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, soloFlight: soloFlight, setR: function (R) { if (TVS) TVS.R = R; } };
 })();
 </script>
 </body>

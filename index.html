@@ -1521,6 +1521,43 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   .vg-vlam:not(.uit){box-shadow:0 6px 12px -5px rgba(0,0,0,.6)}
   .vg-recs>div:not(.leeg){background:color-mix(in srgb,var(--sc) 34%,transparent)}
 }
+/* ===== VERSIE 130: Instellingen ===== */
+.st-doel{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 16px}
+.st-doel>button{flex:none;width:56px;height:56px;border-radius:50%;font-size:28px;font-weight:600;line-height:1;color:var(--lime-ink);background:var(--lime)}
+.st-doel>div{min-width:0;text-align:center}
+.st-doel output{display:block;font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:46px;line-height:1;color:var(--ink)}
+.st-doel span{display:block;margin-top:6px;font-size:14px;color:var(--ink2)}
+.st-snel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.st-snel button{min-width:0;padding:11px 2px;border-radius:16px;font-size:13px;font-weight:600;color:var(--ink2);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.st-snel b{display:block;margin-top:3px;font-family:var(--num);font-variation-settings:"wdth" 108;font-size:18px;font-weight:800;color:var(--ink)}
+.st-snel button[aria-pressed="true"]{color:var(--lime-ink);background:var(--lime)}
+.st-snel button[aria-pressed="true"] b{color:var(--lime-ink)}
+.st-lbl{margin:16px 4px 9px;font-size:15px;font-weight:600;color:var(--ink)}
+.gh+.st-lbl{margin-top:4px}
+#stMeer{margin-top:6px}
+#stEigen[hidden],.st-rij[hidden]{display:none}
+#stEigen{margin-top:6px}
+#stEigen .slider{margin:16px 4px 0;color:var(--ink2)}
+.st-lbl small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--ink2)}
+#stEigen .slider input{-webkit-appearance:none;appearance:none;height:30px;margin:4px 0 0;border:0;background:linear-gradient(90deg,var(--lime) var(--p),color-mix(in srgb,var(--ink) 13%,transparent) 0) center/100% 8px no-repeat;border-radius:99px}
+#stEigen .slider input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--lime);box-shadow:0 3px 8px -3px rgba(0,0,0,.45)}
+#stEigen .slider input::-moz-range-track{background:none}
+#stEigen .slider input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--lime)}
+.st-rij .sm-t small{white-space:normal}
+.st-rij{display:flex;align-items:center;gap:13px;padding:8px 2px}
+.st-rij .sm-t,.st-hulp .sm-t{font-size:16px;font-weight:700;color:var(--ink)}
+.st-hulp details{margin:0 0 8px;border-radius:18px;background:color-mix(in srgb,var(--ink) 4%,transparent)!important;box-shadow:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.gcard.st-hulp details>summary{gap:13px;padding:10px 16px 10px 10px}
+.st-hulp .dbody{padding:2px 16px 14px;font-size:15px}
+.st-hulp:not(.alles) .extra{display:none}
+.st-hulp.alles #stAlles{display:none}
+#view-settings .foot{margin:14px 4px 0}
+.st-wis{display:block;margin:8px auto 0;padding:10px 14px;font-size:14px;font-weight:600;color:#d93036}
+@media (prefers-color-scheme:dark){
+  .st-snel button:not([aria-pressed="true"]),.st-hulp details{background:var(--kuil)!important}
+  .st-doel>button{box-shadow:0 5px 11px -5px rgba(0,0,0,.6)}
+  .st-wis{color:#ff7a7e}
+}
 </style>
 </head>
 <body>
@@ -1600,58 +1637,45 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 <!-- ============ INSTELLINGEN ============ -->
 <main id="view-settings" class="view" aria-label="Instellingen">
   <h2>Instellingen</h2>
-  <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>Training</h3>
-  <details>
-    <summary>Dagdoel</summary>
-    <div class="dbody">
-      <p>Hoeveel goede slagen wil je per dag maken?</p>
-      <div class="stepper">
-        <button type="button" id="goalMinus" aria-label="Dagdoel verlagen">−</button>
-        <output id="goalOut">100</output>
-        <button type="button" id="goalPlus" aria-label="Dagdoel verhogen">+</button>
-      </div>
-    </div>
-  </details>
-  <details>
-    <summary>Gevoeligheid per sport</summary>
-    <div class="dbody">
-      <p>Pas aan wanneer een slag telt als goede slag. Lagere waarden maken het makkelijker.</p>
+  <section class="gcard"><h3 class="gh">Dagdoel</h3>
+    <div class="st-doel"><button type="button" id="goalMinus" aria-label="Dagdoel verlagen">−</button><div><output id="goalOut">100</output><span>goede slagen per dag</span></div><button type="button" id="goalPlus" aria-label="Dagdoel verhogen">+</button></div>
+    <div class="st-snel" id="goalSnel" role="group" aria-label="Snel kiezen"><button type="button" data-doel="50">Rustig<b>50</b></button><button type="button" data-doel="100">Normaal<b>100</b></button><button type="button" data-doel="200">Fanatiek<b>200</b></button><button type="button" data-doel="300">Topper<b>300</b></button></div>
+  </section>
+  <section class="gcard"><h3 class="gh">Jouw slag</h3>
+    <div class="st-lbl" id="stHandLbl">Met welke hand speel je?</div>
+    <div class="seg" id="stHand" role="group" aria-labelledby="stHandLbl"><button type="button" data-hand="left">Links</button><button type="button" data-hand="right">Rechts</button></div>
+    <div class="st-lbl" id="stNivLbl">Hoe hard moet je slaan?<small>Bij Train zonder laptop</small></div>
+    <div class="seg" id="stNiv" role="group" aria-labelledby="stNivLbl"><button type="button" data-niv="makkelijk">Zacht</button><button type="button" data-niv="normaal">Normaal</button><button type="button" data-niv="moeilijk">Hard</button></div>
+    <button type="button" class="bd-keuze" id="stMeer" aria-expanded="false" aria-controls="stEigen"><span id="stUitleg"></span><b>Aanpassen</b></button>
+    <div id="stEigen" hidden>
+      <div class="seg" id="stSport" role="group" aria-label="Sport"><button type="button" data-stsport="padel">Padel</button><button type="button" data-stsport="tennis">Tennis</button><button type="button" data-stsport="pickleball">Pickleball</button></div>
       <div id="thresholdSets"></div>
-      <button type="button" class="textbtn" id="resetThresholds">Standaardwaarden terugzetten</button>
     </div>
-  </details>
-  <details>
-    <summary>Zo houd je je telefoon vast</summary><div class="dbody"><ul class="pts"><li>Bovenkant = racketkop, onderkant = handvat.</li><li>Start in de wachthouding: racket op navelhoogte, recht naar voren.</li><li>Zwaai vlot door het raakpunt, niet duwen.</li></ul></div></details>
   </section>
-  <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.7"/></svg></span>Geluid en trillen</h3>
-  <div class="toggle">
-    <div>Slaggeluid<small>Zet je telefoon niet op stil</small></div>
-    <label class="sw"><input type="checkbox" id="optSound" aria-label="Slaggeluid"><span></span></label>
-  </div>
-  <div class="toggle">
-    <div>Trillen<small>Werkt op Android, niet op iPhone</small></div>
-    <label class="sw"><input type="checkbox" id="optVibrate" aria-label="Trillen"><span></span></label>
-  </div>
+  <section class="gcard"><h3 class="gh">Geluid</h3>
+    <div class="st-rij"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.7"/></svg></span><div class="sm-t">Slaggeluid<small>Zet je telefoon niet op stil</small></div><label class="sw"><input type="checkbox" id="optSound" aria-label="Slaggeluid"><span></span></label></div>
+    <div class="st-rij" id="stTril"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 2 2-2 2 2 2-2 2"/><path d="m22 8-2 2 2 2-2 2 2 2"/><rect x="8" y="5" width="8" height="14" rx="1"/></svg></span><div class="sm-t">Trillen<small>Bij elke goede slag</small></div><label class="sw"><input type="checkbox" id="optVibrate" aria-label="Trillen"><span></span></label></div>
   </section>
-  <section class="gcard"><h3 class="gh" id="lblManual"><span class="gi"><svg class="li" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg></span>Handleiding</h3>
-  <details class="manual"><summary>Alle uitleg openen</summary><div class="manual-in">
-<details><summary>Zo begin je</summary><div class="dbody"><ul class="pts"><li>Zet SwingLab op je beginscherm: Safari, <b>Delen</b>, <b>Zet op beginscherm</b>.</li><li>Kies je sport bovenaan.</li><li>Geef toestemming voor de bewegingssensoren.</li></ul></div></details>
-<details><summary>Alleen trainen met je telefoon</summary><div class="dbody"><ul class="pts"><li>Tik op <b>Train zonder laptop</b> en kies Kracht of Controle.</li><li>Tik op <b>Start training</b> en houd je telefoon vast als een racket.</li><li>Zwaai echt naar voren. Draaien of een polsflik telt niet.</li><li><b>Kracht</b>: elke slag boven je drempel telt.</li><li><b>Controle</b>: blijf tussen twee snelheden.</li></ul></div></details>
-<details><summary>Spelen met je laptop of computer</summary><div class="dbody"><ul class="pts"><li>Tik op <b>Speel met laptop/computer</b>.</li><li>Open op je laptop de link die je dan ziet.</li><li>Tik de code van je laptop in op je telefoon.</li><li>Groot scherm? Laptop via <b>HDMI</b> of <b>AirPlay</b> op je tv.</li><li>Wachthouding: racket op navelhoogte, recht naar het scherm.</li><li>Sla wanneer de bal bij je racket komt.</li><li>Richting verkeerd? Tik 3 keer snel in de wachthouding.</li></ul></div></details>
-<details><summary>Slagen</summary><div class="dbody"><ul class="pts"><li>Forehand of backhand kies je zelf.</li><li><b>Volley</b>: vroeg slaan, een korte tik is genoeg.</li><li><b>Niet slaan?</b> Houd je racket stil voor je, met het blad naar het scherm. De bal kaatst er vanzelf af.</li><li><b>Na de bots</b> of <b>via het glas</b>: wacht langer.</li><li><b>Lob</b>: zwaai omhoog.</li><li><b>Smash</b>: hoge bal, zwaai van boven.</li></ul></div></details>
-<details><summary>Opslag</summary><div class="dbody"><ul class="pts"><li><b>Tennis</b>: de bal gaat vanzelf omhoog, of meteen als je je telefoon kort omhoog beweegt.</li><li><b>Padel en pickleball</b>: beweeg je telefoon kort omlaag, dan stuit de bal. Hij wacht op jou.</li><li>Sla daarna met een gewone zwaai.</li><li>Goede timing: de bal gaat in het vak.</li><li>Te vroeg of te laat? Gooi gewoon opnieuw op.</li></ul></div></details>
-<details><summary>Wedstrijd en ranking</summary><div class="dbody"><ul class="pts"><li>Tot 4 telefoons met dezelfde code.</li><li>Ontbrekende spelers worden bots.</li><li><b>Ranking</b>: tegen een AI op jouw niveau.</li><li>Winst +25 SP (+30 tegen sterker), verlies -12 SP.</li><li>Divisies van Brons tot Legende.</li></ul></div></details>
-<details><summary>Spelregels</summary><div class="dbody"><ul class="pts"><li><b>Tennis</b>: 15-30-40, sets tot 6, tie-break bij 6-6.</li><li><b>Padel</b>: zoals tennis. Bij 40-40: gouden punt, voordeel of star point.</li><li><b>Pickleball</b>: alleen de serveerder scoort, games tot 11.</li><li>De lijn is altijd in.</li><li>Voetfouten en het net raken ziet het scherm niet.</li></ul></div></details>
-<details><summary>Punten en je speler</summary><div class="dbody"><ul class="pts"><li>Training en wedstrijd geven winkelpunten.</li><li>Koop kleding, kapsels en rackets bij <b>Jouw speler</b>.</li><li>Ranking geeft SwingPoints, geen winkelpunten.</li></ul></div></details>
-<details><summary>Mijn scherm draait mee</summary><div class="dbody"><ul class="pts"><li>SwingLab volgt je telefoon. Wil je dat niet, zet het draaien dan vast.</li><li><b>iPhone</b>: zet de rotatie vast in het bedieningspaneel.</li><li><b>Android</b>: zet automatisch draaien uit.</li></ul></div></details>
-<details><summary>Het werkt niet: wat nu?</summary><div class="dbody"><ul class="pts"><li>Code werkt niet: zijn telefoon en laptop online?</li><li>Geen slagen: geef toestemming voor de sensoren.</li><li>Nog steeds niet: herlaad de pagina.</li></ul></div></details>
-<details><summary>Veilig trainen</summary><div class="dbody"><ul class="pts"><li>Gebruik een polskoord of houd stevig vast.</li><li>Zorg voor ruimte rondom je.</li><li>Kijk uit voor mensen en spullen.</li></ul></div></details>
-<details><summary>Hoe juist zijn de snelheden?</summary><div class="dbody"><ul class="pts"><li>Gemeten met gyroscoop en versnellingsmeter.</li><li>De hefboom van arm en racket telt mee.</li><li>Een goede schatting, geen radar.</li></ul></div></details>
-</div></details>
+  <section class="gcard st-hulp" id="stHulp"><h3 class="gh" id="lblManual">Hulp nodig?</h3>
+    <details><summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg></span><span class="sm-t">Zo begin je</span></summary><div class="dbody"><ul class="pts"><li>Zet SwingLab op je beginscherm: Safari, <b>Delen</b>, <b>Zet op beginscherm</b>.</li><li>Kies je sport bovenaan.</li><li>Geef toestemming voor de bewegingssensoren.</li></ul></div></details>
+    <details><summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M2 20h20"/></svg></span><span class="sm-t">Spelen met je laptop</span></summary><div class="dbody"><ul class="pts"><li>Tik op <b>Speel met laptop/computer</b>.</li><li>Open op je laptop de link die je dan ziet.</li><li>Tik de code van je laptop in op je telefoon.</li><li>Groot scherm? Laptop via <b>HDMI</b> of <b>AirPlay</b> op je tv.</li><li>Wachthouding: racket op navelhoogte, recht naar het scherm.</li><li>Sla wanneer de bal bij je racket komt.</li><li>Richting verkeerd? Tik 3 keer snel in de wachthouding.</li></ul></div></details>
+    <details><summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M5.200 4.700a10 10 0 0 1 0 14.600"/><path d="M18.800 4.700a10 10 0 0 0 0 14.600"/></svg></span><span class="sm-t">Slagen</span></summary><div class="dbody"><ul class="pts"><li>Forehand of backhand kies je zelf.</li><li><b>Volley</b>: vroeg slaan, een korte tik is genoeg.</li><li><b>Niet slaan?</b> Houd je racket stil voor je, met het blad naar het scherm. De bal kaatst er vanzelf af.</li><li><b>Na de bots</b> of <b>via het glas</b>: wacht langer.</li><li><b>Lob</b>: zwaai omhoog.</li><li><b>Smash</b>: hoge bal, zwaai van boven.</li></ul></div></details>
+    <details><summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Het werkt niet</span></summary><div class="dbody"><ul class="pts"><li>Code werkt niet: zijn telefoon en laptop online?</li><li>Geen slagen: geef toestemming voor de sensoren.</li><li>Nog steeds niet: herlaad de pagina.</li></ul></div></details>
+    <details class="extra"><summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/></svg></span><span class="sm-t">Je telefoon vasthouden</span></summary><div class="dbody"><ul class="pts"><li>Bovenkant = racketkop, onderkant = handvat.</li><li>Start in de wachthouding: racket op navelhoogte, recht naar voren.</li><li>Zwaai vlot door het raakpunt, niet duwen.</li></ul></div></details>
+    <details class="extra"><summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><span class="sm-t">Trainen zonder laptop</span></summary><div class="dbody"><ul class="pts"><li>Tik op <b>Train zonder laptop</b> en kies Kracht of Controle.</li><li>Tik op <b>Start training</b> en houd je telefoon vast als een racket.</li><li>Zwaai echt naar voren. Draaien of een polsflik telt niet.</li><li><b>Kracht</b>: elke slag boven je drempel telt.</li><li><b>Controle</b>: blijf tussen twee snelheden.</li></ul></div></details>
+    <details class="extra"><summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span><span class="sm-t">Opslag</span></summary><div class="dbody"><ul class="pts"><li><b>Tennis</b>: de bal gaat vanzelf omhoog, of meteen als je je telefoon kort omhoog beweegt.</li><li><b>Padel en pickleball</b>: beweeg je telefoon kort omlaag, dan stuit de bal. Hij wacht op jou.</li><li>Sla daarna met een gewone zwaai.</li><li>Goede timing: de bal gaat in het vak.</li><li>Te vroeg of te laat? Gooi gewoon opnieuw op.</li></ul></div></details>
+    <details class="extra"><summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.500a2.500 2.500 0 0 1 0-5H6"/><path d="M18 9h1.500a2.500 2.500 0 0 0 0-5H18"/><path d="M8 22h8"/><path d="M12 15v7"/><path d="M18 2H6v7a6 6 0 0 0 12 0z"/></svg></span><span class="sm-t">Wedstrijd en ranking</span></summary><div class="dbody"><ul class="pts"><li>Tot 4 telefoons met dezelfde code.</li><li>Ontbrekende spelers worden bots.</li><li><b>Ranking</b>: tegen een AI op jouw niveau.</li><li>Winst +25 SP (+30 tegen sterker), verlies -12 SP.</li><li>Divisies van Brons tot Legende.</li></ul></div></details>
+    <details class="extra"><summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg></span><span class="sm-t">Spelregels</span></summary><div class="dbody"><ul class="pts"><li><b>Tennis</b>: 15-30-40, sets tot 6, tie-break bij 6-6.</li><li><b>Padel</b>: zoals tennis. Bij 40-40: gouden punt, voordeel of star point.</li><li><b>Pickleball</b>: alleen de serveerder scoort, games tot 11.</li><li>De lijn is altijd in.</li><li>Voetfouten en het net raken ziet het scherm niet.</li></ul></div></details>
+    <details class="extra"><summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20.500c1.300-3.700 4-5.500 7.500-5.500s6.200 1.800 7.500 5.500"/></svg></span><span class="sm-t">Punten en je speler</span></summary><div class="dbody"><ul class="pts"><li>Training en wedstrijd geven winkelpunten.</li><li>Koop kleding, kapsels en rackets bij <b>Jouw speler</b>.</li><li>Ranking geeft SwingPoints, geen winkelpunten.</li></ul></div></details>
+    <details class="extra"><summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.600-6.400L21 8"/><path d="M21 3v5h-5"/></svg></span><span class="sm-t">Mijn scherm draait mee</span></summary><div class="dbody"><ul class="pts"><li>SwingLab volgt je telefoon. Wil je dat niet, zet het draaien dan vast.</li><li><b>iPhone</b>: zet de rotatie vast in het bedieningspaneel.</li><li><b>Android</b>: zet automatisch draaien uit.</li></ul></div></details>
+    <details class="extra"><summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.500 7.500-7.700 9a1 1 0 0 1-.6 0C7.500 20.500 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.500-1.200 6.200-2.700a1.200 1.200 0 0 1 1.600 0C14.500 3.800 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="sm-t">Veilig trainen</span></summary><div class="dbody"><ul class="pts"><li>Gebruik een polskoord of houd stevig vast.</li><li>Zorg voor ruimte rondom je.</li><li>Kijk uit voor mensen en spullen.</li></ul></div></details>
+    <details class="extra"><summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.300 19a10 10 0 1 1 17.400 0"/></svg></span><span class="sm-t">Kloppen de snelheden?</span></summary><div class="dbody"><ul class="pts"><li>Gemeten met gyroscoop en versnellingsmeter.</li><li>De hefboom van arm en racket telt mee.</li><li>Een goede schatting, geen radar.</li></ul></div></details>
+    <button type="button" class="bd-alles" id="stAlles">Toon alle uitleg</button>
   </section>
-  <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
-  <button type="button" class="danger" id="btnReset">Slagen en records wissen</button>
-  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 129</span></p>
+  <section class="gcard"><h3 class="gh">Over SwingLab</h3>
+    <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
+    <p class="foot"><span id="versionLine">SwingLab versie 130</span></p>
+    <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
 
@@ -2534,18 +2558,46 @@ function bindVoortgang() {
 }
 
 /* ---------- Weergave: Instellingen ---------- */
+/* versie 130: hoe hard je moet slaan, in drie stappen (of zelf instellen per sport) */
+var ST = { sport: '' }, ST_NIV = { makkelijk: [0.75, 0.8, 1.15], normaal: [1, 1, 1], moeilijk: [1.25, 1.1, 0.92] };
+function stWaarden(niv) {
+  var f = ST_NIV[niv], uit = {};
+  Object.keys(DEFAULT_THRESHOLDS).forEach(function (k) { var d = DEFAULT_THRESHOLDS[k]; uit[k] = { power: Math.round(d.power * f[0]), ctrlMin: Math.round(d.ctrlMin * f[1]), ctrlMax: Math.round(d.ctrlMax * f[2]) }; });
+  return uit;
+}
+function stNiveau() {
+  var th = data.settings.thresholds;
+  return Object.keys(ST_NIV).filter(function (n) {
+    var w = stWaarden(n); return Object.keys(w).every(function (k) { return ['power', 'ctrlMin', 'ctrlMax'].every(function (f) { return th[k][f] === w[k][f]; }); });
+  })[0] || '';
+}
+function drukAan(id, attr, waarde) { Array.prototype.forEach.call($(id).querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute(attr) === String(waarde))); }); }
+function stSchuif() { Array.prototype.forEach.call($('thresholdSets').querySelectorAll('input'), function (i) { i.style.setProperty('--p', (i.value - i.min) / (i.max - i.min) * 100 + '%'); }); }
+function stTeken() {
+  stSchuif();
+  var s = data.settings, sp = ST.sport || s.sport, niv = stNiveau();
+  $('goalOut').textContent = fmt(s.goal); drukAan('goalSnel', 'data-doel', s.goal);
+  drukAan('stHand', 'data-hand', s.hand); drukAan('stNiv', 'data-niv', niv); drukAan('stSport', 'data-stsport', sp);
+  $('stUitleg').textContent = (niv ? '' : 'Eigen keuze. ') + SPORTS[sp].name + ': goed vanaf ' + s.thresholds[sp].power + ' km/u';
+}
 function renderSettings() {
-  var s = data.settings;
-  $('goalOut').textContent = s.goal;
+  var s = data.settings, sp = ST.sport || s.sport, t = s.thresholds[sp];
   $('optSound').checked = !!s.sound;
-  $('optVibrate').checked = !!s.vibrate;
-  $('thresholdSets').innerHTML = Object.keys(SPORTS).map(function (k) {
-    var t = s.thresholds[k];
-    return '<div class="sport-set"><h4>' + SPORTS[k].name + '</h4>' +
-      sliderHTML(k, 'power', 'Kracht: goed vanaf', t.power, 30, 120) +
-      sliderHTML(k, 'ctrlMin', 'Controle: minimaal', t.ctrlMin, 10, 80) +
-      sliderHTML(k, 'ctrlMax', 'Controle: maximaal', t.ctrlMax, 20, 100) + '</div>';
-  }).join('');
+  $('optVibrate').checked = !!s.vibrate; $('stTril').hidden = !navigator.vibrate;   /* een iPhone kan niet trillen via een website */
+  $('thresholdSets').innerHTML = sliderHTML(sp, 'power', 'Kracht: goed vanaf', t.power, 30, 120) + sliderHTML(sp, 'ctrlMin', 'Controle: niet trager dan', t.ctrlMin, 10, 80) + sliderHTML(sp, 'ctrlMax', 'Controle: niet sneller dan', t.ctrlMax, 20, 100);
+  stTeken();
+}
+function bindInstellingen() {
+  $('goalSnel').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; data.settings.goal = +b.getAttribute('data-doel'); save(); stTeken(); });
+  $('stHand').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; data.settings.hand = b.getAttribute('data-hand'); save(); stTeken(); });
+  $('stNiv').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; data.settings.thresholds = stWaarden(b.getAttribute('data-niv')); save(); renderSettings(); });
+  $('stSport').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; ST.sport = b.getAttribute('data-stsport'); renderSettings(); });
+  $('stMeer').addEventListener('click', function () { var open = $('stEigen').hidden; $('stEigen').hidden = !open; $('stMeer').setAttribute('aria-expanded', String(open)); $('stMeer').lastElementChild.textContent = open ? 'Klaar' : 'Aanpassen'; });
+  $('stAlles').addEventListener('click', function () { $('stHulp').classList.add('alles'); });
+  /* een uitleg tegelijk open: rustiger om te lezen */
+  $('stHulp').addEventListener('toggle', function (e) {
+    if (e.target.open) Array.prototype.forEach.call($('stHulp').querySelectorAll('details[open]'), function (d) { if (d !== e.target) d.open = false; });
+  }, true);
 }
 function sliderHTML(sport, field, label, val, min, max) {
   var id = 'th-' + sport + '-' + field;
@@ -2877,7 +2929,7 @@ function showView(name) {
   if (name === 'home') renderHome();
   if (name === 'profile') liveRefresh();   // de nieuwste gegevens (hooguit één keer per minuut)
   if (name === 'stats') { VG.dag = 6; VG.meds = VG.alles = false; renderStats(); }
-  if (name === 'settings') renderSettings();
+  if (name === 'settings') { ST.sport = ''; renderSettings(); }
   if (name === 'profile') { renderProfile(); if (ME) cloudRefresh(); }
   window.scrollTo(0, 0);
 }
@@ -5762,10 +5814,10 @@ function bind() {
     renderPlayDrills();
   });
 
-  $('goalMinus').addEventListener('click', function () { data.settings.goal = Math.max(10, data.settings.goal - 10); save(); $('goalOut').textContent = data.settings.goal; });
-  $('goalPlus').addEventListener('click', function () { data.settings.goal = Math.min(1000, data.settings.goal + 10); save(); $('goalOut').textContent = data.settings.goal; });
-  $('optSound').addEventListener('change', function (e) { data.settings.sound = e.target.checked; save(); });
-  $('optVibrate').addEventListener('change', function (e) { data.settings.vibrate = e.target.checked; save(); });
+  $('goalMinus').addEventListener('click', function () { data.settings.goal = Math.max(10, data.settings.goal - 10); save(); stTeken(); });
+  $('goalPlus').addEventListener('click', function () { data.settings.goal = Math.min(1000, data.settings.goal + 10); save(); stTeken(); });
+  $('optSound').addEventListener('change', function (e) { data.settings.sound = e.target.checked; save(); if (e.target.checked) { unlockAudio(); playHit(data.settings.sport, 1); } });
+  $('optVibrate').addEventListener('change', function (e) { data.settings.vibrate = e.target.checked; save(); buzz(30); });
 
   $('thresholdSets').addEventListener('input', function (e) {
     var el = e.target; if (!el.matches('input[type=range]')) return;
@@ -5778,10 +5830,9 @@ function bind() {
       var inp = $('th-' + sp + '-' + k); if (inp && inp !== el) inp.value = th[k];
       var out = $('th-' + sp + '-' + k + '-out'); if (out) out.textContent = th[k] + ' km/u';
     });
+    stTeken();
   });
-  $('resetThresholds').addEventListener('click', function () {
-    data.settings.thresholds = clone(DEFAULT_THRESHOLDS); save(); renderSettings(); toast('Standaardwaarden teruggezet.');
-  });
+  bindInstellingen();
   $('btnReset').addEventListener('click', function () {
     if (!confirm('Alle slagen, records en trainingen wissen? Dit kan niet ongedaan worden.')) return;
     data.stats = clone(DEFAULTS.stats); delete data.meta.haalRij; save(); renderHome(); renderSettings(); toast('Slagen en records gewist.');
@@ -5822,7 +5873,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 129, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 130, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

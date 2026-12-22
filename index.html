@@ -1052,6 +1052,18 @@ html{background-color:var(--topband,var(--topc))!important}
 #trainSheet .seg{margin-top:6px}
 #trainSheet .hint{min-height:2.6em}
 #trainSheet .start{margin-top:18px}
+/* ===== VERSIE 106: competitiekaart ===== */
+.cardrank{justify-content:flex-end;gap:0;--divc:#b0703a}
+.cardrank .rk-emb{position:absolute;right:12px;top:12px;width:50px;height:50px;filter:drop-shadow(0 4px 8px color-mix(in srgb,var(--divc) 45%,transparent))}
+.cardrank .rk-emb svg{width:100%;height:100%;display:block}
+.cardrank .c-lbl{margin-bottom:6px}
+.cardrank .rk-name{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.cardrank .rk-name b{font-size:26px;color:color-mix(in srgb,var(--divc) 80%,var(--ink))}
+.cardrank .rk-name em{font-style:normal;font-family:var(--num);font-weight:800;font-size:15px;color:var(--ink2)}
+.cardrank .rk-bar{display:block;width:100%;height:7px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin-bottom:7px}
+.cardrank .rk-bar i{display:block;height:100%;width:0;border-radius:inherit;background:var(--divc);transition:width .6s cubic-bezier(.2,.9,.2,1)}
+.cardrank .rk-sub{font-size:12.5px;color:var(--ink2);font-weight:600}
+@media (prefers-color-scheme:dark){.cardrank[style*="#15171c"] .rk-name b{color:#e9ecf2}.cardrank[style*="#15171c"] .rk-bar i{background:#e9ecf2}}
 </style>
 </head>
 <body>
@@ -1107,7 +1119,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </button>
 
   <div class="cards2">
-    <button type="button" class="card" id="cardRank"><span class="c-lbl">Competitie</span><b id="rankBig">–</b><span id="rankSub">Nog geen ranking</span></button>
+    <button type="button" class="card cardrank" id="cardRank"><span class="rk-emb" id="rankEmb" aria-hidden="true"></span><span class="c-lbl">Competitie</span><span class="rk-name"><b id="rankBig">Brons</b><em id="rankPos"></em></span><span class="rk-bar" aria-hidden="true"><i id="rankBarI"></i></span><span class="rk-sub" id="rankSub">0 / 300 SP</span></button>
     <button type="button" class="card cardme" id="cardPlayer"><span class="pfp" id="playerPfp" aria-hidden="true"></span><span class="c-lbl">Jouw speler</span><span id="playerSub">Jouw speler aanpassen</span></button>
   </div>
 </main>
@@ -1181,7 +1193,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 105</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 106</span></p>
   </section>
 </main>
 
@@ -3418,6 +3430,19 @@ function divProgressHTML() {
   return '<div class="divprog"><div class="dp-top"><span class="divbadge" style="background:' + DIV_COL[d[0]] + '">' + d[1] + '</span><b>' + fmt(sp) + ' SP</b><span>' + (nx ? 'nog ' + fmt(nx[3] - sp) + ' SP tot ' + nx[1] : 'hoogste divisie') + '</span></div><div class="dp-bar"><i style="width:' + pct + '%"></i></div><div class="dp-title">' + esc(d[2]) + '</div></div>';
 }
 var DIV_COL = { brons: '#b0703a', zilver: '#9aa3ab', goud: '#d9a521', platina: '#8fb3c9', diamant: '#3fb8e6', pro: '#15171c', legende: '#6a2cc8' };
+/* versie 106: divisie-embleem (schild met ster) in de kleur van de divisie */
+function divEmblemSVG(kl) {
+  var schild = 'M24 3.5 41 9.6v13.2c0 10.6-7.2 18.6-17 21.7C14.2 41.4 7 33.4 7 22.8V9.6z';
+  return '<svg viewBox="0 0 48 48">' +
+    '<defs><linearGradient id="dvGlans" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/>' +
+    '<stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>' +
+    '<path d="' + schild + '" fill="' + kl + '"/>' +
+    '<path d="' + schild + '" fill="url(#dvGlans)"/>' +
+    '<path d="' + schild + '" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" transform="translate(24 24) scale(.84) translate(-24 -24)"/>' +
+    '<path d="M24 14.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L24 29.3l-5.8 3 1.1-6.4-4.7-4.6 6.5-.9z" fill="#fff"/>' +
+    '</svg>';
+}
 function divOf() { var i = divIndexFor(mySP()); return { div: i, lp: mySP() }; }
 function divLabel() { var i = divIndexFor(mySP()); return DIVS[i][1] + ' · ' + fmt(mySP()) + ' SP'; }
 /* ranking zonder account: lokaal dezelfde regels (+25 of +30 bij winst, -12 bij verlies, minimum 0) */
@@ -3441,9 +3466,15 @@ function applyRankResult(sp, won) {
 }
 function renderRankCard() {
   var sp = data.settings.sport, r = myRank(sp), c = data.settings.career[sp];
-  $('rankBig').textContent = r ? '#' + r : '–';
-  var dc = divOf(sp); $('rankBig').innerHTML = '<span class="divbadge" style="background:' + DIV_COL[DIVS[dc.div][0]] + '">' + DIVS[dc.div][1] + '</span>' + (r ? ' #' + r : '');
-  $('rankSub').textContent = r ? c.w + ' gewonnen, ' + c.l + ' verloren' : 'Win je eerste wedstrijd';
+  /* versie 106: embleem, divisienaam, voortgangsbalk en SP tot de volgende divisie */
+  var pts = mySP(), di = divIndexFor(pts), d = DIVS[di], nx = DIVS[di + 1], kl = DIV_COL[d[0]];
+  var pct = nx ? Math.max(0, Math.min(100, (pts - d[3]) / (nx[3] - d[3]) * 100)) : 100;
+  $('cardRank').style.setProperty('--divc', kl);
+  $('rankEmb').innerHTML = divEmblemSVG(kl);
+  $('rankBig').textContent = d[1];
+  $('rankPos').textContent = r ? '#' + r : '';
+  $('rankBarI').style.width = pct.toFixed(1) + '%';
+  $('rankSub').textContent = nx ? fmt(pts) + ' / ' + fmt(nx[3]) + ' SP' : fmt(pts) + ' SP · top';
   countTo($('coinChip'), data.settings.points || 0);
   renderPfp();
 }
@@ -4805,7 +4836,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 105, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 106, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

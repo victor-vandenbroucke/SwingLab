@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="nl">
+<head><meta charset="utf-8"><title>SwingLab racket</title></head>
+<body>
+<script src="three.min.js"></script>
+<script src="rackets3d.js"></script>
+<script>
+/* versie 115: maakt één foto van je 3D-racket (doorzichtige achtergrond) voor op de telefoon tijdens het spelen.
+   Zo hoeft de telefoon tijdens het zwaaien niets in 3D te tekenen. Vraag via het adres: #{"key":…,"sport":…,"vorm":…,"kleuren":{…}} */
+(function () {
+  'use strict';
+  function stuur(m) { try { parent.postMessage(Object.assign({ type: 'swinglab-racketfoto' }, m), location.origin); } catch (e) {} }
+  var v; try { v = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) { return; }
+  try {
+    var vormen = SwingRackets.vormen[v.sport] || [], vorm = vormen.some(function (x) { return x[0] === v.vorm; }) ? v.vorm : 'standaard';
+    var r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setClearColor(0, 0);
+    r.outputEncoding = THREE.sRGBEncoding; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    var sc = new THREE.Scene(), env = new THREE.Scene();
+    var box = function (x, y, z, w, h, d, l, s) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(l, l, l), side: s || THREE.FrontSide })); m.position.set(x, y, z); env.add(m); };
+    box(0, 0, 0, 10, 10, 10, 0.05, THREE.BackSide); box(0, 4.8, 0, 5, 0.1, 4, 3.2); box(-4.8, 1, 2, 0.1, 6, 1.6, 3); box(4.8, 1, 1, 0.1, 6, 2.4, 1.6); box(1.5, 1, 4.8, 1.2, 6, 0.1, 1); box(0, 0, -4.8, 6, 3, 0.1, 1);
+    var pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(env, 0.02).texture; pm.dispose();
+    var zon = new THREE.DirectionalLight(0xffffff, 1.1); zon.position.set(-1, 1.6, 2.2); zon.castShadow = true; zon.shadow.mapSize.set(1024, 1024);
+    var c = zon.shadow.camera; c.left = c.bottom = -0.5; c.right = c.top = 0.5; c.near = 0.5; c.far = 5; zon.shadow.bias = -0.0004; zon.shadow.normalBias = 0.002; sc.add(zon);
+    var g = SwingRackets.maak(v.sport, vorm, v.kleuren, true); g.rotation.set(0.03, -0.2, 0); sc.add(g);
+    var b = new THREE.Box3().setFromObject(g), sz = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3());
+    var hoogte = 1100, breed = Math.round(hoogte * sz.x / sz.y), t = Math.tan(13 * Math.PI / 180), cam = new THREE.PerspectiveCamera(26, breed / hoogte, 0.05, 20);
+    r.setSize(breed, hoogte, false); cam.position.set(m.x, m.y, m.z + sz.z / 2 + sz.y / 2 / t * 1.02); cam.lookAt(m.x, m.y, m.z); r.render(sc, cam);
+    stuur({ key: v.key, url: r.domElement.toDataURL('image/png'), w: breed, h: hoogte });
+    r.dispose(); if (r.forceContextLoss) r.forceContextLoss();
+  } catch (e) { stuur({ key: v.key, fout: true }); }
+})();
+</script>
+</body>
+</html>

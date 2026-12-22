@@ -894,3 +894,22 @@ on conflict (id) do update set price = excluded.price;
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';
+
+-- =====================================================================
+--  VERSIE 115: RANGLIJST MET ALLE SPELERS (niet alleen je vrienden)
+-- =====================================================================
+-- Geeft alleen naam, SwingPoints, divisie en fotonummer terug: de top 100 en jezelf. Alleen voor wie ingelogd is.
+create or replace function public.ranglijst()
+returns table (id uuid, username text, display_name text, swing_points bigint, division text, avatar_version integer)
+language sql stable security definer set search_path = public as $$
+  with top as (
+    select p.id from public.profiles p
+    where coalesce(p.username, '') <> '' order by p.swing_points desc, p.username limit 100
+  )
+  select p.id, p.username, p.display_name, p.swing_points, p.division, p.avatar_version
+  from public.profiles p
+  where auth.uid() is not null and (p.id in (select t.id from top t) or p.id = auth.uid())
+  order by p.swing_points desc, p.username
+$$;
+revoke all on function public.ranglijst() from public, anon;
+grant execute on function public.ranglijst() to authenticated;

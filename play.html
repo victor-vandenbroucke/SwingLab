@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0d1424">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -153,6 +153,37 @@ body.match .hud-top{display:none}
 .hud-top .combo{grid-area:combo;margin:0!important;align-self:center}
 .hud-top .right .combo{position:absolute;right:2.2vh;bottom:2vh}
 
+/* versie 115: leesbaar op elke baan, en het koppelscherm in de stijl van de app */
+:root{--lime:#2f7bff;--lime-ink:#fff}
+body.match .hud-top{display:none!important}
+.hud-top{min-width:52vh}
+.verdict,.shot,.points{left:0;right:0;width:-webkit-fit-content;width:fit-content;max-width:86vw;margin-inline:auto;border-radius:99px;background:rgba(12,16,26,.74)}
+.verdict{top:20vh;padding:1.5vh 4vh 1.7vh;font-size:5.6vh}
+.verdict.perfect{background:var(--lime);color:var(--lime-ink)}
+.verdict.miss{color:rgba(255,255,255,.8)}
+.shot{top:31.5vh;padding:1vh 2.4vh;color:#fff}
+.points{top:38vh;padding:.8vh 2.2vh}
+.hud-bottom{left:0;right:0;width:-webkit-fit-content;width:fit-content;margin-inline:auto;padding:1.5vh 3.2vh;border-radius:2.4vh;background:rgba(12,16,26,.74)}
+.hud-bottom:has(#hudSpeed:empty){display:none}
+.hud-bottom .small{color:rgba(255,255,255,.85)}
+#connected{padding-top:22vh;background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,0) 60%)}
+#connected .kaart{max-width:96vh;padding:3.4vh 5vh 3.8vh;border-radius:3vh;background:rgba(12,16,26,.82);border:1px solid rgba(255,255,255,.12);box-shadow:0 3vh 7vh -3vh rgba(0,0,0,.8)}
+#connected .kaart p{color:rgba(255,255,255,.85);line-height:1.45}
+.lobby:empty{display:none}
+#pair{--pk-bg:linear-gradient(165deg,#9dbcfb 0%,#c6dafb 42%,#e6eefb 72%,#a9e0f6 100%);--pk-kaart:rgba(255,255,255,.78);--pk-rand:rgba(255,255,255,.9);--pk-inkt:#14171c;--pk-zacht:#465062;background:var(--pk-bg);color:var(--pk-inkt)}
+@media (prefers-color-scheme:dark){#pair{--pk-bg:linear-gradient(165deg,#122a5c 0%,#0f1a33 45%,#0b0f18 75%,#0e2b45 100%);--pk-kaart:rgba(28,34,48,.78);--pk-rand:rgba(255,255,255,.12);--pk-inkt:#fff;--pk-zacht:#b4bfd2}}
+#pair .pairgrid>div:first-child,#pair .codebox{background-color:var(--pk-kaart)!important;background-image:none!important;border:1px solid var(--pk-rand)!important;box-shadow:0 3vh 6vh -3vh rgba(20,50,120,.45)!important}
+#pair .brand{justify-content:flex-start;margin-bottom:4vh}
+#pair .brand b{text-align:left;line-height:1.1}
+#pair .steps li{color:var(--pk-zacht)}
+#pair .steps li b,#pair .pairtip b,#pair .code{color:var(--pk-inkt)}
+#pair .steps li::before{color:var(--lime)}
+#pair .pairtip{margin:0 0 1vh;max-width:none;text-align:left;font-size:2.2vh;color:var(--pk-zacht)}
+#pair .codebox .lbl,#pair .status{color:var(--pk-zacht)}
+#pair .codebox .lbl{text-transform:none;letter-spacing:0;font-weight:600}
+#pair .status.err{color:#b45309}
+@media (prefers-color-scheme:dark){#pair .status.err{color:var(--amber)}}
+
 #diag{position:fixed;right:2vh;bottom:2vh;z-index:9999;white-space:pre;font:600 1.6vh/1.5 ui-monospace,Menlo,monospace;color:#e8f0ff;background:rgba(10,14,24,.78);padding:1vh 1.4vh;border-radius:1.2vh;border:1px solid rgba(255,255,255,.12);pointer-events:none}
 </style>
 </head>
@@ -167,9 +198,10 @@ body.match .hud-top{display:none}
       <ol class="steps">
         <li><span>Open <b>SwingLab</b> op je telefoon en kies <b>Speel met laptop/computer</b>.</span></li>
         <li><span>Tik de code van dit scherm in op je telefoon.</span></li>
-        <li><span>Neem de wachthouding aan: racket op navelhoogte voor je, recht naar het scherm. Hou even stil en de ballen komen.</span></li>
+        <li><span>Hou je telefoon als een racket, recht naar het scherm.</span></li>
       </ol>
-      <p class="pairtip">Groot scherm? Sluit je laptop via <b>HDMI</b> of <b>AirPlay</b> aan op je tv.<br><b>Online spelen</b> tegen iemand op een ander netwerk: die tikt deze code in op zijn of haar telefoon, en opent op een eigen laptop <b id="watchUrl">play.html?kijk=…</b> om mee te kijken.</p>
+      <p class="pairtip"><b>Op je tv?</b> Sluit je laptop aan via HDMI of AirPlay.</p>
+      <p class="pairtip"><b>Online spelen?</b> Je vriend tikt dezelfde code in. Meekijken kan op <b id="watchUrl">play.html?kijk=…</b></p>
     </div>
     <div class="codebox">
       <div class="lbl">Jouw code</div>
@@ -183,9 +215,11 @@ body.match .hud-top{display:none}
 </section>
 
 <section id="connected" class="layer topmsg" hidden>
-  <h1 id="connectedTitle">Telefoon verbonden</h1>
-  <div class="lobby" id="lobbyList"></div>
-  <p id="connectedMsg">Neem de wachthouding aan: racket op navelhoogte voor je, recht naar voren naar het scherm, loodrecht op je buik. Hou even stil om te starten.</p>
+  <div class="kaart">
+    <h1 id="connectedTitle">Telefoon verbonden</h1>
+    <div class="lobby" id="lobbyList"></div>
+    <p id="connectedMsg">Racket op navelhoogte, recht naar het scherm. Tik dan op je telefoon.</p>
+  </div>
 </section>
 
 <section id="countdown" class="layer" hidden>
@@ -322,27 +356,27 @@ var VENUES = {
     { city: 'Koeweit-Stad', land: 'Koeweit', venue: 'The Arena Kuwait', tier: 'Major', sky: ['#02040a', '#0a1428'], court: '#2b66d0', out: '#1f2d4a', floor: '#121a2a', stand: '#0f1a30', crowd: 0.3, accent: '#2a9dff', roof: 'truss', deco: ['ringlights', 'screens'] },
     { city: 'Dubai', land: 'Verenigde Arabische Emiraten', venue: 'Dubai Duty Free Tennis Stadium', tier: 'P1', outdoor: true, sky: NIGHT, court: '#3a76d4', out: '#4a4e56', floor: '#33363c', stand: '#2a2f3a', crowd: 1.0, accent: '#4ab8ff', roof: 'none', deco: ['floodlights', 'bigstadium'] },
     { city: 'Acapulco', land: 'Mexico', venue: 'Arena GNP Seguros', tier: 'Major', outdoor: true, sky: ['#08041a', '#2a1452'], court: '#2a2f8a', out: '#1d1a3a', floor: '#151230', stand: '#2a2050', crowd: 0.8, accent: '#c45cff', roof: 'none', deco: ['palms', 'beams', 'purplelights'] },
-    { city: 'Barcelona', land: 'Spanje', venue: 'Palau Sant Jordi', tier: 'Fienals', sky: ['#0a0705', '#2a1c10'], court: '#2a62c8', out: '#2c2f34', floor: '#1b1d21', stand: '#5a3a1a', crowd: 0.95, accent: '#ffc24a', roof: 'dome', deco: ['screens', 'ringlights'] }
+    { city: 'Barcelona', land: 'Spanje', venue: 'Palau Sant Jordi', tier: 'Finale', sky: ['#0a0705', '#2a1c10'], court: '#2a62c8', out: '#2c2f34', floor: '#1b1d21', stand: '#5a3a1a', crowd: 0.95, accent: '#ffc24a', roof: 'dome', deco: ['screens', 'ringlights'] }
   ],
   tennis: [
     { city: 'Londen', land: 'Verenigd Koninkrijk', venue: 'Wimbledon – Centre Court', tier: 'Grand Slam', iconic: 'wimbledon', dress: 'white', surface: 'grass', outdoor: true, sky: ['#3f86d8', '#e2eef9'], court: '#4f9a3a', out: '#47902f', floor: '#173f24', stand: '#24452f', crowd: 0.97, standH: 1.25, accent: '#5a2a82', roof: 'none', deco: ['whiteroof', 'bigstadium'], lines: '#f6f6f0' },
     { city: 'Parijs', land: 'Frankrijk', venue: 'Roland Garros – Court Philippe-Chatrier', tier: 'Grand Slam', iconic: 'rolandgarros', surface: 'clay', outdoor: true, sky: ['#4a8fe0', '#dcecf8'], court: '#c25f2c', out: '#ba5a29', floor: '#174a2e', stand: '#2c4a38', crowd: 0.97, standH: 1.2, accent: '#1f5a36', roof: 'none', deco: ['whiteroof', 'bigstadium'], lines: '#f4f2ec' },
-    { city: 'Monte-Carlo', land: 'Monaco', venue: 'Monte-Carlo Country Club', tier: 'Mastus 1000', outdoor: true, sky: ['#4a8fd8', '#cfe6f7'], court: '#c8622f', out: '#c05b2b', floor: '#2f6a3a', stand: '#5f6a70', crowd: 0.95, accent: '#1f7a3a', roof: 'none', deco: ['sea', 'hotel', 'hillside'] },
-    { city: 'Rome', land: 'Italië', venue: 'Foro Italico', tier: 'Mastus 1000', outdoor: true, sky: ['#5a9ee0', '#dcecf7'], court: '#b8592b', out: '#c9c6bd', floor: '#4f8a3f', stand: '#dcdad3', crowd: 0.04, standH: 0.55, accent: '#d8d5cc', roof: 'none', deco: ['statues', 'pines', 'whiteroof'] },
-    { city: 'Gstaad', land: 'Zwitserland', venue: 'Roy Emerson Arena', tier: 'Ee-Tee-Pee 250', outdoor: true, sky: ['#4a8fe0', '#d6e9f8'], court: '#cd6a33', out: '#c4612e', floor: '#5a5f66', stand: '#3a4f8a', crowd: 0.75, accent: '#2a5ad0', roof: 'none', deco: ['alps', 'chalets'], mtn: '#4f7f45' },
-    { city: 'Indian Wells', land: 'Verenigde Staten', venue: 'Indian Wells Tennis Garden', tier: 'Mastus 1000', outdoor: true, sky: ['#6aa6e0', '#f2dcb4'], court: '#4a58a6', out: '#56a052', floor: '#3a3f46', stand: '#5a5560', crowd: 1.0, accent: '#2a7a3a', roof: 'none', deco: ['mountains', 'bigstadium', 'floodlights'], mtn: '#8a5f4a' },
-    { city: 'Londen', land: 'Verenigd Koninkrijk', venue: 'The Queen\'s Club', tier: 'Ee-Tee-Pee 500', outdoor: true, sky: ['#3f86d8', '#d6e9f8'], court: '#5c9a42', out: '#538f3a', floor: '#5a2a6a', stand: '#4a3a52', crowd: 0.9, accent: '#8a2aa8', roof: 'none', deco: ['clubhouse'], lines: '#f4f4ee' },
-    { city: 'Barcelona', land: 'Spanje', venue: 'Real Club de Tenis Barcelona', tier: 'Ee-Tee-Pee 500', outdoor: true, sky: ['#4a8fd8', '#d6e9f8'], court: '#c65f2e', out: '#bf592b', floor: '#3a4f7a', stand: '#2f4f8a', crowd: 0.95, accent: '#2a5ad0', roof: 'none', deco: ['floodlights', 'trees', 'flats'] },
-    { city: 'Umag', land: 'Kroatië', venue: 'ITC Stella Maris', tier: 'Ee-Tee-Pee 250', outdoor: true, sky: ['#2a2f5a', '#f2894a'], court: '#c9632f', out: '#c05a2b', floor: '#2a3a6a', stand: '#2f4a8a', crowd: 0.85, accent: '#2a5ad0', roof: 'none', deco: ['sunset', 'trees', 'floodlights', 'sea'] },
-    { city: 'Acapulco', land: 'Mexico', venue: 'Arena GNP Seguros', tier: 'Ee-Tee-Pee 500', outdoor: true, sky: NIGHT, court: '#2a6ad0', out: '#3ec0e0', floor: '#2a2f3a', stand: '#7a7f88', crowd: 0.4, accent: '#3a2ab8', roof: 'none', deco: ['domes', 'floodlights', 'redseats'] }
+    { city: 'Monte-Carlo', land: 'Monaco', venue: 'Monte-Carlo Country Club', tier: 'Tour 1000', outdoor: true, sky: ['#4a8fd8', '#cfe6f7'], court: '#c8622f', out: '#c05b2b', floor: '#2f6a3a', stand: '#5f6a70', crowd: 0.95, accent: '#1f7a3a', roof: 'none', deco: ['sea', 'hotel', 'hillside'] },
+    { city: 'Rome', land: 'Italië', venue: 'Foro Italico', tier: 'Tour 1000', outdoor: true, sky: ['#5a9ee0', '#dcecf7'], court: '#b8592b', out: '#c9c6bd', floor: '#4f8a3f', stand: '#dcdad3', crowd: 0.04, standH: 0.55, accent: '#d8d5cc', roof: 'none', deco: ['statues', 'pines', 'whiteroof'] },
+    { city: 'Gstaad', land: 'Zwitserland', venue: 'Roy Emerson Arena', tier: 'Tour 250', outdoor: true, sky: ['#4a8fe0', '#d6e9f8'], court: '#cd6a33', out: '#c4612e', floor: '#5a5f66', stand: '#3a4f8a', crowd: 0.75, accent: '#2a5ad0', roof: 'none', deco: ['alps', 'chalets'], mtn: '#4f7f45' },
+    { city: 'Indian Wells', land: 'Verenigde Staten', venue: 'Indian Wells Tennis Garden', tier: 'Tour 1000', outdoor: true, sky: ['#6aa6e0', '#f2dcb4'], court: '#4a58a6', out: '#56a052', floor: '#3a3f46', stand: '#5a5560', crowd: 1.0, accent: '#2a7a3a', roof: 'none', deco: ['mountains', 'bigstadium', 'floodlights'], mtn: '#8a5f4a' },
+    { city: 'Londen', land: 'Verenigd Koninkrijk', venue: 'The Queen\'s Club', tier: 'Tour 500', outdoor: true, sky: ['#3f86d8', '#d6e9f8'], court: '#5c9a42', out: '#538f3a', floor: '#5a2a6a', stand: '#4a3a52', crowd: 0.9, accent: '#8a2aa8', roof: 'none', deco: ['clubhouse'], lines: '#f4f4ee' },
+    { city: 'Barcelona', land: 'Spanje', venue: 'Real Club de Tenis Barcelona', tier: 'Tour 500', outdoor: true, sky: ['#4a8fd8', '#d6e9f8'], court: '#c65f2e', out: '#bf592b', floor: '#3a4f7a', stand: '#2f4f8a', crowd: 0.95, accent: '#2a5ad0', roof: 'none', deco: ['floodlights', 'trees', 'flats'] },
+    { city: 'Umag', land: 'Kroatië', venue: 'ITC Stella Maris', tier: 'Tour 250', outdoor: true, sky: ['#2a2f5a', '#f2894a'], court: '#c9632f', out: '#c05a2b', floor: '#2a3a6a', stand: '#2f4a8a', crowd: 0.85, accent: '#2a5ad0', roof: 'none', deco: ['sunset', 'trees', 'floodlights', 'sea'] },
+    { city: 'Acapulco', land: 'Mexico', venue: 'Arena GNP Seguros', tier: 'Tour 500', outdoor: true, sky: NIGHT, court: '#2a6ad0', out: '#3ec0e0', floor: '#2a2f3a', stand: '#7a7f88', crowd: 0.4, accent: '#3a2ab8', roof: 'none', deco: ['domes', 'floodlights', 'redseats'] }
   ],
   pickleball: [
-    { city: 'Barcelona', land: 'Spanje', venue: 'Tennis Despí', tier: 'Pee-Pee-Ee Toer Joerop', outdoor: true, sky: ['#4a8fe0', '#d8eaf8'], court: '#4f93d8', kitchen: '#5fa3e2', out: '#6a6f76', floor: '#8a8e94', stand: '#6a6f76', crowd: 0.3, standH: 0.5, accent: '#1f5a46', roof: 'none', deco: ['tennisbg', 'tents'] },
+    { city: 'Barcelona', land: 'Spanje', venue: 'Tennis Despí', tier: 'Tour Europa', outdoor: true, sky: ['#4a8fe0', '#d8eaf8'], court: '#4f93d8', kitchen: '#5fa3e2', out: '#6a6f76', floor: '#8a8e94', stand: '#6a6f76', crowd: 0.3, standH: 0.5, accent: '#1f5a46', roof: 'none', deco: ['tennisbg', 'tents'] },
     { city: 'Lille', land: 'Frankrijk', venue: 'JOCO Pickleball', tier: 'Open', sky: ['#cfd4d8', '#eef0f2'], court: '#e8742a', kitchen: '#e8742a', out: '#2f8e8c', floor: '#2a8584', walls: '#e6e8ea', accent: '#111111', roof: 'iron', roofCol: 'rgba(90,70,60,.9)', crowd: 0, deco: ['skylight', 'multicourt'] },
-    { city: 'Portorož', land: 'Slovenië', venue: 'Športni center Portorož', tier: 'Pee-Pee-Ee Toer Joerop', outdoor: true, sky: DAY, court: '#2a58a8', kitchen: '#3a8ad8', out: '#3f9a5a', floor: '#8a3a2a', stand: '#3a3f46', crowd: 0.9, standH: 0.6, accent: '#3a8ad8', roof: 'none', deco: ['trees', 'multicourt'] },
-    { city: 'Brisbane', land: 'Australië', venue: 'Queensland Tennis Centre', tier: 'Pee-Pee-Ee Toer Ostreelja', outdoor: true, sky: ['#4a8fe0', '#e0eef8'], court: '#2f62c0', kitchen: '#2f62c0', out: '#4a9a4a', floor: '#d8d6cc', stand: '#3a3f46', crowd: 0.85, standH: 0.45, accent: '#2f62c0', roof: 'none', deco: ['multicourt', 'tents'] },
-    { city: 'Ho Chi Minhstad', land: 'Vietnam', venue: 'Global City', tier: 'Pee-Pee-Ee Toer Eezja', sky: ['#e6e2d8', '#f6f2ea'], court: '#2c5fa0', kitchen: '#2c5fa0', out: '#3a6ab0', floor: '#345f9a', walls: '#ece6d8', accent: '#2a2f3a', roof: 'arch', archFill: true, crowd: 0, deco: ['bigscreen'] },
-    { city: 'Hongkong', land: 'China', venue: 'Kai Tak Arena', tier: 'Pee-Pee-Ee Toer Eezja', sky: ['#06080c', '#12161e'], court: '#2a6ad8', kitchen: '#2a6ad8', out: '#2462c8', floor: '#1d2a44', walls: '#14181f', accent: '#1d2a5a', roof: 'truss', crowd: 0, deco: ['multicourt'] },
+    { city: 'Portorož', land: 'Slovenië', venue: 'Športni center Portorož', tier: 'Tour Europa', outdoor: true, sky: DAY, court: '#2a58a8', kitchen: '#3a8ad8', out: '#3f9a5a', floor: '#8a3a2a', stand: '#3a3f46', crowd: 0.9, standH: 0.6, accent: '#3a8ad8', roof: 'none', deco: ['trees', 'multicourt'] },
+    { city: 'Brisbane', land: 'Australië', venue: 'Queensland Tennis Centre', tier: 'Tour Australië', outdoor: true, sky: ['#4a8fe0', '#e0eef8'], court: '#2f62c0', kitchen: '#2f62c0', out: '#4a9a4a', floor: '#d8d6cc', stand: '#3a3f46', crowd: 0.85, standH: 0.45, accent: '#2f62c0', roof: 'none', deco: ['multicourt', 'tents'] },
+    { city: 'Ho Chi Minhstad', land: 'Vietnam', venue: 'Global City', tier: 'Tour Azië', sky: ['#e6e2d8', '#f6f2ea'], court: '#2c5fa0', kitchen: '#2c5fa0', out: '#3a6ab0', floor: '#345f9a', walls: '#ece6d8', accent: '#2a2f3a', roof: 'arch', archFill: true, crowd: 0, deco: ['bigscreen'] },
+    { city: 'Hongkong', land: 'China', venue: 'Kai Tak Arena', tier: 'Tour Azië', sky: ['#06080c', '#12161e'], court: '#2a6ad8', kitchen: '#2a6ad8', out: '#2462c8', floor: '#1d2a44', walls: '#14181f', accent: '#1d2a5a', roof: 'truss', crowd: 0, deco: ['multicourt'] },
     { city: 'Toronto', land: 'Canada', venue: 'Pickleplex Social Club', tier: 'Open', sky: ['#2a2a3a', '#4a4a5a'], court: '#3a2a8a', kitchen: '#e8742a', out: '#b8bcc2', floor: '#a8acb2', walls: '#3a2a7a', accent: '#1d1d24', roof: 'truss', crowd: 0, deco: ['pillars', 'multicourt'] },
     { city: 'Vancouver', land: 'Canada', venue: 'The Nest Sports', tier: 'Open', sky: ['#d8dce2', '#f0f2f4'], court: '#3e5f8e', kitchen: '#8a7a5c', out: '#4a6a96', floor: '#3e5f8e', walls: '#eceef0', accent: '#16181c', roof: 'steel', crowd: 0, deco: ['curtains', 'multicourt'] }
   ]
@@ -591,7 +625,7 @@ function setPhase(p) {
   $('hud').hidden = !(p === 'play' || p === 'countdown');
   $('done').hidden = p !== 'done';
   $('demoHint').hidden = !(S.demo && p === 'play');
-  send({ type: 'phase', phase: p });
+  broadcast({ type: 'phase', phase: p });   /* versie 115: alle telefoons volgen dezelfde stand, niet alleen de gastheer */
 }
 
 function startCountdown() {
@@ -637,7 +671,7 @@ function endRound() {
   $('doneScore').textContent = R.score.toLocaleString('nl-BE');
   $('donePerfect').textContent = R.perfect; $('doneGood').textContent = R.good;
   $('doneMiss').textContent = R.miss; $('doneOut').textContent = R.outs; $('doneBest').textContent = R.best;
-  $('doneRecord').hidden = !rec;
+  $('doneRecord').hidden = !rec; $('doneRecord').textContent = 'Nieuw record';
   $('doneDrill').textContent = (env() ? env().city + ', ' + env().venue + '. ' : '') + SPORTNAME() + ', ' + curDrill().name.toLowerCase() + (S.challenge ? '. Uitdaging tegen ' + S.challenge.vs + (S.challenge.target != null ? (R.score > S.challenge.target ? ': gewonnen!' : R.score === S.challenge.target ? ': gelijkspel.' : ': verloren.') : ': je score is verstuurd.') : '');
   if (S.challenge) S.challenge = null; // een uitdaging telt voor één ronde
   $('doneAgain').textContent = S.demo ? 'Spatie: nog een ronde. 1 tot 5: andere training. Esc: stoppen.' : 'Zwaai om nog een ronde te spelen, of kies op je telefoon een andere training';
@@ -729,6 +763,7 @@ function launchBall(now) {
   camTarget = camFor(dr.P);
   balls.push(b);
   R.inc = b; R.balls++;
+  $('hudSpeed').textContent = ''; $('hudSpeedLbl').textContent = '';   /* versie 115: niet de snelheid van de vorige bal */
   R.nextLaunch = b.tContact + 1150;
   updateHud();
 }
@@ -885,7 +920,7 @@ function ballSpeed(racketKmh, dr) {
   var reb = dr && dr.reb != null ? dr.reb : (REBOUND[S.level] || 11);
   // het blijft een spel: ook de kleinste zwaai krijgt minstens de kracht van een rustige rallyslag
   var minK = S.sport === 'tennis' ? 60 : S.sport === 'padel' ? 45 : 48;
-  return clamp((Math.max(racketKmh, minK) * (BALL_K[S.sport] || 1) + reb) / 3.6, 4, 42);
+  return clamp((Math.max(racketKmh, minK) * (BALL_K[S.sport] || 1) + reb) / 3.6 * ((dr && dr.zacht) || 1), 4, 42);
 }
 /* Opwaartse zwaai: hoe meer je van laag naar hoog zwaait, hoe hoger de bal, tot ongeveer 55 graden (een echte lob).
    Neerwaarts zwaaien drukt de bal omlaag. */
@@ -1036,7 +1071,7 @@ function blockPose(pl, mir, now) {
   if (mir) { y = [-y[0], -y[1], y[2]]; z = [-z[0], -z[1], z[2]]; }
   if (z[1] < 0) z = [-z[0], -z[1], -z[2]];              // forehand- of backhandkant van het blad: allebei goed
   if (z[1] < 0.3 || y[2] < -0.6 || !racketStill(pl.rkHist, now)) return null;   // het blad moet maar ongeveer naar het net wijzen
-  return { az: clamp(Math.atan2(z[0], z[1]) * 180 / Math.PI, -30, 30), lift: clamp(Math.asin(clamp(z[2], -1, 1)) * 180 / Math.PI * 0.8, -15, 30), dir: y[0] >= 0 ? 'fh' : 'bh' };
+  return { az: clamp(Math.atan2(z[0], z[1]) * 180 / Math.PI, -30, 30), lift: clamp(Math.asin(clamp(z[2], -1, 1)) * 180 / Math.PI * 0.8, -15, 30), dir: (y[0] >= 0) === (pl.hand !== 'left') ? 'fh' : 'bh' };
 }
 function incomingSpeed(b) { var w = b.wps, A = w[w.length - 2], B = w[w.length - 1]; return dist2(A.p, B.p) / Math.max(0.1, B.t - A.t); }
 function blockSpeed(b) { return clamp(incomingSpeed(b) * 3.6 * 0.35, 12, 32); }   // een blok vangt de vaart van de bal op
@@ -1047,7 +1082,21 @@ function volleyAssist(p, speed, el0, el, az, dr) {
     var s = simulateShot(p, Math.min(speed, 90) * fs[i], els[k], azs[j], dr);
     if (s.outcome === 'in') return s;
   }
+  /* versie 115: dicht bij het net is een gewone slag al te lang. Dan de bal zachter en hoger spelen, zodat hij toch binnen valt */
+  if (court().L / 2 - p[1] < 5) {
+    var zs = [0.85, 0.72, 0.6, 0.5, 0.4, 0.3], ops = [0, 6, 12, 20, 30, 40];
+    for (var z = 0; z < zs.length; z++) for (var o = 0; o < ops.length; o++) for (var a = 0; a < azs.length; a += 2) {
+      var s2 = simulateShot(p, Math.min(speed, 90), el0 + ops[o], azs[a], Object.assign({}, dr || { type: 'ground' }, { zacht: zs[z] }));
+      if (s2.outcome === 'in') return s2;
+    }
+  }
   return null;
+}
+/* versie 115: te vroeg gezwaaid? Dan wachten we tot de bal op jouw helft is, en niet te hoog, voor hij geraakt wordt */
+function raakbaarVanaf(b, mir, t0) {
+  var L = court().L, grens = L / 2 - 0.8;
+  for (var t = t0; t < b.tContact; t += 15) { var p = ballPos(b, t); if ((mir ? L - p[1] : p[1]) <= grens && p[2] <= 3) return t; }
+  return Math.max(t0, b.tContact);
 }
 function isBlockable(b) { return b && b.wps && (b.volley ? !b.overhead : (b.dr && b.dr.type === 'volley')); }
 function tryBlockTraining(b, now) {
@@ -1079,9 +1128,18 @@ function onSwing(side, speed, lagMs, lift, az) {
   if (S.phase === 'done') { if (now - R.endAt > 2000) startCountdown(); return; }
   if (S.phase !== 'play' || !R) return;
   var b = R.inc;
-  if (!b || b.judged) return;
+  if (!b || b.judged || b.wacht) return;
   var d = tp - b.tContact;
   var tHit = Math.max(tp, now - 700);
+  if (Math.abs(d) < winFor(b) + 500) {
+    var kan = raakbaarVanaf(b, false, tHit);
+    if (kan > now + 20) {
+      b.wacht = true;
+      setTimeout(function () { if (R && R.inc === b && !b.judged && S.phase === 'play') hitBall(b, clamp(d, -winFor(b), winFor(b)), speed, lift, performance.now(), false, az, side); }, kan - now);
+      return;
+    }
+    tHit = Math.max(tHit, kan);
+  }
   if (Math.abs(d) <= winFor(b)) {
     // forehand of backhand kies je zelf: beide kanten tellen even goed
     hitBall(b, d, speed, lift, tHit, false, az, side);
@@ -2180,7 +2238,7 @@ function drawGhost(now) {
 
 function drawReadyGhost(now) {
   if (MS || window.SWINGLAB_VIEWER) return;
-  var b = R && R.inc, show = S.phase === 'connected' || S.phase === 'countdown' ||
+  var b = R && R.inc, show = (S.phase === 'connected' && S.step === 'ready') || S.phase === 'countdown' ||
     (S.phase === 'play' && (!b || b.judged || (b.tContact - now) / 1000 > 1.1));
   if (!show) return;
   var hs = S.hand === 'left' ? -1 : 1, P = (b && !b.judged) ? b.c[1] : (curDrill().P || 1);
@@ -2194,8 +2252,12 @@ function drawReadyGhost(now) {
   drawRacket(Hc, yv, [hs, 0, 0], hot ? 'ghost-hot' : 'ghost');
   var q = proj(0, Hc[1] - 1.5, 0);
   ctx.font = '600 ' + Math.round(Math.max(13, q.s * 0.09)) + 'px system-ui, sans-serif';
-  ctx.textAlign = 'center'; ctx.fillStyle = hot ? ACC() : 'rgba(255,255,255,.7)';
-  ctx.fillText(hot ? 'Wachthouding' : 'Terug naar de wachthouding', q.x, q.y);
+  /* versie 115: op een donker vlakje, zodat je het ook op een lichte vloer leest */
+  var wt = hot ? 'Wachthouding' : 'Terug naar de wachthouding', wf = Math.round(Math.max(13, q.s * 0.09)), ww = ctx.measureText(wt).width / 2 + wf * 0.9, wh = wf * 1.9, wr = wh / 2, wy = q.y - wf * 0.35 - wh / 2;
+  ctx.beginPath(); ctx.moveTo(q.x - ww + wr, wy); ctx.arcTo(q.x + ww, wy, q.x + ww, wy + wh, wr); ctx.arcTo(q.x + ww, wy + wh, q.x - ww, wy + wh, wr); ctx.arcTo(q.x - ww, wy + wh, q.x - ww, wy, wr); ctx.arcTo(q.x - ww, wy, q.x + ww, wy, wr); ctx.closePath();
+  ctx.fillStyle = hot ? ACC() : 'rgba(12,16,26,.72)'; ctx.fill();
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  ctx.fillText(wt, q.x, q.y);
 }
 var rkDraw = null;
 function drawLiveRacket(now) {
@@ -2430,10 +2492,34 @@ function lobbyMsg() {
 function removePlayer(pl) {
   var i = players.indexOf(pl); if (i < 0) return;
   players.splice(i, 1);
-  if (MS) MS.who.forEach(function (w) { if (w.p === pl) { w.kind = 'bot'; w.name = 'Bot'; w.p = null; } });
+  if (MS) MS.who.forEach(function (w) {
+    if (w.p !== pl) return;
+    var moetOpslaan = MS.state === 'serveWait' && MS.srvInfo && MS.srvInfo.w === w;
+    w.kind = 'bot'; w.name = 'Bot'; w.p = null;
+    if (moetOpslaan) { balls = balls.filter(function (b) { return b !== MS.heldBall; }); MS.heldBall = null; MS.state = 'wait'; MS.after = 'serve'; MS.nextAt = performance.now() + 800; }
+  });
   if (pl.host && players.length) { players[0].host = true; conn = players[0].conn; }
   if (!players.length) { phoneGone(); return; }
   lobbyMsg();
+  if (MS && MS.winner == null) updateMatchHud();
+  if (S.phase === 'done' && isMatchMode()) $('doneAgain').textContent = opnieuwTekst();
+  if (S.phase === 'connected') showConnectedMsg();
+  magStarten();
+}
+/* versie 115: de start van een wedstrijd op één plaats. Wordt opnieuw bekeken bij elke wijziging: iemand staat klaar, komt erbij of gaat weg.
+   ready = klaar voor deze start; cal = heeft de wachthouding al eens ingesteld; gevraagd = we vroegen om de wachthouding */
+function isMatchMode() { return S.mode === 'match' || S.mode === 'ranked'; }
+function opnieuwTekst() { return (hostPlayer() ? hostPlayer().name : 'De eerste speler') + ' kan op zijn telefoon een nieuwe wedstrijd starten.'; }
+function vraagHouding(pl) { if (!pl.host && !pl.cal && !pl.gevraagd) { pl.gevraagd = true; sendTo(pl, { type: 'goReady' }); } }
+function magStarten() {
+  if (!isMatchMode() || !players.length) return;
+  if (S.phase === 'done') {
+    if (!S.wilStart) return;
+    var mist = players.filter(function (q) { return !q.cal; });
+    if (mist.length) { mist.forEach(vraagHouding); $('doneAgain').textContent = 'Wacht op ' + mist.map(function (q) { return q.name; }).join(' en ') + ': neem de wachthouding aan en tik op je telefoon.'; return; }
+    startMatch(); return;
+  }
+  if ((S.phase === 'connected' || S.phase === 'pair') && players.every(function (q) { return q.ready; })) startMatch();
 }
 function renderLobby() {
   var many = players.length > 1 || S.mode === 'match' || S.mode === 'ranked';
@@ -2529,14 +2615,16 @@ function startPeer() {
       c.on('open', function () { try { c.send({ type: 'full', reason: players.length >= 4 ? 'vol' : 'bezig' }); } catch (e) {} setTimeout(function () { try { c.close(); } catch (e) {} }, 500); });
       return;
     }
-    var pl = { id: 'p' + (++playerSeq), conn: c, name: 'Speler ' + (players.length + 1), hand: 'right', host: players.length === 0, ready: false, rk: null };
-    players.push(pl);
-    if (pl.host) conn = c;
-    c.on('open', function () { sendTo(pl, { type: 'welcome', code: code }); if (S.phase === 'pair') { S.demo = false; setPhase('connected'); } lobbyMsg(); });
-    c.on('data', function (m) { onData(m, pl); });
+    var pl = { id: 'p' + (++playerSeq), conn: c, name: 'Speler', hand: 'right', host: false, ready: false, rk: null };
+    c.on('open', function () {
+      /* versie 115: pas meetellen als de verbinding echt open is, anders blijft een mislukte poging als onzichtbare speler staan */
+      if (players.length >= 4 || S.phase === 'play' || S.phase === 'countdown') { try { c.send({ type: 'full', reason: players.length >= 4 ? 'vol' : 'bezig' }); } catch (e) {} setTimeout(function () { try { c.close(); } catch (e) {} }, 500); return; }
+      pl.name = 'Speler ' + (players.length + 1); pl.host = players.length === 0; players.push(pl); if (pl.host) conn = c;
+      sendTo(pl, { type: 'welcome', code: code }); if (S.phase === 'pair') { S.demo = false; setPhase('connected'); } lobbyMsg(); });
+    c.on('data', function (m) { if (players.indexOf(pl) >= 0) onData(m, pl); });
     c.on('close', function () { removePlayer(pl); });
   });
-  peer.on('disconnected', function () { try { peer.reconnect(); } catch (e) {} });
+  peer.on('disconnected', function () { setTimeout(function () { try { if (peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (e) {} }, 2000); });
   peer.on('error', function (err) {
     var t = err && err.type;
     if (t === 'unavailable-id') { try { peer.destroy(); } catch (e) {} startPeer(); return; }
@@ -2559,7 +2647,7 @@ function handleData(m, pl) {
     if (m.hand === 'left' || m.hand === 'right') pl.hand = m.hand;
     if (m.av && typeof m.av === 'object') pl.av = m.av;
     if (typeof m.first === 'string' && m.first.trim()) pl.first = m.first.trim().slice(0, 14);
-    if (!pl.host) { lobbyMsg(); return; }   // alleen de gastheer kiest de instellingen
+    if (!pl.host) { lobbyMsg(); if (m.type === 'hello' && S.phase === 'connected' && S.step === 'ready') vraagHouding(pl); return; }   // alleen de gastheer kiest de instellingen
     // gekozen baan (bijvoorbeeld Wimbledon of Roland Garros); leeg = verrassing
     var wv = null;   // banen altijd willekeurig
     if (wv !== S.wantVenue) { S.wantVenue = wv; S.venueUsed = true; }
@@ -2583,7 +2671,7 @@ function handleData(m, pl) {
     S.player = typeof m.player === 'string' ? m.player.slice(0, 40) : '';
     S.challenge = m.challenge && typeof m.challenge.vs === 'string' ? { vs: m.challenge.vs.slice(0, 40), target: typeof m.challenge.target === 'number' ? m.challenge.target : null } : null;
     if (S.phase !== 'play') { if (!env()) pickVenue(); setCamera(); }
-    if (S.phase === 'done') $('doneAgain').textContent = 'Volgende ronde: ' + curDrill().name.toLowerCase() + '. Zwaai om te starten.';
+    if (S.phase === 'done' && !isMatchMode()) $('doneAgain').textContent = 'Volgende ronde: ' + curDrill().name.toLowerCase() + '. Zwaai om te starten.';
     if (S.phase === 'pair') setPhase('connected');
     showConnectedMsg();
     lobbyMsg();
@@ -2594,13 +2682,14 @@ function handleData(m, pl) {
     if (!pl.host) return;
     if (S.phase === 'pair') setPhase('connected');
     S.step = m.step;
-    if (m.step === 'ready') { players.forEach(function (q) { q.ready = false; }); broadcast({ type: 'goReady' }); }
+    if (m.step === 'ready' && S.phase !== 'play' && S.phase !== 'countdown') { S.wilStart = false; players.forEach(function (q) { q.ready = false; q.cal = false; q.gevraagd = true; }); broadcast({ type: 'goReady' }); }
     showConnectedMsg();
   } else if (m.type === 'ready') {
-    if (S.mode === 'match' || S.mode === 'ranked') {
-      pl.ready = true; lobbyMsg();
-      if (S.phase === 'done' && pl.host) { startMatch(); return; }
-      if ((S.phase === 'connected' || S.phase === 'pair') && players.every(function (q) { return q.ready; })) startMatch();
+    pl.ready = true; pl.cal = true;   /* ook onthouden als de gastheer nog niet klaar is */
+    if (isMatchMode()) {
+      lobbyMsg();
+      if (S.phase === 'done' && pl.host) S.wilStart = true;
+      magStarten();
       return;
     }
     if (!pl.host) return;
@@ -2644,11 +2733,11 @@ function showConnectedMsg() {
   }
   var what = SPORTNAME() + ', ' + curDrill().name.toLowerCase() + ', tempo ' + S.level + ', ' + (S.hand === 'left' ? 'linkshandig' : 'rechtshandig') + '.';
   $('connectedMsg').textContent = S.step === 'ready'
-    ? 'Neem de wachthouding aan: racket op navelhoogte voor je, recht naar voren naar het scherm, loodrecht op je buik. Tik dan ergens op het scherm van je telefoon.'
+    ? 'Racket op navelhoogte, recht naar het scherm. Tik dan op je telefoon.'
     : 'Kies op je telefoon je sport, training en tempo. Nu: ' + what;
 }
 function phoneGone() {
-  conn = null; MS = null; players = []; document.body.classList.remove('match'); $('matchBoard').hidden = true;
+  conn = null; MS = null; players = []; S.wilStart = false; S.step = ''; document.body.classList.remove('match'); $('matchBoard').hidden = true;
   if (S.demo) return;
   R = null; balls = [];
   setPhase('pair');
@@ -2698,7 +2787,7 @@ function startMatch() {
          pts: [0, 0], games: [0, 0], server: 0, serveIdx: [0, 0], ball: null, receiver: null, state: 'start', after: '', nextAt: 0, winner: null,
          fmt: matchFormat(S.sport, len), sets: [], setsWon: [0, 0], tb: false, superTB: false, tbTarget: 7, tbFirst: 0, tbBase: [0, 0], deuce: S.deuce || 'golden', deuceN: 0,
          pk: { team: 0, startTeam: 0, num: 2, first: true, sideRight: true, right: [1, 1], switched: false } };
-  players.forEach(function (q) { q.ready = false; });
+  players.forEach(function (q) { q.ready = false; }); S.wilStart = false;
   document.body.classList.add('match');
   $('matchBoard').hidden = false;
   startCountdown();
@@ -2752,9 +2841,7 @@ function note(t) { noteTxt = noteTxt ? noteTxt + '. ' + t : t; }
 function tpPoint(t) {
   if (MS.tb) {
     MS.pts[t]++;
-    var k = MS.pts[0] + MS.pts[1];
     if (MS.pts[t] >= MS.tbTarget && MS.pts[t] - MS.pts[1 - t] >= 2) return setWon(t);
-    if (k % 6 === 0) note('Wissel van kant');
     return false;
   }
   var a = MS.pts[t], o = MS.pts[1 - t];
@@ -2771,20 +2858,21 @@ function gameWon(t) {
   MS.server = 1 - MS.server; MS.serveIdx[MS.server]++;
   var F = MS.fmt, g = MS.games[t], o = MS.games[1 - t];
   if (g >= F.setGames && g - o >= 2) return setWon(t);
-  if (MS.games[0] === F.tbAt && MS.games[1] === F.tbAt) { MS.tb = true; MS.tbTarget = 7; MS.tbFirst = MS.server; MS.tbBase = MS.serveIdx.slice(); note('Tie-break'); }
-  else if ((MS.games[0] + MS.games[1]) % 2 === 1) note('Wissel van kant');
+  if (MS.games[0] === F.tbAt && MS.games[1] === F.tbAt) { MS.tb = true; MS.tbTarget = 7; MS.tbFirst = MS.server; MS.tbBase = tbVolgorde(); note('Tie-break'); }
   return false;
 }
+/* versie 115: tie-break in het dubbel. Het team dat begint staat al op zijn volgende serveerder; bij het andere team is de partner van de laatste serveerder aan de beurt */
+function tbVolgorde() { var v = MS.serveIdx.slice(); v[1 - MS.server]++; return v; }
 function setWon(t) {
   var wasTB = MS.tb, superTB = MS.superTB;
   if (wasTB && superTB) MS.sets.push([MS.pts[0], MS.pts[1], 'stb']);
   else MS.sets.push([MS.games[0] + (wasTB && t === 0 ? 1 : 0), MS.games[1] + (wasTB && t === 1 ? 1 : 0)]);
   MS.setsWon[t]++; MS.games = [0, 0]; MS.pts = [0, 0]; MS.deuceN = 0; MS.srvFault = 0;
-  if (wasTB) MS.server = 1 - MS.tbFirst;          // wie de tie-break begon, ontvangt in de volgende set
+  if (wasTB) { MS.server = 1 - MS.tbFirst; MS.serveIdx[MS.server]++; }          // wie de tie-break begon, ontvangt in de volgende set
   MS.tb = false; MS.superTB = false;
   if (MS.setsWon[t] >= MS.fmt.setsToWin) return true;
   if (MS.fmt.superTB && MS.setsWon[0] === MS.fmt.setsToWin - 1 && MS.setsWon[1] === MS.fmt.setsToWin - 1) {
-    MS.tb = true; MS.superTB = true; MS.tbTarget = 10; MS.tbFirst = MS.server; MS.tbBase = MS.serveIdx.slice(); note('Set voor ' + teamName(t) + '. Super tie-break tot 10');
+    MS.tb = true; MS.superTB = true; MS.tbTarget = 10; MS.tbFirst = MS.server; MS.tbBase = tbVolgorde(); note('Set voor ' + teamName(t) + '. Super tie-break tot 10');
   } else note('Set voor ' + teamName(t));
   return false;
 }
@@ -2797,7 +2885,6 @@ function pkPoint(t) {
     if (MS.dbl) P.right[t] = 1 - P.right[t];   // de serveerder wisselt van kant na een punt
     P.sideRight = !P.sideRight;
     if (MS.pts[t] >= F.to && MS.pts[t] - MS.pts[1 - t] >= 2) return pkGameWon(t);
-    if (pkDeciding() && !P.switched && MS.pts[t] === 6) { P.switched = true; note('Wissel van kant (6 punten in de beslissende game)'); }
     return false;
   }
   if (MS.dbl && P.num === 1 && !P.first) { P.num = 2; P.sideRight = !P.sideRight; note('Tweede server'); }
@@ -2811,11 +2898,12 @@ function pkGameWon(t) {
   if (MS.setsWon[t] >= MS.fmt.gamesToWin) return true;
   P.startTeam = 1 - P.startTeam; P.team = P.startTeam; P.num = 2; P.first = true; P.sideRight = true; P.right = [1, 1]; P.switched = false;
   MS.server = P.team;
-  note('Game voor ' + teamName(t) + '. Wissel van kant');
+  note('Game voor ' + teamName(t));
   return false;
 }
 function updateMatchHud() {
   if (!MS) return;
+  if (MS.winner == null) serverNow();   /* versie 115: het bolletje staat meteen bij wie nu moet opslaan */
   var pk = S.sport === 'pickleball';
   var rows = [0, 1].map(function (t) {
     var sets = MS.sets.map(function (s) { return '<span>' + s[t] + '</span>'; }).join('');
@@ -2965,7 +3053,7 @@ function serverNow() {
 function botLvl(w) { return w && w.lvl != null ? w.lvl : ({ makkelijk: 0.15, normaal: 0.5, moeilijk: 0.85 })[S.botLevel] || 0.5; }
 function serve(now) {
   var C = court(), L = C.L, nY = L / 2, hw = C.Wd / 2, sn = serverNow(), st = sn.st, srv = sn.srv, team = MS.teams[st];
-  setZone(0, 'back'); setZone(1, 'back'); MS.shotNo = 0;
+  setZone(0, 'back'); setZone(1, 'back'); MS.shotNo = 0; MS.pauseFrom = 0;
   if (S.sport === 'pickleball' && MS.dbl) {
     // wie rechts staat volgens de pickleballrotatie
     [0, 1].forEach(function (ti) { MS.teams[ti].forEach(function (w, k) { var isRight = k === MS.pk.right[ti]; w.x0 = (ti === 0 ? 1 : -1) * (isRight ? 1 : -1) * hw * 0.45; }); });
@@ -3082,7 +3170,7 @@ function matchTick(now) {
     if (!hb0.tossT0 && hb0.tossAt && now >= hb0.tossAt) { hb0.tossT0 = now; hb0.tossAt = 0; MS.srvInfo.t0 = now; if (MS.srvInfo.w.p) sendTo(MS.srvInfo.w.p, { type: 'tossNow' }); }
     if (hb0.tossT0 && now - hb0.tossT0 > TOSS[S.sport].dur) { hb0.tossT0 = 0; hb0.tossAt = now + 1200; }   // niet geraakt: geen fout, gewoon opnieuw opgooien
   }
-  if (MS.state === 'serveWait' && MS.srvInfo && now - MS.srvInfo.t0 > 15000) humanServe(MS.srvInfo, { speed: 50, lift: 0, az: 0 });   // te lang gewacht: dan serveert de tv voor je
+  if (MS.state === 'serveWait' && MS.srvInfo && now - (MS.srvInfo.begin || (MS.srvInfo.begin = now)) > 15000) humanServe(MS.srvInfo, { speed: 50, lift: 0, az: 0 });   // te lang gewacht: dan serveert de tv voor je
   var dt = MS.lastT ? clamp((now - MS.lastT) / 1000, 0.001, 0.05) : 0.016; MS.lastT = now;
   MS.teams.forEach(function (team) {
     if (team.length < 2) return;
@@ -3152,7 +3240,9 @@ function botHit(b, now) {
     var net = Math.random() < 0.5, mir = w.team === 1;
     w.cT = now;
     var ph = mir ? [-p[0], L - p[1], p[2]] : p;
-    var sim = simulateShot(ph, net ? 35 : 95, net ? -8 : 30, (Math.random() - 0.5) * 20, null);
+    /* versie 115: de fout moet ook echt een fout zijn: lager mikken tot de bal het net raakt, of hoger tot hij buiten valt */
+    var faz = (Math.random() - 0.5) * 20, fel = net ? -8 : 30, sim = simulateShot(ph, net ? 35 : 95, fel, faz, null);
+    for (var fk = 0; fk < 24 && sim.outcome !== (net ? 'net' : 'out'); fk++) { fel += net ? -2.5 : (fk % 2 ? 2 : 0); sim = simulateShot(ph, net ? 35 : 95 + fk * 6, fel, faz * (1 - fk / 24), null); }
     playHit(0.7);
     showOutBall(sim, mir, now);
     MS.ball = null; MS.state = 'busy';
@@ -3178,14 +3268,21 @@ function onMatchSwing(pl, m) {
     return;   // de bal is nog niet opgegooid: wacht op de opgooi
   }
   var b = MS.ball, w = MS.receiver;
-  if (!b || b.judged || !w || w.kind !== 'human' || w.p !== pl) return;
+  if (!b || b.judged || !w || w.kind !== 'human' || w.p !== pl || (b.wacht && !m.uitgesteld)) return;
   var now0 = performance.now(), tp = S.swingAt != null ? S.swingAt : now0 - clamp(+m.lag || 0, 0, 400) - NET_MS, now = Math.max(tp, now0 - 700);   // de bal vertrekt op het echte slagmoment
   // jij kiest met je timing: het raakmoment dat het dichtst bij je zwaai ligt (volley, na de bots of via het glas)
   var cands = b.cands || [{ kind: b.volley ? 'volley' : 'bounce', t: b.tContact }], cand = cands[cands.length - 1], best = 1e9;
   cands.forEach(function (c) { var dd = tp - c.t; if (m.block && c.kind !== 'volley') return; if (Math.abs(dd) < Math.abs(best)) { best = dd; cand = c; } });
   var wasVolley = b.volley; b.volley = cand.kind === 'volley' || cand.kind === 'over';
-  var d = m.block ? 0 : (best === 1e9 ? tp - b.tContact : best);
+  var d = m.block ? 0 : m.uitgesteld ? m.dd : (best === 1e9 ? tp - b.tContact : best);
   if (Math.abs(d) > winFor(b)) { b.volley = wasVolley; return; }  // te vroeg of te laat: telt niet
+  var kan = m.block ? now : raakbaarVanaf(b, w.team === 1, now);
+  if (kan > now0 + 20 && !m.uitgesteld) {   /* de bal is nog bij de tegenstander: even wachten en dan slaan */
+    b.volley = wasVolley; b.wacht = true; var m2 = Object.assign({}, m, { uitgesteld: true, dd: d, lag: 0 });
+    later(function () { if (MS.ball === b && !b.judged) { S.swingAt = performance.now(); onMatchSwing(pl, m2); S.swingAt = null; } }, kan - now0);
+    return;
+  }
+  now = Math.max(now, kan);
   b.chosen = cand.kind; b.tContact = cand.t; if (cand.kind === 'over') b.overhead = true;
   b.judged = true; w.swingT = now;
   var C = court(), L = C.L, perfect = !m.block && Math.abs(d) <= winPFor(b);
@@ -3233,9 +3330,10 @@ function pointTo(t, reason) {
   MS.srvFault = 0; if (MS.heldBall) { balls = balls.filter(function (b) { return b !== MS.heldBall; }); MS.heldBall = null; }
   MS.ball = null; if (R) R.inc = null;
   noteTxt = '';
+  var scoort = S.sport !== 'pickleball' || MS.pk.team === t;   /* bij pickleball scoort alleen wie opslaat */
   var won = S.sport === 'pickleball' ? pkPoint(t) : tpPoint(t);
   showShot(reason + (noteTxt ? '. ' + noteTxt : '') + (S.sport === 'pickleball' && !won ? '. Stand: ' + pkCall() : ''));
-  showVerdict('Punt voor ' + teamName(t), MS.teams[t].some(function (w) { return w.kind === 'human'; }) ? 'perfect' : 'bad');
+  showVerdict(scoort ? 'Punt voor ' + teamName(t) : (MS.pk.team === t ? 'Opslag voor ' + teamName(t) : 'Tweede opslagbeurt'), MS.teams[t].some(function (w) { return w.kind === 'human'; }) ? 'perfect' : 'bad');
   if (MS.teams[t].some(function (w) { return w.kind === 'human'; })) { celebrate(MS.ranked ? 1.3 : 1); shake(1.2); } else { applause(0.4); shake(0.7); if (G3 && G3.crowd) crowdCheer(0.4); }
   if (G3 && G3.props) G3.props.coaches.forEach(function (co) { if (co.team === t) co.cheerUntil = performance.now() + 2600; });   // de coach van dat team juicht
   updateMatchHud();
@@ -3255,11 +3353,10 @@ function endMatch() {
   var sum = humans.reduce(function (s, w) { s.p += w.st.perfect; s.g += w.st.hits - w.st.perfect; s.m += w.st.swings - w.st.hits; s.b = Math.max(s.b, w.st.best); return s; }, { p: 0, g: 0, m: 0, b: 0 });
   $('donePerfect').textContent = sum.p; $('doneGood').textContent = sum.g; $('doneMiss').textContent = MS.games[0] + MS.games[1] ? '' : ''; $('doneOut').textContent = sum.m; $('doneBest').textContent = sum.b;
   $('doneMiss').parentNode.hidden = true;
-  $('doneAgain').textContent = (hostPlayer() ? hostPlayer().name : 'De eerste speler') + ' kan op zijn telefoon een nieuwe wedstrijd starten.';
+  $('doneAgain').textContent = opnieuwTekst();
   humans.forEach(function (w) { if (w.p) sendTo(w.p, { type: 'matchEnd', ranked: MS.ranked, oppDiv: S.opp && S.opp.div != null ? S.opp.div : null, won: w.team === t, text: (w.team === t ? 'Gewonnen ' : 'Verloren ') + score, st: w.st }); });
   R && (R.endAt = performance.now());
   setPhase('done');
-  send({ type: 'phase', phase: 'done' }); broadcast({ type: 'phase', phase: 'done' });
 }
 
 /* kleren van de spelers (zelfde namen als op de telefoon) */

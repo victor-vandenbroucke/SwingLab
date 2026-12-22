@@ -1234,6 +1234,43 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
 }
 /* het adres van je laptop is gewone tekst: geen verkleurd vlak erachter */
 #tvSetup .urlbox{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* ===== VERSIE 123: eenvoudig klassement in Profiel ===== */
+.bd .seg{margin:4px 0 10px}
+.bd-uitleg{margin:0 2px 14px;font-size:14px;line-height:1.4;color:var(--ink2)}
+.bd-wie{display:flex;gap:8px;overflow-x:auto;margin:0 -2px 14px;padding:2px;scrollbar-width:none}
+.bd-wie::-webkit-scrollbar{display:none}
+.bd-wie button{flex:0 0 auto;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 16px;border-radius:99px;font-size:14px;font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.bd-wie button[aria-pressed="true"]{background:var(--lime);color:var(--lime-ink)}
+.bd-ik{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;background:color-mix(in srgb,var(--lime) 16%,transparent)}
+.bd-ik>div{min-width:0}
+.bd-ik b{display:block;font-size:19px;font-weight:800;line-height:1.2;color:var(--ink)}
+.bd-ik small{display:block;margin-top:3px;font-size:14px;line-height:1.35;color:var(--ink2)}
+.bd-pl{flex:none;display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:15px;color:var(--ink2)}
+.bd-ik .bd-pl{width:52px;height:52px;font-size:24px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
+.bd .bd-pl.med1{background:#e9b93a;color:#4a3500}
+.bd .bd-pl.med2{background:#bcc4cb;color:#2c3136}
+.bd .bd-pl.med3{background:#cc8d5a;color:#3d2210}
+.bd-doe{display:block;width:100%;margin-top:10px;padding:14px!important;font-size:16px!important;font-weight:700;text-align:center;border:0!important;background:var(--lime)!important;color:var(--lime-ink)!important}
+.bd-lijst{margin-top:12px}
+.bd-lijst:empty{display:none}
+.bd-rij{display:flex;align-items:center;gap:10px;padding:11px 8px;border-bottom:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
+.bd-rij:last-child{border-bottom:0}
+.bd-rij .avatar{flex:none;width:38px;height:38px;font-size:13px}
+.bd-naam{flex:1;min-width:0}
+.bd-naam b{display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.bd-rij.me .bd-naam b{font-weight:800}
+.bd-naam small{font-size:13px;color:var(--ink2)}
+.bd-naam i{display:block;height:6px;margin-top:6px;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
+.bd-naam u{display:block;height:100%;border-radius:inherit;background:color-mix(in srgb,var(--ink) 38%,transparent);text-decoration:none}
+.bd-rij.me .bd-naam u{background:var(--lime)}
+.bd-rij.nul:not(.me){opacity:.62}
+.bd-val{flex:none;min-width:58px;text-align:right}
+.bd-val b{display:block;font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:19px;line-height:1.1;color:var(--ink)}
+.bd-val small{font-size:12px;color:var(--ink2)}
+.bd-keuze{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-top:12px;padding:12px 8px 6px;text-align:left;font-size:14px;color:var(--ink2);border-radius:0}
+.bd-keuze b{flex:none;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#bdFilter{margin-top:10px}
+#bdFilter[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1363,7 +1400,7 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Slagen en records wissen</button>
-  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 122</span></p>
+  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 123</span></p>
   </section>
 </main>
 
@@ -1409,18 +1446,21 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
 
     <details id="dBoard" open>
       <summary>Klassement</summary>
-      <div class="dbody">
-        <div class="selrow">
-          <label class="sel"><span>Wat</span><select id="bdKind"><option value="tv">Laptop-score</option><option value="week">Goede slagen, deze week</option></select></label>
-          <label class="sel"><span>Met wie</span><select id="bdScope"></select></label>
+      <div class="dbody bd">
+        <div class="seg" id="bdKind" role="group" aria-label="Wat wil je zien?"><button type="button" data-bdkind="week" aria-pressed="true">Meeste slagen</button><button type="button" data-bdkind="tv" aria-pressed="false">Beste score</button></div>
+        <p class="bd-uitleg" id="bdUitleg"></p>
+        <div class="bd-wie" id="bdScope" role="group" aria-label="Met wie vergelijk je?" hidden></div>
+        <div id="bdIk"></div>
+        <div class="bd-lijst" id="bdList"></div>
+        <div id="bdTvOpts" hidden>
+          <button type="button" class="bd-keuze" id="bdMeer" aria-expanded="false" aria-controls="bdFilter"><span id="bdMeerTxt"></span><b>Aanpassen</b></button>
+          <div class="selrow" id="bdFilter" hidden>
+            <label class="sel"><span>Sport</span><select id="bdSport"><option value="padel">Padel</option><option value="tennis">Tennis</option><option value="pickleball">Pickleball</option></select></label>
+            <label class="sel"><span>Periode</span><select id="bdPeriod"><option value="week">Deze week</option><option value="all">Altijd</option></select></label>
+            <label class="sel"><span>Training</span><select id="bdDrill"></select></label>
+            <label class="sel"><span>Tempo</span><select id="bdLevel"><option value="">Elk tempo</option><option value="rustig">Rustig</option><option value="normaal">Normaal</option><option value="snel">Snel</option></select></label>
+          </div>
         </div>
-        <div class="selrow" id="bdTvOpts">
-          <label class="sel"><span>Sport</span><select id="bdSport"><option value="padel">Padel</option><option value="tennis">Tennis</option><option value="pickleball">Pickleball</option></select></label>
-          <label class="sel"><span>Training</span><select id="bdDrill"></select></label>
-          <label class="sel"><span>Tempo</span><select id="bdLevel"><option value="rustig">Rustig</option><option value="normaal">Normaal</option><option value="snel">Snel</option></select></label>
-          <label class="sel"><span>Periode</span><select id="bdPeriod"><option value="week">Deze week</option><option value="all">Altijd</option></select></label>
-        </div>
-        <div class="board" id="bdList"></div>
       </div>
     </details>
 
@@ -4584,7 +4624,7 @@ function cloudRound(m) {
               perfect: m.perfect | 0, good: m.good | 0, miss: m.miss | 0, outs: m.outs | 0, best_speed: Math.min(300, m.best | 0) };
   var ch = ACTIVE_CH && ACTIVE_CH.sport === s.sport && ACTIVE_CH.drill === drill && ACTIVE_CH.level === s.level ? ACTIVE_CH : null;
   if (ch) row.challenge_id = ch.id;
-  SB.from('scores').insert(row).then(function () {});
+  SB.from('scores').insert(row).then(function () { BD.cache = {}; });
   if (!ch) return;
   setActiveChallenge(null);
   q(SB.rpc('submit_challenge_score', { p_challenge: ch.id, p_score: row.score })).then(function (c) {
@@ -4828,58 +4868,84 @@ function renderChallenges() {
   $('chList').innerHTML = list.length ? list.join('') : '<div class="empty">Nog geen uitdagingen.</div>';
 }
 
+/* versie 123: eenvoudig klassement. Twee keuzes (meeste slagen of beste score), jouw plaats bovenaan, en de rest van de keuzes achter "Aanpassen" */
+var BD = { kind: 'week', scope: 'friends', sportZelf: false, cache: {} };
 function renderBoardControls() {
-  var scope = $('bdScope'), cur = scope.value;
-  scope.innerHTML = '<option value="friends">Vrienden</option>' + CLOUD.groups.map(function (g) { return '<option value="g:' + g.id + '">' + esc(g.name) + '</option>'; }).join('');
-  if (cur && Array.prototype.some.call(scope.options, function (o) { return o.value === cur; })) scope.value = cur;
-  if (!$('bdSport').dataset.init) { $('bdSport').value = data.settings.sport; $('bdLevel').value = data.settings.level; $('bdSport').dataset.init = '1'; fillBoardDrills(curTvDrill()); }
-  $('bdTvOpts').hidden = $('bdKind').value !== 'tv';
+  if (BD.scope !== 'friends' && !CLOUD.groups.some(function (g) { return 'g:' + g.id === BD.scope; })) BD.scope = 'friends';
+  $('bdScope').hidden = !CLOUD.groups.length;
+  $('bdScope').innerHTML = [['friends', 'Vrienden']].concat(CLOUD.groups.map(function (g) { return ['g:' + g.id, g.name]; })).map(function (o) {
+    return '<button type="button" data-bdscope="' + esc(o[0]) + '" aria-pressed="' + (o[0] === BD.scope) + '">' + esc(o[1]) + '</button>'; }).join('');
+  if (!BD.sportZelf && BD.sport !== data.settings.sport) { $('bdSport').value = BD.sport = data.settings.sport; fillBoardDrills(); }
+  Array.prototype.forEach.call($('bdKind').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-bdkind') === BD.kind)); });
+  var tv = BD.kind === 'tv', kies = function (id) { var s = $(id); return s.options[s.selectedIndex] ? s.options[s.selectedIndex].text : ''; };
+  $('bdUitleg').textContent = tv ? 'Je hoogste score in een training met je laptop.' : 'Goede slagen van deze week. Maandag begint iedereen op nul.';
+  $('bdTvOpts').hidden = !tv;
+  $('bdMeerTxt').textContent = [kies('bdSport'), kies('bdPeriod').toLowerCase(), kies('bdDrill').toLowerCase()].concat($('bdLevel').value ? [kies('bdLevel').toLowerCase()] : []).join(', ');
 }
-function fillBoardDrills(sel) {
-  var sp = $('bdSport').value;
-  $('bdDrill').innerHTML = TV_DRILLS[sp].map(function (d) { return '<option value="' + d[0] + '">' + d[1] + '</option>'; }).join('');
-  if (sel) $('bdDrill').value = sel;
-  if (!$('bdDrill').value) $('bdDrill').selectedIndex = 0;
+function fillBoardDrills() {
+  $('bdDrill').innerHTML = '<option value="">Alle trainingen</option>' + TV_DRILLS[$('bdSport').value].map(function (d) { return '<option value="' + d[0] + '">' + d[1] + '</option>'; }).join('');
 }
 function weekStart() { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
 var boardSeq = 0;
 function loadBoard() {
   if (!ME || !SB) return;
-  var seq = ++boardSeq, scope = $('bdScope').value || 'friends', ids;
-  if (scope.indexOf('g:') === 0) { var gid = scope.slice(2); ids = CLOUD.members.filter(function (m) { return m.group_id === gid; }).map(function (m) { return m.user_id; }); }
-  else ids = CLOUD.friends.concat([ME.id]);
+  var seq = ++boardSeq, ids, tv = BD.kind === 'tv';
+  if (BD.scope.indexOf('g:') === 0) { var gid = BD.scope.slice(2); ids = CLOUD.members.filter(function (m) { return m.group_id === gid; }).map(function (m) { return m.user_id; }); }
+  else ids = CLOUD.friends.slice();
   if (ids.indexOf(ME.id) < 0) ids.push(ME.id);
-  var list = $('bdList');
-  if ($('bdKind').value === 'week') {
+  /* hooguit een keer per halve minuut dezelfde lijst ophalen */
+  var key = JSON.stringify([BD.kind, ids.slice().sort(), tv && [$('bdSport').value, $('bdDrill').value, $('bdLevel').value, $('bdPeriod').value]]), oud = BD.cache[key];
+  if (oud && Date.now() - oud.at < 30000) { drawBoard(oud.rows); return; }
+  var klaar = function (rows) { BD.cache[key] = { at: Date.now(), rows: rows }; if (seq === boardSeq) drawBoard(rows); };
+  var fout = function (e) { if (seq === boardSeq) { $('bdIk').innerHTML = ''; $('bdList').innerHTML = '<div class="empty">' + esc(cloudErr(e)) + '</div>'; } };
+  if (!tv) {
     var ws = weekStart();
     q(SB.from('device_stats').select('user_id, stats').in('user_id', ids)).then(function (rows) {
-      if (seq !== boardSeq) return;
       var tot = {}; ids.forEach(function (id) { tot[id] = 0; });
       (rows || []).forEach(function (r) {
-        var src = r.user_id === ME.id && r.stats ? r.stats : r.stats; // eigen toestel staat er ook in na de synchronisatie
-        var days = (src && src.days) || {};
+        var days = (r.stats && r.stats.days) || {};
         Object.keys(days).forEach(function (k) { if (keyToDate(k) >= ws) tot[r.user_id] = (tot[r.user_id] || 0) + ((days[k] && days[k].h) || 0); });
       });
-      drawBoard(ids.map(function (id) { return { id: id, v: tot[id] || 0 }; }), 'goede slagen');
-    }, function (e) { list.innerHTML = '<div class="empty">' + esc(cloudErr(e)) + '</div>'; });
+      klaar(ids.map(function (id) { return { id: id, v: tot[id] || 0 }; }));
+    }).then(null, fout);
     return;
   }
-  var qb = SB.from('scores').select('user_id, score, created_at').eq('sport', $('bdSport').value).eq('drill', $('bdDrill').value).eq('level', $('bdLevel').value).in('user_id', ids);
+  var qb = SB.from('scores').select('user_id, score').eq('sport', $('bdSport').value).in('user_id', ids);
+  if ($('bdDrill').value) qb = qb.eq('drill', $('bdDrill').value);
+  if ($('bdLevel').value) qb = qb.eq('level', $('bdLevel').value);
   if ($('bdPeriod').value === 'week') qb = qb.gte('created_at', weekStart().toISOString());
-  q(qb.order('score', { ascending: false }).limit(300)).then(function (rows) {
-    if (seq !== boardSeq) return;
+  q(qb.order('score', { ascending: false }).limit(1000)).then(function (rows) {
     var best = {};
     (rows || []).forEach(function (r) { if (!(r.user_id in best) || r.score > best[r.user_id]) best[r.user_id] = r.score; });
-    drawBoard(Object.keys(best).map(function (id) { return { id: id, v: best[id] }; }), 'punten', true);
-  }, function (e) { list.innerHTML = '<div class="empty">' + esc(cloudErr(e)) + '</div>'; });
+    klaar(ids.map(function (id) { return { id: id, v: id in best ? best[id] : null }; }));
+  }).then(null, fout);
 }
-function drawBoard(rows, unit, onlyPlayed) {
-  rows.sort(function (a, b) { return b.v - a.v; });
-  if (onlyPlayed && !rows.length) { $('bdList').innerHTML = '<div class="empty">Nog geen scores voor deze training. Speel een ronde met je laptop om de eerste te zijn.</div>'; return; }
-  $('bdList').innerHTML = rows.map(function (r, i) {
-    return '<div class="brow' + (r.id === ME.id ? ' me' : '') + '"><div class="rank">' + (i + 1) + '</div>' + avatarHTML(CLOUD.profiles[r.id] || (r.id === ME.id ? ME.profile : null)) +
-      '<div class="who"><div>' + esc(r.id === ME.id ? (ME.profile && ME.profile.display_name) || 'Jij' : nameOf(r.id)) + '</div></div><div class="val">' + fmt(r.v) + '</div></div>';
-  }).join('') + (rows.length < 2 && !CLOUD.friends.length ? '<div class="empty">Voeg vrienden toe of word lid van een groep om je te vergelijken.</div>' : '');
+function bdKnop(actie, tekst) { return '<button type="button" class="pill bd-doe" data-bddoe="' + actie + '">' + tekst + '</button>'; }
+function drawBoard(rows) {
+  var tv = BD.kind === 'tv', een = tv ? 'punt' : 'slag', meer = tv ? 'punten' : 'slagen';
+  var naam = function (id) { return id === ME.id ? (ME.profile && ME.profile.display_name) || 'Jij' : nameOf(id); };
+  var aantal = function (n) { return fmt(n) + ' ' + (n === 1 ? een : meer); };
+  rows = rows.slice().sort(function (a, b) { return (b.v || 0) - (a.v || 0) || (a.id === ME.id ? -1 : b.id === ME.id ? 1 : naam(a.id).localeCompare(naam(b.id))); });
+  var doet = rows.filter(function (r) { return r.v > 0; }), plaats = 0, vorig = null;
+  doet.forEach(function (r, i) { if (r.v !== vorig) { plaats = i + 1; vorig = r.v; } r.pl = plaats; });
+  var ik = doet.filter(function (r) { return r.id === ME.id; })[0], top = doet.length ? doet[0].v : 1, kop, sub;
+  if (!ik) { kop = 'Nog niet begonnen'; sub = tv ? 'Speel een training met je laptop om mee te doen.' : 'Sla je eerste goede bal van deze week.'; }
+  else if (rows.length < 2) { kop = aantal(ik.v); sub = BD.scope === 'friends' ? 'Voeg een vriend toe om je te vergelijken.' : 'Nog niemand anders in deze groep.'; }
+  else if (ik.pl === 1) {
+    var na = doet.filter(function (r) { return r.id !== ME.id; })[0];
+    kop = na && na.v === ik.v ? 'Gedeeld eerste' : 'Je staat eerste'; sub = !na ? 'Je vrienden moeten nog beginnen.' : na.v === ik.v ? 'Samen met ' + naam(na.id) + '.' : aantal(ik.v - na.v) + ' voor op ' + naam(na.id) + '.';
+  } else {
+    var voor = doet.filter(function (r) { return r.v > ik.v; }).pop();
+    kop = 'Je staat ' + ik.pl + 'e van ' + rows.length; sub = 'Nog ' + aantal(voor.v - ik.v + 1) + ' om ' + naam(voor.id) + ' voorbij te gaan.';
+  }
+  $('bdIk').innerHTML = '<div class="bd-ik"><span class="bd-pl' + (ik && ik.pl <= 3 ? ' med' + ik.pl : '') + '">' + (ik ? ik.pl : '–') + '</span><div><b>' + esc(kop) + '</b><small>' + esc(sub) + '</small></div></div>' +
+    (rows.length < 2 && BD.scope === 'friends' ? bdKnop('vriend', 'Vriend toevoegen') : !ik ? bdKnop(tv ? 'laptop' : 'train', tv ? 'Speel met laptop/computer' : 'Start een training') : '');
+  $('bdList').innerHTML = rows.length < 2 || !doet.length ? '' : rows.map(function (r) {
+    var me = r.id === ME.id;
+    return '<div class="bd-rij' + (me ? ' me' : '') + (r.pl ? '' : ' nul') + '"><span class="bd-pl' + (r.pl <= 3 ? ' med' + r.pl : '') + '">' + (r.pl || '–') + '</span>' + avatarHTML(CLOUD.profiles[r.id] || (me ? ME.profile : null)) +
+      '<div class="bd-naam"><b>' + (me ? 'Jij' : esc(naam(r.id))) + '</b>' + (r.pl ? '<i><u style="width:' + Math.max(4, Math.round(r.v / top * 100)) + '%"></u></i>' : '<small>nog niet gespeeld</small>') + '</div>' +
+      (r.pl ? '<span class="bd-val"><b>' + fmtPts(r.v) + '</b><small>' + (r.v === 1 ? een : meer) + '</small></span>' : '') + '</div>';
+  }).join('');
 }
 
 /* Foto verkleinen tot 256 pixels voor het uploaden */
@@ -5085,8 +5151,18 @@ function bindProfile() {
   });
   $('meDelete').addEventListener('click', deleteAccount);
 
-  ['bdKind', 'bdScope', 'bdLevel', 'bdPeriod', 'bdDrill'].forEach(function (id) { $(id).addEventListener('change', function () { $('bdTvOpts').hidden = $('bdKind').value !== 'tv'; loadBoard(); }); });
-  $('bdSport').addEventListener('change', function () { fillBoardDrills(); loadBoard(); });
+  $('dBoard').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var kind = b.getAttribute('data-bdkind'), scope = b.getAttribute('data-bdscope'), doe = b.getAttribute('data-bddoe');
+    if (kind) BD.kind = kind; else if (scope) BD.scope = scope;
+    else if (b.id === 'bdMeer') { var open = $('bdFilter').hidden; $('bdFilter').hidden = !open; b.setAttribute('aria-expanded', String(open)); b.lastElementChild.textContent = open ? 'Klaar' : 'Aanpassen'; return; }
+    else if (doe === 'vriend') { $('dFriends').open = true; $('dFriends').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    else if (doe === 'laptop') { openTv(); return; }
+    else if (doe === 'train') { renderHome(); $('trainSheet').hidden = false; return; }
+    else return;
+    renderBoardControls(); loadBoard();
+  });
+  ['bdSport', 'bdLevel', 'bdPeriod', 'bdDrill'].forEach(function (id) { $(id).addEventListener('change', function () { if (id === 'bdSport') { BD.sportZelf = true; fillBoardDrills(); } renderBoardControls(); loadBoard(); }); });
 }
 
 /* ---------- Gebeurtenissen ---------- */
@@ -5282,7 +5358,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 122, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 123, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

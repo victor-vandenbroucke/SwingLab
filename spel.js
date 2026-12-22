@@ -9,7 +9,24 @@ function ACC() { var c = SPORT_ACC[S.sport] || SPORT_ACC.padel; return 'rgb(' + 
 function ACCA(a) { var c = SPORT_ACC[S.sport] || SPORT_ACC.padel; return 'rgba(' + c.join(',') + ',' + a + ')'; }
 var LEVELS = { rustig: 2.0, normaal: 1.55, snel: 1.2 };
 var BALLS = 20, G = 9.81, NET_MS = 30;
-var WIN_PERFECT = 200, WIN_GOOD = 620, LATE_FINAL = 1200;   // het blijft een spel: zeer ruime marges
+var WIN_PERFECT = 200, WIN_GOOD = 620;   // het blijft een spel: zeer ruime marges (te vroeg mag altijd: het spel wacht dan op de bal)
+/* versie 121: hoe lang kun je na het raakmoment nog slaan? Zolang de bal binnen je bereik is en nog geen tweede keer gestuit heeft.
+   Is hij voorbij, dan telt je slag niet meer. Komt hij bij padel terug van het glas, dan kun je hem weer raken.
+   NA_MIN = altijd een kwart seconde speling voor wie net te laat zwaait (vraag van Victor), REIK = meter rond het raakpunt, NET_WACHT = zolang wachten we op een bericht dat onderweg is */
+var NA_MIN = 250, REIK = 1.8, NET_WACHT = 600;
+function nogRaakbaar(b, t) {
+  if (t <= b.tContact + (b.dr && b.dr.type === 'serveown' ? 450 : NA_MIN)) return true;
+  if (!b.baan) return false;
+  var s = (t - b.t0) / 1000, tc = (b.tContact - b.t0) / 1000, k = b.baan.bounceTimes, eind = b.baan.pts.length * b.baan.dt;
+  for (var i = 0; i < k.length; i++) if (k[i] > tc || i > 0) { eind = Math.min(eind, i > 0 ? k[i] : (k[i + 1] || eind)); break; }
+  if (b.volley || s >= eind) return false;
+  var p = langs(b.baan, s); return Math.hypot(p[0] - b.c[0], p[1] - b.c[1]) <= REIK && p[2] <= 2.6;
+}
+/* het laatste moment waarop de bal nog te raken is (een keer berekend per bal) */
+function laatsteKans(b) {
+  if (b.laatste == null) { b.laatste = b.tContact + (b.dr && b.dr.type === 'serveown' ? 450 : NA_MIN); for (var t = b.tContact + 2500; t > b.laatste; t -= 20) if (nogRaakbaar(b, t)) { b.laatste = t; break; } }
+  return b.laatste;
+}
 var WIN_K = { rustig: 1.2, normaal: 1.0, snel: 0.85 };
 function winP() { return WIN_PERFECT * (WIN_K[S.level] || 1); }
 function winG() { return WIN_GOOD * (WIN_K[S.level] || 1); }
@@ -722,7 +739,7 @@ function raakbaarVanaf(b, mir, t0) {
 function isBlockable(b) { return b && b.wps && !(b.dr && b.dr.type === 'serveown'); }
 /* Bij een volley meteen; na een stuit iets later, zodat een gewone zwaai altijd voorgaat */
 function blokNu(b, pl, mir, now) {
-  if (!isBlockable(b) || now > b.tContact + 320 || !pl) return null;
+  if (!isBlockable(b) || !pl || !nogRaakbaar(b, now)) return null;
   var vol = b.volley || (b.dr && b.dr.type === 'volley'); if (now < b.tContact + (vol ? -30 : 20)) return null;
   return blockPose(pl, mir, now);
 }
@@ -757,6 +774,7 @@ function onSwing(side, speed, lagMs, lift, az) {
   var b = R.inc;
   if (!b || b.judged || b.wacht) return;
   var d = tp - b.tContact;
+  if (!nogRaakbaar(b, tp)) { b.cand = d; return; }   /* de bal is al voorbij */
   var tHit = Math.max(tp, now - 700);
   if (Math.abs(d) < winFor(b) + 500) {
     var kan = raakbaarVanaf(b, false, tHit);
@@ -1626,7 +1644,7 @@ function drawZones(now) {
   var b = R && R.inc;
   if (S.phase === 'play' && b && !b.judged) {
     var left = (b.tContact - now) / 1000;
-    if (left < 0.9 && left > -winG() / 1000) {
+    if (left < 0.9 && left > -NA_MIN / 1000) {
       var q2 = proj(b.c[0], b.c[1], b.c[2]), br = 0.14 * q2.s;
       var r = br * (1 + 6 * clamp(left / 0.9, 0, 1));
       var inPerfect = Math.abs(left * 1000) <= winP();
@@ -1857,7 +1875,7 @@ function drawGhost(now) {
   var b = R && R.inc;
   if (S.phase !== 'play' || !b || b.judged) return;
   var left = (b.tContact - now) / 1000;
-  if (left > 1.3 || left < -winG() / 1000) return;
+  if (left > 1.3 || left < -NA_MIN / 1000) return;
   var yv = b.dr.type === 'overhead' ? v3norm([0.25 * b.side, 0.15, 1]) : v3norm([b.side * 1, 0.28, 0.12]);
   var hot = Math.abs(left * 1000) <= winP();
   drawRacket(b.c, yv, [0, 1, 0], hot ? 'ghost-hot' : 'ghost');
@@ -2055,9 +2073,9 @@ function drawFrameMain(now) {
   else if (R && S.phase === 'play') {
     if (R.balls < BALLS && (!R.inc || R.inc.judged) && now >= R.nextLaunch) launchBall(now);
     var b = R.inc;
-    if (b && !b.judged && isBlockable(b) && now >= b.tContact - 30 && now <= b.tContact + 320) tryBlockTraining(b, now);
+    if (b && !b.judged && isBlockable(b) && now >= b.tContact - 30) tryBlockTraining(b, now);
     if (b && !b.judged && b.kind === 'in' && now > b.tContact + 45) continueBall(b, now);
-    if (b && !b.judged && now > b.tContact + Math.max(LATE_FINAL, winFor(b) + 350)) finalizeMiss(b, now);
+    if (b && !b.judged && now > laatsteKans(b) + NET_WACHT) finalizeMiss(b, now);
     if (R.balls >= BALLS && R.inc && R.inc.judged && R.pending === 0 && now > R.lastJudge + 1300) endRound();
   }
   // ballen opruimen
@@ -2776,7 +2794,7 @@ function matchTick(now) {
   }
   var b = MS.ball;
   if (MS.state === 'rally' && b && !b.judged && b.kind === 'in' && MS.receiver && MS.receiver.kind === 'human' && now > b.tContact + 45 &&
-      !(isBlockable(b) && now <= b.tContact + 320 && MS.receiver.p && blockPose(MS.receiver.p, MS.receiver.team === 1, now))) continueBall(b, now);
+      !(isBlockable(b) && nogRaakbaar(b, now) && MS.receiver.p && blockPose(MS.receiver.p, MS.receiver.team === 1, now))) continueBall(b, now);
   if (MS.state === 'rally' && b && !b.judged) {
     if (MS.receiver.kind === 'bot') { if (now >= b.tContact - 15) { if (b.nietTeHalen || dist2([MS.receiver.x, MS.receiver.y], b.c) > 2) botTeLaat(b, now); else botHit(b, now); } }
     else if (blokNu(b, MS.receiver.p, MS.receiver.team === 1, now)) {
@@ -2784,10 +2802,10 @@ function matchTick(now) {
       b.block = true;
       onMatchSwing(MS.receiver.p, { type: 'swing', speed: blockSpeed(b), dir: bp.dir, lift: bp.lift, az: bp.az, lag: 0, block: true });
     }
-    else if (now > b.tContact + Math.max(LATE_FINAL, winFor(b) + 350)) {
+    else if (now > laatsteKans(b) + NET_WACHT) {
       b.judged = true;
-      sendTo(MS.receiver.p, { type: 'result', verdict: 'Gemist', hit: false, swung: false });
-      pointTo(1 - MS.receiver.team, MS.receiver.name + ' mist de bal');
+      sendTo(MS.receiver.p, { type: 'result', verdict: b.laat ? 'Te laat' : 'Gemist', hit: false, swung: !!b.laat });
+      pointTo(1 - MS.receiver.team, MS.receiver.name + (b.laat ? ' slaat te laat' : ' mist de bal'));
     }
   }
 }
@@ -2864,6 +2882,7 @@ function onMatchSwing(pl, m) {
   var b = MS.ball, w = MS.receiver;
   if (!b || b.judged || !w || w.kind !== 'human' || w.p !== pl || (b.wacht && !m.uitgesteld)) return;
   var now0 = performance.now(), tp = S.swingAt != null ? S.swingAt : now0 - clamp(+m.lag || 0, 0, 400) - NET_MS, now = Math.max(tp, now0 - 700);   // de bal vertrekt op het echte slagmoment
+  if (!m.block && !m.uitgesteld && !nogRaakbaar(b, tp)) { b.laat = true; return; }   /* de bal is al voorbij */
   // jij kiest met je timing: het raakmoment dat het dichtst bij je zwaai ligt (volley, na de bots of via het glas)
   var cands = b.cands || [{ kind: b.volley ? 'volley' : 'bounce', t: b.tContact }], cand = cands[cands.length - 1], best = 1e9;
   cands.forEach(function (c) { var dd = tp - c.t; if (Math.abs(dd) < Math.abs(best)) { best = dd; cand = c; } });

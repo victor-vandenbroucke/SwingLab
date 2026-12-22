@@ -1316,7 +1316,7 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Slagen en records wissen</button>
-  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 120</span></p>
+  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 121</span></p>
   </section>
 </main>
 
@@ -5235,7 +5235,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 120, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 121, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

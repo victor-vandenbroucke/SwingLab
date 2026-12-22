@@ -1039,6 +1039,19 @@ html{background-color:var(--topband,var(--topc))!important}
 .druppelbalk.klein .tb.on{color:var(--topk,#2f7bff)!important;}
 /* de bol steekt boven de balk uit: iets meer ruimte onderaan */
 .view{padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))}
+/* ===== VERSIE 105: Vandaag rustiger ===== */
+#view-home .today{flex-direction:column;align-items:stretch;gap:14px}
+#view-home .td-top{display:flex;align-items:center;gap:20px}
+#view-home .td-top .ring{width:108px;height:108px}
+#view-home .td-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent);text-align:center}
+#view-home .td-facts b{display:block;font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:20px;line-height:1.1}
+#view-home .td-facts span{display:block;font-size:12px;color:var(--ink2);margin-top:2px}
+#view-home .tvbtn.train2{margin-top:10px}
+#view-home .cards2{margin-top:18px}
+#trainSheet .sheet h2{margin-bottom:4px}
+#trainSheet .seg{margin-top:6px}
+#trainSheet .hint{min-height:2.6em}
+#trainSheet .start{margin-top:18px}
 </style>
 </head>
 <body>
@@ -1063,15 +1076,24 @@ html{background-color:var(--topband,var(--topc))!important}
     <button type="button" id="updateBtn">Activeren</button>
   </div>
 
+  <!-- versie 105: rustiger. Dagdoel en cijfers in één kaart, twee duidelijke knoppen,
+       de modus zit in het venster "Train zonder laptop" -->
   <section class="today" aria-label="Dagdoel">
-    <svg class="ring" viewBox="0 0 132 132" aria-hidden="true">
-      <circle class="tr" cx="66" cy="66" r="54"/>
-      <circle class="pr" id="goalRing" cx="66" cy="66" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3"/>
-    </svg>
-    <div>
-      <div class="big num" id="todayHits">0</div>
-      <div class="of" id="todayOf">van 100 goede slagen vandaag</div>
-      <div class="done" id="todayDone" hidden>Dagdoel gehaald</div>
+    <div class="td-top">
+      <svg class="ring" viewBox="0 0 132 132" aria-hidden="true">
+        <circle class="tr" cx="66" cy="66" r="54"/>
+        <circle class="pr" id="goalRing" cx="66" cy="66" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3"/>
+      </svg>
+      <div>
+        <div class="big num" id="todayHits">0</div>
+        <div class="of" id="todayOf">van 100 goede slagen vandaag</div>
+        <div class="done" id="todayDone" hidden>Dagdoel gehaald</div>
+      </div>
+    </div>
+    <div class="td-facts">
+      <div><b id="factStreak">0</b><span id="factStreakLbl">dagen op rij</span></div>
+      <div><b id="factBest">0</b><span id="factBestLbl">km/u record</span></div>
+      <div><b id="factTotal">0</b><span>slagen totaal</span></div>
     </div>
   </section>
 
@@ -1079,29 +1101,15 @@ html{background-color:var(--topband,var(--topc))!important}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg>
     Speel met laptop/computer
   </button>
+  <button type="button" class="tvbtn train2" id="btnTrainOpen">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+    Train zonder laptop
+  </button>
 
   <div class="cards2">
     <button type="button" class="card" id="cardRank"><span class="c-lbl">Competitie</span><b id="rankBig">–</b><span id="rankSub">Nog geen ranking</span></button>
     <button type="button" class="card cardme" id="cardPlayer"><span class="pfp" id="playerPfp" aria-hidden="true"></span><span class="c-lbl">Jouw speler</span><span id="playerSub">Jouw speler aanpassen</span></button>
   </div>
-
-  <div class="facts">
-    <div><b id="factStreak">0</b><span id="factStreakLbl">dagen op rij</span></div>
-    <div><b id="factBest">0</b><span id="factBestLbl">km/u record padel</span></div>
-    <div><b id="factTotal">0</b><span>slagen in totaal</span></div>
-  </div>
-
-  <h3 id="lblMode">Modus</h3>
-  <div class="seg" role="group" aria-labelledby="lblMode" id="segMode">
-    <button type="button" data-mode="power">Kracht</button>
-    <button type="button" data-mode="control">Controle</button>
-  </div>
-  <p class="hint" id="modeHint"></p>
-
-  <button type="button" class="start" id="btnStart">
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
-    Start training
-  </button>
 </main>
 
 <!-- ============ VOORTGANG ============ -->
@@ -1173,7 +1181,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 104</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 105</span></p>
   </section>
 </main>
 
@@ -1521,6 +1529,25 @@ html{background-color:var(--topband,var(--topc))!important}
     <h3>Ranking</h3>
     <div id="rkList"></div>
     <button type="button" class="textbtn pf-center" id="rkClose">Sluiten</button>
+  </div>
+</div>
+
+<!-- ============ TRAIN ZONDER LAPTOP (versie 105) ============ -->
+<div class="backdrop" id="trainSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="trTitle">
+    <h2 id="trTitle">Train zonder laptop</h2>
+    <p class="sheet-p">Alleen je telefoon: je hoort elke goede slag.</p>
+    <h3 id="lblMode">Modus</h3>
+    <div class="seg" role="group" aria-labelledby="lblMode" id="segMode">
+      <button type="button" data-mode="power">Kracht</button>
+      <button type="button" data-mode="control">Controle</button>
+    </div>
+    <p class="hint" id="modeHint"></p>
+    <button type="button" class="start" id="btnStart">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+      Start training
+    </button>
+    <button type="button" class="textbtn pf-center" id="trClose">Sluiten</button>
   </div>
 </div>
 
@@ -4651,6 +4678,16 @@ function bind() {
     data.settings.mode = b.getAttribute('data-mode'); save(); renderHome();
   });
   $('btnStart').addEventListener('click', startTraining);
+  /* versie 105: het venster "Train zonder laptop" */
+  $('btnTrainOpen').addEventListener('click', function () { renderHome(); $('trainSheet').hidden = false; });
+  $('trClose').addEventListener('click', function () { $('trainSheet').hidden = true; });
+  $('trainSheet').addEventListener('click', function (e) {
+    if (e.target === $('trainSheet')) $('trainSheet').hidden = true;   /* tik naast het venster */
+  });
+  /* bij Start training eerst het venster sluiten (capture: vóór startTraining) */
+  $('trainSheet').addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('#btnStart')) $('trainSheet').hidden = true;
+  }, true);
   $('tCalTap').addEventListener('click', function () {
     if (T && T.R) { T.yaw = heading([T.R[1], T.R[4], T.R[7]]); buzz([20, 30, 20]); }
     soloCalShow(false);
@@ -4768,7 +4805,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 104, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 105, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

@@ -49,7 +49,7 @@ var LF = { rustig: 1.25, normaal: 1.0, snel: 0.8 }; // tempo: hoe lang ballen on
    sky: lucht (buiten) of hal (binnen), court/out: veld en vloer eromheen, stand/crowd: tribunes en publiek,
    accent: kleur van ledborden en licht, roof: dak, deco: herkenbare details. */
 var NIGHT = START.LUCHT.NIGHT, HALL = START.LUCHT.HALL, DUSK = START.LUCHT.DUSK, DAY = START.LUCHT.DAY;
-var CROWD = ['#2c3e66', '#5a6b8f', '#c9ccd6', '#7a3b3b', '#d9a066', '#3d5c4b', '#efefef', '#8a8fa0'];
+var CROWD = ['#2c3e66', '#5a6b8f', '#d5d6da', '#8a3a38', '#c99a62', '#3d5c4b', '#f0efea', '#8a8fa0', '#24272e', '#4a7fa8', '#b8b2a2', '#d8d0c0', '#6b3f55', '#2f6d6a', '#e2e4e8', '#c25a3c'];
 function mulberry(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hashStr(s) { var x = 2166136261; for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; }
 var lastVenue = {};
@@ -71,7 +71,7 @@ function neonize(id) {
   [id].forEach(function (sp) {
     (VENUES[sp] || []).forEach(function (E) {
       if (!E.crowd) return;
-      E.neon = true;
+      E.arena = true;
       // de eigen kleuren van elke locatie blijven: tribunes, vloer, lucht en accentkleur (de ledlijnen nemen de accentkleur over)
     });
   });
@@ -306,13 +306,13 @@ function startCountdown() {
   setCamera();
   if (MS) camTarget = camFor(1);
   var E = env();
-  $('vTier').textContent = E ? E.tier : ''; $('vTier').hidden = !E;
+  $('vTier').textContent = E && E.tier ? E.tier : ''; $('vTier').hidden = !E || !E.tier;
   $('vCity').textContent = E ? E.city + ', ' + E.land : '';
   $('vName').textContent = E ? E.venue : '';
   balls = []; parts = [];
   R = { balls: 0, score: 0, streak: 0, perfect: 0, good: 0, miss: 0, outs: 0, best: 0, inc: null, nextLaunch: 0, lastJudge: 0, endAt: 0, pending: 0 };
   updateHud();
-  $('hudDrill').textContent = (env() ? env().city + ' (' + env().tier + ')\n' : '') + SPORTNAME() + ', ' + curDrill().name.toLowerCase() + playerLine();
+  $('hudDrill').textContent = (env() ? env().city + '\n' : '') + SPORTNAME() + ', ' + curDrill().name.toLowerCase() + playerLine();
   $('hudSpeed').textContent = ''; $('hudSpeedLbl').textContent = '';
   setPhase('countdown');
   var n = 3;
@@ -1271,13 +1271,16 @@ function drawEnvCached() {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); return;
   }
   CROWD3D = !!(USE3D && G3);
-  var key = E.city + E.venue + S.sport + '|' + W + 'x' + H + '|' + CAM.y.toFixed(2) + ',' + CAM.z.toFixed(2) + (CROWD3D ? '|3d' : '|2d');
+  var key = E.city + E.venue + S.sport + '|' + W + 'x' + H + '|' + CAM.y.toFixed(2) + ',' + CAM.z.toFixed(2) + (CROWD3D ? (Math.abs(CAM.y - camTarget.y) + Math.abs(CAM.z - camTarget.z) < 0.02 ? '|3d' : '|3d~') : '|2d');
   if (envCache.key !== key) {
     if (!envCache.cv) envCache.cv = document.createElement('canvas');
     var oc = envCache.cv; oc.width = cv.width; oc.height = cv.height;
     var c2 = oc.getContext('2d'); c2.setTransform(DPR, 0, 0, DPR, 0, 0);
-    fanList = []; drawEnvironment(c2, E); envCache.fans = fanList; fanList = null;
-    drawSurface(E, c2);   // de ondergrond hoort ook bij het vaste achtergrondbeeld
+    if (CROWD3D) { envCache.fans = null; bakDecor(E, c2); }   /* versie 135: één foto van het 3D-decor */
+    else {
+      fanList = []; drawEnvironment(c2, E); envCache.fans = fanList; fanList = null;
+      drawSurface(E, c2);   // de ondergrond hoort ook bij het vaste achtergrondbeeld
+    }
     envCache.key = key;
   }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(envCache.cv, 0, 0); ctx.restore();
@@ -1351,7 +1354,7 @@ function liveDetails(E, now) {
     ctx.restore();
   }
   // scorebord (in de arena-stijl staat de stand op het grote scherm)
-  if (!E.walls && !(E.neon && USE3D && G3 && G3.arena)) {
+  if (!E.walls && !(E.arena && USE3D && G3 && G3.arena)) {
     var s0 = proj(-5, L + 12, 9.6), s1 = proj(5, L + 12, 6.8);
     if (s1.y - s0.y > 8 && s0.y > H * 0.14) {
       var w = s1.x - s0.x, hh = s1.y - s0.y;
@@ -1499,6 +1502,7 @@ function drawSurfaceInner(E) {
 function drawCourt() {
   var c = court(), hw = c.Wd / 2, L = c.L, nY = L / 2, lw = 0.05, E = env();
   drawEnvCached();
+  if (E && CROWD3D) return;   /* versie 135: lijnen, licht en banken zitten in het 3D-decor */
   if (E) drawCheer(performance.now());
   else drawSurface(E);
   if (E) courtLight(E, c, hw, L);
@@ -3013,6 +3017,8 @@ function init3D() {
     var sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.02;
     var sc = sun.shadow.camera; sc.left = -18; sc.right = 18; sc.top = 22; sc.bottom = -22; sc.near = 1; sc.far = 120; sun.shadow.bias = -0.0006;
     scene.add(sun); scene.add(sun.target);
+    var zon2 = new THREE.DirectionalLight(0xffffff, 1.3); zon2.shadow.mapSize.set(4096, 4096); zon2.shadow.normalBias = 0.05; zon2.shadow.bias = -0.0008; zon2.shadow.autoUpdate = false; zon2.visible = false;
+    var zc = zon2.shadow.camera; zc.left = -62; zc.right = 62; zc.top = 62; zc.bottom = -62; zc.near = 1; zc.far = 260; scene.add(zon2); scene.add(zon2.target);
     var rim = new THREE.DirectionalLight(0xfff2e2, 0.6); rim.position.set(0, 14, -60); scene.add(rim);   // tegenlicht: contouren van de spelers
     // vier lichtmasten in de hoeken: 's avonds en binnen werpt elke mast een eigen schaduw, zoals in een echt stadion
     var floods = [0, 1, 2, 3].map(function () {
@@ -3021,7 +3027,7 @@ function init3D() {
     });
     var catcher = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.4 }));
     catcher.rotation.x = -Math.PI / 2; catcher.receiveShadow = true; scene.add(catcher);
-    G3 = { r: r, scene: scene, cam: cam, hemi: hemi, sun: sun, floods: floods, catcher: catcher, humans: [], balls: [], net: null, cage: null, sport: null, venue: null,
+    G3 = { r: r, scene: scene, cam: cam, hemi: hemi, sun: sun, zon2: zon2, floods: floods, catcher: catcher, humans: [], balls: [], net: null, cage: null, sport: null, venue: null,
       geo: { cyl: new THREE.CylinderGeometry(0.82, 1, 1, 14, 1, true), sph: new THREE.SphereGeometry(1, 18, 12), box: new THREE.BoxGeometry(1, 1, 1),
              torso: new THREE.CylinderGeometry(1, 0.78, 1, 18), cap: new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), band: new THREE.TorusGeometry(1, 0.1, 6, 24) } };
     USE3D = true;
@@ -3953,144 +3959,429 @@ function updateRigged(H3, w, now, live, dt) {
   H3.head2d = proj(hd.x, -hd.z, hd.y + 0.36);
 }
 
-/* ---------- Het hele stadion in 3D, voor de vlucht bij de start ----------
-   Tijdens het spelen zie je het stadion vanaf je baseline. Voor de vlucht bouwen we het volledig rondom op,
-   ook de tribune achter je: baan met lijnen, vier tribunes met publiek, ledborden, lichtmasten, dak, lucht en decor. */
-function courtLinesTexture(E) {
-  var src = surfaceTexture(E), cv2 = document.createElement('canvas'); cv2.width = src.width; cv2.height = src.height;
-  var t = cv2.getContext('2d'); t.drawImage(src, 0, 0);
-  var c = court(), hw = c.Wd / 2, L = c.L, nY = L / 2, ppm = 36, X0 = surfCache.X0, Y1 = surfCache.Y1;
-  function X(x) { return (x - X0) * ppm; } function Y(y) { return (Y1 - y) * ppm; }
-  t.strokeStyle = '#f6f6f2'; t.lineWidth = 0.06 * ppm;
-  function ln(a, b, c2, d) { t.beginPath(); t.moveTo(X(a), Y(b)); t.lineTo(X(c2), Y(d)); t.stroke(); }
-  ln(-hw, 0, hw, 0); ln(-hw, L, hw, L); ln(-hw, 0, -hw, L); ln(hw, 0, hw, L);
-  if (S.sport === 'tennis') { var s = 4.115; ln(-s, 0, -s, L); ln(s, 0, s, L); ln(-s, nY - 6.4, s, nY - 6.4); ln(-s, nY + 6.4, s, nY + 6.4); ln(0, nY - 6.4, 0, nY + 6.4); }
-  else if (S.sport === 'padel') { ln(-hw, nY - 6.95, hw, nY - 6.95); ln(-hw, nY + 6.95, hw, nY + 6.95); ln(0, nY - 6.95, 0, nY + 6.95); }
-  else { ln(-hw, nY - 2.13, hw, nY - 2.13); ln(-hw, nY + 2.13, hw, nY + 2.13); ln(0, 0, 0, nY - 2.13); ln(0, nY + 2.13, 0, L); }
-  var tex = new THREE.CanvasTexture(cv2); tex.anisotropy = 4; return tex;
+/* ---------- VERSIE 135: velden en stadions ----------
+   Het hele stadion is één 3D-decor (G3.stad). Tijdens de vlucht zie je het rondom; tijdens het spelen nemen we er één scherpe
+   foto van met de spelcamera (bakDecor) en gebruiken die als achtergrond. Zo mag het decor rijk zijn zonder dat het spel trager wordt.
+   Per locatie (sport-*.js): licht (dag, goud, avond, hal), lucht (3 kleuren van boven naar de horizon), wolken (0-1), decor (lijst),
+   uitzicht (lage tribune achteraan), ring (tweede ring), bord (kleuren van de borden), neon (ledlijnen), naam (stad op de vloer). */
+function sfeer(E) { return (E && E.licht) || (!E || !E.outdoor ? 'hal' : (E.sky === NIGHT ? 'avond' : E.sky === DUSK ? 'goud' : 'dag')); }
+function isDonker(E) { var s = sfeer(E); return s === 'avond' || s === 'hal'; }
+function heeft(E, d) { return (E.decor || []).indexOf(d) >= 0; }
+function maakRuis(seed) {
+  var r = mulberry(seed), T = new Float32Array(65536); for (var i = 0; i < 65536; i++) T[i] = r();
+  return function (x, y) {
+    var xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, a = (yi & 255) << 8, b = ((yi + 1) & 255) << 8, c = xi & 255, d = (xi + 1) & 255;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    return (T[a | c] * (1 - fx) + T[a | d] * fx) * (1 - fy) + (T[b | c] * (1 - fx) + T[b | d] * fx) * fy;
+  };
 }
-function crowdTexture(E) {
-  return canvasTex('crowd' + (E.stand || '') + (E.crowd || 0), 256, 64, function (c, w, h2) {
-    var seat = E.stand === 'rainbow' ? '#5a5f68' : (E.stand || '#5f6a70'), rnd = mulberry(hashStr(String(E.city) + 'crowd'));
-    c.fillStyle = seat; c.fillRect(0, 0, w, h2);
-    for (var y = 6; y < h2; y += 16) for (var x = 3; x < w; x += 7) {
-      if (rnd() < (E.crowd || 0)) { c.fillStyle = CROWD[Math.floor(rnd() * CROWD.length)]; c.fillRect(x, y, 5, 6); c.fillStyle = SKIN[Math.floor(rnd() * SKIN.length)]; c.fillRect(x + 1, y - 4, 3, 4); }
-      else { c.fillStyle = shadeHex(seat.charAt(0) === '#' ? seat : '#5a5f68', 1.15); c.fillRect(x, y + 1, 5, 4); }
+function fbm(n, x, y, o) { var s = 0, a = 0.5, t = 0; for (var i = 0; i < o; i++) { s += a * n(x, y); t += a; x = x * 2.03 + 17.3; y = y * 2.03 + 9.1; a *= 0.5; } return s / t; }
+function trap(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
+/* een doekje vol ruis: fn(waarde, u, v) geeft de dekking (0-1) in de gekozen kleur */
+function ruisDoek(w, h, seed, sx, sy, kleur, fn) {
+  var cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h;
+  var c = cv2.getContext('2d'), im = c.createImageData(w, h), d = im.data, n = maakRuis(seed), k = hexRgb(kleur), i = 0;
+  for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { d[i++] = k[0]; d[i++] = k[1]; d[i++] = k[2]; d[i++] = 255 * clamp(fn(fbm(n, x / w * sx, y / h * sy, 4), x / w, y / h), 0, 1); }
+  c.putImageData(im, 0, 0); return cv2;
+}
+function tegel(maat, fn) { var t = document.createElement('canvas'); t.width = t.height = maat; fn(t.getContext('2d'), maat); return t; }
+
+/* Het veld van bovenaf: ondergrond, slijtage, lijnen, schaduwranden en de naam van de stad */
+function veldTextuur(E) {
+  var c = court(), hw = c.Wd / 2, L = c.L, nY = L / 2, cc = courtCol(E), type = surfaceType(E), seed = hashStr(E.city + E.venue + 'veld'), rnd = mulberry(seed);
+  var ppm = S.sport === 'tennis' ? 56 : S.sport === 'padel' ? 64 : 78, X0 = -hw - 6.7, X1 = hw + 6.7, Y0 = -8, Y1 = L + 5.75;
+  var cv2 = document.createElement('canvas'), Wp = cv2.width = Math.round((X1 - X0) * ppm), Hp = cv2.height = Math.round((Y1 - Y0) * ppm), t = cv2.getContext('2d'), i;
+  function X(x) { return (x - X0) * ppm; } function Y(y) { return (Y1 - y) * ppm; }
+  function vlak(x0, y0, x1, y1, stijl) { t.fillStyle = stijl; t.fillRect(X(x0), Y(y1), (x1 - x0) * ppm, (y1 - y0) * ppm); }
+  function binnen(x0, y0, x1, y1, fn) { t.save(); t.beginPath(); t.rect(X(x0), Y(y1), (x1 - x0) * ppm, (y1 - y0) * ppm); t.clip(); fn(); t.restore(); }
+  function overal(tg) { t.fillStyle = t.createPattern(tg, 'repeat'); t.fillRect(0, 0, Wp, Hp); }
+  function korrel(n, licht, donker, gr) { return tegel(256, function (k, m) { for (var q = 0; q < n; q++) { k.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,' + licht * rnd() + ')' : 'rgba(0,0,0,' + donker * rnd() + ')'; k.fillRect(rnd() * m, rnd() * m, gr, gr); } }); }
+  t.imageSmoothingQuality = 'high';
+  var padel = S.sport === 'padel';
+  vlak(X0, Y0, X1, Y1, padel ? (E.floor || cc.out) : cc.out);
+  if (padel) {
+    /* de vloer rond de kooi: gladde evenementenvloer in grote platen, met een gekleurde loper langs het glas */
+    overal(korrel(5000, 0.05, 0.08, 1.4));
+    t.strokeStyle = 'rgba(0,0,0,.16)'; t.lineWidth = 1.5;
+    for (i = Math.ceil(X0 / 2) * 2; i < X1; i += 2) { t.beginPath(); t.moveTo(X(i), 0); t.lineTo(X(i), Hp); t.stroke(); }
+    for (i = Math.ceil(Y0 / 2) * 2; i < Y1; i += 2) { t.beginPath(); t.moveTo(0, Y(i)); t.lineTo(Wp, Y(i)); t.stroke(); }
+    vlak(-hw - 1.1, -1.1, hw + 1.1, L + 1.1, cc.out);
+  }
+  vlak(-hw, 0, hw, L, cc.court);
+  if (cc.kitchen) vlak(-hw, nY - 2.13, hw, nY + 2.13, cc.kitchen);
+  if (type === 'turf') binnen(-hw, 0, hw, L, function () {
+    /* kunstgras: korte vezels, zand dat ertussen ligt en zich ophoopt waar er veel gelopen wordt */
+    overal(tegel(256, function (k, m) { for (var q = 0; q < 5200; q++) { var x = rnd() * m, y = rnd() * m, a = -1.57 + (rnd() - 0.5) * 1.5, l = 2 + rnd() * 3.5; k.strokeStyle = rnd() < 0.5 ? 'rgba(255,255,255,' + 0.13 * rnd() + ')' : 'rgba(0,8,30,' + 0.2 * rnd() + ')'; k.beginPath(); k.moveTo(x, y); k.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); k.stroke(); } }));
+    t.drawImage(ruisDoek(260, 520, seed, 16, 32, '#e6cfa2', function (v, u, w2) {
+      var x = (u - 0.5) * 2 * hw, y = Math.abs((0.5 - w2) * L), plek = Math.exp(-Math.pow((Math.abs(x) - hw * 0.5) / 1.5, 2) - Math.pow((y - 6) / 2.4, 2));
+      return trap(0.36, 0.8, v) * (0.05 + 0.2 * plek + 0.1 * trap(hw - 0.9, hw, Math.abs(x)));
+    }), X(-hw), Y(L), 2 * hw * ppm, L * ppm);
+    for (i = 0; i < 9000; i++) { t.fillStyle = 'rgba(240,222,184,' + 0.35 * rnd() + ')'; t.fillRect(X((rnd() - 0.5) * 2 * hw), Y(rnd() * L), 1.3, 1.3); }
+  });
+  else if (type === 'grass') {
+    /* gras: maaibanen in de lengte, fijne sprieten, en een kale strook achter elke baseline */
+    for (i = -9; i < 9; i++) vlak(i * 1.52, Y0, (i + 1) * 1.52, Y1, i % 2 ? 'rgba(235,255,170,.085)' : 'rgba(0,30,0,.1)');
+    overal(tegel(256, function (k, m) { for (var q = 0; q < 9000; q++) { k.fillStyle = rnd() < 0.5 ? 'rgba(230,255,170,' + 0.13 * rnd() + ')' : 'rgba(0,24,0,' + 0.2 * rnd() + ')'; k.fillRect(rnd() * m, rnd() * m, 1, 2 + rnd() * 3); } }));
+    t.drawImage(ruisDoek(200, 300, seed, 9, 14, '#0c3a08', function (v) { return trap(0.5, 0.8, v) * 0.2; }), 0, 0, Wp, Hp);
+    t.drawImage(ruisDoek(260, 400, seed + 5, 22, 34, '#a98a55', function (v, u, w2) {
+      var x = Math.abs(X0 + u * (X1 - X0)), y = Y1 - w2 * (Y1 - Y0), d = Math.min(Math.abs(y + 0.35), Math.abs(y - L - 0.35));
+      return Math.exp(-Math.pow(d / 0.62, 2)) * (1 - trap(3, 4.9, x)) * (0.22 + 0.75 * trap(0.35, 0.7, v)) * 0.85 + Math.exp(-Math.pow((Math.abs(y - nY) - 5.6) / 1.2, 2) - x * x / 5) * trap(0.45, 0.8, v) * 0.16;
+    }), 0, 0, Wp, Hp);
+  } else if (type === 'clay') {
+    /* gravel: fijne korrel, sleepsporen van de mat in bogen, en donkere glijsporen rond de baselines */
+    overal(korrel(15000, 0.16, 0.17, 1.3));
+    t.drawImage(ruisDoek(240, 360, seed, 8, 12, '#7a2f0e', function (v) { return trap(0.45, 0.85, v) * 0.26; }), 0, 0, Wp, Hp);
+    t.drawImage(ruisDoek(240, 360, seed + 3, 10, 15, '#ffcf9a', function (v, u, w2) { var y = Y1 - w2 * (Y1 - Y0), d = Math.min(Math.abs(y + 0.3), Math.abs(y - L - 0.3)); return trap(0.45, 0.8, v) * (0.12 + 0.24 * Math.exp(-d * d / 1.4)); }), 0, 0, Wp, Hp);
+    t.lineWidth = 1.4; for (i = 0; i < 190; i++) { t.strokeStyle = i % 2 ? 'rgba(255,214,170,.06)' : 'rgba(90,30,8,.07)'; var mx = X(0) + (rnd() - 0.5) * 60, r0 = 30 + i * 9; t.beginPath(); t.ellipse(mx, Y(i % 3 ? L * 0.98 : L * 0.02), r0 * 0.8, r0, 0, 0, 6.29); t.stroke(); }
+    [0, L].forEach(function (by) { var sg = by ? 1 : -1; for (var k = 0; k < 46; k++) { var sx = X((rnd() - 0.5) * 2 * hw * 0.95), sy = Y(by + sg * (rnd() * 1.9 - 0.7)); t.strokeStyle = rnd() < 0.6 ? 'rgba(96,34,10,' + (0.08 + rnd() * 0.12) + ')' : 'rgba(255,216,172,' + (0.08 + rnd() * 0.1) + ')'; t.lineWidth = 3 + rnd() * 5; t.lineCap = 'round'; t.beginPath(); t.moveTo(sx, sy); t.quadraticCurveTo(sx + (rnd() - 0.5) * 40, sy + (rnd() - 0.5) * 16, sx + (rnd() - 0.5) * 100, sy + (rnd() - 0.5) * 12); t.stroke(); } });
+  } else {
+    /* hardcourt: gegoten toplaag met fijne korrel, lichte vlekken en rubbersporen */
+    overal(korrel(12000, 0.09, 0.12, 1.2));
+    t.drawImage(ruisDoek(220, 330, seed, 7, 11, '#ffffff', function (v) { return trap(0.45, 0.85, v) * 0.075; }), 0, 0, Wp, Hp);
+    t.drawImage(ruisDoek(220, 330, seed + 9, 9, 13, '#000018', function (v) { return trap(0.45, 0.85, v) * 0.13; }), 0, 0, Wp, Hp);
+    [0, L].forEach(function (by) { var sg = by ? 1 : -1; for (var k = 0; k < 40; k++) { var sx = X((rnd() - 0.5) * 2 * hw * 0.95), sy = Y(by + sg * (rnd() * 1.7 - 0.6)); t.strokeStyle = 'rgba(0,0,10,' + (0.05 + rnd() * 0.08) + ')'; t.lineWidth = 2 + rnd() * 3; t.lineCap = 'round'; t.beginPath(); t.moveTo(sx, sy); t.quadraticCurveTo(sx + (rnd() - 0.5) * 30, sy + (rnd() - 0.5) * 12, sx + (rnd() - 0.5) * 70, sy + (rnd() - 0.5) * 8); t.stroke(); } });
+  }
+  /* de naam van de stad op de vloer, achter jouw baseline en aan de overkant */
+  if (E.naam !== false) {
+    var kz = court().L / 20, ny = padel ? -1.85 : S.sport === 'tennis' ? -2.75 : -1.35, nh = padel ? 0.6 : S.sport === 'tennis' ? 0.85 : 0.5;
+    [[ny, nh], [L + (padel ? 3 : S.sport === 'tennis' ? 3.6 : 2.6), nh * 1.25]].forEach(function (q) {
+      t.save(); t.textAlign = 'center'; t.textBaseline = 'middle'; t.fillStyle = 'rgba(255,255,255,.86)'; t.font = '800 ' + Math.round(q[1] * 1.35 * ppm) + 'px Archivo, system-ui, sans-serif'; try { t.letterSpacing = Math.round(q[1] * 0.22 * ppm) + 'px'; } catch (e) {}
+      t.translate(X(0), Y(q[0])); var nm = (E.kort || E.city).toUpperCase(), sm = Math.min(1, hw * 1.25 * ppm / t.measureText(nm).width); t.scale(sm, sm); t.fillText(nm, 0, 0); t.restore();
+    });
+  }
+  /* lijnen: strak wit, met net zichtbare slijtage */
+  function ln(a, b, c2, d, br) { t.beginPath(); t.moveTo(X(a), Y(b)); t.lineTo(X(c2), Y(d)); t.lineWidth = (br || 0.055) * ppm; t.stroke(); }
+  t.lineCap = 'square'; t.strokeStyle = E.lines || '#f7f7f3';
+  ln(-hw, 0, hw, 0, S.sport === 'tennis' ? 0.095 : 0.055); ln(-hw, L, hw, L, S.sport === 'tennis' ? 0.095 : 0.055); ln(-hw, 0, -hw, L); ln(hw, 0, hw, L);
+  if (S.sport === 'tennis') { var s = 4.115; ln(-s, 0, -s, L); ln(s, 0, s, L); ln(-s, nY - 6.4, s, nY - 6.4); ln(-s, nY + 6.4, s, nY + 6.4); ln(0, nY - 6.4, 0, nY + 6.4); ln(0, 0, 0, 0.12); ln(0, L, 0, L - 0.12); }
+  else if (padel) { ln(-hw, nY - 6.95, hw, nY - 6.95); ln(-hw, nY + 6.95, hw, nY + 6.95); ln(0, nY - 7.15, 0, nY + 7.15); }
+  else { ln(-hw, nY - 2.13, hw, nY - 2.13); ln(-hw, nY + 2.13, hw, nY + 2.13); ln(0, 0, 0, nY - 2.13); ln(0, nY + 2.13, 0, L); }
+  if (type === 'clay' || type === 'grass') t.drawImage(ruisDoek(300, 460, seed + 11, 60, 90, type === 'clay' ? cc.court : '#6f8f4a', function (v) { return trap(0.6, 0.9, v) * 0.5; }), 0, 0, Wp, Hp);
+  /* zachte schaduw waar iets op de vloer staat: borden rondom, het glas en het net */
+  function rand(x0, y0, x1, y1, vx, vy, a) { var g = t.createLinearGradient(X(vx > 0 ? x0 : vx < 0 ? x1 : 0), Y(vy > 0 ? y0 : vy < 0 ? y1 : 0), X(vx > 0 ? x1 : vx < 0 ? x0 : 0), Y(vy > 0 ? y1 : vy < 0 ? y0 : 0)); g.addColorStop(0, 'rgba(0,0,8,' + a + ')'); g.addColorStop(0.35, 'rgba(0,0,8,' + a * 0.42 + ')'); g.addColorStop(1, 'rgba(0,0,8,0)'); vlak(x0, y0, x1, y1, g); }
+  rand(X0, Y0, X0 + 1.5, Y1, 1, 0, 0.6); rand(X1 - 1.5, Y0, X1, Y1, -1, 0, 0.6); rand(X0, Y1 - 1.5, X1, Y1, 0, -1, 0.6);
+  rand(-hw - 0.3, nY, hw + 0.3, nY + 0.55, 0, 1, 0.24); rand(-hw - 0.3, nY - 0.55, hw + 0.3, nY, 0, -1, 0.24);
+  if (padel) { rand(-hw, 0, -hw + 0.4, L, 1, 0, 0.3); rand(hw - 0.4, 0, hw, L, -1, 0, 0.3); rand(-hw - 0.45, 0, -hw, L, -1, 0, 0.38); rand(hw, 0, hw + 0.45, L, 1, 0, 0.38); rand(-hw, L - 0.45, hw, L, 0, -1, 0.32); rand(-hw, L, hw, L + 0.5, 0, 1, 0.38); }
+  /* 's avonds kleurt het licht van de ledborden de vloer */
+  if (E.neon && isDonker(E)) { t.globalCompositeOperation = 'lighter'; var ac = hexRgb(accHex(E)); [[X0 + 0.25, 1], [X1 - 0.25, -1]].forEach(function (q) { var g = t.createLinearGradient(X(q[0]), 0, X(q[0] + q[1] * 3), 0); g.addColorStop(0, 'rgba(' + ac + ',.3)'); g.addColorStop(0.4, 'rgba(' + ac + ',.09)'); g.addColorStop(1, 'rgba(' + ac + ',0)'); t.fillStyle = g; t.fillRect(q[1] > 0 ? 0 : X(q[0] - 3), 0, 3.25 * ppm, Hp); }); t.globalCompositeOperation = 'source-over'; }
+  var tex = new THREE.CanvasTexture(cv2); tex.anisotropy = G3.r.capabilities.getMaxAnisotropy(); return { tex: tex, X0: X0, X1: X1, Y0: Y0, Y1: Y1 };
+}
+
+/* De lucht: verloop tot aan de horizon, wolken in perspectief, zon of sterren */
+function zonRichting(E) { var L = court().L, p = { dag: [-20, L * 0.3, 17], goud: [-24, L + 16, 13], avond: [16, L + 60, 26], hal: [3, L * 0.35, 30] }[sfeer(E)]; return T3([p[0], p[1] - L / 2, p[2]]).normalize(); }
+function luchtTextuur(E) {
+  var w = 1024, h = 256, cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h;
+  var c = cv2.getContext('2d'), im = c.createImageData(w, h), d = im.data, n = maakRuis(hashStr(E.venue + 'lucht')), k = (E.lucht || [E.sky[0], E.sky[1], E.sky[1]]).map(hexRgb), sf = sfeer(E), zon = zonRichting(E), i = 0;
+  var wk = hexRgb(sf === 'goud' ? '#ffd9b8' : sf === 'avond' ? '#39455f' : '#ffffff'), ws = hexRgb(sf === 'goud' ? '#8a5f78' : sf === 'avond' ? '#0d1424' : '#a9bdd4'), gl = hexRgb(sf === 'avond' ? '#c8d8ff' : sf === 'goud' ? '#ffb765' : '#fff6e0');
+  for (var y = 0; y < h; y++) {
+    var el = (1 - (y + 0.5) / h) * Math.PI / 2, se = Math.sin(el), ce = Math.cos(el), t = el / (Math.PI / 2), a = t < 0.22 ? t / 0.22 : 1, b = t < 0.22 ? 0 : (t - 0.22) / 0.78, dd = 1.5 / (se + 0.07);
+    for (var x = 0; x < w; x++) {
+      var ph = x / w * 6.28318, dx = -Math.cos(ph) * ce, dz = Math.sin(ph) * ce, col = [0, 0, 0], q;
+      for (q = 0; q < 3; q++) col[q] = (k[2][q] + (k[1][q] - k[2][q]) * a) * (1 - b) + k[0][q] * b;
+      var az = Math.max(0, dx * zon.x + se * zon.y + dz * zon.z), gg = sf === 'avond' ? 0.9 * trap(0.9993, 0.9996, az) + 0.12 * Math.pow(az, 90) : (sf === 'goud' ? 0.75 : 0.4) * Math.pow(az, sf === 'goud' ? 14 : 40) + trap(0.9985, 0.9993, az);
+      if (E.wolken) {
+        var u = dx * dd, v = dz * dd, f = fbm(n, u * 0.9 + 40, v * 0.9 + 40, 5), dk = trap(1 - E.wolken * 0.62, 1.02 - E.wolken * 0.4, f + 0.18) * trap(0.015, 0.09, el);
+        if (dk > 0) { var lt = clamp(0.62 + (f - fbm(n, (u + zon.x * 0.3) * 0.9 + 40, (v + zon.z * 0.3) * 0.9 + 40, 3)) * 2.6, 0, 1); for (q = 0; q < 3; q++) col[q] += (ws[q] + (wk[q] - ws[q]) * lt - col[q]) * dk * 0.92; gg *= 1 - dk * 0.5; }
+      }
+      for (q = 0; q < 3; q++) d[i++] = col[q] + (gl[q] - col[q]) * Math.min(1, gg); d[i++] = 255;
     }
+  }
+  c.putImageData(im, 0, 0);
+  if (sf === 'avond') { var r = mulberry(7); for (var s = 0; s < 420; s++) { c.fillStyle = 'rgba(255,255,255,' + (0.15 + r() * 0.6) + ')'; c.fillRect(r() * w, r() * h * 0.92, 0.8, 0.8); } }
+  var tx = new THREE.CanvasTexture(cv2); tx.wrapS = THREE.RepeatWrapping; return tx;
+}
+
+/* Bouwer: voegt veel losse blokken samen tot één vorm, zodat de grafische kaart weinig werk heeft */
+function bouwer() {
+  var P = [], N = [], C = [], U = [], q = new THREE.Vector3(), nm = new THREE.Matrix3(), kl = new THREE.Color();
+  var B = {
+    geo: function (g, m, kleur, uvs) {
+      var gg = g.index ? g.toNonIndexed() : g, p = gg.attributes.position, n = gg.attributes.normal, u = gg.attributes.uv, sh = gg.attributes.color; kl.set(kleur || '#ffffff'); if (m) nm.getNormalMatrix(m);
+      for (var i = 0; i < p.count; i++) {
+        q.fromBufferAttribute(p, i); if (m) q.applyMatrix4(m); P.push(q.x, q.y, q.z);
+        q.fromBufferAttribute(n, i); if (m) q.applyMatrix3(nm).normalize(); N.push(q.x, q.y, q.z);
+        if (sh) C.push(kl.r * sh.getX(i), kl.g * sh.getY(i), kl.b * sh.getZ(i)); else C.push(kl.r, kl.g, kl.b);
+        U.push(u ? u.getX(i) * (uvs ? uvs[0] : 1) : 0, u ? u.getY(i) * (uvs ? uvs[1] : 1) : 0);
+      }
+      return B;
+    },
+    /* w langs de breedte, h omhoog, d in de diepte; p in veldmaten [x, y, z van het midden] */
+    doos: function (w, h, d, p, kleur, draai, uvs, rz) { var m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, draai || 0, rz || 0)); m.setPosition(T3(p)); return B.geo(new THREE.BoxGeometry(w, h, d), m, kleur, uvs); },
+    staaf: function (a, b, r, kleur, n) { var A = T3(a), Z = T3(b), v = Z.clone().sub(A), l = v.length(), m = new THREE.Matrix4().compose(A.add(Z).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()), new THREE.Vector3(1, 1, 1)); return B.geo(new THREE.CylinderGeometry(r, r, l, n || 5, 1, true), m, kleur); },
+    deel: function (sd, t0, t1, d0, d1, z0, z1, kleur) {
+      var dm = (d0 + d1) / 2, a = segPt(sd, t0, dm), b = segPt(sd, t1, dm), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      return B.doos(len + (sd.type === 'arc' ? 0.05 : 0), Math.max(0.01, z1 - z0), Math.max(0.01, d1 - d0), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (z0 + z1) / 2], kleur, Math.atan2(b[1] - a[1], b[0] - a[0]));
+    },
+    klaar: function (mat) {
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+      return new THREE.Mesh(g, mat || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    },
+    leeg: function () { return !P.length; }
+  };
+  return B;
+}
+function mengHex(a, b, t) { return '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString(); }
+
+/* Bomen: elke soort één keer gemaakt, daarna vaak neergezet met een andere maat, draai en tint */
+function boomVorm(soort, rnd) {
+  var B = bouwer(), M = function (x, y, z, sx, sy, sz) { return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 3, rnd() * 3, rnd() * 3)), new THREE.Vector3(1, 1, 1)).premultiply(new THREE.Matrix4().makeScale(1, 1, 1)).multiply(new THREE.Matrix4().makeScale(sx, sy || sx, sz || sx)); };
+  function pluk(x, y, z, r, plat, kleur) {
+    var g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position, n = maakRuis(1 + Math.floor(rnd() * 999)), c = [];
+    for (var i = 0; i < p.count; i++) { var a = p.getX(i), b = p.getY(i), d = p.getZ(i), f = 0.62 + 0.75 * fbm(n, a * 4.2 + d * 1.6 + 19, b * 4.2 - d * 1.9 + 19, 4), bl = fbm(n, a * 11 + d * 5 + 60, b * 11 - d * 6 + 60, 2); p.setXYZ(i, a * f * r, b * f * r * plat, d * f * r); var s = clamp(0.5 + 0.42 * b + (f - 1) * 1.5 + (bl - 0.5) * 0.9, 0.22, 1.3); c.push(s, s, s); }
+    /* ronde normalen met wat van de bobbels erin: bladerdek in plaats van harde vlakken */
+    g.computeVertexNormals(); var no = g.attributes.normal; for (i = 0; i < p.count; i++) { var l0 = Math.hypot(p.getX(i), p.getY(i) / plat, p.getZ(i)) || 1, vx = p.getX(i) / l0 + no.getX(i) * 0.18, vy = p.getY(i) / plat / l0 + no.getY(i) * 0.18, vz = p.getZ(i) / l0 + no.getZ(i) * 0.18, l1 = Math.hypot(vx, vy, vz) || 1; no.setXYZ(i, vx / l1, vy / l1, vz / l1); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); B.geo(g, new THREE.Matrix4().makeTranslation(x, y, z), kleur);
+  }
+  function stam(h, r0, r1, kleur, buig) { for (var i = 0; i < 5; i++) { var a = i / 5, b = (i + 1) / 5; B.staaf([buig * a * a, 0, h * a], [buig * b * b, 0, h * b], r0 + (r1 - r0) * a, kleur, 7); } }
+  if (soort === 'palm') {
+    stam(9, 0.3, 0.19, '#8a6f52', 1);
+    for (var f = 0; f < 17; f++) {
+      var az = f / 17 * 6.283 + rnd() * 0.3, op = 0.75 - (f % 3) * 0.55 + rnd() * 0.2, l = 3.3 + rnd() * 0.9, px = 1, py = 9, vr = op, g2 = new THREE.BufferGeometry(), v2 = [], x = 1, z = 9, cs = Math.cos(az), sn = Math.sin(az), vorig = null;
+      for (var j = 0; j <= 7; j++) { var br = 0.62 * Math.sin(Math.min(1, (j + 0.7) / 7.4) * Math.PI) + 0.03, pt = [px, py, br]; if (vorig) [[1, 0], [-1, 0]].forEach(function (zz) { var A = vorig, Z = pt, s2 = zz[0], hang = 0.42; function V(p, o) { var rr = p[0] - 1; v2.push(1 + cs * rr - sn * o * s2, p[1] - Math.abs(o) * hang, sn * rr + cs * o * s2); } V(A, 0); V(Z, 0); V(Z, Z[2]); V(A, 0); V(Z, Z[2]); V(A, A[2]); }); vorig = pt; px += Math.cos(vr) * l / 7; py += Math.sin(vr) * l / 7; vr -= 0.24; }
+      g2.setAttribute('position', new THREE.Float32BufferAttribute(v2, 3)); g2.computeVertexNormals(); B.geo(g2, null, f % 2 ? '#4f7d33' : '#3d6a2c');
+    }
+    pluk(1, 8.9, 0, 0.5, 0.8, '#5a4a30');
+  } else if (soort === 'pijn') {       /* parasolden, zoals in Rome */
+    stam(9.5, 0.42, 0.26, '#6a4a36', 0.7);
+    for (var a1 = 0; a1 < 5; a1++) { var h1 = a1 / 5 * 6.283; B.staaf([0.5, 0, 7.8], [0.7 + Math.cos(h1) * 2.2, Math.sin(h1) * 2.2, 10], 0.11, '#6a4a36'); pluk(0.7 + Math.cos(h1) * 2.5, 10.6 + rnd() * 0.5, Math.sin(h1) * 2.5, 2.4, 0.5, '#3a5f2f'); }
+    pluk(0.7, 11.4, 0, 3, 0.48, '#456b35');
+  } else if (soort === 'cipres') { stam(1.4, 0.2, 0.2, '#5a4030', 0); for (var c2 = 0; c2 < 7; c2++) pluk((rnd() - 0.5) * 0.2, 1.6 + c2 * 1.25, (rnd() - 0.5) * 0.2, 1.15 * Math.sin((c2 + 1.6) / 8.8 * Math.PI) + 0.12, 1.35, c2 % 2 ? '#2c4a2a' : '#34552f'); }
+  else { stam(4.6, 0.32, 0.2, '#5c4433', 0.3); pluk(0.3, 6.6, 0, 2.5, 0.95, '#4b7a35'); for (var b1 = 0; b1 < 6; b1++) { var h2 = b1 / 6 * 6.283; pluk(0.3 + Math.cos(h2) * 1.9, 5.6 + (b1 % 3) * 0.8, Math.sin(h2) * 1.9, 1.75, 0.9, b1 % 2 ? '#3f6b2f' : '#568a3c'); } }
+  return B.klaar().geometry;
+}
+function bomen(g, soort, plekken, waas, mate) {
+  if (!plekken.length) return;
+  var rnd = mulberry(hashStr(soort)), geo = boomVorm(soort, rnd), mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(mate ? 1 : 0.68, mate ? 1 : 0.68, mate ? 1 : 0.68) }), m = new THREE.InstancedMesh(geo, mat, plekken.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Yy = new THREE.Vector3(0, 1, 0);
+  plekken.forEach(function (p, i) { var s = (p[3] || 1) * (0.82 + rnd() * 0.4); Q.setFromAxisAngle(Yy, rnd() * 6.283); M.compose(T3([p[0], p[1], p[2] || 0]), Q, new THREE.Vector3(s, s * (0.92 + rnd() * 0.2), s)); m.setMatrixAt(i, M); var k = 0.82 + rnd() * 0.36; m.setColorAt(i, new THREE.Color(k, k, k * 0.95).lerp(new THREE.Color(waas || '#ffffff'), mate || 0)); });
+  m.frustumCulled = false; g.add(m);
+}
+/* Bergen of heuvels als echt terrein, met waas in de verte */
+function heuvels(g, o) {
+  var n = maakRuis(o.seed), K = 220, R = 9, pos = [], col = [], idx = [], nY = court().L / 2, laag = new THREE.Color(o.laag), hoog = new THREE.Color(o.hoog), waas = new THREE.Color(o.waas), a0 = o.a0 == null ? -0.35 : o.a0, a1 = o.a1 == null ? Math.PI + 0.35 : o.a1;
+  for (var j = 0; j <= R; j++) for (var i = 0; i <= K; i++) {
+    var a = a0 + (a1 - a0) * i / K, r = o.straal * (0.8 + 0.42 * j / R), pr = Math.sin(Math.min(1, (j + 0.2) / (R * 0.72)) * Math.PI / 2), f = fbm(n, a * o.fijn + 30, j * 0.42 + 30, 5), rug = 1 - Math.abs(fbm(n, a * o.fijn * 1.7 + 70, j * 0.3 + 70, 4) * 2 - 1), h = Math.max(0, o.hoogte * pr * (o.basis + (1 - o.basis) * (f * 1.1 + rug * 0.75 - 0.5)));
+    var p = T3([Math.cos(a) * r, nY + Math.sin(a) * r, h - (o.zak || 0)]); pos.push(p.x, p.y, p.z);
+    var c = laag.clone().lerp(hoog, clamp(h / o.hoogte * 1.1 + (f - 0.5) * 0.7, 0, 1)); if (o.sneeuw && h > o.hoogte * o.sneeuw + (f - 0.5) * 14) c.lerp(new THREE.Color('#ffffff'), 0.85); c.lerp(waas, o.mate); col.push(c.r, c.g, c.b);
+    if (i < K && j < R) { var q = j * (K + 1) + i; idx.push(q, q + 1, q + K + 2, q, q + K + 2, q + K + 1); }
+  }
+  var ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); ge.setIndex(idx); ge.computeVertexNormals();
+  var hd = o.helder || 0.55; g.add(new THREE.Mesh(ge, new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(hd, hd, hd), side: THREE.DoubleSide, emissive: waas, emissiveIntensity: o.gloed == null ? 0.12 : o.gloed })));
+}
+function raamTextuur(nacht) {
+  return canvasTex('ramen' + nacht, 128, 128, function (c, w) {
+    var r = mulberry(11); c.fillStyle = nacht ? '#0b1020' : '#c9d2da'; c.fillRect(0, 0, w, w);
+    for (var y = 0; y < 8; y++) for (var x = 0; x < 8; x++) { var a = r(); c.fillStyle = nacht ? (a < 0.42 ? (r() < 0.7 ? '#ffd793' : '#cfe4ff') : '#141c30') : (a < 0.3 ? '#8fb2cf' : '#6d879d'); c.globalAlpha = nacht && a < 0.42 ? 0.45 + r() * 0.55 : 1; c.fillRect(x * 16 + 3, y * 16 + 3, 10, 10); c.globalAlpha = 1; }
   });
 }
-function skyTexture(E) {
-  var top = E && E.sky ? E.sky[0] : '#0b0d12', bot = E && E.sky ? E.sky[1] : '#1b2230';
-  if (E && !E.outdoor) { top = '#0a0c10'; bot = '#1a1e26'; }
-  return canvasTex('sky' + top + bot, 8, 256, function (c, w, h2) { var g = c.createLinearGradient(0, 0, 0, h2); g.addColorStop(0, top); g.addColorStop(0.55, bot); g.addColorStop(1, shadeHex(bot.charAt(0) === '#' ? bot : '#333333', 0.7)); c.fillStyle = g; c.fillRect(0, 0, w, h2); });
+function skyline(g, E, o) {
+  var B = bouwer(), r = mulberry(o.seed), nY = court().L / 2, nacht = sfeer(E) === 'avond';
+  for (var i = 0; i < o.n; i++) { var a = o.a0 + (o.a1 - o.a0) * (i + r() * 0.8) / o.n, ra = o.straal * (0.9 + r() * 0.35), h = o.h0 + Math.pow(r(), 2.2) * o.h1, w = 7 + r() * 9; B.doos(w, h, w * 0.8, [Math.cos(a) * ra, nY + Math.sin(a) * ra, h / 2 - (o.zak || 0)], nacht ? '#ffffff' : mengHex(['#e8ddcd', '#cfd6dc', '#b9c4cf', '#dcc7b0'][i % 4], o.waas || '#c8d8e6', 0.35), -a + Math.PI / 2, [w / 11, h / 13]); }
+  g.add(B.klaar(nacht ? new THREE.MeshBasicMaterial({ map: raamTextuur(true), vertexColors: true }) : new THREE.MeshLambertMaterial({ map: raamTextuur(false), vertexColors: true, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.12 })));
 }
-function ledTexture(E) {
-  return canvasTex('led' + E.city + E.venue + S.sport + SL_V, 1024, 64, function (c, w, h2) {
-    c.fillStyle = '#07090c'; c.fillRect(0, 0, w, h2); c.fillStyle = E.accent && E.accent.charAt(0) === '#' ? E.accent : SPORT_HEX[S.sport];
-    c.font = '800 40px system-ui, sans-serif'; c.textBaseline = 'middle';
-    var txt = ('SWINGLAB   ' + E.city + '   ' + E.venue + '   ').toUpperCase(), x = 10, col = c.fillStyle;
-    while (x < w) { drawSL(c, x, 8, 48); x += 60; c.fillStyle = col; c.fillText(txt, x, h2 / 2); x += c.measureText(txt).width; }
+/* de zee met glinstering onder de zon of de maan */
+function zee(g, E) {
+  /* de zee loopt achteraan wat omhoog: zo zie je ze boven de verre tribune, ook met de lage camera van pickleball */
+  var L = court().L, sf = sfeer(E), zk = Math.atan((S.sport === 'pickleball' ? 32 : 17) / 250), k = E.zee || ['#2f7fae', '#9fd0e4'], tex = canvasTex('zee' + E.venue, 512, 512, function (c, w, h) {
+    var gr = c.createLinearGradient(0, 0, 0, h), r = mulberry(5); gr.addColorStop(0, k[1]); gr.addColorStop(0.35, mengHex(k[0], k[1], 0.35)); gr.addColorStop(1, k[0]); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    for (var i = 0; i < 2600; i++) { var y = Math.pow(r(), 1.6) * h; c.fillStyle = r() < 0.5 ? 'rgba(255,255,255,' + 0.12 * r() + ')' : 'rgba(0,20,50,' + 0.14 * r() + ')'; c.fillRect(r() * w, y, 5 + r() * 40 * (y / h + 0.2), 1); }
+    c.fillStyle = sf === 'goud' ? '#ffd29a' : '#ffffff'; for (i = 0; i < 900; i++) { var y2 = r() * h; c.globalAlpha = 0.5 * r(); c.fillRect(w * 0.36 + (r() + r() - 1) * (18 + y2 * 0.12), y2, 3 + r() * 9, 1); } c.globalAlpha = 1;
+  });
+  var m = new THREE.Mesh(new THREE.PlaneGeometry(700, 250), new THREE.MeshBasicMaterial({ map: tex })); m.rotation.x = -Math.PI / 2 + zk; m.position.copy(T3([0, L + 40 + 125 * Math.cos(zk), -5 + 125 * Math.sin(zk)])); g.add(m);
+  var B = bouwer(), r2 = mulberry(21); for (var i = 0; i < 9; i++) { var x = -120 + r2() * 240, y = L + 95 + r2() * 90, s = 1 + r2() * 0.8, ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.8, 0, 0, 7 * s, 0, 2.7 * s, 0.8, 0, -0.2, 0.8, 0, -0.2, 6 * s, 0, -1.7 * s, 0.8, 0], 3)); ge.computeVertexNormals(); var zz = -4.8 + (y - L - 40) * Math.tan(zk), p = T3([x, y, zz]); B.geo(ge, new THREE.Matrix4().makeTranslation(p.x, p.y, p.z), '#ffffff'); B.doos(4.4 * s, 0.7, 1, [x, y, zz + 0.2], '#f0efe9'); } g.add(B.klaar(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: sf === 'avond' ? 0x55607a : 0xffffff })));
+}
+function lichtVlek(g, p, maat, kleur, dekking) { var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: kleur, transparent: true, opacity: dekking, blending: THREE.AdditiveBlending, depthWrite: false })); s.position.copy(T3(p)); s.scale.setScalar(maat); g.add(s); return s; }
+
+/* de tribunes: beton, trappen, stoelen, borstwering, loges, dak */
+function bouwTribunes(g, E, lay) {
+  var B = bouwer(), beton = E.beton || (isDonker(E) ? '#4c5058' : '#a9aba9'), b2 = mengHex(beton, '#000000', 0.12), wand = E.wand || '#14171c', V = bouwer(), GL = bouwer();
+  lay.sides.forEach(function (sd) {
+    var np = segPieces(sd), top0 = sd.front[2], n = sd.type === 'line' ? Math.max(1, Math.round(segLen(sd, 0) / 0.72)) : 0;
+    function rijen(d0, z0, tel, st, over) {
+      for (var i = 0; i < np; i++) for (var r = 0; r < tel; r++) B.deel(sd, i / np, (i + 1) / np, d0 + r * st, d0 + (r + 1) * st, over ? z0 + (r - 1.2) * over : 0, z0 + (r + 1) * (over || sd.rise), r % 2 ? beton : b2);
+      for (var k = 13; k < n; k += 14) for (r = 0; r < tel; r++) { var rs = over || sd.rise, t0 = k / n + 0.004, t1 = (k + 1) / n - 0.004; B.deel(sd, t0, t1, d0 + r * st, d0 + r * st + st * 0.5, z0 + r * rs, z0 + r * rs + rs * 0.5 + 0.02, mengHex(beton, '#ffffff', 0.16)); B.deel(sd, t0, t1, d0 + r * st, d0 + r * st + 0.06, z0 + r * rs + rs * 0.44, z0 + r * rs + rs * 0.5 + 0.035, '#e8c84a'); }
+    }
+    for (var i = 0; i < np; i++) { B.deel(sd, i / np, (i + 1) / np, -0.12, 0.02, 0, top0 + 0.02, wand); B.deel(sd, i / np, (i + 1) / np, -0.1, 0.02, top0 + 0.01, top0 + 0.08, mengHex(wand, '#ffffff', 0.22)); }
+    rijen(0, top0, sd.rows, sd.step);
+    var dT = sd.rows * sd.step, zT = top0 + sd.rows * sd.rise;
+    for (i = 0; i < np; i++) { if (!sd.upper) { B.deel(sd, i / np, (i + 1) / np, dT, dT + 0.12, 0, zT + 0.95, wand); B.deel(sd, i / np, (i + 1) / np, dT - 0.02, dT + 0.14, zT + 0.95, zT + 1.02, mengHex(wand, '#ffffff', 0.35)); } }
+    if (sd.upper) {
+      for (i = 0; i < np; i++) {
+        var t0 = i / np, t1 = (i + 1) / np; B.deel(sd, t0, t1, dT, dT + 3, zT - 0.25, zT, b2); B.deel(sd, t0, t1, dT + 1.5, dT + 3, zT + 2.05, zT + 2.3, wand); B.deel(sd, t0, t1, dT + 1.42, dT + 1.56, zT + 2.2, zT + 3.2, wand);
+        V.deel(sd, t0, t1, dT + 2.7, dT + 2.85, zT, zT + 2.1, '#ffd9a0'); GL.deel(sd, t0, t1, dT + 1.56, dT + 1.62, zT, zT + 2.1, '#bcd9ee');
+      }
+      rijen(dT + 2.9, zT + 2.2, 11, sd.step, 0.48 * 1.15);
+      var dU = dT + 2.9 + 11 * sd.step, zU = zT + 2.2 + 11 * 0.48 * 1.15;
+      for (i = 0; i < np; i++) B.deel(sd, i / np, (i + 1) / np, dU, dU + 0.2, 0, zU + 1.1, wand);
+      if (heeft(E, 'dakring')) for (i = 0; i < np; i++) {      /* overkapping boven de tweede ring */
+        B.deel(sd, i / np, (i + 1) / np, dU - 8.5, dU + 1.5, zU + 4.1, zU + 4.45, E.dakkleur || '#eceeea'); B.deel(sd, i / np, (i + 1) / np, dU - 8.7, dU - 8.4, zU + 3.7, zU + 4.6, mengHex(E.dakkleur || '#eceeea', '#000000', 0.18));
+        var pt = segPt(sd, (i + 0.5) / np, dU), pv = segPt(sd, (i + 0.5) / np, dU - 8.4); B.staaf([pt[0], pt[1], zU], [pt[0], pt[1], zU + 4.2], 0.18, '#c8cbc8'); B.staaf([pt[0], pt[1], zU + 2], [pv[0], pv[1], zU + 4.1], 0.09, '#c8cbc8');
+      }
+    }
+  });
+  var m = B.klaar(); m.castShadow = m.receiveShadow = true; g.add(m);
+  if (!V.leeg()) { g.add(V.klaar(new THREE.MeshBasicMaterial({ vertexColors: true, color: isDonker(E) ? 0xb08a58 : 0x6a5a44 }))); g.add(GL.klaar(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false }))); }
+  /* alle stoelen, ook de lege */
+  var st = crowdSeats(E).stoelen, sk = E.stand === 'rainbow' ? '#5a5f68' : (E.stand || '#5f6a70'), SB2 = bouwer(); SB2.geo(new THREE.BoxGeometry(0.5, 0.05, 0.42), new THREE.Matrix4().makeTranslation(0, 0.4, 0)); SB2.geo(new THREE.BoxGeometry(0.5, 0.46, 0.05), new THREE.Matrix4().makeTranslation(0, 0.63, 0.22));
+  var im = new THREE.InstancedMesh(SB2.klaar().geometry, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, st.length)), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Yy = new THREE.Vector3(0, 1, 0), een = new THREE.Vector3(1, 1, 1), rn = mulberry(3), kl = new THREE.Color();
+  im.count = st.length; st.forEach(function (s, i) { Q.setFromAxisAngle(Yy, Math.atan2(-s.face[0], s.face[1])); M.compose(T3([s.x, s.y, s.z]), Q, een); im.setMatrixAt(i, M); im.setColorAt(i, kl.set(sk).multiplyScalar(0.86 + rn() * 0.26)); }); im.frustumCulled = false; im.receiveShadow = true; g.add(im);
+}
+/* wie en wat er rond het veld staat: ballenkinderen, lijnrechters, fotografen en tv-camera's */
+function bouwRandfiguren(g, E, hw, L) {
+  var B = bouwer(), gg = crowdGeos();
+  function mens(x, y, kijk, kleur, huid, zit, z) { var m = new THREE.Matrix4().makeRotationY(Math.atan2(-kijk[0], kijk[1])); m.setPosition(T3([x, y, z || 0])); B.geo(zit ? gg.sitBody : gg.vipBody, m, kleur); B.geo(zit ? gg.sitHead : gg.upHead, m, SKIN[huid]); }
+  function camera(x, y, hoek) {
+    [0, 2.1, 4.2].forEach(function (a) { B.staaf([x + Math.cos(a) * 0.42, y + Math.sin(a) * 0.42, 0], [x, y, 1.25], 0.025, '#1b1d21'); });
+    B.doos(0.3, 0.34, 0.72, [x, y, 1.46], '#24272d', hoek); B.doos(0.36, 0.05, 0.4, [x, y, 1.68], '#101215', hoek); B.doos(0.03, 0.04, 0.06, [x + 0.17, y, 1.55], '#ff3b30', hoek);
+  }
+  var kind = E.accent && !/^#f/i.test(E.accent) ? E.accent : SPORT_HEX[S.sport], ver = L + (S.sport === 'padel' ? 3.6 : 4.7);
+  mens(-hw - 2.6, ver, [0.3, -1], kind, 0); mens(hw + 2.6, ver, [-0.3, -1], kind, 2); if (S.sport === 'tennis') { mens(-1.9, ver + 0.3, [0, -1], '#26365a', 1); mens(2.2, ver + 0.3, [0, -1], '#26365a', 4); }
+  camera(hw + 4.4, L + 3.7, 0.5); mens(hw + 4.75, L + 4.35, [-0.6, -1], '#22252b', 1); camera(-hw - 5, L + 1.6, -0.7);
+  var fy = L / 2 + (S.sport === 'tennis' ? 3.4 : 1); for (var i = 0; i < 4; i++) { var y = fy + i * 1.05; B.doos(0.4, 0.4, 0.4, [hw + 5.75, y, 0.2], '#1a1c20'); mens(hw + 5.75, y, [-1, 0], ['#30353f', '#5a4a3a', '#2d4a5a', '#6a2f33'][i], (i * 2 + 1) % 5, true); B.doos(0.34, 0.13, 0.13, [hw + 5.25, y, 0.98], '#0e0f12'); }
+  var m2 = B.klaar(); m2.castShadow = m2.receiveShadow = true; g.add(m2);
+}
+/* binnen: een donkere arena met spanten en spots, of een hal met ijzeren bogen en daglicht */
+function bouwDak(g, E, lay, hw, L) {
+  var B = bouwer();
+  if (E.hal) {
+    var sp = E.hal.breed || 27, z0 = E.hal.z || 8.5, st = E.hal.hoog || 11, N = 18, yA = -16, yZ = L + 58, stap = 7.4, hout = E.hal.hout || '#7c5a3e', ijz = E.hal.ijzer || '#3d4a44', Lk = bouwer();
+    function bg(k, r) { var a = Math.PI * k / N; return [Math.cos(a) * (sp - (r || 0)), z0 + Math.sin(a) * (st - (r || 0))]; }
+    for (var y = yA; y <= yZ; y += stap) {
+      for (var k = 0; k < N; k++) { var a = bg(k), b = bg(k + 1), a2 = bg(k, 1.1), b3 = bg(k + 1, 1.1); B.staaf([a[0], y, a[1]], [b[0], y, b[1]], 0.17, ijz); B.staaf([a2[0], y, a2[1]], [b3[0], y, b3[1]], 0.12, ijz); B.staaf([a[0], y, a[1]], [b3[0], y, b3[1]], 0.055, ijz); B.staaf([a2[0], y, a2[1]], [a[0], y, a[1]], 0.055, ijz); }
+      [-1, 1].forEach(function (s) { B.doos(0.5, z0, 0.5, [s * sp, y, z0 / 2], ijz); B.doos(1, 0.6, 1, [s * sp, y, z0 - 0.3], mengHex(ijz, '#ffffff', 0.12)); });
+    }
+    for (k = 0; k < N; k++) {
+      var p = bg(k), q = bg(k + 1), mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], len = Math.hypot(q[0] - p[0], q[1] - p[1]), glas = Math.abs(k + 0.5 - N / 2) < N * (E.hal.glas || 0.2), hk = Math.atan2(q[1] - p[1], q[0] - p[0]);
+      (glas ? Lk : B).doos(len + 0.05, 0.12, yZ - yA, [mid[0], (yA + yZ) / 2, mid[1] + 0.25], glas ? '#ffffff' : (k % 2 ? hout : mengHex(hout, '#000000', 0.1)), 0, [3, 1], hk);
+      if (glas) for (y = yA; y < yZ; y += stap / 4) B.staaf([p[0], y, p[1] + 0.12], [q[0], y, q[1] + 0.12], 0.035, ijz);
+      B.staaf([p[0], yA, p[1]], [p[0], yZ, p[1]], 0.08, ijz);
+    }
+    /* zijmuren met hoge ramen en een glazen kopgevel */
+    [-1, 1].forEach(function (s) { B.doos(0.3, z0, yZ - yA, [s * (sp + 0.3), (yA + yZ) / 2, z0 / 2], E.hal.muur || '#8a5f48'); for (y = yA + stap / 2; y < yZ; y += stap) { Lk.doos(0.34, 3.4, 4.4, [s * (sp + 0.24), y, z0 - 2.6], '#ffffff'); for (var v = -1; v <= 1; v++) B.doos(0.4, 3.4, 0.1, [s * (sp + 0.18), y + v * 1.1, z0 - 2.6], ijz); B.doos(0.4, 0.1, 4.4, [s * (sp + 0.18), y, z0 - 2.6], ijz); } });
+    [yZ, yA].forEach(function (yy, e) { B.doos(2 * sp, 4.6, 0.3, [0, yy, 2.3], E.hal.muur || '#8a5f48'); for (var v, x = -sp + 1.5; x < sp - 1; x += 3) { var h = z0 + st * Math.sqrt(Math.max(0, 1 - (x + 1.5) * (x + 1.5) / sp / sp)) - 4.7; if (h > 0.5) { Lk.doos(2.86, h, 0.1, [x + 1.5, yy + (e ? -0.1 : 0.1), 4.6 + h / 2], '#ffffff'); B.doos(0.14, h, 0.24, [x, yy, 4.6 + h / 2], ijz); for (v = 1; v * 2.2 < h; v++) B.doos(3, 0.09, 0.2, [x + 1.5, yy, 4.6 + v * 2.2], ijz); } } });
+    g.add(Lk.klaar(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(E.hal.daglicht || '#e9f2f7') })));
+    var bm = B.klaar(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: new THREE.Color('#8a7a68'), emissiveIntensity: 0.12 })); g.add(bm);
+    return;
+  }
+  var zR = lay.upper ? 19 : 12.5, br = hw + 34, Lm = bouwer(), y0 = -14, y1 = L + 34, rn = mulberry(4);
+  B.doos(2 * br, 0.4, y1 - y0 + 60, [0, (y0 + y1) / 2, zR + 3.4], '#0b0c10');
+  [y0 - 26, y1 + 26].forEach(function (yw) { B.doos(2 * br, zR + 4, 0.4, [0, yw, (zR + 4) / 2], '#0e1016'); }); [-br, br].forEach(function (xw) { B.doos(0.4, zR + 4, y1 - y0 + 60, [xw, (y0 + y1) / 2, (zR + 4) / 2], '#0e1016'); });
+  for (var yy2 = y0; yy2 <= y1; yy2 += 6.5) {
+    B.doos(2 * br, 0.16, 0.16, [0, yy2, zR], '#3a3f49'); B.doos(2 * br, 0.16, 0.16, [0, yy2, zR + 1.6], '#3a3f49');
+    for (var x2 = -br; x2 < br; x2 += 2.2) B.staaf([x2, yy2, zR], [x2 + 1.1, yy2, zR + 1.6], 0.05, '#343943', 4).staaf([x2 + 1.1, yy2, zR + 1.6], [x2 + 2.2, yy2, zR], 0.05, '#343943', 4);
+    for (var x3 = -16; x3 <= 16; x3 += 3.2) { B.doos(0.42, 0.5, 0.42, [x3, yy2, zR - 0.4], '#15171c'); Lm.geo(new THREE.CircleGeometry(0.19, 12), new THREE.Matrix4().makeRotationX(0.35).setPosition(T3([x3, yy2 - 0.23, zR - 0.42])), '#ffffff'); if (yy2 > L * 0.6) lichtVlek(g, [x3, yy2 - 0.4, zR - 0.45], 1.7 + rn() * 0.7, 0xdfeaff, 0.6); }
+  }
+  [-12, -6, 0, 6, 12].forEach(function (x4) { B.doos(0.14, 0.14, y1 - y0, [x4, (y0 + y1) / 2, zR + 0.1], '#3a3f49'); });
+  g.add(B.klaar()); g.add(Lm.klaar(new THREE.MeshBasicMaterial({ color: 0xfafcff })));
+  lichtBundels(g, E, [[-13, L + 12], [-7.5, L + 15], [7.5, L + 15], [13, L + 12]], zR - 0.5, 0.075);
+}
+function lichtBundels(g, E, van, z, dek) {
+  var tx = canvasTex('bundel', 8, 128, function (c, w, h) { var gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff'); gr.addColorStop(0.5, '#555'); gr.addColorStop(1, '#000'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }), L = court().L;
+  van.forEach(function (p) { var A = T3([p[0], p[1], z]), Z = T3([p[0] * 0.22, L * 0.55, 0]), v = Z.clone().sub(A), l = v.length(), c = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 3.4, l, 20, 1, true), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: dek, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, color: 0xcfe0ff })); c.position.copy(A).addScaledVector(v, 0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), v.normalize()); g.add(c); });
+}
+function bouwMasten(g, E, hw, L) {
+  var B = bouwer(), Lm = bouwer(), nacht = isDonker(E);
+  [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (q) {
+    var x = q[0] * (hw + 20.5), y = q[1] > 0 ? L + 15 : -13, z = 21; B.staaf([x, y, 0], [x, y, z], 0.28, '#8d9299', 8);
+    var kx = -q[0], ky = q[1] > 0 ? -1.1 : 1.1, hk = Math.atan2(kx, -ky), M = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.42, hk, 0, 'YXZ')); M.setPosition(T3([x, y, z + 0.6]));
+    B.geo(new THREE.BoxGeometry(5, 2.9, 0.3), M, '#2a2d33');
+    for (var r = 0; r < 3; r++) for (var k = 0; k < 6; k++) Lm.geo(new THREE.CircleGeometry(0.33, 14), M.clone().multiply(new THREE.Matrix4().makeTranslation(-2.05 + k * 0.82, -0.9 + r * 0.9, 0.17)), '#ffffff');
+    if (nacht && q[1] > 0) { lichtVlek(g, [x - q[0] * 0.4, y - 0.5, z + 0.6], 15, 0xdce8ff, 0.62); lichtVlek(g, [x - q[0] * 0.4, y - 0.5, z + 0.6], 5.5, 0xffffff, 0.9); }
+  });
+  g.add(B.klaar()); g.add(Lm.klaar(new THREE.MeshBasicMaterial({ color: nacht ? 0xffffff : 0xe3e6e6 })));
+}
+/* de grond rond het stadion: vlekken gras of zand, en een plein met tegels vlak bij de tribunes */
+function grondTextuur(E) {
+  return canvasTex('grond' + E.venue + S.sport, 1024, 1024, function (c, w) {
+    var k = E.grond || E.floor || '#3a3f46', s = hashStr(E.venue + 'grond'); c.fillStyle = k; c.fillRect(0, 0, w, w);
+    c.drawImage(ruisDoek(256, 256, s, 22, 22, mengHex(k, '#000000', 0.45), function (v) { return trap(0.4, 0.8, v) * 0.55; }), 0, 0, w, w);
+    c.drawImage(ruisDoek(512, 512, s + 4, 90, 90, mengHex(k, '#ffffff', 0.4), function (v) { return trap(0.5, 0.85, v) * 0.4; }), 0, 0, w, w);
   });
 }
 function buildStadium3D(E) {
   if (G3.stad) { G3.scene.remove(G3.stad); ruimOp(G3.stad); G3.stad = null; }
   if (!E) return;
-  var c = court(), hw = c.Wd / 2, L = c.L, nY = L / 2, m = 3.2, g = new THREE.Group(), deco = E.deco || [];
-  function has(d) { return deco.indexOf(d) >= 0; }
-  function box(w, hh, d, x, y, z, mat, shadow) { var b = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat); b.position.copy(T3([x, y, z])); if (shadow) { b.castShadow = true; b.receiveShadow = true; } g.add(b); return b; }
-  // lucht
-  var sky = new THREE.Mesh(new THREE.SphereGeometry(220, 32, 16), new THREE.MeshBasicMaterial({ map: skyTexture(E), side: THREE.BackSide, depthWrite: false, fog: false }));
-  sky.position.copy(T3([0, nY, 0])); g.add(sky);
-  // grond rondom en de baan met lijnen
-  var floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M3(E.floor && E.floor.charAt(0) === '#' ? E.floor : '#3a3f46', { roughness: 0.95 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.copy(T3([0, nY, -0.02])); floor.receiveShadow = true; g.add(floor);
-  var ct = courtLinesTexture(E), X0 = surfCache.X0, X1 = surfCache.X1, Y0 = surfCache.Y0, Y1 = surfCache.Y1;
-  var cplane = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Y1 - Y0), new THREE.MeshStandardMaterial({ map: ct, roughness: 0.95, color: new THREE.Color(0x8c8c8c) }));   // niet overbelicht onder de spots
-  cplane.rotation.x = -Math.PI / 2; cplane.position.copy(T3([(X0 + X1) / 2, (Y0 + Y1) / 2, 0])); cplane.receiveShadow = true; g.add(cplane);
-  // ledborden rondom de baan
-  var led = new THREE.MeshStandardMaterial({ map: ledTexture(E), emissive: new THREE.Color('#ffffff'), emissiveMap: ledTexture(E), emissiveIntensity: 0.9 });
-  [[0, L + m, 2 * (hw + m), 0], [0, -m, 2 * (hw + m), 0], [-(hw + m), nY, L + 2 * m, 1], [hw + m, nY, L + 2 * m, 1]].forEach(function (q) {
-    var b = box(q[3] ? 0.12 : q[2], 0.9, q[3] ? q[2] : 0.12, q[0], q[1], 0.45, led); if (q[3]) b.rotation.y = 0; if (q[1] < 0) G3.stadNearLed = b; });
-  var walls = E.walls && E.crowd === 0;
-  if (walls) {
-    // hal zonder tribunes: vier muren en een plafond
-    var wm = M3(E.walls, { roughness: 0.9, side: THREE.DoubleSide }), WX = hw + m + 16, WY0 = -m - 9, WY1 = L + m + 9;
-    box(2 * WX, 9, 0.3, 0, WY1, 4.5, wm); box(2 * WX, 9, 0.3, 0, WY0, 4.5, wm); box(0.3, 9, WY1 - WY0, -WX, nY, 4.5, wm); box(0.3, 9, WY1 - WY0, WX, nY, 4.5, wm);
-    box(2 * WX, 0.3, WY1 - WY0, 0, nY, 9.2, M3('#2a2d33', { roughness: 0.9 }));
-    for (var li = -2; li <= 2; li++) for (var lj = 0; lj < 4; lj++) { var lp = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshBasicMaterial({ color: 0xfffaf0 })); lp.rotation.x = Math.PI / 2; lp.position.copy(T3([li * 5, lj * (L / 3), 9.0])); g.add(lp); }
-  } else {
-    // de kom: tribunes rondom met afgeronde hoeken, ook achter je; het publiek zelf zit erop in 3D
-    var lay = standLayout(E), upper = lay.upper, seatCol = E.stand === 'rainbow' ? '#5a5f68' : (E.stand || '#5f6a70');
-    var wallMat = M3('#121418', { roughness: 0.8 }), vipMat = new THREE.MeshStandardMaterial({ color: 0x0d0f13, emissive: new THREE.Color('#ffd696'), emissiveIntensity: 0.3 });
-    var glassV = new THREE.MeshStandardMaterial({ color: 0x9fc4e8, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.3 });
-    var rowA = M3(seatCol, { roughness: 0.85 }), rowB = M3(shadeHex(seatCol, 0.82), { roughness: 0.85 });
-    lay.sides.forEach(function (sd) {
-      var np = segPieces(sd);
-      for (var i = 0; i < np; i++) {
-        var t0 = i / np, t1 = (i + 1) / np;
-        segBox3D(g, sd, t0, t1, -0.25, 0, 0, sd.front[2] + 0.01, wallMat);
-        for (var r = 0; r < sd.rows; r++) segBox3D(g, sd, t0, t1, r * sd.step, (r + 1) * sd.step, sd.front[2], sd.front[2] + (r + 1) * sd.rise, r % 2 ? rowB : rowA).receiveShadow = true;
-        if (sd.upper) {
-          var dTop = sd.rows * sd.step, topZ = sd.front[2] + sd.rows * sd.rise;
-          segBox3D(g, sd, t0, t1, dTop, dTop + 1.6, topZ - 0.2, topZ, wallMat);
-          segBox3D(g, sd, t0, t1, dTop + 1.56, dTop + 1.64, topZ, topZ + 2.2, glassV);
-          segBox3D(g, sd, t0, t1, dTop + 2.7, dTop + 2.9, topZ, topZ + 2.4, vipMat);
-          for (var u = 0; u < 11; u++) segBox3D(g, sd, t0, t1, dTop + 2.9 + u * sd.step, dTop + 2.9 + (u + 1) * sd.step, topZ + 2.2, topZ + 2.2 + (u + 1) * 0.48 * 1.15, u % 2 ? rowB : rowA).receiveShadow = true;
-        }
-      }
-    });
-    // dak voor binnenarena's
-    if (!E.outdoor) {
-      var span = 2 * (hw + m + 30), roof = new THREE.Mesh(new THREE.BoxGeometry(span, 0.6, L + 2 * m + 40), M3('#16181d', { roughness: 0.9 }));
-      roof.position.copy(T3([0, nY, upper ? 24 : 13])); g.add(roof);
-      for (var rl = -3; rl <= 3; rl++) { var lamp = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.6), new THREE.MeshBasicMaterial({ color: 0xfff8ec })); lamp.rotation.x = Math.PI / 2; lamp.position.copy(T3([rl * 4, nY, (upper ? 24 : 13) - 0.35])); g.add(lamp); }
-    }
+  modelRust = Math.max(modelRust, performance.now() + 3000);   /* het bouwen duurt even: dat telt niet als haperen */
+  var c = court(), hw = c.Wd / 2, L = c.L, nY = L / 2, g = new THREE.Group(), lay = standLayout(E), sf = sfeer(E), rnd = mulberry(hashStr(E.venue + 'decor')), waas = (E.lucht || E.sky)[(E.lucht || E.sky).length - 1];
+  /* lucht en grond */
+  var sky = new THREE.Mesh(new THREE.SphereGeometry(330, 64, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ map: luchtTextuur(E), side: THREE.BackSide, depthWrite: false })); sky.position.copy(T3([0, nY, -6])); sky.renderOrder = -5; if (E.outdoor) g.add(sky);
+  var aanZee = heeft(E, 'zee'), gl = aanZee ? L + 42 + 160 : 640, grond = new THREE.Mesh(new THREE.PlaneGeometry(640, gl), new THREE.MeshLambertMaterial({ map: grondTextuur(E) })); grond.rotation.x = -Math.PI / 2; grond.position.copy(T3([0, aanZee ? (L + 42 - 160) / 2 : nY, -0.04])); g.add(grond);
+  /* het veld: 's avonds en binnen glanst de vloer een beetje */
+  var v = veldTextuur(E), helder = { dag: 0.6, goud: 0.74, avond: 0.5, hal: E.hal ? 0.42 : 0.47 }[sf], mv = new THREE.Mesh(new THREE.PlaneGeometry(v.X1 - v.X0, v.Y1 - v.Y0), new THREE.MeshStandardMaterial({ map: v.tex, roughness: 1, color: new THREE.Color(helder, helder, helder) }));
+  mv.rotation.x = -Math.PI / 2; mv.position.copy(T3([(v.X0 + v.X1) / 2, (v.Y0 + v.Y1) / 2, 0])); mv.receiveShadow = true; g.add(mv);
+  bouwTribunes(g, E, lay); bouwRandfiguren(g, E, hw, L);
+  if (!E.outdoor) bouwDak(g, E, lay, hw, L);
+  if (E.outdoor && (heeft(E, 'masten') || sf === 'avond')) bouwMasten(g, E, hw, L);
+  /* omgeving */
+  var ver = lay.sides[0].front[1] + (E.uitzicht ? 6 : 15) + (lay.upper ? 14 : 0), zij = hw + 31 + (lay.upper ? 14 : 0);
+  function rij(n, y0, dy, br, maat) { var l = []; for (var i = 0; i < n; i++) l.push([-br + 2 * br * (i + rnd() * 0.7) / n, y0 + rnd() * dy, 0, maat]); return l; }
+  function zijkant(n, maat) { var l = []; for (var i = 0; i < n; i++) l.push([(i % 2 ? 1 : -1) * (zij + rnd() * 16), -10 + rnd() * (L + 34), 0, maat]); return l; }
+  if (heeft(E, 'bergen')) { heuvels(g, { seed: 11, straal: 250, hoogte: 66, basis: 0.3, fijn: 3.4, laag: E.mtn || '#8a6a55', hoog: E.mtn2 || '#b0917a', waas: waas, mate: 0.4, sneeuw: E.sneeuw }); heuvels(g, { seed: 23, straal: 185, hoogte: 26, basis: 0.25, fijn: 5, laag: E.mtn || '#8a6a55', hoog: E.mtn2 || '#a58a70', waas: waas, mate: 0.18 }); }
+  if (heeft(E, 'kust')) { var kz = S.sport === 'pickleball' ? 20 : 8; heuvels(g, { seed: 31, straal: 245, hoogte: 34, basis: 0.1, fijn: 2.6, laag: E.mtn || '#4a6b47', hoog: E.mtn2 || '#7d8a62', waas: waas, mate: 0.45, zak: 6 - kz, a0: 1.95, a1: 3.7 }); heuvels(g, { seed: 37, straal: 260, hoogte: 22, basis: 0.05, fijn: 2.4, laag: E.mtn || '#4a6b47', hoog: E.mtn2 || '#7d8a62', waas: waas, mate: 0.55, zak: 5 - kz, a0: -0.5, a1: 1.05 }); }
+  if (heeft(E, 'heuvels')) heuvels(g, { seed: 41, straal: 170, hoogte: 24, basis: 0.35, fijn: 2.6, laag: E.mtn || '#3f5a36', hoog: E.mtn2 || '#5f7646', waas: waas, mate: 0.3 });
+  if (aanZee) zee(g, E);
+  if (heeft(E, 'skyline')) { skyline(g, E, { seed: 5, n: 44, straal: 185, a0: 0.25, a1: 2.9, h0: 9, h1: 58, waas: waas }); skyline(g, E, { seed: 9, n: 34, straal: 130, a0: 0.1, a1: 3.05, h0: 6, h1: 17, waas: waas }); }
+  if (heeft(E, 'stadje')) skyline(g, E, { seed: 15, n: 30, straal: 150, a0: 2.0, a1: 3.3, h0: 5, h1: 9, waas: waas });
+  if (heeft(E, 'piramides')) {
+    var pt = canvasTex('piramide', 256, 256, function (k, w) { var r = mulberry(2), gr = k.createLinearGradient(0, 0, 0, w); gr.addColorStop(0, '#9c7440'); gr.addColorStop(0.55, '#d6a457'); gr.addColorStop(1, '#ffd58a'); k.fillStyle = gr; k.fillRect(0, 0, w, w); for (var y = 0; y < w; y += 4) { k.fillStyle = 'rgba(50,28,8,' + (0.18 + r() * 0.2) + ')'; k.fillRect(0, y, w, 1.4); for (var x = r() * 9; x < w; x += 7 + r() * 8) { k.fillStyle = 'rgba(50,28,8,.16)'; k.fillRect(x, y, 1, 4); } } });
+    [[-62, 128, 46, 0.7], [2, 150, 60, 0.85], [58, 122, 34, 0.75], [84, 128, 15, 0.6]].forEach(function (q) { var ge = new THREE.ConeGeometry(q[2] * 0.9, q[2] * 0.98, 4, 1, true), k = q[3], pm = new THREE.Mesh(ge, new THREE.MeshLambertMaterial({ map: pt, emissive: new THREE.Color(k * 0.62, k * 0.5, k * 0.36), emissiveMap: pt, color: 0x5a4a38 })); pm.geometry.computeVertexNormals(); pm.position.copy(T3([q[0], L + q[1], q[2] * 0.49 - 0.5])); pm.rotation.y = Math.PI / 4 + 0.32; g.add(pm); });
+    lichtVlek(g, [2, L + 118, 3], 120, 0xffa34a, 0.14);
   }
-  // lichtmasten buiten
-  if (E.outdoor && (has('floodlights') || E.sky === NIGHT)) {
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) {
-      var x = q[0] * (hw + m + 24), y = q[1] > 0 ? L + m + 16 : -m - 16, pole = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 28, 8), M3('#2a2d33', { metalness: 0.5 }));
-      pole.position.copy(T3([x, y, 14])); g.add(pole);
-      var head = new THREE.Mesh(new THREE.BoxGeometry(4, 2.4, 0.5), new THREE.MeshBasicMaterial({ color: 0xfffbea })); head.position.copy(T3([x, y, 28.5])); head.lookAt(T3([0, nY, 0])); g.add(head);
-    });
+  var nw = sf === 'avond' ? ['#10182a', 0.62] : sf === 'goud' ? ['#ffb27a', 0.12] : ['#ffffff', 0];
+  if (heeft(E, 'pijnbomen')) { bomen(g, 'pijn', rij(17, ver + 4, 15, 62, 1.15).concat(zijkant(12, 1.2)), nw[0], nw[1]); bomen(g, 'cipres', rij(12, ver + 8, 24, 70, 1.35), nw[0], nw[1]); }
+  if (heeft(E, 'cipressen')) bomen(g, 'cipres', rij(15, ver + 1, 9, 58, 1).concat(zijkant(10, 1.2)), nw[0], nw[1]);
+  if (heeft(E, 'palmen')) bomen(g, 'palm', rij(E.palmen || 15, ver + 1, 12, 56, 1.15).concat(zijkant(12, 1.35)), nw[0], nw[1]);
+  if (heeft(E, 'bomen')) bomen(g, 'loof', rij(24, ver + 3, 12, 68, S.sport === 'pickleball' ? 0.72 : 1.25).concat(zijkant(18, 1.4)), nw[0], nw[1]);
+  if (heeft(E, 'vlaggen')) {
+    var FB = bouwer(), kl = E.vlag || ['#ffffff', E.accent, '#ffffff', SPORT_HEX[S.sport]];
+    for (var f = 0; f < 11; f++) { var fx = -25 + f * 5, fy = ver - 1.2, h = 11.5; if (E.uitzicht && Math.abs(fx) < 4) continue; FB.staaf([fx, fy, 0], [fx, fy, h], 0.06, '#dfe2e4', 6); for (var s2 = 0; s2 < 6; s2++) FB.doos(0.36, 1.5, 0.03, [fx + 0.2 + s2 * 0.34, fy + Math.sin(s2 * 1.1 + f) * 0.14, h - 0.85 - s2 * 0.05], kl[f % kl.length], Math.cos(s2 * 1.1 + f) * 0.4); }
+    g.add(FB.klaar());
   }
-  // decor
-  if (has('mountains') || has('alps') || has('hills')) {
-    var mc = E.mtn || (has('alps') ? '#4f7f45' : has('hills') ? '#5a7a6a' : '#8a6a6a'), mm = M3(mc, { roughness: 1, flatShading: true });
-    for (var k = 0; k < 16; k++) { var a = k / 16 * Math.PI * 2, rr = 120 + (k % 3) * 18, hgt = 22 + (k * 37 % 19); var cone = new THREE.Mesh(new THREE.ConeGeometry(26 + (k % 4) * 6, hgt, 6), mm); cone.position.copy(T3([Math.cos(a) * rr, nY + Math.sin(a) * rr, hgt / 2 - 1])); g.add(cone);
-      if (has('alps')) { var snow = new THREE.Mesh(new THREE.ConeGeometry(7, 6, 6), M3('#f4f6f8')); snow.position.copy(T3([Math.cos(a) * rr, nY + Math.sin(a) * rr, hgt - 3.5])); g.add(snow); } }
-  }
-  if (has('sea')) { var sea = new THREE.Mesh(new THREE.PlaneGeometry(500, 200), M3('#2f6fa8', { roughness: 0.25, metalness: 0.2 })); sea.rotation.x = -Math.PI / 2; sea.position.copy(T3([0, L + 140, -0.5])); g.add(sea); }
-  if (has('pyramids')) [[-40, 90, 30], [10, 110, 38], [60, 95, 26]].forEach(function (q) { var pyr = new THREE.Mesh(new THREE.ConeGeometry(q[2], q[2] * 0.9, 4), M3('#c9a46a', { roughness: 1, flatShading: true })); pyr.position.copy(T3([q[0], L + q[1], q[2] * 0.45])); pyr.rotation.y = Math.PI / 4; g.add(pyr); });
-  if (has('trees') || has('pines') || has('palms')) {
-    var trunk = M3('#5a4030'), leaf = M3(has('palms') ? '#3f8a3a' : '#2f5a32', { roughness: 1 });
-    for (var t2 = 0; t2 < 26; t2++) { var ang = t2 / 26 * Math.PI * 2, rad = 52 + (t2 % 4) * 5, tx = Math.cos(ang) * rad, ty = nY + Math.sin(ang) * rad;
-      var tr = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 8, 6), trunk); tr.position.copy(T3([tx, ty, 4])); g.add(tr);
-      var top = new THREE.Mesh(has('pines') ? new THREE.ConeGeometry(3.4, 7, 8) : new THREE.SphereGeometry(3.6, 10, 8), leaf); top.position.copy(T3([tx, ty, 9])); g.add(top); }
-  }
-  if (has('chalets')) for (var ch = -4; ch <= 4; ch++) { var cx = ch * 14, body = box(9, 7, 8, cx, L + 60, 3.5, M3('#6a4428')); var rf = new THREE.Mesh(new THREE.ConeGeometry(7.5, 4, 4), M3('#3a2618')); rf.position.copy(T3([cx, L + 60, 9])); rf.rotation.y = Math.PI / 4; g.add(rf); }
-  if (has('domes')) for (var dm = -2; dm <= 2; dm++) { var dome = new THREE.Mesh(new THREE.SphereGeometry(3.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M3('#e8e6e0')); dome.position.copy(T3([dm * 8, L + m + 18, 9])); g.add(dome); }
-  G3.stad = g; G3.stad.visible = false; G3.scene.add(g); G3.stadKey = E.city + E.venue + S.sport;
+  G3.stad = g; g.visible = false; G3.scene.add(g); G3.stadKey = E.city + E.venue + S.sport; if (G3.zon2) G3.zon2.shadow.needsUpdate = true;
+}
+/* de zon van het decor heeft een eigen, grote schaduw (tribunes en dak) die maar één keer berekend wordt */
+function decorZon(aan) { if (!G3.zon2) return; G3.zon2.visible = !!aan; G3.sun.visible = !aan; }
+function spelCamera(cam) {
+  var f = Math.min(H * 1.05, W * 0.6); cam.near = 0.1; cam.far = 700;
+  cam.fov = 2 * Math.atan(0.7 * H / f) * 180 / Math.PI; cam.aspect = W / (1.4 * H); cam.setViewOffset(W, 1.4 * H, 0, 0.4 * H, W, H);
+  cam.position.set(CAM.x, CAM.z, -CAM.y); cam.rotation.set(0, 0, 0); cam.updateProjectionMatrix();
+}
+function bakDecor(E, c2) {
+  var key = E.city + E.venue + S.sport, vk = E.city + E.venue, weg = [];
+  if (!G3.stad || G3.stadKey !== key) buildStadium3D(E);
+  if (G3.venue !== vk) { G3.venue = vk; setLights3D(E); }
+  G3.scene.children.forEach(function (o) { if (o !== G3.stad && !o.isLight && o.visible) { weg.push(o); o.visible = false; } });
+  G3.stad.visible = true; decorZon(true);
+  /* beweegt de camera nog, dan volstaat een gewone foto; staat ze stil, dan een extra scherpe */
+  var stil = Math.abs(CAM.y - camTarget.y) + Math.abs(CAM.z - camTarget.z) < 0.02;
+  c2.fillStyle = '#07080c'; c2.fillRect(0, 0, W, H);
+  G3.r.setPixelRatio(Math.min(stil ? 2 : 1, DPR * 1.6, 3400 / W)); G3.r.setSize(W, H, false); G3.px = -1;
+  spelCamera(G3.cam); G3.r.render(G3.scene, G3.cam);
+  c2.imageSmoothingQuality = 'high'; c2.drawImage(G3.r.domElement, 0, 0, W, H);
+  G3.stad.visible = false; decorZon(false); weg.forEach(function (o) { o.visible = true; });
+  return stil;
 }
 /* Indeling van de tribunes: dezelfde voor het speelbeeld, de vlucht en het 3D-publiek */
 function standLayout(E) {
   var c = court(), hw = c.Wd / 2, L = c.L, m = 3.2, deco = E.deco || [];
   function has(d) { return deco.indexOf(d) >= 0; }
   if (E.crowd === 0 && E.walls) return { sides: [], upper: false };
-  var small = (E.standH || 1) < 0.8, upper = !small && (has('bigstadium') || (!E.outdoor && !E.walls) || E.crowd >= 0.85);
+  var small = (E.standH || 1) < 0.8, upper = !small && !!E.ring;
   var X = hw + m + 3.5, Yf = L + m + 2.5, Yn = -4, R0 = 4;
   function base(o) { o.rows = small ? 8 : 13; o.rise = small ? 0.3 : 0.48; o.step = small ? 0.9 : 0.85; o.upper = !small && upper; return o; }
   function line(front, back, side, behind) { return base({ type: 'line', front: [front[0], front[1], small ? 0.3 : 1.2], back: back, side: side, behind: !!behind }); }
   function arc(cx, cy, a0, a1, behind) { return base({ type: 'arc', center: [cx, cy], a0: a0, a1: a1, R0: R0, front: [cx, cy, small ? 0.3 : 1.2], behind: !!behind }); }
   var P2 = Math.PI / 2;
-  return { upper: upper, small: small, XW: X + 24, sides: [
+  var sides = [
     line([-(X - R0), Yf], [0, 1], [2 * (X - R0), 0]),                         // 0: verre tribune
     line([-X, Yn], [-1, 0], [0, Yf - R0 - Yn]),                               // 1: links
     line([X, Yn], [1, 0], [0, Yf - R0 - Yn]),                                 // 2: rechts
     line([-(X - R0), Yn - R0], [0, -1], [2 * (X - R0), 0], true),             // 3: achter de camera
     arc(X - R0, Yf - R0, 0, P2), arc(-(X - R0), Yf - R0, P2, Math.PI),        // 4, 5: afgeronde hoeken achteraan
     arc(X - R0, Yn, -P2, 0, true), arc(-(X - R0), Yn, Math.PI, Math.PI + P2, true)   // 6, 7: hoeken achter de camera
-  ] };
+  ];
+  /* uitzicht: achteraan een lage tribune, zodat je de zee, de bergen of de piramides ziet */
+  if (E.uitzicht) [0, 4, 5].forEach(function (i) { sides[i].rows = 3; sides[i].upper = false; });
+  return { upper: upper, small: small, XW: X + 24, sides: sides };
 }
 /* punten, lengtes en kijkrichting op een tribunedeel (recht of in een boog) */
 function segPt(sd, t, d) {
@@ -4108,16 +4399,15 @@ function segBox3D(g, sd, t0, t1, d0, d1, z0, z1, mat) {
 }
 /* elke zitplaats en elke loge: waar iemand zit of staat, en naar waar hij kijkt */
 function crowdSeats(E) {
-  var lay = standLayout(E), seats = [], vip = [], rnd = mulberry(hashStr(E.city + E.venue + 'zitplaatsen'));
+  var lay = standLayout(E), seats = [], vip = [], stoelen = [], rnd = mulberry(hashStr(E.city + E.venue + 'zitplaatsen'));
   lay.sides.forEach(function (sd) {
     function rows(d0, z0, count, rise) {
       for (var r = 0; r < count; r++) {
         var d = d0 + r * sd.step + sd.step * 0.62, n = Math.max(1, Math.round(segLen(sd, d) / 0.72));
         for (var k = 0; k < n; k++) {
           if (sd.type === 'line' && k % 14 === 13) continue;                   // trap
-          if (rnd() > (E.crowd || 0)) continue;
-          var t = (k + 0.5) / n, p = segPt(sd, t, d);
-          seats.push({ x: p[0], y: p[1], z: z0 + (r + 1) * rise, face: segFace(sd, t), behind: sd.behind });
+          var t = (k + 0.5) / n, p = segPt(sd, t, d), plek = { x: p[0], y: p[1], z: z0 + (r + 1) * rise, face: segFace(sd, t), behind: sd.behind };
+          stoelen.push(plek); if (rnd() <= (E.crowd || 0)) seats.push(plek);
         }
       }
     }
@@ -4132,7 +4422,7 @@ function crowdSeats(E) {
       rows(dTop + 2.9, topZ + 2.2, 11, 0.48 * 1.15);
     }
   });
-  return { seats: seats, vip: vip, layout: lay };
+  return { seats: seats, vip: vip, layout: lay, stoelen: stoelen };
 }
 function mergeGeos(list, shades) {
   var pos = [], nor = [], col = [];
@@ -4145,15 +4435,21 @@ function boxAt(w, hh, d, x, y, z, rx, rz) { var g = new THREE.BoxGeometry(w, hh,
 /* eenvoudige mensen voor het publiek (lokaal: x rechts, y omhoog, -z vooruit naar de baan) */
 function crowdGeos() {
   if (G3.cgeo) return G3.cgeo;
-  var head = function (y, z) { var s = new THREE.SphereGeometry(0.1, 6, 4); s.scale(0.92, 1.08, 1); s.translate(0, y, z); return s; };
+  /* hoofd met haar: de achterkant en de bovenkant zijn donkerder (versie 135) */
+  var head = function (y, z) {
+    var s = new THREE.SphereGeometry(0.108, 7, 5).toNonIndexed(), p = s.attributes.position, c = [], i;
+    for (i = 0; i < p.count; i += 3) { var my = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, mz = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, haar = my > 0.048 || (mz > 0.012 && my > -0.05); for (var j = 0; j < 3; j++) { if (haar) c.push(0.26, 0.21, 0.19); else c.push(1, 1, 1); } }
+    s.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); s.scale(0.92, 1.1, 1); s.translate(0, y, z); return s;
+  };
+  var romp = function (hgt, y, z, rx) { var g = new THREE.CylinderGeometry(0.2, 0.155, hgt, 6); g.scale(1, 1, 0.62); if (rx) g.rotateX(rx); g.translate(0, y, z); return g; };
   var D = 0.28;   // broek: donkere tint van de kleur van het shirt
   G3.cgeo = {
-    sitBody: mergeGeos([boxAt(0.34, 0.5, 0.2, 0, 0.72, 0.06, -0.08), boxAt(0.08, 0.34, 0.09, -0.2, 0.68, -0.04, 0.55), boxAt(0.08, 0.34, 0.09, 0.2, 0.68, -0.04, 0.55),
+    sitBody: mergeGeos([romp(0.5, 0.72, 0.06, -0.08), boxAt(0.08, 0.34, 0.09, -0.2, 0.68, -0.04, 0.55), boxAt(0.08, 0.34, 0.09, 0.2, 0.68, -0.04, 0.55),
       boxAt(0.13, 0.13, 0.44, -0.09, 0.47, -0.18), boxAt(0.13, 0.13, 0.44, 0.09, 0.47, -0.18), boxAt(0.11, 0.45, 0.11, -0.09, 0.225, -0.4), boxAt(0.11, 0.45, 0.11, 0.09, 0.225, -0.4)], [1, 1, 1, D, D, D, D]),
     sitHead: head(1.08, 0.04),
-    upBody: mergeGeos([boxAt(0.34, 0.52, 0.2, 0, 1.2, 0), boxAt(0.08, 0.52, 0.09, -0.27, 1.68, 0, 0, 0.38), boxAt(0.08, 0.52, 0.09, 0.27, 1.68, 0, 0, -0.38), boxAt(0.13, 0.94, 0.13, -0.09, 0.47, 0), boxAt(0.13, 0.94, 0.13, 0.09, 0.47, 0)], [1, 1, 1, D, D]),
+    upBody: mergeGeos([romp(0.52, 1.2, 0), boxAt(0.08, 0.52, 0.09, -0.27, 1.68, 0, 0, 0.38), boxAt(0.08, 0.52, 0.09, 0.27, 1.68, 0, 0, -0.38), boxAt(0.13, 0.94, 0.13, -0.09, 0.47, 0), boxAt(0.13, 0.94, 0.13, 0.09, 0.47, 0)], [1, 1, 1, D, D]),
     upHead: head(1.58, 0),
-    vipBody: mergeGeos([boxAt(0.34, 0.52, 0.2, 0, 1.2, 0), boxAt(0.08, 0.55, 0.09, -0.22, 1.16, 0), boxAt(0.08, 0.55, 0.09, 0.22, 1.16, 0), boxAt(0.13, 0.94, 0.13, -0.09, 0.47, 0), boxAt(0.13, 0.94, 0.13, 0.09, 0.47, 0)], [1, 1, 1, D, D])
+    vipBody: mergeGeos([romp(0.52, 1.2, 0), boxAt(0.08, 0.55, 0.09, -0.22, 1.16, 0), boxAt(0.08, 0.55, 0.09, 0.22, 1.16, 0), boxAt(0.13, 0.94, 0.13, -0.09, 0.47, 0), boxAt(0.13, 0.94, 0.13, 0.09, 0.47, 0)], [1, 1, 1, D, D])
   };
   return G3.cgeo;
 }
@@ -4173,7 +4469,10 @@ function buildCrowd3D(E) {
   var cs = crowdSeats(E), gg = crowdGeos(), rnd = mulberry(hashStr(E.city + 'publiek')), all = cs.seats;
   // hooguit 4500 toeschouwers, zodat het ook op een gewone tv vlot blijft
   if (all.length > 4500) { var keep = 4500 / all.length; all = all.filter(function () { return rnd() < keep; }); }
-  var matBody = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }), matHead = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  /* door elkaar schudden: de eersten in elke groep bewegen de hele tijd een beetje (zie updateCrowd) */
+  for (var wi = all.length - 1; wi > 0; wi--) { var wj = Math.floor(rnd() * (wi + 1)), wt = all[wi]; all[wi] = all[wj]; all[wj] = wt; }
+  var dim = { dag: 0.92, goud: 0.86, avond: 0.5, hal: 0.5 }[sfeer(E)], tint = new THREE.Color(dim, dim, dim * (isDonker(E) ? 1.12 : 0.97)), kleuren = E.publiek || CROWD;
+  var matBody = new THREE.MeshLambertMaterial({ color: tint, vertexColors: true }), matHead = new THREE.MeshLambertMaterial({ color: tint, vertexColors: true });
   var Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), zero = new THREE.Matrix4().makeScale(0, 0, 0), Y = new THREE.Vector3(0, 1, 0);
   var C = { meshes: [], groups: [], cheerUntil: 0, wasCheer: false, zero: zero, key: E.city + E.venue + S.sport };
   function inst(geo, mat, count) { var m = new THREE.InstancedMesh(geo, mat, Math.max(1, count)); m.frustumCulled = false; m.count = count; m.setColorAt(0, new THREE.Color(0xffffff)); G3.scene.add(m); C.meshes.push(m); return m; }   /* versie 120: altijd een kleurlijst, ook als de groep leeg is; anders kan het hele publiek wit worden (ze delen hetzelfde materiaal) */
@@ -4182,7 +4481,7 @@ function buildCrowd3D(E) {
     G.stand.forEach(function (m) { m.visible = false; });
     list.forEach(function (s, i) {
       Q.setFromAxisAngle(Y, Math.atan2(-s.face[0], s.face[1]) + (rnd() - 0.5) * 0.25); Mx.compose(T3([s.x, s.y, s.z]), Q, one);
-      var shirt = new THREE.Color(CROWD[Math.floor(rnd() * CROWD.length)]), skin = new THREE.Color(SKIN[Math.floor(rnd() * SKIN.length)]);
+      var shirt = new THREE.Color(kleuren[Math.floor(rnd() * kleuren.length)]).multiplyScalar(0.86 + rnd() * 0.24), skin = new THREE.Color(SKIN[Math.floor(rnd() * SKIN.length)]);
       G.sit[0].setMatrixAt(i, Mx); G.sit[1].setMatrixAt(i, Mx); G.sit[0].setColorAt(i, shirt); G.sit[1].setColorAt(i, skin);
       G.stand[0].setMatrixAt(i, zero); G.stand[1].setMatrixAt(i, zero); G.stand[0].setColorAt(i, shirt); G.stand[1].setColorAt(i, skin);
       G.base.push({ p: T3([s.x, s.y, s.z]), q: Q.clone(), ph: rnd() * 6.28 });
@@ -4199,6 +4498,8 @@ function buildCrowd3D(E) {
     [body, head].forEach(function (m) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.userData.behind = k === 'back'; });
   });
   C.groups.forEach(function (G) { G.sit.concat(G.stand).forEach(function (m) { m.userData.behind = G.behind; }); });
+  /* flitsende camera's, alleen 's avonds en binnen */
+  C.flits = []; if (isDonker(E) && C.groups[0].base.length) for (var fl = 0; fl < 5; fl++) { var fs = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xf2f6ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); fs.visible = false; fs.userData.na = 0; G3.scene.add(fs); C.meshes.push(fs); C.flits.push(fs); }
   G3.crowd = C;
 }
 /* juichen: een groot deel van het publiek staat recht, armen omhoog, en springt */
@@ -4212,6 +4513,13 @@ function updateCrowd(now, tour) {
   var C = G3.crowd; if (!C) return;
   C.meshes.forEach(function (m) { if (m.userData.behind) m.visible = !!tour && (m.visible || true); });
   var on = now < C.cheerUntil;
+  C.flits.forEach(function (s) { if (now > s.userData.na) { var b0 = C.groups[0].base; s.position.copy(b0[Math.floor(Math.random() * b0.length)].p); s.position.y += 1.05; s.userData.t = now; s.userData.na = now + (on ? 250 : 900) + Math.random() * (on ? 900 : 5200); } var a = (now - s.userData.t) / 130; s.visible = a < 1; if (s.visible) { s.scale.setScalar(1.5 * (1 - a * 0.5)); s.material.opacity = 1 - a; } });
+  /* een deel van het publiek leeft: wiegen, voorover buigen, wat praten met de buur */
+  if (!on && !C.wasCheer) {
+    var Mi = new THREE.Matrix4(), Pi = new THREE.Vector3(), Qi = new THREE.Quaternion(), Ei = new THREE.Euler(), een = new THREE.Vector3(1, 1, 1), ti = now / 1000, G0 = C.groups[0], nl = Math.min(220, G0.base.length);
+    for (var li = 0; li < nl; li++) { var bl = G0.base[li], wg = Math.sin(ti * (0.7 + (li % 7) * 0.13) + bl.ph); Ei.set(li % 3 ? -0.05 - 0.07 * wg : 0.02 * wg, li % 4 ? 0 : 0.5 * wg, (li % 3 ? 0.03 : 0.1) * wg); Qi.setFromEuler(Ei).premultiply(bl.q); Pi.copy(bl.p); if (li % 11 === 0) Pi.y += Math.max(0, wg) * 0.12; Mi.compose(Pi, Qi, een); G0.sit[0].setMatrixAt(li, Mi); G0.sit[1].setMatrixAt(li, Mi); }
+    G0.sit.forEach(function (m) { m.instanceMatrix.updateRange.offset = 0; m.instanceMatrix.updateRange.count = nl * 16; m.instanceMatrix.needsUpdate = true; });
+  }
   if (on || C.wasCheer) {
     var M = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), t = now / 1000, fade = on ? Math.min(1, (C.cheerUntil - now) / 500) : 0;
     C.groups.forEach(function (G) {
@@ -4220,7 +4528,7 @@ function updateCrowd(now, tour) {
         if (on && G.up[i]) { P.copy(b.p); P.y += Math.max(0, Math.sin(t * 8.5 + b.ph)) * 0.22 * fade; M.compose(P, b.q, one); G.stand[0].setMatrixAt(i, M); G.stand[1].setMatrixAt(i, M); G.sit[0].setMatrixAt(i, C.zero); G.sit[1].setMatrixAt(i, C.zero); }
         else { M.compose(b.p, b.q, one); G.sit[0].setMatrixAt(i, M); G.sit[1].setMatrixAt(i, M); G.stand[0].setMatrixAt(i, C.zero); G.stand[1].setMatrixAt(i, C.zero); }
       }
-      G.sit.concat(G.stand).forEach(function (m) { m.instanceMatrix.needsUpdate = true; });
+      G.sit.concat(G.stand).forEach(function (m) { m.instanceMatrix.updateRange.count = -1; m.instanceMatrix.needsUpdate = true; });
     });
     C.wasCheer = on;
   }
@@ -4232,17 +4540,18 @@ var TILE_ASPECT = 2048 / 144;   // twee vakken per tegel: SwingLab en de sport
 function logoWidth(c, h, label) { c.font = 'italic 800 ' + Math.round(h * 0.62) + 'px system-ui, -apple-system, Segoe UI, sans-serif'; return h * 0.82 + c.measureText(label).width; }
 function stripes(c, x, y, w, hh, col) { c.fillStyle = col || '#2f7bff'; for (var k = 0; k < 2; k++) { var x0 = x + k * w * 0.55; c.beginPath(); c.moveTo(x0 + w * 0.45, y); c.lineTo(x0 + w * 0.7, y); c.lineTo(x0 + w * 0.25, y + hh); c.lineTo(x0, y + hh); c.closePath(); c.fill(); } }
 function tileTex(E) {
-  var lab = sportLabel(), acc = accHex(E);
-  var tex = canvasTex('tegel-' + lab + acc + SL_V, 2048, 144, function (c, w, hh) {
-    var g = c.createLinearGradient(0, 0, 0, hh); g.addColorStop(0, '#0d1528'); g.addColorStop(1, '#070b16'); c.fillStyle = g; c.fillRect(0, 0, w, hh);
+  var lab = sportLabel(), acc = accHex(E), bk = E.bord || ['#0d1528', '#070b16'];
+  var tex = canvasTex('tegel-' + lab + acc + bk + SL_V, 2048, 144, function (c, w, hh) {
+    var g = c.createLinearGradient(0, 0, 0, hh); g.addColorStop(0, bk[0]); g.addColorStop(1, bk[1]); c.fillStyle = g; c.fillRect(0, 0, w, hh);
     var half = w / 2, ah = hh * 0.66, aw = slAdWidth(c, ah); drawSLAd(c, (half - aw) / 2 - 30, hh * 0.83, ah);       // vak 1: SwingLab
     var lh = hh * 0.62, lw = logoWidth(c, lh, lab); drawLogo(c, half + (half - lw) / 2 - 40, hh * 0.82, lh, lab);   // vak 2: de sport
     stripes(c, half - 150, hh * 0.18, 90, hh * 0.64, acc); stripes(c, w - 150, hh * 0.18, 90, hh * 0.64, acc);
   });
   return tex;
 }
-function swingPlate() {
-  return canvasTex('swinglab-plaat' + SL_V, 640, 144, function (c, w, hh) { var g = c.createLinearGradient(0, 0, 0, hh); g.addColorStop(0, '#0e1730'); g.addColorStop(1, '#070b16'); c.fillStyle = g; c.fillRect(0, 0, w, hh); var ah = hh * 0.7, aw = slAdWidth(c, ah); drawSLAd(c, (w - aw) / 2, hh * 0.85, ah); });
+function swingPlate(E) {
+  var bk = (E && E.bord) || ['#0e1730', '#070b16'];
+  return canvasTex('swinglab-plaat' + bk + SL_V, 640, 144, function (c, w, hh) { var g = c.createLinearGradient(0, 0, 0, hh); g.addColorStop(0, bk[0]); g.addColorStop(1, bk[1]); c.fillStyle = g; c.fillRect(0, 0, w, hh); var ah = hh * 0.7, aw = slAdWidth(c, ah); drawSLAd(c, (w - aw) / 2, hh * 0.85, ah); });
 }
 function bigBoardTex(E) {
   var lab = sportLabel(), acc = accHex(E);
@@ -4321,15 +4630,16 @@ function arenaExtras(E, g, item, post, lay, hw, L) {
   var m = 3.2, far = lay.sides[0];
   if (far) {
     var topZ = far.front[2] + far.rows * far.rise, dTop = far.rows * far.step;
-    var bz = far.upper ? topZ + 1.3 : topZ + 1.2, by = far.front[1] + dTop + (far.upper ? 0.3 : -0.2);
-    var bw = 17, bh = bw * 220 / 1024;
+    /* het bord staat boven de hoofden; bij een uitzicht rechts opzij, op twee palen */
+    var opzij = E.uitzicht ? hw + 7.5 : 0, bw = E.uitzicht ? (S.sport === 'pickleball' ? 8 : 10.5) : lay.small ? 11.5 : S.sport === 'pickleball' ? 13 : 17, bh = bw * 220 / 1024, bz = topZ + (far.upper ? 1.5 : 1.75) + 1.3 - (bh - 2.6) / 2 + bh / 2 - 1.3, by = far.front[1] + dTop + (far.upper ? 0.3 : 0.6);
+    if (E.uitzicht) [-1, 1].forEach(function (s) { var pl = new THREE.Mesh(new THREE.BoxGeometry(0.22, bz + 0.6, 0.22), post); pl.position.copy(T3([opzij + s * bw * 0.36, by + 0.1, (bz + 0.6) / 2])); item(pl); });
     var btex = boardTex(), bb = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.3), [post, post, post, post, new THREE.MeshBasicMaterial({ map: btex }), post]);
     g.userData.board = btex;
-    bb.position.copy(T3([0, by, bz + (bh - 2.6) / 2])); item(bb);
+    bb.position.copy(T3([opzij, by, bz + (bh - 2.6) / 2])); item(bb);
     var nc = new THREE.MeshBasicMaterial({ color: new THREE.Color(accHex(E)) });
-    var tl = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.1, 0.06, 0.06), nc); tl.position.copy(T3([0, by - 0.18, bz + (bh - 2.6) / 2 + bh / 2 + 0.03])); item(tl);
+    var tl = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.1, 0.06, 0.06), nc); tl.position.copy(T3([opzij, by - 0.18, bz + (bh - 2.6) / 2 + bh / 2 + 0.03])); if (E.neon) item(tl);
   }
-  if (E.outdoor) {
+  if (false) {   /* versie 135: de lichtmasten horen nu bij het decor (bouwMasten) */
     // twee hoge lichtmasten achter de zijtribunes
     var lamp = new THREE.MeshBasicMaterial({ color: 0xfffdf2 });
     [-1, 1].forEach(function (sd) {
@@ -4340,7 +4650,7 @@ function arenaExtras(E, g, item, post, lay, hw, L) {
       head.position.copy(T3([x, y, 15])); head.lookAt(T3([0, L / 2, 0])); item(head);
     });
   }
-  // plantenbakken in de hoeken
+  if (true) return;   /* versie 135: geen plantenbakken meer in de hoeken */
   var pot = M3('#1b1e24', { roughness: 0.6 }), leaf = M3('#3f7a3a', { roughness: 1, flatShading: true });
   [[-(hw + m - 0.7), L + m - 0.7], [hw + m - 0.7, L + m - 0.7], [-(hw + m - 0.7), L / 2 + 6]].forEach(function (q) {
     var pt = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.6, 12), pot); pt.position.copy(T3([q[0], q[1], 0.3])); pt.castShadow = true; item(pt);
@@ -4349,7 +4659,7 @@ function arenaExtras(E, g, item, post, lay, hw, L) {
 }
 function buildArena3D(E) {
   if (G3.arena) { G3.scene.remove(G3.arena.g); ruimOp(G3.arena.g); G3.arena = null; }
-  if (!E || !E.neon) return;
+  if (!E || !E.arena) return;
   var c = court(), hw = c.Wd / 2, L = c.L, g = new THREE.Group(), lay = standLayout(E);
   var acc = accHex(E), neonCore = new THREE.MeshBasicMaterial({ color: new THREE.Color(acc).lerp(new THREE.Color('#ffffff'), 0.25) }), neonHalo = new THREE.MeshBasicMaterial({ color: new THREE.Color(acc), transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false });
   function item(mesh, behind) { mesh.userData.behind = !!behind; g.add(mesh); return mesh; }
@@ -4367,7 +4677,7 @@ function buildArena3D(E) {
   }
   lay.sides.forEach(function (sd, si) {
     var beh = sd.behind, np = segPieces(sd), fz = Math.max(0.9, sd.front[2]), topZ = sd.front[2] + sd.rows * sd.rise, dTop = sd.rows * sd.step;
-    function stripAt(d, z) { for (var i = 0; i < np; i++) { item(segBox3D(new THREE.Group(), sd, i / np, (i + 1) / np, d - 0.022, d + 0.022, z - 0.022, z + 0.022, neonCore), beh); item(segBox3D(new THREE.Group(), sd, i / np, (i + 1) / np, d - 0.11, d + 0.11, z - 0.11, z + 0.11, neonHalo), beh); } }
+    function stripAt(d, z) { if (!E.neon) return; for (var i = 0; i < np; i++) { item(segBox3D(new THREE.Group(), sd, i / np, (i + 1) / np, d - 0.022, d + 0.022, z - 0.022, z + 0.022, neonCore), beh); item(segBox3D(new THREE.Group(), sd, i / np, (i + 1) / np, d - 0.11, d + 0.11, z - 0.11, z + 0.11, neonHalo), beh); } }
     function panelAt(d, z0, hgt) {
       for (var i = 0; i < np; i++) {
         var p0 = segPt(sd, i / np, d), p1 = segPt(sd, (i + 1) / np, d), len = Math.sqrt((p1[0] - p0[0]) * (p1[0] - p0[0]) + (p1[1] - p0[1]) * (p1[1] - p0[1]));
@@ -4379,21 +4689,18 @@ function buildArena3D(E) {
     stripAt(dTop - 0.05, topZ + 0.04);                                             // bovenrand van de eerste ring
     if (sd.upper) {
       panelAt(dTop + 1.54, topZ + 2.2, 0.95);                                      // band boven de loges
-      if (si === 0) { var sp = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.96, 0.06), new THREE.MeshBasicMaterial({ map: swingPlate() })); var pc = segPt(sd, 0.5, dTop + 1.5); sp.position.copy(T3([pc[0], pc[1], topZ + 2.68])); item(sp, beh); }
+      if (si === 0) { var sp = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.96, 0.06), new THREE.MeshBasicMaterial({ map: swingPlate(E) })); var pc = segPt(sd, 0.5, dTop + 1.5); sp.position.copy(T3([pc[0], pc[1], topZ + 2.68])); item(sp, beh); }
       stripAt(dTop + 1.5, topZ + 2.22); stripAt(dTop + 1.5, topZ + 3.17);
       stripAt(dTop + 2.9 + 11 * sd.step - 0.05, topZ + 2.2 + 11 * 0.48 * 1.15 + 0.05); // bovenrand van de tweede ring
     }
   });
   var post = M3('#0d0f13', { roughness: 0.4, metalness: 0.5 });
-  if (S.sport !== 'padel') { arenaExtras(E, g, item, post, lay, hw, L); G3.arena = { g: g, key: E.city + E.venue + S.sport, scr: null, board: g.userData.board || null }; G3.scene.add(g); refreshScreen(); return; }
+  if (S.sport !== 'padel' || E.uitzicht) { arenaExtras(E, g, item, post, lay, hw, L); G3.arena = { g: g, key: E.city + E.venue + S.sport, scr: null, board: g.userData.board || null }; G3.scene.add(g); refreshScreen(); return; }
   // groot scherm boven de overkant
   var stex = screenTex(), sm = new THREE.Mesh(new THREE.BoxGeometry(14, 6, 0.3), [post, post, post, post, new THREE.MeshBasicMaterial({ map: stex }), post]);
   sm.position.copy(T3([0, L + 13, 12.6])); item(sm);
   [-5, 5].forEach(function (x) { var cb = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 8, 6), post); cb.position.copy(T3([x, L + 13, 19.6])); item(cb); });
-  // groot logo op de vloer vooraan (ook zichtbaar in de vlucht)
-  var ft = canvasTex('vloerlogo', 1024, 320, function (cc, w, hh) { cc.clearRect(0, 0, w, hh); cc.globalAlpha = 0.55; var lw = drawLogo(cc, 0, 0, 1, '', '#000'); cc.font = 'italic 800 ' + Math.round(280 * 0.62) + 'px system-ui, sans-serif'; var tw = 280 * 0.82 + cc.measureText('PADEL').width; drawLogo(cc, (w - tw) / 2, hh * 0.9, 280, 'PADEL', '#c9ccd2'); });
-  var fl = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.0), new THREE.MeshStandardMaterial({ map: ft, transparent: true, roughness: 0.6, depthWrite: false }));
-  fl.rotation.x = -Math.PI / 2; fl.position.copy(T3([0, -2.75, 0.012])); fl.receiveShadow = true; item(fl);
+
   G3.arena = { g: g, key: E.city + E.venue + S.sport, scr: stex };
   G3.scene.add(g);
 }
@@ -4409,7 +4716,7 @@ function renderTour(now, overlay) {
   var key = E.city + E.venue + S.sport;
   if (!G3.stad || G3.stadKey !== key) buildStadium3D(E);
   var c = court(), L = c.L, nY = L / 2, u = clamp((now - S.tour.t0) / S.tour.dur, 0, 1), e = u * u * (3 - 2 * u);
-  var indoor = !E.outdoor, play = camFor(1), R0 = indoor ? 21 : 46, H0 = indoor ? 12.5 : 26, R1 = nY - play.y, a = -1.75 * Math.PI * (1 - e);   // binnen: onder het dak blijven
+  var indoor = !E.outdoor, play = camFor(1), R0 = indoor ? 21 : heeft(E, 'dakring') ? 23 : 27, H0 = indoor ? 12.5 : heeft(E, 'dakring') ? 21 : 23, R1 = nY - play.y, a = -1.75 * Math.PI * (1 - e);   // binnen: onder het dak blijven
   var R = R0 + (R1 - R0) * e, hgt = H0 + (play.z - H0) * Math.pow(e, 1.6);
   var pos = [Math.sin(a) * R, nY - Math.cos(a) * R, hgt], look = [0, nY + (L * 0.15) * e, 0.6 + 1.2 * e];
   var cam = G3.cam;
@@ -4417,12 +4724,12 @@ function renderTour(now, overlay) {
   // laatste deel: de camera glijdt precies in de spelcamera (plaats, richting en beeldhoek)
   var kb = clamp((u - 0.6) / 0.3, 0, 1); kb = kb * kb * (3 - 2 * kb);
   var fPlay = Math.min(H * 1.05, W * 0.6), fTour = (H / 2) / Math.tan(25 * Math.PI / 180), fe = fTour + (fPlay - fTour) * kb, Fh = H * (1 + 0.4 * kb);
-  if (G3.stadNearLed) G3.stadNearLed.visible = kb < 0.25;          // het voorste ledbord hoort niet in het spelbeeld
+
   if (kb > 0) { var qT = cam.quaternion.clone(); cam.position.lerp(T3([CAM.x, CAM.y, CAM.z]), kb); cam.quaternion.slerpQuaternions(qT, new THREE.Quaternion(), kb); }
   cam.near = 0.1 + 0.2 * (1 - kb); cam.far = 600; cam.fov = 2 * Math.atan((Fh / 2) / fe) * 180 / Math.PI; cam.aspect = W / Fh; cam.setViewOffset(W, Fh, 0, 0.4 * H * kb, W, H); cam.updateProjectionMatrix();
-  G3.stad.visible = true; G3.catcher.visible = false;
+  G3.stad.visible = true; G3.catcher.visible = false; decorZon(true);
   render3D(now, overlay ? 'overlay' : true);
-  G3.stad.visible = false; G3.catcher.visible = true;
+  G3.stad.visible = false; G3.catcher.visible = true; decorZon(false);
   return true;
 }
 
@@ -4672,15 +4979,18 @@ function glowTex() { return canvasTex('glow', 64, 64, function (c, w) { var g = 
 function buildNet3D() {
   if (G3.net) { G3.net.forEach(function (m) { G3.scene.remove(m); ruimOp(m); }); }
   var NX = 48, NZ = 6, c = court(), hw = c.Wd / 2 + 0.3;
-  var tex = canvasTex('netmesh', 32, 32, function (cx, w, h2) { cx.clearRect(0, 0, w, h2); cx.strokeStyle = 'rgba(245,245,245,.85)'; cx.lineWidth = 2; cx.strokeRect(1, 1, w - 2, h2 - 2); });
-  var t2 = tex.clone(); t2.needsUpdate = true; t2.repeat.set(2 * hw / 0.09, 0.95 / 0.09);
-  var geo = new THREE.PlaneGeometry(1, 1, NX, NZ), mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t2, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 1, alphaTest: 0.04 }));
-  var back = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x0b0d10, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+  /* versie 135: een zwart geknoopt net met een brede witte band, zoals op een toernooi */
+  var tex = canvasTex('netmesh135', 64, 64, function (cx, w, h2) { cx.clearRect(0, 0, w, h2); cx.fillStyle = 'rgba(14,16,20,.10)'; cx.fillRect(0, 0, w, h2); cx.strokeStyle = 'rgba(13,15,19,.96)'; cx.lineWidth = 9; cx.strokeRect(0, 0, w, h2); cx.fillStyle = 'rgba(8,9,12,1)'; [[0, 0], [w, 0], [0, h2], [w, h2]].forEach(function (q) { cx.beginPath(); cx.arc(q[0], q[1], 9, 0, 6.3); cx.fill(); }); });
+  var t2 = tex.clone(); t2.needsUpdate = true; t2.anisotropy = 8; t2.repeat.set(2 * hw / 0.075, 0.95 / 0.075);
+  var geo = new THREE.PlaneGeometry(1, 1, NX, NZ), mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t2, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 1 }));
+  var back = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x0b0d10, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }));
   var tgeo = new THREE.PlaneGeometry(1, 1, NX, 1), tape = new THREE.Mesh(tgeo, M3('#f6f6f2', { side: THREE.DoubleSide, roughness: 0.5 }));
   var posts = [-1, 1].map(function (sd) { var pm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 1, 12), M3('#2a2d33', { metalness: 0.6, roughness: 0.4 })); pm.castShadow = true; return pm; });
   mesh.castShadow = true; tape.castShadow = true;
   mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t2, alphaTest: 0.5 });   // schaduw met het mazenpatroon
-  G3.net = [mesh, back, tape, posts[0], posts[1]]; G3.net.forEach(function (m) { G3.scene.add(m); });
+  /* de witte trekband in het midden (niet bij padel) */
+  var trek = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 1), M3('#f6f6f2', { side: THREE.DoubleSide, roughness: 0.6 })); trek.visible = S.sport !== 'padel';
+  G3.net = [mesh, back, tape, posts[0], posts[1], trek]; G3.net.forEach(function (m) { G3.scene.add(m); });
   G3.netNX = NX; G3.netNZ = NZ; G3.netHW = hw;
 }
 function updateNet3D(now) {
@@ -4692,10 +5002,11 @@ function updateNet3D(now) {
   }
   pos.needsUpdate = true;
   for (var r = 0; r <= 1; r++) for (var ix2 = 0; ix2 <= NX; ix2++) {
-    var x2 = -hw + 2 * hw * ix2 / NX, top = netTop(x2), z2 = r ? top - 0.055 : top + 0.005, o2 = netOffset(x2, top, now);
+    var x2 = -hw + 2 * hw * ix2 / NX, top = netTop(x2), z2 = r ? top - 0.075 : top + 0.005, o2 = netOffset(x2, top, now);
     tp.setXYZ(r * (NX + 1) + ix2, x2, z2 - Math.abs(o2) * 0.5, -(nY + o2) + 0.002);
   }
   tp.needsUpdate = true;
+  var tk = G3.net[5], ot = netOffset(0, 0.5, now); tk.position.copy(T3([0, nY + ot - 0.006, (c.net - 0.03) / 2])); tk.scale.y = c.net - 0.03;
   [-hw, hw].forEach(function (px, i) { var pm = G3.net[3 + i], hgt = netTop(px) + 0.07; pm.position.copy(T3([px, nY, hgt / 2])); pm.scale.set(1, hgt, 1); });
 }
 /* de padelkooi in 3D */
@@ -4703,20 +5014,27 @@ function buildCage3D() {
   if (G3.cage) { G3.scene.remove(G3.cage); ruimOp(G3.cage); G3.cage = null; }
   var c = court(); if (!c.glass) return;
   var hw = c.Wd / 2, L = c.L, nY = L / 2, g = new THREE.Group();
-  var glassFar = new THREE.MeshStandardMaterial({ color: 0xd6ecff, transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide });
+  /* versie 135: glas met schuine weerspiegelingen en een lichte rand per plaat */
+  var ruit = canvasTex('ruit135', 256, 384, function (cx, w, h2) {
+    cx.clearRect(0, 0, w, h2); var g0 = cx.createLinearGradient(0, 0, 0, h2); g0.addColorStop(0, 'rgba(214,234,255,.34)'); g0.addColorStop(0.5, 'rgba(200,226,250,.13)'); g0.addColorStop(1, 'rgba(205,230,250,.24)'); cx.fillStyle = g0; cx.fillRect(0, 0, w, h2);
+    [[0.16, 0.2, 0.3], [0.44, 0.07, 0.2], [0.74, 0.13, 0.13]].forEach(function (q) { var x = q[0] * w, b = q[1] * w, gg = cx.createLinearGradient(x, 0, x + b, b * 0.4); gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(0.5, 'rgba(255,255,255,' + q[2] + ')'); gg.addColorStop(1, 'rgba(255,255,255,0)'); cx.save(); cx.transform(1, 0, -0.34, 1, h2 * 0.17, 0); cx.fillStyle = gg; cx.fillRect(x, 0, b, h2); cx.restore(); });
+    cx.strokeStyle = 'rgba(235,247,255,.75)'; cx.lineWidth = 3; cx.strokeRect(1, 1, w - 2, h2 - 2);
+  });
+  var glassFar = new THREE.MeshBasicMaterial({ map: ruit, color: isDonker(env()) ? 0xb4c4da : 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
   var glassNear = glassFar.clone(); glassNear.opacity = 0.05;
   var steel = M3('#1a1c20', { metalness: 0.7, roughness: 0.35 }), steelNear = M3('#1a1c20', { metalness: 0.7, roughness: 0.35, transparent: true });
-  G3.cageNear = [{ m: glassNear, play: 0.02, tour: 0.13 }, { m: steelNear, play: 0.14, tour: 1 }];
+  G3.cageNear = [{ m: glassNear, play: 0.035, tour: 0.5 }, { m: steelNear, play: 0.14, tour: 1 }];
   var meshTex = canvasTex('cagemesh-recht', 32, 32, function (cx, w) { cx.clearRect(0, 0, w, w); cx.strokeStyle = 'rgba(20,22,26,.9)'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(w / 2, 0); cx.lineTo(w / 2, w); cx.moveTo(0, w / 2); cx.lineTo(w, w / 2); cx.stroke(); });   // gelast gaas: rechte staven
   function panel(x0, y0, x1, y1, z0, z1, kind, near) {
     var len = Math.hypot(x1 - x0, y1 - y0), hgt = z1 - z0, mat;
     if (kind === 'glass') mat = near ? glassNear : glassFar;
     else { var t = meshTex.clone(); t.needsUpdate = true; t.repeat.set(len / 0.14, hgt / 0.14); mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, opacity: near ? 0.6 : 1, side: THREE.DoubleSide, depthWrite: false, alphaTest: 0.01, metalness: 0.5, roughness: 0.5 }); if (near) G3.cageNear.push({ m: mat, play: 0.1, tour: 1 }); }
-    var m = new THREE.Mesh(new THREE.PlaneGeometry(len, hgt), mat);
+    var pg = new THREE.PlaneGeometry(len, hgt), n0 = kind === 'glass' ? Math.max(1, Math.round(len / 2)) : 0; if (n0) { var uv = pg.attributes.uv; for (var ui = 0; ui < uv.count; ui++) uv.setX(ui, uv.getX(ui) * n0); }
+    var m = new THREE.Mesh(pg, mat);
     m.position.copy(T3([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2])); m.rotation.y = Math.atan2(y1 - y0, x1 - x0); g.add(m);
   }
-  function post(x, y, hgt, near) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.07, hgt, 0.07), near ? steelNear : steel); m.position.copy(T3([x, y, hgt / 2])); m.castShadow = !near; g.add(m); }
-  function rail(x0, y0, x1, y1, z, near) { var len = Math.hypot(x1 - x0, y1 - y0), m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.05), near ? steelNear : steel); m.position.copy(T3([(x0 + x1) / 2, (y0 + y1) / 2, z])); m.rotation.y = Math.atan2(y1 - y0, x1 - x0); m.castShadow = !near; g.add(m); }
+  function post(x, y, hgt, near) { var m = new THREE.Mesh(new THREE.BoxGeometry(0.07, hgt, 0.07), near ? steelNear : steel); m.position.copy(T3([x, y, hgt / 2])); g.add(m); }
+  function rail(x0, y0, x1, y1, z, near) { var len = Math.hypot(x1 - x0, y1 - y0), m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.05), near ? steelNear : steel); m.position.copy(T3([(x0 + x1) / 2, (y0 + y1) / 2, z])); m.rotation.y = Math.atan2(y1 - y0, x1 - x0); g.add(m); }
   [0, L].forEach(function (yb) {
     var near = yb === 0, dir = near ? 1 : -1;
     function Y(d) { return yb + dir * d; }
@@ -4735,7 +5053,7 @@ function buildCage3D() {
   // vier lichtmasten langs de kooi, zoals op de foto
   [-1, 1].forEach(function (sd) { [L * 0.22, L * 0.78].forEach(function (yy) {
     var x = sd * (hw + 0.7), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 6.6, 10), yy < L / 2 ? steelNear : steel);
-    pole.position.copy(T3([x, yy, 3.3])); pole.castShadow = true; g.add(pole);
+    pole.position.copy(T3([x, yy, 3.3])); g.add(pole);
     var head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.32, 0.12), steel); head.position.copy(T3([x - sd * 0.25, yy, 6.65])); head.rotation.z = sd * 0.5; g.add(head);
     var lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.24), new THREE.MeshBasicMaterial({ color: 0xfff8e8 })); lamp.position.copy(T3([x - sd * 0.29, yy, 6.6])); lamp.rotation.set(-Math.PI / 2 + 0.6, 0, 0); g.add(lamp);
   }); });
@@ -4743,26 +5061,28 @@ function buildCage3D() {
 }
 /* licht per locatie: de zon buiten overdag, schijnwerpers binnen en 's avonds */
 function setLights3D(E) {
-  var c0 = court(), L = c0.L, hw = c0.Wd / 2, night = !E || !E.outdoor || E.sky === NIGHT || E.sky[0] === '#04060c' || E.sky[0] === '#08041a', floodsOn = false;
-  if (E && E.sky === DUSK) {
-    // lage, warme avondzon: lange schaduwen, plus twee lichtmasten
-    G3.hemi.color.set('#ffd6b0'); G3.hemi.groundColor.set('#3a2a30'); G3.hemi.intensity = 0.7; G3.sun.color.set('#ffb070'); G3.sun.intensity = 1.2; G3.sun.position.copy(T3([-22, L + 12, 7]));
-    floodsOn = 2; G3.catcher.material.opacity = 0.42;
-  } else if (night) {
+  /* versie 135: vier sferen: dag, goud (lage zon), avond en hal */
+  var c0 = court(), L = c0.L, hw = c0.Wd / 2, sf = sfeer(E), floodsOn = false;
+  if (sf === 'goud') {
+    G3.hemi.color.set('#f3d9d0'); G3.hemi.groundColor.set('#5a4038'); G3.hemi.intensity = 0.78; G3.sun.color.set('#ffc083'); G3.sun.intensity = 1.35; G3.sun.position.copy(T3([-24, L + 16, 13]));
+    G3.catcher.material.opacity = 0.4;
+  } else if (sf === 'avond' || sf === 'hal') {
     // avond of binnen: vier lichtmasten, elk met een eigen schaduw; het hoofdlicht werpt zelf geen schaduw meer
-    G3.hemi.color.set('#d8e2ff'); G3.hemi.groundColor.set('#30343c'); G3.hemi.intensity = 0.62; G3.sun.color.set('#ffffff'); G3.sun.intensity = 0.55; G3.sun.position.copy(T3([3, L * 0.35, 30]));
+    G3.hemi.color.set(sf === 'avond' ? '#c3d2ff' : '#dde5fb'); G3.hemi.groundColor.set('#30343c'); G3.hemi.intensity = E && E.hal ? 0.86 : 0.62; G3.sun.color.set('#ffffff'); G3.sun.intensity = 0.55; G3.sun.position.copy(T3([3, L * 0.35, 30]));
     floodsOn = 4; G3.catcher.material.opacity = 0.3;
   } else {
     // overdag: een lagere zon, zodat je het silhouet van elke speler duidelijk op de baan ziet
-    G3.hemi.color.set('#e2efff'); G3.hemi.groundColor.set('#4a4a42'); G3.hemi.intensity = 0.8; G3.sun.color.set('#fff4e2'); G3.sun.intensity = 1.65; G3.sun.position.copy(T3([-20, L * 0.3, 15]));
-    G3.catcher.material.opacity = 0.52;
+    G3.hemi.color.set('#dcebff'); G3.hemi.groundColor.set('#55534a'); G3.hemi.intensity = 0.8; G3.sun.color.set('#fff3df'); G3.sun.intensity = 1.6; G3.sun.position.copy(T3([-20, L * 0.3, 17]));
+    G3.catcher.material.opacity = 0.5;
   }
-  G3.sun.castShadow = !floodsOn || floodsOn === 2;
+  G3.sun.castShadow = !floodsOn;
+  var z2 = G3.zon2; z2.color.copy(G3.sun.color); z2.intensity = G3.sun.intensity; z2.castShadow = G3.sun.castShadow; z2.target.position.copy(T3([0, L / 2, 0])); z2.target.updateMatrixWorld();
+  z2.position.copy(z2.target.position).addScaledVector(zonRichting(E), 130); z2.shadow.needsUpdate = true;
   var spots = [[-hw - 3.5, -4], [hw + 3.5, -4], [-hw - 3.5, L + 4], [hw + 3.5, L + 4]];
   G3.floods.forEach(function (s, i) {
-    var on = floodsOn && i < floodsOn;
-    s.intensity = on ? (floodsOn === 4 ? 0.42 : 0.35) : 0; s.castShadow = !!on;
-    var sp = floodsOn === 2 ? (spots[i + 2] || spots[i]) : spots[i];
+    var on = floodsOn;
+    s.intensity = on ? 0.42 : 0; s.castShadow = !!on;
+    var sp = spots[i];
     s.position.copy(T3([sp[0], sp[1], 17])); s.target.position.copy(T3([0, L / 2, 0])); s.target.updateMatrixWorld();
   });
   G3.sun.target.position.copy(T3([0, L / 2, 0])); G3.sun.target.updateMatrixWorld();
@@ -4825,7 +5145,7 @@ function render3D(now, tourCam) {
   // te traag toestel? dan blijft het nieuwe stadion, maar renderen we lichter (minder pixels, minder schaduwen)
   if (now < modelRust) { perf3.t0 = now; perf3.n = 0; perf3.spikes = []; }
   if (perf3.last && !window.__keep3d) { perf3.n++; if (!perf3.t0) perf3.t0 = now; if (now - perf3.t0 > 3000) { var avg = (now - perf3.t0) / perf3.n;
-    if (avg > 45 && (perf3.q || 0) < 3) { perf3.q = (perf3.q || 0) + 1; lighter3D(perf3.q); if (window.console) console.warn('SwingLab: 3D lichter gemaakt (stap ' + perf3.q + ', ' + Math.round(avg) + ' ms per beeld)'); }
+    if (avg > (S.tour ? 90 : 45) && (perf3.q || 0) < 3) {   /* de vlucht toont het hele stadion en mag wat zwaarder zijn */ perf3.q = (perf3.q || 0) + 1; lighter3D(perf3.q); if (window.console) console.warn('SwingLab: 3D lichter gemaakt (stap ' + perf3.q + ', ' + Math.round(avg) + ' ms per beeld)'); }
     else if (avg > 150 && perf3.q >= 3) { USE3D = false; if (window.console) console.warn('SwingLab: noodrem, dit toestel kan geen 3D aan (' + Math.round(avg) + ' ms per beeld)'); return false; }   // alleen als het echt onspeelbaar is
     perf3.t0 = now; perf3.n = 0; } }
   if (perf3.last && !window.__keep3d) {
@@ -4835,10 +5155,10 @@ function render3D(now, tourCam) {
   }
   perf3.last = now;
   try {
-    if (G3.sport !== S.sport) { G3.sport = S.sport; buildNet3D(); buildCage3D(); G3.balls.forEach(function (b) { b.m.material = ballMat(S.sport); }); }
+    if (G3.sport !== S.sport || G3.kooiLicht !== isDonker(env())) { G3.sport = S.sport; G3.kooiLicht = isDonker(env()); buildNet3D(); buildCage3D(); G3.balls.forEach(function (b) { b.m.material = ballMat(S.sport); }); }
     var Ec = env(), ck = Ec ? Ec.city + Ec.venue + S.sport : '';
     if (!G3.crowd || G3.crowd.key !== ck) buildCrowd3D(Ec);
-    if ((G3.arena ? G3.arena.key : '') !== (Ec && Ec.neon ? ck : '')) buildArena3D(Ec);
+    if ((G3.arena ? G3.arena.key : '') !== (Ec && Ec.arena ? ck : '')) buildArena3D(Ec);
     if (G3.arena) G3.arena.g.children.forEach(function (o) { if (o.userData.behind) o.visible = !!tourCam; });
     var tk = MS ? MS.teams.map(function (t) { return t.length; }).join(',') : '';
     var built = false;
@@ -4850,9 +5170,7 @@ function render3D(now, tourCam) {
     if (G3.w !== W || G3.h !== H || G3.px !== px) { G3.r.setPixelRatio(px); G3.r.setSize(W, H, false); G3.w = W; G3.h = H; G3.px = px; }
     var f = Math.min(H * 1.05, W * 0.6), cam = G3.cam;
     if (!tourCam) {
-      cam.near = 0.1; cam.far = 400;
-      cam.fov = 2 * Math.atan(0.7 * H / f) * 180 / Math.PI; cam.aspect = W / (1.4 * H); cam.setViewOffset(W, 1.4 * H, 0, 0.4 * H, W, H);
-      cam.position.set(CAM.x, CAM.z, -CAM.y); cam.rotation.set(0, 0, 0); cam.updateProjectionMatrix();
+      spelCamera(cam);
     }
     var E = env(), vk = E ? E.city + E.venue : '';
     if (G3.venue !== vk) { G3.venue = vk; setLights3D(E); }
@@ -5117,7 +5435,7 @@ window.__view = {
     handleData({ type: 'hello', sport: sport, hand: 'right', level: 'normaal', drill: 'basis' }, { host: true, name: 'Viewer', hand: 'right' });
     S.venue = VENUES[sport][i]; S.venueUsed = false; this.refresh();
   },
-  refresh: function () { envCache.key = ''; surfCache.key = ''; if (G3) { G3.venue = null; G3.stadKey = ''; } },
+  refresh: function () { envCache.key = ''; surfCache.key = ''; if (G3) { G3.venue = null; G3.stadKey = ''; if (G3.arena) G3.arena.key = ''; if (G3.crowd) G3.crowd.key = ''; } },
   surfaceType: function () { return surfaceType(env()); },
   studio: function (on, cfg) { STUDIO = on ? (cfg || STUDIO || STUDIO_DEF()) : null; document.body.classList.toggle('studio', !!STUDIO); envCache.key = ''; return STUDIO; },
   studioState: function () { return STUDIO; },
@@ -5139,5 +5457,5 @@ window.__view = {
   unlock: function () { try { unlockAudio(); } catch (e) {} },
   tour: function () { if (USE3D && G3) S.tour = { t0: performance.now(), dur: TOUR_MS }; return !!S.tour; }
 };
-window.__tv = { geheugen: function () { return G3 ? JSON.parse(JSON.stringify(G3.r.info.memory)) : null; }, lateHit: function (lateMs) { var b = R && R.inc; if (!b || b.judged) return null; var pl = { clockOff: 0, rtt: 5, host: true }; var now = performance.now(); var tSwing = b.tContact; var m = { type: 'swing', speed: 80, dir: 'fh', lag: 10, tp: tSwing }; /* de slag gebeurde precies op het raakmoment, maar het bericht komt lateMs later aan */ var realNow = performance.now; performance.now = function () { return tSwing + lateMs; }; try { S.swingAt = swingTvTime(pl, m, tSwing + lateMs); onSwing(1, 80, 10, 5, 0); } finally { performance.now = realNow; S.swingAt = null; } return { geraakt: b.judged, vertrek_t_opzichte_van_slag_ms: b.tr != null ? Math.round(b.tr - tSwing) : null, kind: b.kind }; }, R: function () { return R; }, frameProbe: function (ms) { return new Promise(function (res) { var t0 = performance.now(), last = t0, gaps = []; function f(t) { gaps.push(Math.round(t - last)); last = t; if (t - t0 < ms) requestAnimationFrame(f); else res(gaps); } requestAnimationFrame(f); }); }, hitNow: function () { var b=R&&R.inc; if(!b||b.judged) return null; var now=performance.now(); var t0=now; onSwing(1, 90, 0, 5, 0); return { verwerkt_ms: Math.round((performance.now()-t0)*100)/100, tr_na_slag_ms: b.tr ? Math.round((b.tr-now)*100)/100 : null, kind: b.kind, judged: b.judged }; }, swingTiming: function (speed) { var now=performance.now(); R.phase='play'; S.phase='play'; var c=court(); R.inc={ kind:'in', judged:false, tContact: now, side:1, dr:{type:'ground'}, wps:[{p:[0,c.L*0.2,0.9],t:0},{p:[0,c.L/2+1,0.9],t:0.5}], c:[0,c.L/2+1], trail:[], cand:null }; var t0=performance.now(); onSwing(1, speed, 0, 5, 0); var dt=performance.now()-t0; return { ms: Math.round(dt*100)/100, judged: R.inc.judged, kind: R.inc.kind }; }, assistOf: function (p, kmh, el, az) { var sp = ballSpeed(kmh, null) * 3.6, s = mik(p, az, court().L * 0.8, sp, {}); return s.outcome; }, ballSpeedOf: function (k) { return ballSpeed(k, null); }, trainerDebug: function () { return { t0: Math.round(TRAINER.t0 || 0), on: TRAINER.on, training: isTraining(), propsId: G3.props ? (G3.props.__id || (G3.props.__id = Math.random().toString(36).slice(2, 7))) : null, coSame: TRAINER.co === (G3.props && G3.props.coaches[1]), now: Math.round(performance.now()) }; }, decalDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.decals ? M.decals.map(function (d) { return d.kind + ':' + (d.index.length / 3) + ' driehoeken'; }) : (M.ready ? 'geen' : '-'); }); return o; }, soloDebug: function () { var H = G3 && G3.studio && G3.studio.chars[0]; if (!H) return 'geen'; return { av: STUDIO.chars[0].av.hair, beard: STUDIO.chars[0].av.beard, extraKey: H.extraKey, extras: (H.extraMeshes || []).length, hairMeshes: H.cat.hairMesh.length, vis: H.cat.hairMesh.map(function (o) { return o.visible; }), glb: Object.keys(EXTRA_GLB).map(function (k) { return k + ':' + EXTRA_GLB[k].ready + '/' + EXTRA_GLB[k].failed; }) }; }, shirtUVDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.shirtUV ? { front: M.shirtUV.front && { u: +M.shirtUV.front.u.toFixed(3), v: +M.shirtUV.front.v.toFixed(3), A: M.shirtUV.front.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.front.mat }, back: M.shirtUV.back && { u: +M.shirtUV.back.u.toFixed(3), v: +M.shirtUV.back.v.toFixed(3), A: M.shirtUV.back.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.back.mat } } : (M.ready ? 'geen' : 'niet geladen'); }); o.logos = { wit: !!(LOGO_IMG.wit && LOGO_IMG.wit.ok), kleur: !!(LOGO_IMG.kleur && LOGO_IMG.kleur.ok) }; return o; }, shotChoicesOf: function () { var b = MS && MS.ball; return b && b.cands ? b.cands.map(function (c) { return { kind: c.kind, inMs: Math.round(c.t - performance.now()) }; }) : null; }, coachDebug: function () { var P = G3.props; return { trainerOn: TRAINER.on, coaches: P ? P.coaches.map(function (co) { return { team: co.team, heeftModel: !!co.H3, zichtbaar: co.H3 ? co.H3.g.visible : null, inScene: co.H3 ? co.H3.g.parent === G3.scene : null, pos: co.H3 ? [+co.H3.g.position.x.toFixed(1), +(-co.H3.g.position.z).toFixed(1), +co.H3.g.position.y.toFixed(2)] : null, isTrainer: co.H3 === TRAINER.H3 }; }) : null, MS: !!MS, phase: S.phase }; }, people: function () { var vis = 0, all = 0; G3.scene.children.forEach(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); if (has) { all++; if (c.visible) vis++; } }); return { zichtbaar: vis, totaal: all, waar: G3.scene.children.filter(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); return has && c.visible; }).map(function (c) { return [+c.position.x.toFixed(1), +(-c.position.z).toFixed(1)]; }) }; }, serveSpeedOf: function (k) { return serveSpeed(k); }, trainer: function () { return { on: TRAINER.on, arrived: !!TRAINER.arrived, pos: TRAINER.w ? [+TRAINER.w.x.toFixed(2), +TRAINER.w.y.toFixed(2)] : null, left: TRAINER.basket ? TRAINER.basket.userData.balls.filter(function (m) { return m.visible; }).length : null }; }, shirtInfo: function (id) { var M = PLAYERS3D[id], g = M.gltf; g.scene.updateMatrixWorld(true); var sp = findBone(g.scene, 'Spine2'), out = { spine2: wpos(sp).toArray().map(function (x) { return +x.toFixed(3); }), meshes: [] }; g.scene.traverse(function (o) { if (!o.isMesh) return; var nm = o.material.name || '', pa = o.geometry.attributes.position, v = new THREE.Vector3(), mn = [9, 9, 9], mx = [-9, -9, -9]; if (!/shirt|tank/i.test(nm)) return; for (var i = 0; i < pa.count; i += 7) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)]; } out.meshes.push({ nm: nm, skinned: !!o.isSkinnedMesh, min: mn.map(function (x) { return +x.toFixed(3); }), max: mx.map(function (x) { return +x.toFixed(3); }), norm: pa.normalized, type: pa.array.constructor.name }); }); return out; }, logoDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.logo ? { pos: M.logo.pos.toArray().map(function (x) { return +x.toFixed(3); }) } : null; }); var st = G3 && G3.studio; if (st && st.chars[0] && st.chars[0].logo) { var l = st.chars[0].logo, wp = new THREE.Vector3(), ws = new THREE.Vector3(); l.getWorldPosition(wp); l.getWorldScale(ws); o.wereld = wp.toArray().map(function (x) { return +x.toFixed(3); }); o.schaal = +ws.x.toFixed(3); o.zicht = l.visible; } return o; }, serveDebug: function (ph, speed) { var box = serviceBoxFor(ph[0]), tx = (box.x0 + box.x1) / 2, ty = box.y0 + (box.y1 - box.y0) * serveDepth(), az = Math.atan2(tx - ph[0], ty - ph[1]) * 180 / Math.PI, el = serveElevation(ph, speed, az, ty), s = simulateShot(ph, speed, el, az, null); return { box: box, el: el, az: az, outcome: s.outcome, land: s.land, netClear: s.netClear }; }, serverNow: function () { return serverNow(); }, pkCall: function () { return pkCall(); }, matchFormat: matchFormat, tour: function () { return !!S.tour; }, startTour: startTour, shake: shake, charInfo: function () { var M = PLAYERS3D.m_licht; return { h: M.height, foot: M.footY, clips: Object.keys(M.clips) }; }, charReady: function () { return CHAR.ready; }, modelsReady: function () { return Object.keys(PLAYERS3D).filter(function (k) { return PLAYERS3D[k].ready; }); }, blockPose: function (pl, mir) { return blockPose(pl, mir, performance.now()); }, use3d: function () { return USE3D; }, sim: function (a, b, c, d) { return simulateShot(a, b, c, d, null); }, netPulse: netPulse, celebrate: celebrate, surfaceType: function () { return surfaceType(env()); }, players: function () { return players; }, MS: function () { return MS; }, startMatch: startMatch, pointTo: function (t, r) { pointTo(t, r); }, VENUES: VENUES, pickVenue: pickVenue, env: function () { return env(); }, DRILLS: DRILLS, makeIncoming: makeIncoming, ballPos: ballPos, S: S, R: function () { return R; }, onData: onData, onSwing: onSwing, startCountdown: startCountdown };
+window.__tv = { g3: function () { return G3; }, geheugen: function () { return G3 ? JSON.parse(JSON.stringify(G3.r.info.memory)) : null; }, lateHit: function (lateMs) { var b = R && R.inc; if (!b || b.judged) return null; var pl = { clockOff: 0, rtt: 5, host: true }; var now = performance.now(); var tSwing = b.tContact; var m = { type: 'swing', speed: 80, dir: 'fh', lag: 10, tp: tSwing }; /* de slag gebeurde precies op het raakmoment, maar het bericht komt lateMs later aan */ var realNow = performance.now; performance.now = function () { return tSwing + lateMs; }; try { S.swingAt = swingTvTime(pl, m, tSwing + lateMs); onSwing(1, 80, 10, 5, 0); } finally { performance.now = realNow; S.swingAt = null; } return { geraakt: b.judged, vertrek_t_opzichte_van_slag_ms: b.tr != null ? Math.round(b.tr - tSwing) : null, kind: b.kind }; }, R: function () { return R; }, frameProbe: function (ms) { return new Promise(function (res) { var t0 = performance.now(), last = t0, gaps = []; function f(t) { gaps.push(Math.round(t - last)); last = t; if (t - t0 < ms) requestAnimationFrame(f); else res(gaps); } requestAnimationFrame(f); }); }, hitNow: function () { var b=R&&R.inc; if(!b||b.judged) return null; var now=performance.now(); var t0=now; onSwing(1, 90, 0, 5, 0); return { verwerkt_ms: Math.round((performance.now()-t0)*100)/100, tr_na_slag_ms: b.tr ? Math.round((b.tr-now)*100)/100 : null, kind: b.kind, judged: b.judged }; }, swingTiming: function (speed) { var now=performance.now(); R.phase='play'; S.phase='play'; var c=court(); R.inc={ kind:'in', judged:false, tContact: now, side:1, dr:{type:'ground'}, wps:[{p:[0,c.L*0.2,0.9],t:0},{p:[0,c.L/2+1,0.9],t:0.5}], c:[0,c.L/2+1], trail:[], cand:null }; var t0=performance.now(); onSwing(1, speed, 0, 5, 0); var dt=performance.now()-t0; return { ms: Math.round(dt*100)/100, judged: R.inc.judged, kind: R.inc.kind }; }, assistOf: function (p, kmh, el, az) { var sp = ballSpeed(kmh, null) * 3.6, s = mik(p, az, court().L * 0.8, sp, {}); return s.outcome; }, ballSpeedOf: function (k) { return ballSpeed(k, null); }, trainerDebug: function () { return { t0: Math.round(TRAINER.t0 || 0), on: TRAINER.on, training: isTraining(), propsId: G3.props ? (G3.props.__id || (G3.props.__id = Math.random().toString(36).slice(2, 7))) : null, coSame: TRAINER.co === (G3.props && G3.props.coaches[1]), now: Math.round(performance.now()) }; }, decalDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.decals ? M.decals.map(function (d) { return d.kind + ':' + (d.index.length / 3) + ' driehoeken'; }) : (M.ready ? 'geen' : '-'); }); return o; }, soloDebug: function () { var H = G3 && G3.studio && G3.studio.chars[0]; if (!H) return 'geen'; return { av: STUDIO.chars[0].av.hair, beard: STUDIO.chars[0].av.beard, extraKey: H.extraKey, extras: (H.extraMeshes || []).length, hairMeshes: H.cat.hairMesh.length, vis: H.cat.hairMesh.map(function (o) { return o.visible; }), glb: Object.keys(EXTRA_GLB).map(function (k) { return k + ':' + EXTRA_GLB[k].ready + '/' + EXTRA_GLB[k].failed; }) }; }, shirtUVDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.shirtUV ? { front: M.shirtUV.front && { u: +M.shirtUV.front.u.toFixed(3), v: +M.shirtUV.front.v.toFixed(3), A: M.shirtUV.front.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.front.mat }, back: M.shirtUV.back && { u: +M.shirtUV.back.u.toFixed(3), v: +M.shirtUV.back.v.toFixed(3), A: M.shirtUV.back.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.back.mat } } : (M.ready ? 'geen' : 'niet geladen'); }); o.logos = { wit: !!(LOGO_IMG.wit && LOGO_IMG.wit.ok), kleur: !!(LOGO_IMG.kleur && LOGO_IMG.kleur.ok) }; return o; }, shotChoicesOf: function () { var b = MS && MS.ball; return b && b.cands ? b.cands.map(function (c) { return { kind: c.kind, inMs: Math.round(c.t - performance.now()) }; }) : null; }, coachDebug: function () { var P = G3.props; return { trainerOn: TRAINER.on, coaches: P ? P.coaches.map(function (co) { return { team: co.team, heeftModel: !!co.H3, zichtbaar: co.H3 ? co.H3.g.visible : null, inScene: co.H3 ? co.H3.g.parent === G3.scene : null, pos: co.H3 ? [+co.H3.g.position.x.toFixed(1), +(-co.H3.g.position.z).toFixed(1), +co.H3.g.position.y.toFixed(2)] : null, isTrainer: co.H3 === TRAINER.H3 }; }) : null, MS: !!MS, phase: S.phase }; }, people: function () { var vis = 0, all = 0; G3.scene.children.forEach(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); if (has) { all++; if (c.visible) vis++; } }); return { zichtbaar: vis, totaal: all, waar: G3.scene.children.filter(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); return has && c.visible; }).map(function (c) { return [+c.position.x.toFixed(1), +(-c.position.z).toFixed(1)]; }) }; }, serveSpeedOf: function (k) { return serveSpeed(k); }, trainer: function () { return { on: TRAINER.on, arrived: !!TRAINER.arrived, pos: TRAINER.w ? [+TRAINER.w.x.toFixed(2), +TRAINER.w.y.toFixed(2)] : null, left: TRAINER.basket ? TRAINER.basket.userData.balls.filter(function (m) { return m.visible; }).length : null }; }, shirtInfo: function (id) { var M = PLAYERS3D[id], g = M.gltf; g.scene.updateMatrixWorld(true); var sp = findBone(g.scene, 'Spine2'), out = { spine2: wpos(sp).toArray().map(function (x) { return +x.toFixed(3); }), meshes: [] }; g.scene.traverse(function (o) { if (!o.isMesh) return; var nm = o.material.name || '', pa = o.geometry.attributes.position, v = new THREE.Vector3(), mn = [9, 9, 9], mx = [-9, -9, -9]; if (!/shirt|tank/i.test(nm)) return; for (var i = 0; i < pa.count; i += 7) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)]; } out.meshes.push({ nm: nm, skinned: !!o.isSkinnedMesh, min: mn.map(function (x) { return +x.toFixed(3); }), max: mx.map(function (x) { return +x.toFixed(3); }), norm: pa.normalized, type: pa.array.constructor.name }); }); return out; }, logoDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.logo ? { pos: M.logo.pos.toArray().map(function (x) { return +x.toFixed(3); }) } : null; }); var st = G3 && G3.studio; if (st && st.chars[0] && st.chars[0].logo) { var l = st.chars[0].logo, wp = new THREE.Vector3(), ws = new THREE.Vector3(); l.getWorldPosition(wp); l.getWorldScale(ws); o.wereld = wp.toArray().map(function (x) { return +x.toFixed(3); }); o.schaal = +ws.x.toFixed(3); o.zicht = l.visible; } return o; }, serveDebug: function (ph, speed) { var box = serviceBoxFor(ph[0]), tx = (box.x0 + box.x1) / 2, ty = box.y0 + (box.y1 - box.y0) * serveDepth(), az = Math.atan2(tx - ph[0], ty - ph[1]) * 180 / Math.PI, el = serveElevation(ph, speed, az, ty), s = simulateShot(ph, speed, el, az, null); return { box: box, el: el, az: az, outcome: s.outcome, land: s.land, netClear: s.netClear }; }, serverNow: function () { return serverNow(); }, pkCall: function () { return pkCall(); }, matchFormat: matchFormat, tour: function () { return !!S.tour; }, startTour: startTour, shake: shake, charInfo: function () { var M = PLAYERS3D.m_licht; return { h: M.height, foot: M.footY, clips: Object.keys(M.clips) }; }, charReady: function () { return CHAR.ready; }, modelsReady: function () { return Object.keys(PLAYERS3D).filter(function (k) { return PLAYERS3D[k].ready; }); }, blockPose: function (pl, mir) { return blockPose(pl, mir, performance.now()); }, use3d: function () { return USE3D; }, sim: function (a, b, c, d) { return simulateShot(a, b, c, d, null); }, netPulse: netPulse, celebrate: celebrate, surfaceType: function () { return surfaceType(env()); }, players: function () { return players; }, MS: function () { return MS; }, startMatch: startMatch, pointTo: function (t, r) { pointTo(t, r); }, VENUES: VENUES, pickVenue: pickVenue, env: function () { return env(); }, DRILLS: DRILLS, makeIncoming: makeIncoming, ballPos: ballPos, S: S, R: function () { return R; }, onData: onData, onSwing: onSwing, startCountdown: startCountdown };
 })();

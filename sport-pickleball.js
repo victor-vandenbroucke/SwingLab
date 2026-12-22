@@ -28,16 +28,16 @@ window.SwingStart.SPORT.pickleball = {
   { id: 'opslag', name: 'Opslag', type: 'serveown', P: 0.2, target: { y0: 0.32, y1: 1, x0: -1, x1: 1 } },
   { id: 'mix',    name: 'Mix van alles',           type: 'mix' }
   ],
-  /* de locaties: elke ronde speel je op een willekeurige */
+  /* de velden (versie 135): weinig, maar mooi. Elke ronde een willekeurig. Uitleg van de woorden staat in spel.js, "velden en stadions" */
   banen: [
-  { city: 'Barcelona', land: 'Spanje', venue: 'Tennis Despí', tier: 'Tour Europa', outdoor: true, sky: ['#4a8fe0', '#d8eaf8'], court: '#4f93d8', kitchen: '#5fa3e2', out: '#6a6f76', floor: '#8a8e94', stand: '#6a6f76', crowd: 0.3, standH: 0.5, accent: '#1f5a46', roof: 'none', deco: ['tennisbg', 'tents'] },
-  { city: 'Lille', land: 'Frankrijk', venue: 'JOCO Pickleball', tier: 'Open', sky: ['#cfd4d8', '#eef0f2'], court: '#e8742a', kitchen: '#e8742a', out: '#2f8e8c', floor: '#2a8584', walls: '#e6e8ea', accent: '#111111', roof: 'iron', roofCol: 'rgba(90,70,60,.9)', crowd: 0, deco: ['skylight', 'multicourt'] },
-  { city: 'Portorož', land: 'Slovenië', venue: 'Športni center Portorož', tier: 'Tour Europa', outdoor: true, sky: DAY, court: '#2a58a8', kitchen: '#3a8ad8', out: '#3f9a5a', floor: '#8a3a2a', stand: '#3a3f46', crowd: 0.9, standH: 0.6, accent: '#3a8ad8', roof: 'none', deco: ['trees', 'multicourt'] },
-  { city: 'Brisbane', land: 'Australië', venue: 'Queensland Tennis Centre', tier: 'Tour Australië', outdoor: true, sky: ['#4a8fe0', '#e0eef8'], court: '#2f62c0', kitchen: '#2f62c0', out: '#4a9a4a', floor: '#d8d6cc', stand: '#3a3f46', crowd: 0.85, standH: 0.45, accent: '#2f62c0', roof: 'none', deco: ['multicourt', 'tents'] },
-  { city: 'Ho Chi Minhstad', land: 'Vietnam', venue: 'Global City', tier: 'Tour Azië', sky: ['#e6e2d8', '#f6f2ea'], court: '#2c5fa0', kitchen: '#2c5fa0', out: '#3a6ab0', floor: '#345f9a', walls: '#ece6d8', accent: '#2a2f3a', roof: 'arch', archFill: true, crowd: 0, deco: ['bigscreen'] },
-  { city: 'Hongkong', land: 'China', venue: 'Kai Tak Arena', tier: 'Tour Azië', sky: ['#06080c', '#12161e'], court: '#2a6ad8', kitchen: '#2a6ad8', out: '#2462c8', floor: '#1d2a44', walls: '#14181f', accent: '#1d2a5a', roof: 'truss', crowd: 0, deco: ['multicourt'] },
-  { city: 'Toronto', land: 'Canada', venue: 'Pickleplex Social Club', tier: 'Open', sky: ['#2a2a3a', '#4a4a5a'], court: '#3a2a8a', kitchen: '#e8742a', out: '#b8bcc2', floor: '#a8acb2', walls: '#3a2a7a', accent: '#1d1d24', roof: 'truss', crowd: 0, deco: ['pillars', 'multicourt'] },
-  { city: 'Vancouver', land: 'Canada', venue: 'The Nest Sports', tier: 'Open', sky: ['#d8dce2', '#f0f2f4'], court: '#3e5f8e', kitchen: '#8a7a5c', out: '#4a6a96', floor: '#3e5f8e', walls: '#eceef0', accent: '#16181c', roof: 'steel', crowd: 0, deco: ['curtains', 'multicourt'] }
+  { city: 'Portorož', land: 'Slovenië', venue: 'Portorož Beach Arena', outdoor: true, licht: 'dag', sky: DAY, lucht: ['#2674cc', '#86c0ec', '#e6f2f6'], wolken: 0.45, uitzicht: true, decor: ['zee', 'kust', 'cipressen', 'vlaggen'], zee: ['#1f86b4', '#9fd6e2'], deco: ['trees'], roof: 'none',
+    court: '#1f5fae', kitchen: '#35a3d6', out: '#d9c08e', floor: '#cdb588', grond: '#9fa77a', beton: '#d5d2c8', wand: '#1c4a78', stand: '#3f86b8', bord: ['#17507f', '#0f3a60'], accent: '#ffd23f', crowd: 0.9, vlag: ['#2a7fc4', '#ffffff', '#ffd23f'] },
+  { city: 'Brisbane', land: 'Australië', venue: 'Queensland Tennis Centre', outdoor: true, licht: 'goud', sky: DUSK, lucht: ['#43659f', '#e59b7c', '#ffd08f'], wolken: 0.55, uitzicht: true, decor: ['skyline', 'bomen'], deco: ['trees'], roof: 'none',
+    court: '#2a5cb8', kitchen: '#e07f3a', out: '#2f7f6a', floor: '#2f7f6a', grond: '#6d7a4e', beton: '#c4b5a6', wand: '#1c3d3a', stand: '#3d8f7a', bord: ['#17423d', '#0e2c29'], accent: '#ff9a4a', crowd: 0.9 },
+  { city: 'Hongkong', land: 'China', venue: 'Kai Tak Arena', licht: 'hal', sky: HALL, ring: true, neon: true, decor: [], deco: ['screens'], roof: 'truss',
+    court: '#5a2ec4', kitchen: '#8a4bf0', out: '#1a1d3a', floor: '#1a1d3a', stand: '#33285e', accent: '#2fe0d0', crowd: 0.95 },
+  { city: 'Rijsel', land: 'Frankrijk', venue: 'JOCO Pickleball', licht: 'hal', sky: HALL, standH: 0.5, hal: { breed: 21, z: 6, hoog: 8.5, glas: 0.24, hout: '#c9a274', ijzer: '#2f4a55', muur: '#a8644a', daglicht: '#f2f7f9' }, decor: [], deco: ['skylight'], roof: 'iron',
+    court: '#e0662a', kitchen: '#f2a03c', out: '#1f7f7c', floor: '#1f7f7c', beton: '#b39a7c', wand: '#17474a', stand: '#e8e2d4', bord: ['#143f42', '#0c2a2c'], accent: '#ffb347', crowd: 0.8 }
   ]
 };
 })();

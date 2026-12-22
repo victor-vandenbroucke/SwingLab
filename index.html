@@ -1064,6 +1064,41 @@ html{background-color:var(--topband,var(--topc))!important}
 .cardrank .rk-bar i{display:block;height:100%;width:0;border-radius:inherit;background:var(--divc);transition:width .6s cubic-bezier(.2,.9,.2,1)}
 .cardrank .rk-sub{font-size:12.5px;color:var(--ink2);font-weight:600}
 @media (prefers-color-scheme:dark){.cardrank[style*="#15171c"] .rk-name b{color:#e9ecf2}.cardrank[style*="#15171c"] .rk-bar i{background:#e9ecf2}}
+/* ===== VERSIE 107: rankingvenster ===== */
+#rankSheet .rk-kop{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"emb naam sp" "bar bar bar" "nog nog nog";align-items:center;column-gap:14px;padding:16px 18px;border-radius:22px;background-color:var(--lg2-tint);background-image:var(--lg2-fill);border:1px solid var(--lg2-rand);box-shadow:var(--lg2-rim);margin:12px 0 4px}
+#rankSheet .rk-kop-emb{grid-area:emb;width:54px;height:54px;filter:drop-shadow(0 5px 10px color-mix(in srgb,var(--divc) 45%,transparent))}
+#rankSheet .rk-kop-emb svg{width:100%;height:100%;display:block}
+#rankSheet .rk-kop-naam{grid-area:naam;display:flex;flex-direction:column;gap:2px;min-width:0}
+#rankSheet .rk-kop-naam b{font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:24px;line-height:1.05;color:color-mix(in srgb,var(--divc) 80%,var(--ink))}
+#rankSheet .rk-kop-naam small{font-size:13px;font-weight:600;color:var(--ink2)}
+#rankSheet .rk-kop-sp{grid-area:sp;text-align:right;display:flex;align-items:baseline;gap:4px}
+#rankSheet .rk-kop-sp b{font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:28px;line-height:1}
+#rankSheet .rk-kop-sp small{font-size:13px;font-weight:700;color:var(--ink2)}
+#rankSheet .rk-kop-bar{grid-area:bar;display:block;height:9px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin:16px 0 8px}
+#rankSheet .rk-kop-bar i{display:block;height:100%;border-radius:inherit;background:var(--divc)}
+#rankSheet .rk-kop-nog{grid-area:nog;font-size:13px;color:var(--ink2)}
+#rankSheet .rk-kop-nog b{color:var(--ink);font-weight:700;font-size:inherit!important;font-family:inherit!important;font-variation-settings:normal;line-height:inherit;letter-spacing:0}
+#rankSheet #rkNext{font-size:14px;margin:12px 0 14px}
+#rankSheet h3{margin:22px 0 6px}
+#rankSheet .rk-labels{display:grid;grid-template-columns:34px 1fr auto;gap:10px;padding:0 12px 6px;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)}
+#rankSheet .rk-labels span:nth-child(2){padding-left:46px}
+#rankSheet .rk-rij{display:grid;grid-template-columns:34px 36px 1fr auto;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;margin-bottom:4px}
+#rankSheet .rk-rij:nth-child(odd){background:color-mix(in srgb,var(--ink) 3.5%,transparent)}
+#rankSheet .rk-rij.me{background:color-mix(in srgb,var(--lime) 16%,transparent)!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--lime) 55%,transparent)}
+#rankSheet .rk-pl{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:15px;color:var(--ink2)}
+#rankSheet .rk-pl.med1{background:linear-gradient(160deg,#ffe27a,#d9a521);color:#4a3500}
+#rankSheet .rk-pl.med2{background:linear-gradient(160deg,#f1f3f5,#9aa3ab);color:#2c3136}
+#rankSheet .rk-pl.med3{background:linear-gradient(160deg,#e8b48a,#b0703a);color:#3d2210}
+#rankSheet .rk-rij .avatar{width:36px;height:36px;font-size:12px}
+#rankSheet .rk-wie{display:flex;flex-direction:column;gap:3px;min-width:0}
+#rankSheet .rk-wie b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rankSheet .rk-wie em{font-style:normal;font-family:-apple-system,system-ui,sans-serif;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:99px;background:var(--lime);color:var(--lime-ink);vertical-align:2px;margin-left:2px}
+#rankSheet .rk-wie small{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:color-mix(in srgb,var(--divc) 75%,var(--ink))}
+#rankSheet .rk-wie small i{display:block;width:15px;height:15px}
+#rankSheet .rk-wie small i svg{width:100%;height:100%;display:block}
+#rankSheet .rk-sp{font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:17px;text-align:right}
+#rankSheet .rk-leeg{padding:14px 12px;color:var(--ink2);font-size:14px}
+@media (prefers-color-scheme:dark){#rankSheet [style*="#15171c"] .rk-kop-naam b,#rankSheet [style*="#15171c"] .rk-wie small{color:#e9ecf2}#rankSheet .rk-kop[style*="#15171c"] .rk-kop-bar i{background:#e9ecf2}}
 </style>
 </head>
 <body>
@@ -1193,7 +1228,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 106</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 107</span></p>
   </section>
 </main>
 
@@ -3487,18 +3522,47 @@ function openRank() {
   var sp = data.settings.sport;
   $('rkSport').textContent = 'Ranglijst'; $('rkRank').textContent = '';
   $('rkPts').textContent = 'Echte spelers, op SwingPoints.';
-  $('rkRecord').innerHTML = divProgressHTML();
-  $('rkNext').textContent = 'Ranking-wedstrijden speel je tegen een AI op jouw niveau. Winst +25 SP, verlies -12 SP.';
-  $('rkList').innerHTML = '<div class="rankrow"><span class="r"></span><span class="p">Laden…</span><span></span></div>';
+  $('rkRecord').innerHTML = rankHeadHTML();
+  $('rkNext').textContent = 'Je speelt tegen een AI op jouw niveau. Winst +25 SP, verlies -12 SP.';
+  $('rkList').innerHTML = '<div class="rk-leeg">Laden…</div>';
   $('rankSheet').hidden = false;
-  if (!loggedIn()) { $('rkList').innerHTML = '<div class="rankrow"><span class="r"></span><span class="p">Log in om op de ranglijst te staan.</span><span></span></div>'; return; }
+  if (!loggedIn()) { $('rkList').innerHTML = '<div class="rk-leeg">Log in om op de ranglijst te staan.</div>'; return; }
   q(SB.from('profiles').select('id, username, display_name, swing_points, division, avatar_version').order('swing_points', { ascending: false }).limit(100)).then(function (rows) {
-    rows = (rows || []).filter(function (r) { return (r.username || r.display_name); });
-    var pl = 0, last = null; rows.forEach(function (r, i) { if (r.swing_points !== last) { pl = i + 1; last = r.swing_points; } r.plaats = pl; r.username = r.username || r.display_name; });
-    $('rkList').innerHTML = (rows || []).map(function (r) {
-      return '<div class="rankrow' + (r.id === ME.id ? ' me' : '') + '"><span class="r">' + r.plaats + '</span><span class="p">' + avatarHTML(r) + esc(r.username || '?') + ' <small>' + esc(r.division || '') + '</small></span><span class="v">' + fmt(r.swing_points || 0) + ' SP</span></div>';
-    }).join('') || '<div class="rankrow"><span class="r"></span><span class="p">Nog niemand op de ranglijst.</span><span></span></div>';
-  }, function (e) { $('rkList').innerHTML = '<div class="rankrow"><span class="p">' + esc(cloudErr(e)) + '</span></div>'; });
+    $('rkList').innerHTML = rankListHTML(rows);
+    var mij = $('rkList').querySelector('.rk-rij.me');
+    if (mij && mij.scrollIntoView) { try { mij.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
+  }, function (e) { $('rkList').innerHTML = '<div class="rk-leeg">' + esc(cloudErr(e)) + '</div>'; });
+}
+/* versie 107: kop van het rankingvenster met embleem, divisie, SP en voortgang */
+function rankHeadHTML() {
+  var pts = mySP(), i = divIndexFor(pts), d = DIVS[i], nx = DIVS[i + 1], kl = DIV_COL[d[0]];
+  var pct = nx ? Math.max(0, Math.min(100, (pts - d[3]) / (nx[3] - d[3]) * 100)) : 100;
+  return '<div class="rk-kop" style="--divc:' + kl + '">' +
+    '<span class="rk-kop-emb">' + divEmblemSVG(kl) + '</span>' +
+    '<span class="rk-kop-naam"><b>' + d[1] + '</b><small>' + esc(d[2]) + '</small></span>' +
+    '<span class="rk-kop-sp"><b>' + fmtPts(pts) + '</b><small>SP</small></span>' +
+    '<span class="rk-kop-bar"><i style="width:' + pct.toFixed(1) + '%"></i></span>' +
+    '<span class="rk-kop-nog">' + (nx ? 'Nog <b>' + fmt(nx[3] - pts) + ' SP</b> tot ' + nx[1] : 'Je zit in de hoogste divisie') + '</span>' +
+    '</div>';
+}
+/* versie 107: de ranglijst. Plaats, foto, naam, divisie met embleem, SP. Top 3 met een medaille, jij gemarkeerd. */
+function rankListHTML(rows) {
+  rows = (rows || []).filter(function (r) { return (r.username || r.display_name); });
+  if (!rows.length) return '<div class="rk-leeg">Nog niemand op de ranglijst.</div>';
+  var pl = 0, last = null;
+  rows.forEach(function (r, i) { var v = r.swing_points || 0; if (v !== last) { pl = i + 1; last = v; } r.plaats = pl; r.username = r.username || r.display_name; });
+  var mijnId = (typeof ME !== 'undefined' && ME) ? ME.id : null;
+  return '<div class="rk-labels"><span>#</span><span>Speler</span><span>SP</span></div>' + rows.map(function (r) {
+    var v = r.swing_points || 0, di = divIndexFor(v), d = DIVS[di], kl = DIV_COL[d[0]];
+    var med = r.plaats <= 3 ? ' med' + r.plaats : '', ik = r.id === mijnId;
+    return '<div class="rk-rij' + (ik ? ' me' : '') + '" style="--divc:' + kl + '">' +
+      '<span class="rk-pl' + med + '">' + r.plaats + '</span>' +
+      avatarHTML(r) +
+      '<span class="rk-wie"><b>' + esc(r.username || '?') + (ik ? ' <em>jij</em>' : '') + '</b>' +
+      '<small><i>' + divEmblemSVG(kl) + '</i>' + d[1] + '</small></span>' +
+      '<span class="rk-sp">' + fmtPts(v) + '</span>' +
+      '</div>';
+  }).join('');
 }
 
 /* Jouw speler: per sport een eigen figuurtje, met kleren die je vrijspeelt */
@@ -4836,7 +4900,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 106, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 107, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 
@@ -4876,7 +4940,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 /* alleen voor tests */
-window.__swinglab = { rkSVG: function () { return racketFaceSVG(data.settings.sport); }, sendTest: function (busy) { var sent = []; var old = TVS; TVS = { conn: { open: true, dataChannel: { bufferedAmount: busy }, send: function (m) { sent.push(m.type); } } }; tvSend({ type: 'o' }); tvSend({ type: 'o' }); tvSend({ type: 'swing', speed: 80 }); TVS = old; return sent; }, liveState: function () { return { friends: CLOUD.friends.length, map: JSON.stringify(PLAYING.map), at: PLAYING.at, busy: CLOUD.busy, logged: !!loggedIn() }; }, speedFor: function (wx, wy, wz, r, lin) { if (lin != null) { LIN.ok = true; LIN.vz = lin; LIN.vd = lin; } return strokeSpeed(wx, wy, wz, r); }, data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, soloFlight: soloFlight, setR: function (R) { if (TVS) TVS.R = R; } };
+window.__swinglab = { rankListHTML: rankListHTML, rankHeadHTML: rankHeadHTML, rkSVG: function () { return racketFaceSVG(data.settings.sport); }, sendTest: function (busy) { var sent = []; var old = TVS; TVS = { conn: { open: true, dataChannel: { bufferedAmount: busy }, send: function (m) { sent.push(m.type); } } }; tvSend({ type: 'o' }); tvSend({ type: 'o' }); tvSend({ type: 'swing', speed: 80 }); TVS = old; return sent; }, liveState: function () { return { friends: CLOUD.friends.length, map: JSON.stringify(PLAYING.map), at: PLAYING.at, busy: CLOUD.busy, logged: !!loggedIn() }; }, speedFor: function (wx, wy, wz, r, lin) { if (lin != null) { LIN.ok = true; LIN.vz = lin; LIN.vd = lin; } return strokeSpeed(wx, wy, wz, r); }, data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, soloFlight: soloFlight, setR: function (R) { if (TVS) TVS.R = R; } };
 })();
 </script>
 </body>

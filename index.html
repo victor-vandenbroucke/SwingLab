@@ -1014,22 +1014,23 @@ html{background-color:var(--topband,var(--topc))!important}
 .tb-bol,.tb-gloei{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .2s ease;will-change:transform;}
 .druppelbalk.met-bol:not(.wissel) .tb-bol,.druppelbalk.met-bol:not(.wissel) .tb-gloei{opacity:1}
 .tb-gloei{z-index:0;width:170px;height:100%;margin-left:-85px;
-  background:radial-gradient(closest-side, color-mix(in srgb, var(--topk,#2f7bff) 34%, transparent), transparent);}
-/* versie 104: de bol zoals in het voorbeeld: effen sportkleur, lichte rand, ruime gloed */
-.tb-bol{z-index:2;width:52px;height:52px;border-radius:50%;transform-origin:50% 50%;
-  background:radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--topk,#2f7bff) 78%, #fff) 0%, var(--topk,#2f7bff) 55%, color-mix(in srgb, var(--topk,#2f7bff) 82%, #000) 100%);
-  box-shadow:0 0 30px 4px color-mix(in srgb, var(--topk,#2f7bff) 45%, transparent),
-             0 6px 16px -8px color-mix(in srgb, var(--topk,#2f7bff) 60%, #000),
-             inset 0 0 0 1.5px color-mix(in srgb, var(--topk,#2f7bff) 50%, #fff),
-             inset 0 -6px 12px -6px color-mix(in srgb, var(--topk,#2f7bff) 60%, #000);}
-/* een zacht glansje bovenaan, zodat het een druppel blijft */
-.tb-bol::after{content:"";position:absolute;left:22%;top:8%;width:40%;height:26%;border-radius:50%;
-  background:radial-gradient(closest-side, rgba(255,255,255,.32), rgba(255,255,255,0));}
+  background:radial-gradient(closest-side, color-mix(in srgb, var(--topk,#2f7bff) 20%, transparent), transparent);}
+/* versie 112: een echte waterdruppel (SVG). De vorm komt uit druppelPad(); het licht valt erdoor zoals in water:
+   bovenaan donkerder, onderaan een lichte boog, en een scherpe weerspiegeling linksboven */
+.tb-bol{z-index:2;width:1px;height:1px;overflow:visible;}
+.dr-a{stop-color:color-mix(in srgb, var(--topk,#2f7bff) 72%, #000)}
+.dr-b{stop-color:var(--topk,#2f7bff)}
+.dr-c{stop-color:color-mix(in srgb, var(--topk,#2f7bff) 48%, #fff)}
+.dr-rand1{stop-color:color-mix(in srgb, var(--topk,#2f7bff) 45%, #000);stop-opacity:.55}
+.dr-rand2{stop-color:#fff;stop-opacity:.85}
+.dr-schaduw1{stop-color:color-mix(in srgb, var(--topk,#2f7bff) 55%, #000);stop-opacity:.42}
+.dr-schaduw2{stop-color:color-mix(in srgb, var(--topk,#2f7bff) 55%, #000);stop-opacity:0}
 /* iconen iets kleiner en namen iets voller, zoals in het voorbeeld */
 .druppelbalk .tb{gap:5px;font-size:11.5px;font-weight:600;}
 .druppelbalk .tb svg{width:21px;height:21px;}
 /* de tabs: icoon stijgt de bol in, de naam blijft in de balk */
 .druppelbalk .tb-rij{z-index:3;}
+.druppelbalk .tb span{padding-bottom:3px;margin-bottom:-3px;}
 .druppelbalk .tb{color:var(--tbtekst)!important;}
 .druppelbalk .tb.on{color:var(--tbtekst-aan)!important;}
 .druppelbalk .tb svg{position:relative;transform:translateY(calc(var(--til,0) * -16.5px)) scale(calc(1 + var(--til,0) * .08));transition:color .18s ease;}
@@ -1254,7 +1255,7 @@ html{background-color:var(--topband,var(--topc))!important}
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Alle gegevens wissen</button>
-  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 111</span></p>
+  <p class="foot">Je gegevens blijven op dit toestel. SwingLab heeft geen account nodig en stuurt niets door.<br><span id="versionLine">SwingLab versie 112</span></p>
   </section>
 </main>
 
@@ -2095,19 +2096,31 @@ function startTabbalk() {
       '<path class="tb-vul" fill="url(#tbVulG)"/><path class="tb-lijn"/>' +
     '</svg>' +
     '<span class="tb-gloei" aria-hidden="true"></span>' +
-    '<span class="tb-bol" aria-hidden="true"></span>' +
+    '<svg class="tb-bol" aria-hidden="true" focusable="false"><defs>' +
+      '<linearGradient id="drVul" gradientUnits="userSpaceOnUse" x1="-7" y1="-30" x2="7" y2="26"><stop offset="0" class="dr-a"/><stop offset=".5" class="dr-b"/><stop offset="1" class="dr-c"/></linearGradient>' +
+      '<linearGradient id="drRand" gradientUnits="userSpaceOnUse" x1="-8" y1="-26" x2="8" y2="26"><stop offset="0" class="dr-rand1"/><stop offset=".55" class="dr-rand1" style="stop-opacity:.12"/><stop offset="1" class="dr-rand2"/></linearGradient>' +
+      '<radialGradient id="drLicht" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(4 23) rotate(-10) scale(23 15)"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".45" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="drSchaduw"><stop offset="0" class="dr-schaduw1"/><stop offset="1" class="dr-schaduw2"/></radialGradient>' +
+      '<linearGradient id="drGlans" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>' +
+    '</defs>' +
+      '<ellipse cx="2" cy="25" rx="25" ry="9" fill="url(#drSchaduw)"/>' +
+      '<path class="dr-v" fill="url(#drVul)"/><path class="dr-v" fill="url(#drLicht)"/>' +
+      '<path class="dr-v" fill="none" stroke="url(#drRand)" stroke-width="1.4"/>' +
+      '<g class="dr-glans"><path d="M-19.5 -4C-19 -12 -13.5 -17.5 -6.5 -19C-4.6 -19.4 -4.2 -17 -6 -16.2C-11 -14 -14.4 -10 -15.8 -4C-16.4 -1.6 -19.6 -1.8 -19.5 -4Z" fill="url(#drGlans)"/><circle cx="-16.6" cy="3.2" r="1.5" fill="#fff" fill-opacity=".7"/></g>' +
+    '</svg>' +
     '<div class="tb-rij"></div>';
   document.body.appendChild(balk);
   var rij = balk.querySelector('.tb-rij'), vormSvg = balk.querySelector('.tb-vorm'),
       vul = balk.querySelector('.tb-vul'), lijn = balk.querySelector('.tb-lijn'),
-      bol = balk.querySelector('.tb-bol'), gloei = balk.querySelector('.tb-gloei');
+      bol = balk.querySelector('.tb-bol'), gloei = balk.querySelector('.tb-gloei'),
+      drVorm = Array.prototype.slice.call(bol.querySelectorAll('.dr-v')), drGlans = bol.querySelector('.dr-glans');
   var rustig = function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; };
   var sleutel = '', vorig = null, sleep = null, netGesleept = false;
   function knoppenVanNav() { return Array.prototype.slice.call(nav.querySelectorAll('button[data-view]')); }
   function actiefDoel() { var a = nav.querySelector('button[aria-current="page"]'); return a ? a.getAttribute('data-view') : null; }
 
   /* ---------- de vloeistof ---------- */
-  var F = { x: null, v: 0, xt: 0, vt: 0, doel: 0, w: 0, til: 0, tilNu: 0, loop: 0, last: 0, zien: false };
+  var F = { x: null, v: 0, xt: 0, vt: 0, doel: 0, w: 0, til: 0, tilNu: 0, tx: 0, ty: -1, vx: 0, vy: 0, q: 0, vq: 0, loop: 0, last: 0, zien: false };
   /* maten van de bol, in px */
   var BOL_R = 26,    /* straal van de bol */
       RING = 1,      /* de rand van de balk loopt recht in de bol over (zoals in het voorbeeld) */
@@ -2147,6 +2160,19 @@ function startTabbalk() {
     return d + 'L' + W + ' ' + (H - R) + 'A' + R + ' ' + R + ' 0 0 1 ' + (W - R) + ' ' + H +
                'L' + R + ' ' + H + 'A' + R + ' ' + R + ' 0 0 1 0 ' + (H - R) + 'Z';
   }
+  /* versie 112: de omtrek van de waterdruppel rond (0,0). (tx,ty) = waar de punt heen trekt, q = naschommelen (breed/smal) */
+  function druppelPad(R, tx, ty, q) {
+    var kracht = Math.min(1.5, Math.sqrt(tx * tx + ty * ty)), hoek = Math.atan2(ty, tx), e = .46 * kracht, n = 64, p = [], i;
+    for (i = 0; i < n; i++) {
+      var a = i / n * Math.PI * 2, b = Math.pow((1 + Math.cos(a - hoek)) / 2, 13);
+      var r = R * (1 - .03 * kracht + e * b);
+      p.push([Math.cos(a) * r * (1 + q), Math.sin(a) * r * (1 - q)]);
+    }
+    var m = function (u, v) { return ((u[0] + v[0]) / 2).toFixed(2) + ' ' + ((u[1] + v[1]) / 2).toFixed(2); };
+    var d = 'M' + m(p[n - 1], p[0]);
+    for (i = 0; i < n; i++) d += 'Q' + p[i][0].toFixed(2) + ' ' + p[i][1].toFixed(2) + ' ' + m(p[i], p[(i + 1) % n]);
+    return d + 'Z';
+  }
   var maat = { W: 0, H: 0 };
   function teken() {
     /* eerst alles meten, daarna pas schrijven */
@@ -2161,14 +2187,17 @@ function startTabbalk() {
     }
     var bollen = [], cx = 0;
     if (zien) {
-      var s = Math.min(.3, Math.abs(F.v) / 2400), t = 1 + F.tilNu * .08, rr = BOL_R + RING;
+      var s = Math.min(.16, Math.abs(F.v) / 4200), t = 1 + F.tilNu * .08, rr = BOL_R + RING;
       var sx = (1 + s) * t, sy = (1 - s * .5) * t, cy = BOL_Y - F.tilNu * 3;
       cx = F.x + F.w / 2;
       bollen.push({ cx: cx, cy: cy, rx: rr * sx, ry: rr * sy });
       /* het staartje: een kleinere bult die achter de bol aan vloeit */
       var d = Math.abs(F.x - F.xt);
       if (d > 1) { var ts = Math.max(.35, 1 - d / 200) * .8; bollen.push({ cx: F.xt + F.w / 2, cy: BOL_Y + 8, rx: rr * ts, ry: rr * ts }); }
-      bol.style.transform = 'translate(' + (cx - BOL_R).toFixed(2) + 'px,' + (cy - BOL_R).toFixed(2) + 'px) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
+      bol.style.transform = 'translate(' + cx.toFixed(2) + 'px,' + cy.toFixed(2) + 'px) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
+      var om = druppelPad(BOL_R, F.tx, F.ty, F.q);
+      drVorm.forEach(function (p) { p.setAttribute('d', om); });
+      drGlans.setAttribute('transform', 'translate(' + (F.tx * 2.5).toFixed(2) + ' ' + (F.q * 8).toFixed(2) + ') scale(' + (1 + F.q).toFixed(3) + ' ' + (1 - F.q).toFixed(3) + ')');
       gloei.style.transform = 'translateX(' + cx.toFixed(2) + 'px)';
     }
     balk.classList.toggle('met-bol', zien);
@@ -2185,20 +2214,25 @@ function startTabbalk() {
       b.classList.toggle('opgetild', c > .5);
     });
   }
-  /* een klein plopje van de bol als hij op een nieuwe tab aankomt */
-  function plop() {
-    if (rustig() || !bol.animate) return;
-    try { bol.animate([{ scale: '1' }, { scale: '.84', offset: .25 }, { scale: '1.07', offset: .6 }, { scale: '1' }], { duration: 480, easing: 'ease-out' }); } catch (e) {}
-  }
+  /* de druppel krijgt een duwtje als hij vertrekt en schommelt dan na */
+  function plop() { if (!rustig()) F.vq += 2.6; }
   function stap(tijd) {
     var dt = F.last ? Math.min(.032, (tijd - F.last) / 1000) : .016; F.last = tijd;
     var vast = sleep && sleep.actief, k = vast ? 950 : 330, c = vast ? 54 : 26;
+    var v0 = F.v;
     F.v += (k * (F.doel - F.x) - c * F.v) * dt; F.x += F.v * dt;
     F.vt += (340 * (F.x - F.xt) - 26 * F.vt) * dt; F.xt += F.vt * dt;
     F.tilNu += (F.til - F.tilNu) * Math.min(1, dt * 14);
+    /* de punt sleept achter de beweging aan en komt daarna terug bovenaan; de vorm schommelt na zoals water */
+    var dx = Math.max(-1.35, Math.min(1.35, -F.v / 420)), dy = -Math.max(.12, 1 - Math.abs(dx) * .85);
+    F.vx += (260 * (dx - F.tx) - 17 * F.vx) * dt; F.tx += F.vx * dt;
+    F.vy += (260 * (dy - F.ty) - 17 * F.vy) * dt; F.ty += F.vy * dt;
+    F.vq += (-520 * F.q - 8.5 * F.vq + Math.max(-26, Math.min(26, (Math.abs(F.v) - Math.abs(v0)) / dt * -.0022))) * dt;
+    F.q = Math.max(-.16, Math.min(.16, F.q + F.vq * dt));
     teken();
-    var rust = !vast && Math.abs(F.doel - F.x) < .3 && Math.abs(F.v) < 5 && Math.abs(F.x - F.xt) < .3 && Math.abs(F.vt) < 5 && Math.abs(F.til - F.tilNu) < .01;
-    if (rust) { F.x = F.xt = F.doel; F.v = F.vt = 0; F.tilNu = F.til; teken(); F.loop = 0; F.last = 0; return; }
+    var rust = !vast && Math.abs(F.doel - F.x) < .3 && Math.abs(F.v) < 5 && Math.abs(F.x - F.xt) < .3 && Math.abs(F.vt) < 5 && Math.abs(F.til - F.tilNu) < .01 &&
+      Math.abs(F.tx) < .01 && Math.abs(F.ty + 1) < .01 && Math.abs(F.q) < .003 && Math.abs(F.vq) < .05;
+    if (rust) { F.x = F.xt = F.doel; F.v = F.vt = 0; F.tilNu = F.til; F.tx = F.q = F.vx = F.vy = F.vq = 0; F.ty = -1; teken(); F.loop = 0; F.last = 0; return; }
     F.loop = requestAnimationFrame(stap);
   }
   function start() { if (!F.loop) { F.last = 0; F.loop = requestAnimationFrame(stap); } }
@@ -2244,7 +2278,7 @@ function startTabbalk() {
     F.w = w; F.doel = x; toonPil(true);
     if (F.x === null || rustig()) {
       if (F.loop) { cancelAnimationFrame(F.loop); F.loop = 0; }
-      F.x = F.xt = x; F.v = F.vt = 0; F.tilNu = F.til = 0; teken(); return;
+      F.x = F.xt = x; F.v = F.vt = 0; F.tilNu = F.til = 0; F.tx = F.q = F.vx = F.vy = F.vq = 0; F.ty = -1; teken(); return;
     }
     if (animeer) { start(); return; }
     if (!F.loop) { F.x = F.xt = x; F.v = F.vt = 0; teken(); }
@@ -4936,7 +4970,7 @@ sbInit();
   if (r === 'tv') setTimeout(openTv, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 111, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 112, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

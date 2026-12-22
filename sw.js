@@ -1,7 +1,11 @@
 /* SwingLab service worker: werkt offline na het eerste bezoek.
    Verhoog CACHE bij elke nieuwe versie zodat oude bestanden opgeruimd worden. */
-const CACHE = 'swinglab-v119';
-const ASSETS = ['./', './index.html', './play.html', './tv.html', './linkworx-wit.png', './linkworx-kleur.png', './manifest.webmanifest', './peerjs.min.js', './three.min.js', './three-extra.js', './rackets3d.js', './racketfoto.html', './speler-man-licht.glb', './speler-man-donker.glb', './speler-vrouw-licht.glb', './speler-vrouw-donker.glb', './supabase.js', './omweg.js', './591.supabase.js',
+const V = '120';
+const CACHE = 'swinglab-v120';
+// De 3D-spelers en kapsels (samen ruim 10 MB) veranderen bijna nooit: ze worden pas bewaard als je ze nodig hebt, en blijven staan bij een nieuwe versie.
+// Verandert er toch een .glb-bestand, verhoog dan dit nummer.
+const VAST = 'swinglab-3d-1';
+const ASSETS = ['./', './index.html', './play.html', './tv.html', './linkworx-wit.png', './linkworx-kleur.png', './manifest.webmanifest', './peerjs.min.js', './three.min.js', './three-extra.js', './rackets3d.js', './racketfoto.html', './spel.js?v=' + V, './sport-padel.js?v=' + V, './sport-tennis.js?v=' + V, './sport-pickleball.js?v=' + V, './supabase.js', './omweg.js', './591.supabase.js',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
 
 // Een nieuwe versie wacht tot de gebruiker in de app op "Activeren" tikt (zie index.html)
@@ -14,7 +18,7 @@ self.addEventListener('message', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== VAST).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -37,7 +41,7 @@ self.addEventListener('fetch', (e) => {
   }
   // Rest (iconen, lettertype): eerst uit de cache, anders online ophalen en bewaren
   e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-    if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+    if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(url.pathname.endsWith('.glb') ? VAST : CACHE).then((c) => c.put(req, copy)); }
     return res;
   })));
 });

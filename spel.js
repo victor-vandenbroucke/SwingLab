@@ -4716,7 +4716,7 @@ function renderTour(now, overlay) {
   var key = E.city + E.venue + S.sport;
   if (!G3.stad || G3.stadKey !== key) buildStadium3D(E);
   var c = court(), L = c.L, nY = L / 2, u = clamp((now - S.tour.t0) / S.tour.dur, 0, 1), e = u * u * (3 - 2 * u);
-  var indoor = !E.outdoor, play = camFor(1), R0 = indoor ? 21 : heeft(E, 'dakring') ? 23 : 27, H0 = indoor ? 12.5 : heeft(E, 'dakring') ? 21 : 23, R1 = nY - play.y, a = -1.75 * Math.PI * (1 - e);   // binnen: onder het dak blijven
+  var indoor = !E.outdoor, play = camFor(1), smal = E.hal && E.hal.breed < 25, R0 = smal ? E.hal.breed - 6 : indoor ? 21 : heeft(E, 'dakring') ? 23 : 27, H0 = smal ? 9.5 : indoor ? 12.5 : heeft(E, 'dakring') ? 21 : 23, R1 = nY - play.y, a = -1.75 * Math.PI * (1 - e);   // binnen: onder het dak blijven
   var R = R0 + (R1 - R0) * e, hgt = H0 + (play.z - H0) * Math.pow(e, 1.6);
   var pos = [Math.sin(a) * R, nY - Math.cos(a) * R, hgt], look = [0, nY + (L * 0.15) * e, 0.6 + 1.2 * e];
   var cam = G3.cam;

@@ -1187,6 +1187,53 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
 #tvplay:has(#tvPlay:not([hidden])) .rkface{inset:0!important;top:0!important;bottom:0!important;overflow:hidden}
 #tvplay .rkface svg,#tvplay .rkface img{position:absolute;left:50%;top:50%;transition:none;transform:translate(-50%,-50%) rotate(var(--rk-rot,0deg)) translateY(var(--rk-dy,0px))!important}
 #tvplay:not(.is-done):has(#tvPlay:not([hidden])) #tvStop{z-index:2;left:50%;right:auto;transform:translateX(-50%);width:max-content;padding:15px 22px!important;font-size:14px!important;border-radius:999px!important;color:#fff!important;background:rgba(14,18,28,.62)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+/* ===== VERSIE 122: donkere modus zonder lichtreflecties. Diepte komt alleen van schaduwen:
+   wat bovenop ligt werpt een donkere schaduw, wat ingedrukt of ingebouwd is heeft een schaduw aan de binnenkant ===== */
+@media (prefers-color-scheme:dark){
+  :root{
+    --lg2-tint:color-mix(in srgb, color-mix(in srgb, var(--topc,#0b0d10) 90%, var(--topk,#2f7bff)) 88%, transparent);
+    --lg2-fill:none;
+    --lg2-rand:rgba(0,0,0,.28);
+    --lg2-rim:inset 0 -12px 18px -16px rgba(0,0,0,.6);
+    --op:0 14px 26px -12px rgba(0,0,0,.72),0 3px 7px -2px rgba(0,0,0,.42);
+    --in:inset 0 3px 7px -2px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.18);
+    --kuil:rgba(0,0,0,.24);
+  }
+  /* bovenop */
+  .card,.today,.facts,.sumgrid div,.gcard,.adcard,.ana-grid div,.divprog,.gate-in,.update,.manual,#rankSheet .rk-kop{box-shadow:var(--lg2-rim),var(--op)!important}
+  .items button,.rk-opts button,.rk-sw button,.chips button,.mainmodes button,.avcats button,.pill,.pf-act,.xbtn,.dd,.av-coins,.brow,#view-profile .pf-code,#view-profile #meLogout,#view-profile #meDelete,.pfbadge{box-shadow:0 5px 11px -5px rgba(0,0,0,.6)!important}
+  .coins,.sportbar button{border:0;box-shadow:inset 0 0 0 1.5px var(--c,transparent),0 5px 11px -5px rgba(0,0,0,.6)}
+  /* knoppen: effen kleur met een schaduw eronder, geen glans en geen gekleurde gloed */
+  .start::after,.tvbtn::after{background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.18))}
+  .start,.tvbtn,.donebtn,.tossbtn{box-shadow:0 12px 22px -10px rgba(0,0,0,.75),0 3px 6px -2px rgba(0,0,0,.4)!important}
+  .divbadge{box-shadow:0 2px 5px -1px rgba(0,0,0,.5)}
+  .cardrank .rk-emb,#rankSheet .rk-kop-emb{filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+  /* ingebouwd */
+  .gcard details,.gcard .toggle,.rk-row,.seg{background-color:var(--kuil)!important;background-image:none!important;border-color:transparent!important;box-shadow:var(--in)!important}
+  input:not([type=checkbox]):not([type=range]),textarea{box-shadow:var(--in)}
+  /* gekozen: de sportkleur, zonder gloed */
+  .seg button[aria-pressed="true"]{background:color-mix(in srgb, var(--topk,#2f7bff) 42%, var(--topc,#0b0d10))!important;box-shadow:0 4px 9px -3px rgba(0,0,0,.65)!important}
+  .items button[aria-pressed="true"],.chips button[aria-pressed="true"],.rk-opts button[aria-pressed="true"],.rk-sw button[aria-pressed="true"],.mainmodes button[aria-pressed="true"]{outline-color:var(--lime)!important;box-shadow:var(--in)!important}
+  .items button[aria-pressed="true"],.rk-opts button[aria-pressed="true"],.rk-sw button[aria-pressed="true"],.mainmodes button[aria-pressed="true"]{background-color:color-mix(in srgb, var(--lime) 24%, var(--topc,#0b0d10))!important}
+  .avcats button[aria-pressed="true"]{box-shadow:var(--in)!important}
+  .dd-panel{box-shadow:0 20px 40px -10px rgba(0,0,0,.8),0 4px 10px -2px rgba(0,0,0,.45)!important}
+  .ptr{box-shadow:0 10px 24px -8px rgba(0,0,0,.65)}
+  /* indrukken maakt donkerder in plaats van lichter */
+  .drukgloed{mix-blend-mode:multiply;background:radial-gradient(circle at var(--gx) var(--gy), rgba(0,0,0,.42) 0%, transparent 70%)!important}
+  /* de balk en het bolletje */
+  .druppelbalk{--tbl:rgba(0,0,0,.34);--tbschaduw:0 18px 34px -12px rgba(0,0,0,.8),0 4px 10px -4px rgba(0,0,0,.45)}
+  .tb-gloei{display:none}
+  .dr-glans,.dr-licht{display:none}
+  .dr-a{stop-color:var(--topk,#2f7bff)}
+  .dr-b{stop-color:color-mix(in srgb, var(--topk,#2f7bff) 92%, #000)}
+  .dr-c{stop-color:color-mix(in srgb, var(--topk,#2f7bff) 70%, #000)}
+  .dr-rand1{stop-color:#000;stop-opacity:.12}
+  .dr-rand2{stop-color:#000;stop-opacity:.4}
+  .dr-schaduw1{stop-color:#000;stop-opacity:.62}
+  .dr-schaduw2{stop-color:#000;stop-opacity:0}
+}
+/* het adres van je laptop is gewone tekst: geen verkleurd vlak erachter */
+#tvSetup .urlbox{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 </style>
 </head>
 <body>
@@ -1316,7 +1363,7 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
   </section>
   <section class="gcard"><h3 class="gh"><span class="gi"><svg class="li" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>Over SwingLab</h3>
   <button type="button" class="danger" id="btnReset">Slagen en records wissen</button>
-  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 121</span></p>
+  <p class="foot">Je slagen, instellingen en punten worden bij je account bewaard, zodat je ze op elk toestel terugziet. Je vrienden zien je scores, en in de ranglijst staan je naam en SwingPoints.<br><span id="versionLine">SwingLab versie 122</span></p>
   </section>
 </main>
 
@@ -2200,7 +2247,7 @@ function startTabbalk() {
       '<linearGradient id="drGlans" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>' +
     '</defs>' +
       '<ellipse cx="2" cy="25" rx="25" ry="9" fill="url(#drSchaduw)"/>' +
-      '<path class="dr-v" fill="url(#drVul)"/><path class="dr-v" fill="url(#drLicht)"/>' +
+      '<path class="dr-v" fill="url(#drVul)"/><path class="dr-v dr-licht" fill="url(#drLicht)"/>' +
       '<path class="dr-v" fill="none" stroke="url(#drRand)" stroke-width="1.4"/>' +
       '<g class="dr-glans"><path d="M-19.5 -4C-19 -12 -13.5 -17.5 -6.5 -19C-4.6 -19.4 -4.2 -17 -6 -16.2C-11 -14 -14.4 -10 -15.8 -4C-16.4 -1.6 -19.6 -1.8 -19.5 -4Z" fill="url(#drGlans)"/><circle cx="-16.6" cy="3.2" r="1.5" fill="#fff" fill-opacity=".7"/></g>' +
     '</svg>' +
@@ -5235,7 +5282,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 121, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 122, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

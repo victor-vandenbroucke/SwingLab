@@ -2152,6 +2152,17 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
 .du-kop:first-child{margin-top:4px}
 @media (prefers-color-scheme:dark){.dl-blok{background:var(--kuil)}}
 @media (max-width:359px){.dl button{font-size:13.5px}.dl-wie .avatar{width:48px;height:48px}.dl-code{font-size:21px}}
+/* ---------- VERSIE 165: Voortgang met minder kleur (vraag van Victor). Alles neutraal, alleen de sportkleur als accent; sport en metaal zitten nog in een klein puntje of in het icoon ---------- */
+#view-stats .vg-vlam:not(.uit){background:color-mix(in srgb,var(--lime) 18%,transparent);color:var(--ink);box-shadow:none}#view-stats .vg-vlam:not(.uit) .li{fill:color-mix(in srgb,var(--lime) 45%,transparent)}
+#view-stats .vg-tel.goed{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
+.tr-metaal i:not(.rest){background:var(--lime)}.tr-metaal{gap:0;height:9px}
+.tr-kaart .tr-ic{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+.tr-wat .vg-balk i{background:color-mix(in srgb,var(--ink) 45%,transparent)}
+#view-stats .vg-recs>div,#view-stats .vg-recs>.leeg{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.vg-recs span::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--sc);vertical-align:1px}.vg-recs .leeg span::before{opacity:.35}
+#view-stats .vg-ses .vg-ring::before{background:conic-gradient(color-mix(in srgb,var(--ink) 55%,transparent) var(--pct),color-mix(in srgb,var(--ink) 10%,transparent) 0)}
+@media (max-width:359px){.vg-recs span{font-size:12.5px}.vg-recs span::before{width:7px;height:7px;margin-right:4px}}
+@media (prefers-color-scheme:dark){.tr-kaart .tr-ic{background:rgba(255,255,255,.08);color:var(--ink)}#view-stats .vg-recs>div,#view-stats .vg-recs>.leeg{background:var(--kuil)}}
 </style>
 </head>
 <body>
@@ -2262,7 +2273,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 164</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 165</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -7568,7 +7579,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 164, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 165, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

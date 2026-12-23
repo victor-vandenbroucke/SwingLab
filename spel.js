@@ -2018,7 +2018,8 @@ function renderRacketStudio(now) {
 var DONKER = null; try { DONKER = matchMedia('(prefers-color-scheme: dark)'); } catch (e) {}
 function studioGrond() {
   var d = DONKER && DONKER.matches, g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, d ? '#3a475c' : '#e6ecf4'); g.addColorStop(1, d ? '#182130' : '#a9b9ce'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); return d;
+  var k = STUDIO.grond ? STUDIO.grond[d ? 'donker' : 'licht'] : d ? ['#3a475c', '#182130'] : ['#e6ecf4', '#a9b9ce'];   /* de vriendpagina geeft de kleur van de divisie mee */
+  g.addColorStop(0, k[0]); g.addColorStop(1, k[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); return d;
 }
 function renderStudio(now) {
   if (STUDIO.solo && STUDIO.focus === 'racket' && G3 && USE3D) { renderRacketStudio(now); return; }
@@ -2030,7 +2031,7 @@ function renderStudio(now) {
   st.ring.material.color.set(SPORT_HEX[S.sport]);
   if (STUDIO.solo) { st.scene.background = null; var dk = PLAYERS3D[modelFor(STUDIO.chars[0].av)].dark; st.hemi.intensity = dk ? 1.05 : 0.8;   /* anders zie je het gezicht van een donkere speler amper */ st.floor.material.color.set(donker ? (dk ? '#0f141d' : '#1b2433') : dk ? '#31343a' : '#565a63'); }
   STUDIO.chars.forEach(function (c, i) {
-    var w = st.w[i], a = STUDIO.anim, thc = (STUDIO.rot || 0) * Math.PI / 180, sg = i === 0 ? 1 : -1; w.av = c.av; w.name = c.name != null ? c.name : c.label;
+    var w = st.w[i], a = STUDIO.juich > now ? 'juichen' : STUDIO.anim, thc = (STUDIO.rot || 0) * Math.PI / 180, sg = i === 0 ? 1 : -1; w.av = c.av; w.name = c.name != null ? c.name : c.label;
     var off = STUDIO.chars.length === 1 ? 0 : 0.75;
     w.x = sg * off * Math.cos(thc); w.y = -sg * off * Math.sin(thc);          // altijd naast elkaar, ook als de camera rond draait (alleen: in het midden)
     w.spd = a === 'wandelen' ? 1.3 : a === 'lopen' ? 4.6 : 0; w.runPh = (w.runPh || 0) + dt * w.spd * 2.4;
@@ -2055,9 +2056,12 @@ function renderStudio(now) {
     R = STUDIO.camR; ty = STUDIO.camTy; camY = STUDIO.camY;
   }
   if (STUDIO.portrait && st.chars[0] && st.chars[0].B.head) { var hp = wpos(st.chars[0].B.head); R = 1.05; ty = hp.y + 0.02; cam.fov = 30; cam.position.set(0, hp.y + 0.06, -R); cam.lookAt(0, ty, 0); cam.aspect = W / H; cam.updateProjectionMatrix(); G3.r.render(st.scene, cam); ctx.drawImage(G3.r.domElement, 0, 0, W, H); portraitTick(); return; }
-  cam.aspect = W / H; cam.fov = 30; if (window.__studioLook) ty = window.__studioLook; cam.position.set(Math.sin(th) * R, camY, -Math.cos(th) * R); cam.lookAt(0, ty, 0); cam.updateProjectionMatrix();
+  cam.aspect = W / H; cam.fov = 30; if (window.__studioLook) ty = window.__studioLook; cam.position.set(Math.sin(th) * R, camY, -Math.cos(th) * R); cam.lookAt(0, ty, 0);
+  if (STUDIO.vriend) cam.setViewOffset(W, H, -W * 0.23, 0, W, H);   /* links staat de naam */
+  cam.updateProjectionMatrix();
   G3.r.render(st.scene, cam);
   ctx.drawImage(G3.r.domElement, 0, 0, W, H);
+  if (STUDIO.vriend && !STUDIO.wacht && !STUDIO.gemeld) { STUDIO.gemeld = true; if (!STUDIO.rustig) STUDIO.juich = now + 2600; try { parent.postMessage({ type: 'swinglab-speler-ok' }, location.origin); } catch (e) {} }
   // naam boven elk karakter
   st.chars.forEach(function (H3, i) {
     if (!H3 || !STUDIO.chars[i]) return;
@@ -2206,17 +2210,19 @@ function startSolo() {
   document.body.classList.add('solo');
   STUDIO = { anim: 'staan', rot: 0, zoom: 1.35, solo: true, wacht: performance.now() + 1500, chars: [{ label: '', av: soloAv(null) }] };
   document.body.classList.add('studio');
+  STUDIO.vriend = /[?&]vriend=1/.test(location.search); STUDIO.rustig = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (STUDIO.vriend) { STUDIO.wacht = performance.now() + 8000; STUDIO.rot = 14; }
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin) return; var m = e.data || {};
     if (m.type === 'swinglab-focus') { if (m.focus === 'racket' && STUDIO.focus !== 'racket') { STUDIO.rkY = -0.5; STUDIO.rkX = 0.06; STUDIO.rkAuto = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } STUDIO.focus = m.focus; return; }
-    if (m.type === 'swinglab-av') { STUDIO.wacht = 0; STUDIO.chars[0].av = soloAv(m.av); STUDIO.chars[0].name = m.name || ''; if (START.SPORT[m.sport]) S.sport = m.sport; else if (m.sport) START.metSport(m.sport, function () { S.sport = m.sport; }); }
+    if (m.type === 'swinglab-av') { STUDIO.wacht = 0; if (m.grond) STUDIO.grond = m.grond; STUDIO.chars[0].av = soloAv(m.av); STUDIO.chars[0].name = m.name || ''; if (START.SPORT[m.sport]) S.sport = m.sport; else if (m.sport) START.metSport(m.sport, function () { S.sport = m.sport; }); }
   });
   // draaien met je vinger
   var drag = null, el = document.getElementById('cv') || document.body;
   el.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, r: STUDIO.rot || 0, ry: STUDIO.rkY || 0, rx: STUDIO.rkX || 0 }; STUDIO.rkAuto = false; try { el.setPointerCapture(e.pointerId); } catch (_) {} });
   el.addEventListener('pointermove', function (e) { if (drag && STUDIO.focus === 'racket') { STUDIO.rkY = drag.ry + (e.clientX - drag.x) * 0.012; STUDIO.rkX = Math.max(-1.2, Math.min(1.2, drag.rx + (e.clientY - drag.y) * 0.009)); } else if (drag) STUDIO.rot = drag.r + (e.clientX - drag.x) * 0.6; });   /* versie 108: draait mee met je vinger */
-  ['pointerup', 'pointercancel'].forEach(function (t) { el.addEventListener(t, function () { drag = null; }); });
-  el.style.touchAction = 'none';
+  ['pointerup', 'pointercancel'].forEach(function (t) { el.addEventListener(t, function (e) { if (STUDIO.vriend && drag && t === 'pointerup' && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 8) STUDIO.juich = performance.now() + 2600; drag = null; }); });   /* tik op je vriend: juichen */
+  el.style.touchAction = STUDIO.vriend ? 'pan-y' : 'none';
   try { parent.postMessage({ type: 'swinglab-solo-ready' }, location.origin); } catch (e) {}
   if (/[?&]portrait=1/.test(location.search)) {
     STUDIO.portrait = true; STUDIO.jobs = [];

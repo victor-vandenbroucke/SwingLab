@@ -2173,6 +2173,16 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
 .vink input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 /* ---------- VERSIE 171: link naar de privacyverklaring ---------- */
 .pv-link{display:flex;align-items:center;justify-content:center;min-height:44px}
+/* ---------- VERSIE 173: twee meldingen tegelijk, elk op een helft (vraag van Victor) ---------- */
+.meld{--mw:min(460px,calc(100% - 24px));right:auto;margin:0;width:var(--mw);left:calc(50% - var(--mw)/2);transition:width .3s,left .3s}
+.meld:not([hidden])~.md-top{display:block}
+.meld.half{width:calc(var(--mw)/2 - 4px);height:var(--mh,auto);padding:14px;border-radius:22px}
+#toast2.half{left:calc(50% + 4px)}
+.meld.half .md-ic{position:relative;inset:auto;display:block;width:34px;height:34px;margin:0 0 8px;opacity:1!important;transform:none}
+.meld.half .md-t{min-height:0;padding-right:0;justify-content:flex-start}
+.meld.half .md-t b{font-size:16.5px;line-height:1.18;hyphens:auto;-webkit-hyphens:auto}
+.meld.half .md-t small{font-size:14px;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+@media (prefers-reduced-motion:reduce){.meld{transition:none}}
 </style>
 </head>
 <body>
@@ -2283,7 +2293,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 172</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 173</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2781,7 +2791,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   </div>
 </div>
 
-<div class="meld" id="toast" role="status" aria-live="polite" hidden></div><i class="md-top" aria-hidden="true"></i>
+<div class="meld" id="toast" role="status" aria-live="polite" hidden></div><div class="meld" id="toast2" role="status" aria-live="polite" hidden></div><i class="md-top" aria-hidden="true"></i>
 
 <script src="config.js"></script>
 <script src="omweg.js"></script>
@@ -3592,7 +3602,7 @@ function sliderHTML(sport, field, label, val, min, max) {
 }
 
 /* ---------- VERSIE 145: elke melding is dezelfde donkere balk (vraag van Victor): kruisje, titel, korte regel, beeld rechts.
-   meld(soort, titel, regel): nieuwe melding. Komen er meer tegelijk, dan volgen ze elkaar op.
+   meld(soort, titel, regel): nieuwe melding. Twee tegelijk staan naast elkaar (versie 173), de rest volgt daarna.
    vraag(soort, titel, regel, knop): zelfde balk met een knop, in plaats van het grijze venster van iPhone. Geeft true of false. ---------- */
 var MELD_IC = {
   goed: ['#22a559', '<path d="m5 12.5 4.5 4.5L19 7.5"/>'], fout: ['#e0483e', '<path d="M12 4.5v9.5M12 19h.01" stroke-width="3"/>'], let: ['#e8912d', '<path d="M12 4.5v9.5M12 19h.01" stroke-width="3"/>'],
@@ -3602,7 +3612,7 @@ var MELD_IC = {
   duel: ['#7a4be0', '<path d="M13.500 3.500 6 13.500h5l-.8 7L18 10.500h-5z"/>'], gsm: ['sport', '<rect x="7.500" y="3.500" width="9" height="17" rx="2.500"/><path d="M11 17.500h2"/>'], weg: ['#e0483e', '<path d="M5 7.500h14M9.500 7.500V5h5v2.500M7 7.500l.8 11.500h8.400L17 7.500"/>'],
   slot: ['#7a4be0', '<rect x="5.500" y="11" width="13" height="9" rx="2.500"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>'], uit: ['#6b7687', '<path d="M10 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3M14.500 8.500 18 12l-3.500 3.500M18 12H9.500"/>']
 };
-var MELD = { rij: [], nu: null, t: 0 };
+var MELD = { rij: [], vak: ['toast', 'toast2'].map(function (id) { return { el: $(id), m: null, t: 0, eind: 0, uit: false, vast: false }; }) };
 /* [kleur van de kaart, groot beeld rechts] */
 function meldBeeld(s) {
   if (s === 'punten') return ['#ffc93c', '<span class="md-ic md-vol"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10.500" fill="#e79f12"/><circle cx="12" cy="12" r="8" fill="#ffd765"/><path d="M14.700 9.200c-.5-1-1.500-1.500-2.700-1.500-1.500 0-2.700.8-2.700 2.100 0 2.900 5.500 1.400 5.500 4.300 0 1.400-1.300 2.200-2.800 2.200-1.300 0-2.400-.6-2.900-1.600" stroke="#a86a00" stroke-width="2.200"/></svg></span>'];
@@ -3612,20 +3622,40 @@ function meldBeeld(s) {
 }
 function meld(soort, kop, tekst, ms) { meldRij({ s: soort, k: kop, r: tekst || '', ms: ms || Math.min(7000, 3200 + 45 * (kop + (tekst || '')).length) }); }
 function vraag(soort, kop, tekst, knop, nee) { return new Promise(function (ok) { meldRij({ s: soort, k: kop, r: tekst || '', knop: knop, nee: nee, ok: ok }); }); }
+/* versie 173: twee plaatsen. Komen er twee meldingen tegelijk, dan krijgen ze elk een helft, zodat je ze allebei kunt lezen (vraag van Victor).
+   Vroeger schoof de tweede over de eerste. Een vraag of een melding met puntjes staat altijd alleen; de rest wacht in MELD.rij. */
+function meldAlleen(m) { return !!(m.knop || m.lijst); }
 function meldRij(m) {
-  var n = MELD.nu;
-  if (n && n.k === m.k && n.r === m.r && !n.knop && !m.knop) { meldKlok(m.ms); return; }                      /* dezelfde melding nog eens: gewoon langer laten staan */
-  if (m.knop) { MELD.rij = MELD.rij.filter(function (x) { return !x.knop; }); if (n && n.knop) n.ok(false); }      /* een nieuwe vraag gaat voor */
-  if (m.knop) MELD.rij.unshift(m); else MELD.rij.push(m);
-  if (MELD.rij.length > 4) MELD.rij.splice(1, 1);
-  if (!n || m.knop) meldVolgende(); else if (!n.knop && !n.lijst) meldKlok(Math.min(1500, n.ms));
+  var V = MELD.vak, zelfde = function (x) { return x && x.k === m.k && x.r === m.r && !x.knop && !m.knop; };
+  var al = V.filter(function (v) { return zelfde(v.m); })[0];
+  if (al) { if (!meldAlleen(al.m)) meldKlok(al, Math.max(m.ms || 0, al.eind - Date.now())); return; }           /* dezelfde melding nog eens: gewoon langer laten staan */
+  if (MELD.rij.some(zelfde)) return;
+  if (m.knop) {      /* een nieuwe vraag gaat voor. Wat er stond, komt daarna terug */
+    MELD.rij = MELD.rij.filter(function (x) { if (x.knop) x.ok(false); return !x.knop; });
+    var terug = [];
+    V.forEach(function (v) { if (v.m) { if (v.m.knop) v.m.ok(false); else terug.push(v.m); } clearTimeout(v.t); v.m = null; v.uit = v.vast = false; v.el.hidden = true; v.el.classList.remove('uit', 'half'); });
+    MELD.rij = [m].concat(terug, MELD.rij);
+  } else MELD.rij.push(m);
+  if (MELD.rij.length > 6) MELD.rij.splice(1, 1);
+  meldVul();
 }
-function meldKlok(ms) { clearTimeout(MELD.t); if (ms) MELD.t = setTimeout(meldVolgende, ms); }
-function meldVolgende() {
-  var el = $('toast'), m = MELD.nu = MELD.rij.shift() || null; clearTimeout(MELD.t);
-  if (!m) { el.classList.add('uit'); MELD.t = setTimeout(function () { if (!MELD.nu) el.hidden = true; }, 340); return; }
-  var b = meldBeeld(m.s), kl = kaartKleur(b[0]), meer = m.lijst && m.lijst.length > 3;
-  el.style.setProperty('--m1', kl[0]); el.style.setProperty('--m2', kl[1]); el.classList.toggle('licht', !!kl[2]);
+function meldVul() {
+  var a = MELD.vak[0], b = MELD.vak[1], m = MELD.rij[0];
+  if (!m || a.uit || b.uit) return;                                                                  /* eerst rustig laten weggaan */
+  if ((a.m && meldAlleen(a.m)) || (b.m && meldAlleen(b.m)) || (meldAlleen(m) && (a.m || b.m)) || (a.m && b.m)) {
+    [a, b].forEach(function (v) { if (v.m && !meldAlleen(v.m)) meldKlok(v, Math.min(3500, v.eind - Date.now())); });     /* er wacht iets: niet te lang blijven staan */
+    return;
+  }
+  MELD.rij.shift(); meldToon(a.m ? b : a, m); meldVul();
+}
+function meldKlok(v, ms) { clearTimeout(v.t); v.eind = Date.now() + ms; if (!v.vast) v.t = setTimeout(function () { meldWeg(v); }, Math.max(0, ms)); }
+function meldWeg(v) {
+  if (!v.m) return; clearTimeout(v.t); v.m = null; v.uit = true; v.vast = false; v.el.classList.add('uit');
+  v.t = setTimeout(function () { v.uit = false; v.el.hidden = true; v.el.classList.remove('uit', 'half'); meldVul(); }, 340);
+}
+function meldToon(v, m) {
+  var el = v.el, p = MELD.vak[v === MELD.vak[0] ? 1 : 0], b = meldBeeld(m.s), kl = kaartKleur(b[0]), meer = m.lijst && m.lijst.length > 3;
+  v.m = m; el.style.setProperty('--m1', kl[0]); el.style.setProperty('--m2', kl[1]); el.classList.toggle('licht', !!kl[2]);
   el.innerHTML = b[1] + '<span class="md-t"><b>' + esc(m.k) + '</b>' + (m.r ? '<small>' + esc(m.r) + '</small>' : '') + '</span>' +
     /* versie 154: puntjes eronder. Zo'n melding blijft staan tot je ze sluit */
     (m.lijst ? '<ul class="md-lijst">' + m.lijst.map(function (x) { return '<li class="' + x[0] + '">' + esc(x[1]) + '</li>'; }).join('') + '</ul>' : '') +
@@ -3633,26 +3663,31 @@ function meldVolgende() {
       : m.lijst ? '<span class="md-k">' + (meer ? '<button type="button" class="md-knop md-meer" data-md="meer">Toon alle ' + m.lijst.length + '</button>' : '') + '<button type="button" class="md-knop ja" data-md="nee">Oké</button></span>'
       : '<button type="button" class="md-dicht" data-md="nee">Sluiten</button>');
   el.classList.toggle('vraag', !!m.knop); el.classList.toggle('lijst', !!m.lijst); el.setAttribute('role', m.knop ? 'alertdialog' : 'status');
-  meldPlek(); el.classList.remove('uit'); el.hidden = false; el.style.transform = ''; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
-  if (!m.knop && !m.lijst) meldKlok(MELD.rij.length ? 1500 : m.ms);
+  meldPlek(); el.classList.remove('uit'); el.classList.toggle('half', !!p.m); p.el.classList.toggle('half', !!p.m); el.hidden = false;
+  el.style.transform = ''; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  if (meldAlleen(m)) return;
+  if (!p.m) { meldKlok(v, m.ms); return; }
+  /* samen in beeld: even hoog, en samen lang genoeg om ze allebei te lezen */
+  var twee = [el, p.el]; twee.forEach(function (x) { x.style.setProperty('--mh', 'auto'); x.style.transition = 'none'; });
+  var h = Math.max(el.offsetHeight, p.el.offsetHeight); twee.forEach(function (x) { x.style.setProperty('--mh', h + 'px'); void x.offsetWidth; x.style.transition = ''; });
+  var ms = Math.max(p.eind - Date.now(), m.ms) + 1200; meldKlok(v, ms); meldKlok(p, ms);
 }
-function meldDicht(ja) { var m = MELD.nu; if (!m) return; meldVolgende(); if (m.knop) m.ok(!!ja); if (m.na) m.na(); }
+function meldDicht(v, ja) { var m = v.m; if (!m) return; meldWeg(v); if (m.knop) m.ok(!!ja); if (m.na) m.na(); }
 /* versie 146: altijd bovenaan, onder de statusbalk (vraag van Victor): zo staat een melding nooit in de weg van de tabbalk, de koopbalk of het toetsenbord.
    Schuift een iPhone het beeld op voor het toetsenbord, dan schuift de melding mee */
 function meldPlek() {
-  var vv = window.visualViewport; $('toast').style.setProperty('--mb', Math.round(vv ? Math.max(0, vv.offsetTop) : 0) + 'px');
+  var vv = window.visualViewport, y = Math.round(vv ? Math.max(0, vv.offsetTop) : 0) + 'px';
+  MELD.vak.forEach(function (v) { v.el.style.setProperty('--mb', y); });
 }
-(function () {
-  document.addEventListener('DOMContentLoaded', zet); if (document.readyState !== 'loading') zet();
-  function zet() {
-    var el = $('toast'), y0 = null, dy = 0; if (!el || el._md) return; el._md = true;
-    el.addEventListener('click', function (e) { var b = e.target.closest('[data-md]'); if (b) { e.stopPropagation(); if (b.getAttribute('data-md') === 'meer') { var ul = el.querySelector('.md-lijst'), op = ul.classList.toggle('open'); b.textContent = op ? 'Toon minder' : 'Toon alle ' + ul.children.length; return; } meldDicht(b.getAttribute('data-md') === 'ja'); } else if (MELD.nu && !MELD.nu.knop && !MELD.nu.lijst) meldDicht(false); });   /* een gewone melding: tik ergens op de kaart */
-    el.addEventListener('touchstart', function (e) { y0 = e.target.closest('.md-lijst.open') ? null : e.touches[0].clientY; dy = 0; clearTimeout(MELD.t); }, { passive: true });   /* vinger erop: ze blijft staan */
-    el.addEventListener('touchmove', function (e) { if (y0 == null) return; dy = e.touches[0].clientY - y0; dy = dy > 0 ? Math.sqrt(dy) * 1.6 : dy; el.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
-    el.addEventListener('touchend', function () { if (dy < -26) meldDicht(false); else { el.style.transform = ''; if (MELD.nu && !MELD.nu.knop && !MELD.nu.lijst) meldKlok(2000); } y0 = null; });
-    if (window.visualViewport) ['resize', 'scroll'].forEach(function (n) { window.visualViewport.addEventListener(n, function () { if (MELD.nu) meldPlek(); }); });
-  }
-})();
+MELD.vak.forEach(function (v) {
+  var el = v.el, y0 = null, dy = 0;
+  el.addEventListener('click', function (e) { var b = e.target.closest('[data-md]'); if (b) { e.stopPropagation(); if (b.getAttribute('data-md') === 'meer') { var ul = el.querySelector('.md-lijst'), op = ul.classList.toggle('open'); b.textContent = op ? 'Toon minder' : 'Toon alle ' + ul.children.length; return; } meldDicht(v, b.getAttribute('data-md') === 'ja'); } else if (v.m && !meldAlleen(v.m)) meldDicht(v, false); });   /* een gewone melding: tik ergens op de kaart */
+  el.addEventListener('touchstart', function (e) { y0 = e.target.closest('.md-lijst.open') ? null : e.touches[0].clientY; dy = 0; if (v.m) { v.vast = true; clearTimeout(v.t); } }, { passive: true });   /* vinger erop: ze blijft staan */
+  el.addEventListener('touchmove', function (e) { if (y0 == null) return; dy = e.touches[0].clientY - y0; dy = dy > 0 ? Math.sqrt(dy) * 1.6 : dy; el.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
+  var los = function () { v.vast = false; if (dy < -26) meldDicht(v, false); else { el.style.transform = ''; if (v.m && !meldAlleen(v.m)) meldKlok(v, 2000); } y0 = null; };
+  el.addEventListener('touchend', los); el.addEventListener('touchcancel', function () { dy = 0; los(); });
+});
+if (window.visualViewport) ['resize', 'scroll'].forEach(function (n) { window.visualViewport.addEventListener(n, function () { if (MELD.vak[0].m || MELD.vak[1].m) meldPlek(); }); });
 /* een losse zin als melding: twee zinnen worden titel en regel */
 function toast(msg, ms, soort) {
   var m = /^(.{4,46}?)[.!?] (.+)$/.exec(msg || '');
@@ -6377,7 +6412,7 @@ function legAf() {
 /* berichten van een beheerder: hooguit om de 3 minuten kijken, nooit tijdens het spelen. Pas weg als je de melding sluit */
 var BER = { at: 0, bezig: false };
 function berHaal(nu) {
-  if (!loggedIn() || BER.bezig || (!nu && Date.now() - BER.at < 180000) || !$('train').hidden || !$('tvplay').hidden || (MELD.nu && MELD.nu.ber)) return;
+  if (!loggedIn() || BER.bezig || (!nu && Date.now() - BER.at < 180000) || !$('train').hidden || !$('tvplay').hidden || MELD.vak.some(function (v) { return v.m && v.m.ber; }) || MELD.rij.some(function (m) { return m.ber; })) return;
   var id = ME.id; BER.at = Date.now(); BER.bezig = true;
   q(SB.from('beheer_berichten').select('id, wat').eq('user_id', id).order('id').limit(50)).then(function (rijen) {
     BER.bezig = false; if (!rijen || !rijen.length || !ME || ME.id !== id) return;
@@ -7615,7 +7650,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 172, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 173, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

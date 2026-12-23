@@ -83,7 +83,11 @@ body.solo{background:linear-gradient(#e6ecf4,#a9b9ce)}
 .pairtip{margin-top:2.4vh;font-size:1.7vh;line-height:1.5;color:rgba(255,255,255,.72);max-width:56vh}
 #watch{position:fixed;inset:0;z-index:99;background:#000;display:none;align-items:center;justify-content:center}
 #watch video{width:100%;height:100%;object-fit:contain}
-#watch p{position:absolute;left:0;right:0;bottom:3vh;text-align:center;color:rgba(255,255,255,.7);font:600 1.8vh system-ui,sans-serif}
+#watch p{position:absolute;left:24px;right:24px;bottom:calc(20px + env(safe-area-inset-bottom,0px));margin:0;text-align:center;color:rgba(255,255,255,.8);font:600 15px/1.4 system-ui,sans-serif;transition:opacity .4s}
+#watch.stil video{visibility:hidden}
+#watch.stil p{bottom:auto;top:50%;transform:translateY(-50%);font-size:18px;color:#fff;white-space:pre-line}
+#watchX{position:absolute;z-index:2;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));width:44px;height:44px;padding:0;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(40,44,54,.72);cursor:pointer}
+#watchX svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 body.watching #watch{display:flex}
 .mcall{margin-top:.4vh;text-align:center;font-size:1.4vh;font-weight:700;color:var(--lime)}
 .mrow .srv{width:1.4vh;height:1.4vh;border-radius:50%;background:var(--lime);visibility:hidden}
@@ -236,7 +240,7 @@ body.match .hud-top{display:none!important}
 <body>
 <canvas id="cv" aria-hidden="true"></canvas>
 
-<div id="watch"><video id="watchVideo" autoplay playsinline muted></video><p id="watchMsg">Verbinden…</p></div>
+<div id="watch"><video id="watchVideo" autoplay playsinline muted></video><p id="watchMsg" role="status">Verbinden…</p><button type="button" id="watchX" aria-label="Stop met kijken"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <section id="pair" class="layer">
   <div class="pairgrid">
     <div>
@@ -319,7 +323,7 @@ body.match .hud-top{display:none!important}
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '177';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '178';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek);
 function $(id) { return document.getElementById(id); }
@@ -473,19 +477,31 @@ function startPeer() {
 /* ---------- Online meekijken met het scherm van iemand anders (hiervoor is het spel niet nodig) ---------- */
 function startWatch(code) {
   document.body.classList.add('watching');
-  var msg = $('watchMsg'), vid = $('watchVideo');
+  /* versie 178: duidelijke tekst als er geen beeld (meer) is, een kruisje om terug te gaan en volledig scherm op iPhone */
+  var msg = $('watchMsg'), vid = $('watchVideo'), kader = $('watch'), klok = 0, einde = false, live = false;
+  function zeg(t, stil, dim) { clearTimeout(klok); msg.textContent = t; msg.style.opacity = '1'; kader.classList.toggle('stil', !!stil); if (dim) klok = setTimeout(function () { msg.style.opacity = '0'; }, 4000); }
+  function straks(ms, t) { clearTimeout(klok); klok = setTimeout(function () { zeg(t, true); }, ms); }
+  function toonLive() { live = true; zeg('Live · tik voor volledig scherm', false, true); }
+  function stop(t) { if (einde) return; einde = true; zeg(t, true); try { pw.destroy(); } catch (e) {} }
+  $('watchX').addEventListener('click', function (e) { e.stopPropagation(); try { pw.destroy(); } catch (er) {} location.href = 'index.html'; });
+  zeg('Verbinden…', true); straks(15000, 'Verbinden lukt niet.\nProbeer een ander wifi of mobiele data.');
   var pw = new Peer(undefined, Object.assign({ debug: 0 }, window.SWINGLAB_PEER_OPTS || {}));
   pw.on('open', function () {
     var c = pw.connect('swinglab-' + code, { metadata: { watch: true }, reliable: true });
-    c.on('open', function () { msg.textContent = 'Verbonden met ' + code + '. Wachten op beeld…'; });
-    c.on('close', function () { msg.textContent = 'Verbinding met ' + code + ' verbroken.'; });
+    c.on('open', function () { if (live) return; zeg('Even wachten op beeld…', true); straks(15000, 'Nog geen beeld.\nHet begint vanzelf als het spel start.'); });
+    c.on('data', function (m) { if (!m) return; if (m.type === 'vol') stop('Er kijken al 3 mensen mee.\nProbeer het straks nog eens.'); else if (m.type === 'pauze') zeg('De speler is even weg.\nHet beeld komt vanzelf terug.', true); else if (m.type === 'live' && live) toonLive(); });
+    c.on('close', function () { stop('Het spel is gestopt.'); });
   });
   pw.on('call', function (call) {
     call.answer();
-    call.on('stream', function (st) { vid.srcObject = st; vid.play().catch(function () {}); msg.textContent = 'Live van scherm ' + code + ' · tik voor volledig scherm'; setTimeout(function () { msg.style.opacity = '0.35'; }, 4000); });
+    call.on('stream', function (st) { if (vid.srcObject === st) return; vid.srcObject = st; toonLive(); vid.play().catch(function () { zeg('Tik om te kijken'); }); });
   });
-  pw.on('error', function (e) { msg.textContent = e && e.type === 'peer-unavailable' ? 'Code ' + code + ' niet gevonden. Controleer de code.' : 'Verbinden lukt niet. Sommige netwerken blokkeren dit.'; });
-  $('watch').addEventListener('click', function () { try { document.documentElement.requestFullscreen(); } catch (e) {} });
+  pw.on('error', function (e) { if (e && e.type === 'peer-unavailable') stop('Er speelt nu niemand met code ' + code + '.'); else if (!live) stop('Verbinden lukt niet.\nProbeer een ander wifi of mobiele data.'); });
+  kader.addEventListener('click', function () {
+    if (vid.paused && vid.srcObject) { vid.play().then(toonLive, function () {}); return; }
+    var el = document.documentElement; if (!live || einde) return;
+    try { if (el.requestFullscreen) el.requestFullscreen().catch(function () {}); else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen(); } catch (e) {}
+  });
 }
 
 /* ---------- Geluid en volledig scherm: het geluid moet binnen deze tik vrijgegeven worden ---------- */

@@ -2171,7 +2171,7 @@ function removePlayer(pl) {
     if (moetOpslaan) { balls = balls.filter(function (b) { return b !== MS.heldBall; }); MS.heldBall = null; MS.state = 'wait'; MS.after = 'serve'; MS.nextAt = performance.now() + 800; }
   });
   if (pl.host && players.length) { players[0].host = true; conn = players[0].conn; }
-  if (!players.length) { phoneGone(); return; }
+  if (!players.length) { phoneGone(); kijkersStand('pauze'); return; }
   lobbyMsg();
   if (MS && MS.winner == null) updateMatchHud();
   if (S.phase === 'done' && isMatchMode()) $('doneAgain').textContent = opnieuwTekst();
@@ -2255,8 +2255,10 @@ function portraitTick() {
 }
 /* ---------- online: wie meekijkt krijgt het beeld van dit scherm ---------- */
 var WATCHERS = [];
+/* versie 178: de kijker weet of er iemand speelt ('live' of 'pauze'), anders staart hij naar een stilstaand beeld */
+function kijkersStand(t) { WATCHERS.forEach(function (w) { try { if (w.c.open) w.c.send({ type: t }); } catch (e) {} }); }
 function addWatcher(c) {
-  if (WATCHERS.length >= 3) { setTimeout(function () { try { c.close(); } catch (e) {} }, 300); return; }
+  if (WATCHERS.length >= 3) { try { c.send({ type: 'vol' }); } catch (e) {} setTimeout(function () { try { c.close(); } catch (e) {} }, 600); return; }
   try {
     var cv = document.getElementById('cv'), st = cv.captureStream ? cv.captureStream(30) : null; if (!st || !c.open) return;
     var call = START.peer.call(c.peer, st); WATCHERS.push({ c: c, call: call });
@@ -5998,7 +6000,7 @@ try { logoImg('kleur'); } catch (e) {}
 var SOLO = START.solo;   // de telefoon toont hier jouw speler in 3D (geen koppeling, geen code)
 if (SOLO) startSolo();
 START.spel = {
-  open: function (pl) { if (pl.host) conn = pl.conn; lobbyMsg(); },
+  open: function (pl) { if (pl.host) conn = pl.conn; lobbyMsg(); kijkersStand('live'); },
   data: onData, weg: removePlayer, kijker: addWatcher, sport: neemSport,
   bezig: function () { return S.phase === 'play' || S.phase === 'countdown'; }
 };

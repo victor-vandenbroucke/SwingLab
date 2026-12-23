@@ -2201,6 +2201,10 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
 .view>:last-child,#pfLoggedIn>:last-child{margin-bottom:0}
 #view-stats:has(>#vgTot[hidden]){padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 @media (prefers-reduced-motion:reduce){.pf-bewerk{animation:none}}
+/* ===== VERSIE 178: e-mailadres, privacy en account verwijderen achter het potloodje (vraag van Victor) ===== */
+.pf-meer{margin-top:18px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+#view-profile .pf-meer #meEmail{margin:0;overflow-wrap:anywhere}
+.pf-meer .pf-voet{margin:2px 0 -10px}
 .meld .md-oud,.meld.half .md-oud{position:absolute;min-height:0;padding:0;pointer-events:none}
 </style>
 </head>
@@ -2312,7 +2316,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 177</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 178</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2363,6 +2367,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
       <form class="pf-bewerk" id="pfBewerk" novalidate hidden>
         <div class="me-naam"><label><span>Voornaam</span><input id="meFirst" type="text" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-noac="1"></label><label><span>Achternaam</span><input id="meLast" type="text" maxlength="30" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-noac="1"></label></div>
         <div class="pf-knop"><button type="button" class="vk-b stil" id="meNee">Annuleer</button><button type="submit" class="vk-b" id="meSave">Opslaan</button></div>
+        <div class="pf-meer"><p class="pf-small" id="meEmail"></p><div class="pf-voet"><a class="textbtn pv-link" href="privacy.html">Privacyverklaring</a><button type="button" id="meDelete">Account verwijderen</button></div></div>
       </form>
     </div>
 
@@ -2424,8 +2429,6 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
       <button type="button" class="pf-act admin" id="btnAdmin" hidden>Beheer: alle accounts</button>
       <button type="button" class="pf-act" id="meLogout">Uitloggen</button>
     </section>
-    <p class="pf-small" id="meEmail"></p>
-    <div class="pf-voet"><a class="textbtn pv-link" href="privacy.html">Privacyverklaring</a><button type="button" id="meDelete">Account verwijderen</button></div>
   </div>
 </main>
 </div>
@@ -3575,7 +3578,7 @@ var HP = { cat: '', lijst: [
     ['Ik ben mijn wachtwoord vergeten', ['Tik bij het inloggen op <b>Wachtwoord vergeten?</b>', 'Je krijgt een mail met een link. Kijk ook bij spam.']],
     ['Hoe verander ik mijn naam of foto?', ['Ga naar <b>Profiel</b> en tik bovenaan op het potloodje.']],
     ['Hoe wis ik mijn slagen?', ['Onderaan <b>Instellingen</b>, bij <b>Slagen en records wissen</b>.']],
-    ['Hoe verwijder ik mijn account?', ['Ga naar <b>Profiel</b> en tik helemaal onderaan op <b>Account verwijderen</b>.', 'Alles wordt voorgoed gewist.']]
+    ['Hoe verwijder ik mijn account?', ['Ga naar <b>Profiel</b> en tik bovenaan op het potloodje.', 'Tik daarna op <b>Account verwijderen</b>. Alles wordt voorgoed gewist.']]
   ]],
   ['fout', 'Het werkt niet', [
     ['Mijn code werkt niet', ['Kijk of telefoon en laptop allebei internet hebben.', 'Herlaad de pagina op je laptop en gebruik de nieuwe code.']],
@@ -4064,6 +4067,7 @@ function showView(name) {
   Array.prototype.forEach.call(document.querySelectorAll('.tabbar button'), function (b) {
     if (b.getAttribute('data-view') === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  try { sessionStorage.setItem('swinglab.tab', name); } catch (e) {}
   if (name === 'home') renderHome();
   if (name === 'profile') liveRefresh();   // de nieuwste gegevens (hooguit één keer per minuut)
   if (name === 'stats') { VG.dag = 6; VG.alles = false; renderStats(); }
@@ -4773,11 +4777,6 @@ document.addEventListener('visibilitychange', function () {
   if (PLAY.code && TVS && TVS.conn && TVS.conn.open && PLAY.beat) PLAY.beat();      // terug in beeld: meteen opnieuw melden
   if (loggedIn()) { PLAYING.at = 0; loadPlaying(); }   // terug in de app: meteen kijken wie er speelt
 });
-// zolang het blok Vrienden open is en de app in beeld: elke 20 seconden kijken wie er speelt
-setInterval(function () {
-  if (document.visibilityState !== 'visible' || !loggedIn()) return;
-  if (document.querySelector('#view-profile.active details[open] #frList')) { PLAYING.at = 0; loadPlaying(); }
-}, 30000);
 var PLAYING = { at: 0, map: {} };
 /* groen bolletje op de tab Profiel en bij Vrienden zolang een vriend live speelt */
 function showLive() {
@@ -4786,7 +4785,7 @@ function showLive() {
   var f = $('frLive'); if (f) f.hidden = !any;
 }
 // één kleine vraag per minuut (alleen ingelogd, met vrienden, en als de app in beeld is)
-setInterval(function () { if (document.visibilityState === 'visible' && loggedIn()) { PLAYING.at = 0; if (!CLOUD.friends.length && Math.random() < 0.1) PLAYING.ids = null; loadPlaying(); } }, 20000);   // elke 20 seconden (één kleine vraag)
+setInterval(function () { if (document.visibilityState === 'visible' && loggedIn() && !zienKijkt()) { PLAYING.at = 0; if (!CLOUD.friends.length && Math.random() < 0.1) PLAYING.ids = null; loadPlaying(); } }, 20000);   // elke 20 seconden (één kleine vraag)
 function loadPlaying() {
   if (!loggedIn()) { PLAYING.map = {}; showLive(); return; }
   var ids = CLOUD.friends.length ? CLOUD.friends : (PLAYING.ids || null);
@@ -4798,7 +4797,7 @@ function loadPlaying() {
     return;
   }
   if (!ids.length) { PLAYING.map = {}; showLive(); return; }
-  if (Date.now() - PLAYING.at < 15000) return; PLAYING.at = Date.now();
+  if (Date.now() - PLAYING.at < 4000) return; PLAYING.at = Date.now();
   q(SB.from('rooms').select('code, host, created_at').in('host', ids).gte('created_at', new Date(Date.now() - 2 * 60000).toISOString())).then(function (rows) {
     var m = {}; (rows || []).forEach(function (r) { m[r.host] = r.code; }); var changed = JSON.stringify(m) !== JSON.stringify(PLAYING.map);
     PLAYING.map = m; showLive(); if (changed) { renderFriends(); vpTeken(); }
@@ -6109,7 +6108,7 @@ function gateShow(on) { var g = $('authGate'); if (!g) return; g.hidden = !on; d
 function gatePage(signup) { $('gateLogin').hidden = !!signup; $('gateSignup').hidden = !signup; }
 function onAuth(ev, session) {
   if (ev === 'PASSWORD_RECOVERY') RECOVERING = true;
-  var u = session && session.user;
+  var u = session && session.user; TERUG.wacht = false;
   if (!u && RECOVERING && (ev === 'INITIAL' || ev === 'SIGNED_OUT')) RECOVERING = false;
   if (u) gateShow(false);
   else if ((ev === 'INITIAL_SESSION' || ev === 'INITIAL' || ev === 'SIGNED_OUT') && !RECOVERING) {
@@ -6662,7 +6661,7 @@ function renderProfile() {
   try { $('btnAdmin').hidden = !(ME && ME.profile && ME.profile.is_admin); invTeken(); loadInvites(); } catch (e) {}
   var conf = !!sbConfig();
   $('pfNoConfig').hidden = conf;
-  $('pfLoggedOut').hidden = !conf || !!ME || RECOVERING;
+  $('pfLoggedOut').hidden = !conf || !!ME || RECOVERING || TERUG.wacht;   /* net herladen: niet even het inlogformulier tonen */
   $('pfRecover').hidden = !RECOVERING;
   $('pfLoggedIn').hidden = !ME || RECOVERING;
   var openCh = ME ? CLOUD.challenges.filter(function (c) { return c.status === 'open' && ((c.challenger === ME.id && c.challenger_score == null) || (c.opponent === ME.id && c.opponent_score == null)); }).length : 0;
@@ -6722,20 +6721,25 @@ function dlKies(id, w) { DL[id] = w; dlTeken(id); }
 function naarDeel(id, punt) { $(id).open = true; if (punt) dlKies(id, 'nieuw'); $(punt || id).scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 
 /* ---------- VERSIE 155: vrienden online, net weg of niet online, en een eigen pagina per vriend ----------
-   De app zet elke minuut het tijdstip op je eigen rij in device_stats, zolang ze in beeld is. Vrienden mogen die rij al lezen: geen SQL nodig. */
+   De app zet elke halve minuut het tijdstip op je eigen rij in device_stats, zolang ze in beeld is. Vrienden mogen die rij al lezen: geen SQL nodig.
+   Versie 178 (vraag van Victor): wie op Profiel, een vriend of een club kijkt, ziet het elke 5 seconden opnieuw. Alleen dan, zodat de database licht belast blijft. */
 var ZIEN = { klop: 0, at: 0, map: null }, VP = { id: '', tab: 'twee', data: {}, fout: false };
-var ZIEN_AAN = 150000, ZIEN_WEG = 30 * 60000;
+var ZIEN_AAN = 85000, ZIEN_WEG = 30 * 60000;
 function zienKlop() {
-  if (!loggedIn() || document.hidden || Date.now() - ZIEN.klop < 60000) return;
-  ZIEN.klop = Date.now();
-  SB.from('device_stats').update({ updated_at: new Date().toISOString() }).eq('user_id', ME.id).eq('device_id', DEVICE_ID).then(function () {}, function () {});
+  if (!loggedIn() || document.hidden || Date.now() - ZIEN.klop < 28000) return;
+  ZIEN.klop = Date.now(); zienZet(ZIEN.klop);
 }
-/* alleen kijken als je de vrienden ook ziet, en hooguit een keer per minuut */
+function zienZet(t) { SB.from('device_stats').update({ updated_at: new Date(t).toISOString() }).eq('user_id', ME.id).eq('device_id', DEVICE_ID).then(function () {}, function () {}); }
+/* app weg: meteen zeggen, anders blijf je nog anderhalve minuut op Online staan */
+function zienDag() { if (!loggedIn()) return; ZIEN.klop = 0; zienZet(Date.now() - ZIEN_AAN); }
+/* zie je nu iemand zijn bolletje? Niet tijdens het spelen */
+function zienKijkt() { return !T && !TVS && ($('view-profile').classList.contains('active') || !!VP.id || !!CP.id); }
 function zienHaal() {
-  if (!loggedIn() || document.hidden || !CLOUD.friends.length || Date.now() - ZIEN.at < 55000 || (!$('view-profile').classList.contains('active') && !VP.id)) return;
-  var me = ME; ZIEN.at = Date.now();
-  q(SB.from('device_stats').select('user_id, updated_at').in('user_id', CLOUD.friends)).then(function (rijen) {
-    if (ME !== me) return;
+  if (!loggedIn() || document.hidden || Date.now() - ZIEN.at < 4000 || !zienKijkt()) return;
+  var me = ME, ids = CLOUD.friends.slice(), g = CP.id && cpClub(); if (g) clubIds(g).forEach(function (id) { if (id !== me.id && ids.indexOf(id) < 0) ids.push(id); });
+  if (!ids.length) return; var nu = Date.now(); ZIEN.at = nu + 20000;   /* pas opnieuw vragen als het antwoord er is, of na een storing een tijdje later */
+  q(SB.from('device_stats').select('user_id, updated_at').in('user_id', ids)).then(function (rijen) {
+    if (ME !== me) return; ZIEN.at = Math.min(ZIEN.at, nu);
     var m = {}; (rijen || []).forEach(function (r) { m[r.user_id] = Math.max(m[r.user_id] || 0, Date.parse(r.updated_at) || 0); });
     ZIEN.map = m; ZIEN.van = me.id; renderFriends(); vpTeken(); cpTeken();
   }, function () {});
@@ -6755,8 +6759,8 @@ function geleden(t) {
 }
 function datumLang(t) { var d = new Date(t), o = { day: 'numeric', month: 'long' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('nl-BE', o); }
 function zienHTML(id) { var z = zienStand(id); return z ? '<span class="zien ' + z[0] + '"><i></i>' + z[1] + '</span>' : ''; }
-setInterval(function () { zienKlop(); zienHaal(); }, 20000);
-document.addEventListener('visibilitychange', function () { if (!document.hidden) { zienKlop(); zienHaal(); } });
+setInterval(function () { zienKlop(); if (document.hidden || !loggedIn() || !zienKijkt()) return; zienHaal(); loadPlaying(); }, 5000);
+document.addEventListener('visibilitychange', function () { if (document.hidden) zienDag(); else { zienKlop(); ZIEN.at = 0; zienHaal(); } });
 
 /* ---------- VERSIE 156: de vriendpagina met het racket van je vriend in 3D (tot versie 160 de speler), en drie tabs: Jullie twee, Trofeeën, Duels (vraag van Victor: leuker en meer overzicht) ---------- */
 function vpOpen(id) {
@@ -6836,7 +6840,8 @@ function vriendWeg(id) {
     if (ja) q(SB.rpc('remove_friend', { p_other: id })).then(function () { if (VP.id === id) vpSluit(); return cloudLoadSocial(); }).then(renderProfile, function (e) { meldFout(e); });
   });
 }
-function kijkMee(code) { window.open(location.pathname.replace(/[^/]*$/, '') + 'play.html?kijk=' + code, '_blank'); }
+/* versie 178: in hetzelfde venster, met een kruisje om terug te gaan (als app op je beginscherm is er geen terugknop) */
+function kijkMee(code) { if (/^\d{4}$/.test(code || '')) location.href = 'play.html?kijk=' + code; }
 function bindVriend() {
   $('vpX').addEventListener('click', vpSluit);
   $('vpIn').parentNode.addEventListener('scroll', function () { this.parentNode.classList.toggle('vast', this.scrollTop > $('vpDoe').offsetTop - this.offsetTop + 34); });
@@ -6982,7 +6987,7 @@ function cpOpen(id) {
   $('clubSheet').hidden = false; cpTeken(); $('cpIn').parentNode.scrollTop = 0; $('cpX').focus({ preventScroll: true }); clubWeek();
 }
 function cpSluit() { CP.id = ''; $('clubSheet').hidden = true; }
-function cpZien(id) { var p = CL.van === ME.id && CL.per && CL.per[id]; return id === ME.id ? ['aan', 'Online'] : CLOUD.friends.indexOf(id) >= 0 && zienStand(id) || (p ? zienStand(id, p.t) : null); }
+function cpZien(id) { var p = CL.van === ME.id && CL.per && CL.per[id]; return id === ME.id ? ['aan', 'Online'] : CLOUD.friends.indexOf(id) >= 0 && zienStand(id) || (p ? zienStand(id, Math.max(p.t, ZIEN.van === ME.id && ZIEN.map && ZIEN.map[id] || 0)) : null); }
 function cpTeken() {
   if (!CP.id) return; var g = ME && cpClub(); if (!g) { cpSluit(); return; }
   var ids = clubIds(g), per = CL.van === ME.id && CL.per, mag = clubMag(g), svg = csSVG(csVoor(g), g.name), aan = ids.filter(function (id) { var z = cpZien(id); return z && z[0] === 'aan'; }).length;
@@ -7686,6 +7691,20 @@ function bind() {
 }
 
 /* ---------- Start ---------- */
+/* versie 178: na herladen sta je op dezelfde tab, met dezelfde blokken open (vraag van Victor). Sluit je de app, dan begin je weer op Vandaag */
+var TERUG = { tab: '', wacht: heeftSessie() };
+(function () {
+  try { TERUG.tab = sessionStorage.getItem('swinglab.tab') || ''; TERUG.open = JSON.parse(sessionStorage.getItem('swinglab.open') || 'null'); } catch (e) {}
+  if (!TERUG.wacht || ['stats', 'settings', 'profile'].indexOf(TERUG.tab) < 0) { TERUG.tab = ''; return; }
+  Array.prototype.forEach.call(document.querySelectorAll('.view'), function (v) { v.classList.toggle('active', v.id === 'view-' + TERUG.tab); });
+  Array.prototype.forEach.call(document.querySelectorAll('.tabbar button'), function (b) { if (b.getAttribute('data-view') === TERUG.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (Array.isArray(TERUG.open)) Array.prototype.forEach.call(document.querySelectorAll('#view-profile details[id]'), function (d) { d.open = TERUG.open.indexOf(d.id) >= 0; });
+})();
+document.addEventListener('toggle', function (e) {
+  if (!e.target.matches || !e.target.matches('#view-profile details[id]')) return;
+  try { sessionStorage.setItem('swinglab.open', JSON.stringify(Array.prototype.map.call(document.querySelectorAll('#view-profile details[id][open]'), function (d) { return d.id; }))); } catch (er) {}
+}, true);
+setTimeout(function () { if (TERUG.wacht) { TERUG.wacht = false; renderProfile(); } }, 9000);
 bind();
 bindProfile();
 ddEnhance();
@@ -7701,8 +7720,9 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 177, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 178, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
+if (TERUG.tab) showView(TERUG.tab);
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 
 /* Nieuwe versie: de service worker installeert hem op de achtergrond en wacht.

@@ -61,7 +61,7 @@ var SwingKijk = (function () {
   function open(vak, id, niv, naam, klaar) {
     toneel(); sluit(); licht(niv); cam = new THREE.PerspectiveCamera(20, 1, 10, 4000);
     if (!stand) { stand = new THREE.Mesh(new THREE.CylinderGeometry(54, 54, 7, 96), lak('#12151c', 0.35, { envMapIntensity: 0.6 })); stand.position.y = -3.6; stand.receiveShadow = true; }
-    var g = model(id, niv, naam); sc.add(g, stand); nu = { vak: vak, g: g, a: SCHAP[SwingTrofee.ids.indexOf(id) % 3], v: niv ? 0.011 : 0.006, zelf: true, sleep: null, t: 0 };
+    var g = model(id, niv, naam, 1.2); sc.add(g, stand); nu = { vak: vak, g: g, a: SCHAP[SwingTrofee.ids.indexOf(id) % 3], v: niv ? 0.011 : 0.006, zelf: true, sleep: null, t: 0 };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) nu.v = 0;
     var el = R.domElement; el.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab'; vak.appendChild(el); maat(); g.rotation.y = nu.a; beeld();
     el.onpointerdown = function (e) { nu.sleep = { x: e.clientX, a: nu.a, l: e.clientX }; nu.zelf = false; nu.v = 0; try { el.setPointerCapture(e.pointerId); } catch (x) {} start(); };

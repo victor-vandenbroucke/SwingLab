@@ -281,8 +281,16 @@ var SwingTrofee = (function () {
     },
     /* Topweek: een kroon met zeven punten */
     week: function (d) {
-      d.voet(); var o = { n: 7, rand: 0.6 }, g = PI / 7; d.bij('metaal', draai([[0, B - 1], [22, B - 1], [22, B + 4], [11, B + 15], [11, B + 19], [33, B + 42], [33, B + 56], [0, B + 56]], o), 14);
-      for (var k = 0; k < 7; k++) d.bij('metaal', zet(zet(plaat([[-14.2, 0], [14.2, 0], [14.2, 3], [3.2, 30], [-3.2, 30], [-14.2, 3]], 5.500, 0.9), { z: 33 * Math.cos(g) - 2.8, y: B + 53 }), { ry: g + k * 2 * g }), 24); d.bal(0, B + 70, 0, 21);
+      d.voet(); d.bij('metaal', draai([[0, B - 1], [22, B - 1], [22, B + 4]].concat(krul([[15.5, B + 9], [11.4, B + 15], [11.4, B + 20], [18, B + 28]], 14), [[32.5, B + 42.5], [32.5, B + 56], [0, B + 56]]), { seg: 96, rand: 1.4 }), 40);
+      /* de band met zeven punten is een ronde ring (versie 174): langs de rand gaat de bovenkant op en neer */
+      var u = 31.6, i = 26.4, r = 0.9, w = 2 * PI / 7, uit = [], ring = [], half = w / 2, plat = 3.2 / u, n = N(12, 6), k, j;
+      for (j = 0; j < n; j++) uit.push(-half + (half - plat) * j / n); for (j = 0; j < 4; j++) uit.push(-plat + plat * j / 2); for (j = 0; j < n; j++) uit.push(plat + (half - plat) * j / n);
+      uit = uit.filter(function (x, q) { return !q || x > uit[q - 1] + 1e-6; });
+      for (k = 0; k < 7; k++) uit.forEach(function (x) {
+        var a = k * w + x, top = B + 57 + 26 * clamp((half - Math.abs(x)) / (half - plat), 0, 1), s = Math.sin(a), c = Math.cos(a);
+        ring.push([[u, B + 53], [u, top - r], [u - r * 0.3, top - r * 0.3], [u - r, top], [i + r, top], [i + r * 0.3, top - r * 0.3], [i, top - r], [i, B + 53]].map(function (q) { return [s * q[0], q[1], c * q[0]]; }));
+      });
+      d.bij('metaal', huid(ring, true), 28); d.bal(0, B + 70, 0, 21);
     },
     /* Verzamelaar: een geslepen diamant */
     kast: function (d) {
@@ -377,7 +385,8 @@ var SwingTrofee = (function () {
     /* Trouwe speler: een boom die blijft groeien, met vruchten in de kleur van je niveau */
     trouw: function (d) {
       d.voet(); d.bij('metaal', draai([[0, B - 1], [18, B - 1]].concat(krul([[13.5, B + 2.500], [8.8, B + 9], [7.4, B + 18], [7.8, B + 34], [9.4, B + 52]], 14), [[0, B + 62]]), { seg: 56, rand: 0.6 }), 40);
-      function kroon(x, y, z, r, van) { var k = r * 0.75, h = y - r * 0.62; d.bij('bal', zet(draai([[0, h - k + van], [van, h - k + van], [k, h], [0, h + 3]], { n: 14, rand: 0 }), { x: x, y: B, z: z }), 4); d.bij('bal', bol(x, B + y, z, r, null, 1, 1), 4); }
+      /* een gladde bol (versie 174) op een kegel van 45 graden die er precies tegenaan loopt */
+      function kroon(x, y, z, r, van) { var k = r * W45, h = y - k; d.bij('bal', zet(draai([[0, h - k + van], [van, h - k + van], [k, h], [0, h + 3]], { seg: 72, rand: 0 }), { x: x, y: B, z: z }), 60); d.bij('bal', bol(x, B + y, z, r, null, 72, 46), 60); }
       [[-24, 56, 0, 18.5], [24, 61, -1, 17.5]].forEach(function (q) { d.bij('metaal', buis(lijn([[0, B + 4, 0], [q[0] * 0.56, B + q[1] - 36, 0], [q[0] * 0.98, B + q[1] - 16, q[2]]]), function () { return 5.8; }, { stap: 16, seg: 16 }), 60); kroon(q[0], q[1], q[2], q[3], 5); }); kroon(0, 83, 0, 26, 8);
       [[-10, 85, 0, 26], [11, 83.500, 0, 26], [1, 99, 0, 26], [-27, 57, 0, 18.5], [28, 62, -1, 17.5]].forEach(function (q, k) { var c = k < 3 ? [0, 83] : k === 3 ? [-24, 56] : [24, 61], z = Math.sqrt(Math.max(1, q[3] * q[3] - Math.pow(q[0] - c[0], 2) - Math.pow(q[1] - c[1], 2))) - 0.4; [1, -1].forEach(function (s) { d.bij('metaal', zet(koepel(5.4, z), { x: q[0], y: B + q[1], ry: s > 0 ? 0 : PI }), 50); }); });
     }

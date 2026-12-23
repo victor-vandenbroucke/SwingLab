@@ -2293,7 +2293,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 173</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 174</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -3267,7 +3267,7 @@ function medNog(m) { return m.vol ? 'Hoogste niveau gehaald' : 'Nog ' + fmt(m.na
 /* metaal per niveau: donker, midden, licht (zoals METAAL in trofeekijk.js) */
 var MED_KL = [['#7a4320', '#b9763f', '#e0a873'], ['#7d868f', '#b4bcc4', '#e4e9ed'], ['#a87a12', '#e0ab2c', '#f9dc7c'], ['#6590a0', '#a5cbd8', '#dff1f6'], ['#1f86b4', '#4fb4ea', '#b0e4fc'], ['#5a2fb4', '#8a5fe8', '#c3a6fb']];
 /* de foto's in trofeeen/ zijn gemaakt van de 3D-modellen: <id>-<niveau>.webp, 0 = nog niet behaald */
-function trBeeld(m, niv, traag) { return '<img alt="" width="440" height="624" draggable="false"' + (traag ? ' loading="lazy"' : '') + ' src="trofeeen/' + m.id + '-' + niv + '.webp?2" data-ic="' + m.ic + '">'; }
+function trBeeld(m, niv, traag) { return '<img alt="" width="440" height="624" draggable="false"' + (traag ? ' loading="lazy"' : '') + ' src="trofeeen/' + m.id + '-' + niv + '.webp?3" data-ic="' + m.ic + '">'; }
 /* zonder internet en nog nooit geladen: dan het icoon */
 document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.getAttribute('data-ic')) t.outerHTML = vgIc(t.getAttribute('data-ic')); }, true);
 function medLijst() {
@@ -7650,7 +7650,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 173, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 174, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

@@ -309,6 +309,7 @@ function setPhase(p) {
 
 function startCountdown() {
   if (MS && MS.winner != null) MS = null;
+  $('pauseTimer').hidden = true;
   if (!MS) { document.body.classList.remove('match'); $('matchBoard').hidden = true; $('done').querySelector('h1').textContent = 'Ronde klaar'; $('doneMiss').parentNode.hidden = false; }
   // de eerste ronde speelt op de locatie die al in beeld stond; pas daarna een nieuwe
   if (!env() || S.venueUsed) pickVenue();
@@ -780,7 +781,7 @@ function diagSwing(pl, m, now) {
 }
 function onSwing(side, speed, lagMs, lift, az) {
   var now = performance.now(), tp = S.swingAt != null ? S.swingAt : now - lagMs - (S.demo ? 0 : NET_MS);
-  if (S.phase === 'done') { if (now - R.endAt > 2000) startCountdown(); return; }
+  if (S.phase === 'done') { if (!isMatchMode() && now - ((R && R.endAt) || 0) > 2000) startCountdown(); return; }   /* versie 181: kwam er een vriend bij, dan start een zwaai geen training alleen */
   if (S.phase !== 'play' || !R) return;
   var b = R.inc;
   if (!b || b.judged || b.wacht) return;
@@ -2262,6 +2263,7 @@ function addWatcher(c) {
   try {
     var cv = document.getElementById('cv'), st = cv.captureStream ? cv.captureStream(30) : null; if (!st || !c.open) return;
     var call = START.peer.call(c.peer, st); WATCHERS.push({ c: c, call: call });
+    if (!players.length) c.send({ type: 'pauze' });
     c.on('close', function () { WATCHERS = WATCHERS.filter(function (w) { return w.c !== c; }); try { call.close(); } catch (e) {} });
     showShot('Iemand kijkt online mee (' + WATCHERS.length + ')');
   } catch (e) {}
@@ -2301,7 +2303,7 @@ function handleData(m, pl) {
     S.player = typeof m.player === 'string' ? m.player.slice(0, 40) : '';
     S.challenge = m.challenge && typeof m.challenge.vs === 'string' ? { vs: m.challenge.vs.slice(0, 40), target: typeof m.challenge.target === 'number' ? m.challenge.target : null } : null;
     if (S.phase !== 'play') { if (!env()) pickVenue(); setCamera(); }
-    if (S.phase === 'done' && !isMatchMode()) $('doneAgain').textContent = 'Volgende ronde: ' + curDrill().name.toLowerCase() + '. Zwaai om te starten.';
+    if (S.phase === 'done') $('doneAgain').textContent = isMatchMode() ? opnieuwTekst() : 'Volgende ronde: ' + curDrill().name.toLowerCase() + '. Zwaai om te starten.';
     if (S.phase === 'pair') { S.demo = false; setPhase('connected'); }
     if (USE3D) voorladen();
     showConnectedMsg();
@@ -2336,7 +2338,7 @@ function handleData(m, pl) {
     var nowSw = performance.now(); S.swingAt = swingTvTime(pl, m, nowSw); diagSwing(pl, m, nowSw);
     if (!(+m.speed > 0 && +m.speed <= 230)) return; // onmogelijke snelheid: geen slag
     S.lastSpin = typeof m.spin === 'string' ? m.spin : 'vlak';
-    if (MS) { onMatchSwing(pl, m); S.swingAt = null; return; }
+    if (MS && !(S.phase === 'done' && !isMatchMode())) { onMatchSwing(pl, m); S.swingAt = null; return; }   /* versie 181: na een wedstrijd kan je met een zwaai een training starten */
     if (!pl.host) return;
     onSwing(sideFor(m.dir), +m.speed || 0, clamp(+m.lag || 0, 0, 400), (typeof m.lift === 'number') ? m.lift : null, (typeof m.az === 'number') ? clamp(m.az, -35, 35) : null);
     S.swingAt = null;
@@ -2366,7 +2368,7 @@ function showConnectedMsg() {
     : 'Kies op je telefoon je sport, training en tempo. Nu: ' + what;
 }
 function phoneGone() {
-  conn = null; MS = null; players.length = 0; S.wilStart = false; S.step = ''; document.body.classList.remove('match'); $('matchBoard').hidden = true;
+  conn = null; MS = null; players.length = 0; S.wilStart = false; S.step = ''; document.body.classList.remove('match'); $('matchBoard').hidden = true; $('pauseTimer').hidden = true;
   if (S.demo) return;
   R = null; balls = [];
   setPhase('pair');
@@ -2533,16 +2535,16 @@ function pkGameWon(t) {
 function updateMatchHud() {
   if (!MS) return;
   if (MS.winner == null) serverNow();   /* versie 115: het bolletje staat meteen bij wie nu moet opslaan */
-  var pk = S.sport === 'pickleball';
+  var pk = S.sport === 'pickleball', uit = MS.winner != null;   /* versie 181: na het laatste punt geen 0-0 meer */
   var rows = [0, 1].map(function (t) {
     var sets = MS.sets.map(function (s) { return '<span>' + s[t] + '</span>'; }).join('');
-    return '<div class="mrow' + (MS.server === t ? ' serving' : '') + '"><i class="srv"></i><div class="nm">' + escTv(teamName(t)) + '</div><div class="sts">' + sets + '</div>' +
-      (pk ? '<div class="gm">' + MS.setsWon[t] + '</div>' : '<div class="gm">' + MS.games[t] + '</div>') + '<div class="pt">' + pointText(t) + '</div></div>';
+    return '<div class="mrow' + (uit ? ' af' : MS.server === t ? ' serving' : '') + '"><i class="srv"></i><div class="nm">' + escTv(teamName(t)) + '</div><div class="sts">' + sets + '</div>' +
+      (pk ? '<div class="gm">' + MS.setsWon[t] + '</div>' : uit ? '' : '<div class="gm">' + MS.games[t] + '</div>') + (uit ? '' : '<div class="pt">' + pointText(t) + '</div>') + '</div>';
   }).join('');
-  var extra = pk ? '<div class="mcall">Stand ' + pkCall() + '</div>' : (MS.tb ? '<div class="mcall">' + (MS.superTB ? 'Super tie-break tot 10' : 'Tie-break') + '</div>' : '');
+  var extra = uit ? '' : pk ? '<div class="mcall">Stand ' + pkCall() + '</div>' : (MS.tb ? '<div class="mcall">' + (MS.superTB ? 'Super tie-break tot 10' : 'Tie-break') + '</div>' : '');
   $('matchBoard').innerHTML = rows + extra;
   refreshScreen();
-  var txt = teamName(0) + ' ' + (pk ? 'stand ' + pkCall() : (scoreLine(0) ? scoreLine(0) + ', ' : '') + MS.games[0] + '-' + MS.games[1] + ' (' + pointText(0) + '-' + pointText(1) + ')') + ' ' + teamName(1);
+  var txt = teamName(0) + ' ' + (uit ? scoreLine(0) : pk ? 'stand ' + pkCall() : (scoreLine(0) ? scoreLine(0) + ', ' : '') + MS.games[0] + '-' + MS.games[1] + ' (' + pointText(0) + '-' + pointText(1) + ')') + ' ' + teamName(1);
   broadcast({ type: 'score', text: txt });
 }
 function serviceSpot() {
@@ -2629,7 +2631,7 @@ function launchShot(hitter, baan, recv, now, kind) {
   if (window.__shotLog) window.__shotLog.push({ overhead: overhead, kind: kind, volley: volley, glass: glass, recvZone: recv.zone, recvTeam: recv.team, hitter: hitter.name });  // alleen voor tests
   MS.who.forEach(function (o) { if (o !== recv) goHome(o); });
   var Tf = tc, b = { kind: 'in', baan: baan, match: true, dr: { type: overhead ? 'overhead' : (volley ? 'volley' : 'ground'), P: cy }, side: 1, anySide: false, t0: now, Tf: Tf, wps: wps, evIdx: 1,
-    c: [cx, cy, cz], tContact: now + Tf * 1000, judged: false, wrong: false, cand: null, trail: [], hitter: hitter, recv: recv, shot: kind, volley: volley || overhead, overhead: overhead, viaGlass: glass };
+    moetStuiten: twoBounce || kind === 'serve', c: [cx, cy, cz], tContact: now + Tf * 1000, judged: false, wrong: false, cand: null, trail: [], hitter: hitter, recv: recv, shot: kind, volley: volley || overhead, overhead: overhead, viaGlass: glass };
   /* te snel of te ver: een bot haalt hem dan niet meer */
   b.nietTeHalen = recv.kind === 'bot' && loopSnelheid(recv, [cx, cy], Tf) > loopMax(recv);
   if (overhead) showShot(recv.name + ': smash!');
@@ -2678,8 +2680,14 @@ function serve(now) {
     // wie rechts staat volgens de pickleballrotatie
     [0, 1].forEach(function (ti) { MS.teams[ti].forEach(function (w, k) { var isRight = k === MS.pk.right[ti]; w.x0 = (ti === 0 ? 1 : -1) * (isRight ? 1 : -1) * hw * 0.45; }); });
   }
-  MS.who.forEach(function (w) { goHome(w); w.x = w.tx; w.y = w.ty; });
   var sx = (st === 0 ? 1 : -1) * (sn.right ? 1 : -1) * Math.min(MS.hwIn, hw) * 0.4;
+  /* versie 181: bij dubbel staat de partner aan de andere kant dan wie opslaat; de ontvangers houden hun eigen kant */
+  if (S.sport !== 'pickleball' && MS.dbl) MS.who.forEach(function (w) {
+    if (w.huis == null) w.huis = w.x0;
+    w.x0 = w.team !== st || MS.teams[st].length < 2 ? w.huis : (w === srv ? 1 : -1) * Math.sign(sx) * hw * 0.45;
+  });
+  MS.receiver = null;
+  MS.who.forEach(function (w) { goHome(w); w.x = w.tx; w.y = w.ty; });
   srv.x = srv.tx = sx;
   // padel: de serveerder staat achter de servicelijn (niet achter het glas); tennis en pickleball achter de baseline
   var baseY = S.sport === 'padel' ? 2.2 : -0.3;
@@ -2803,6 +2811,7 @@ function matchTick(now) {
     var a = team[0], b = team[1], r = MS.receiver, mover = r === a ? b : (r === b ? a : null);
     if (Math.abs(a.tx - b.tx) < 1.5 && Math.abs((a.ty || a.y0) - (b.ty || b.y0)) < 1.5) {
       if (!mover) mover = b;
+      if (MS.state === 'serveWait' && MS.srvInfo && mover === MS.srvInfo.w) mover = mover === a ? b : a;   /* wie opslaat blijft bij zijn bal */
       var other = mover === a ? b : a, dir = mover.x0 >= other.tx ? 1 : -1;
       mover.tx = inCageX(other.tx + dir * 1.6);
     }
@@ -2813,7 +2822,8 @@ function matchTick(now) {
     if (team.length < 2) return;
     var a = team[0], b = team[1], dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy), minD = 1.15;
     if (d < minD) {
-      var mv = MS.receiver === a ? b : (MS.receiver === b ? a : b), sgn = mv === b ? 1 : -1, push = (minD - d), ux = d > 0.01 ? dx / d : (b.x0 >= a.x0 ? 1 : -1);
+      var mv = MS.receiver === a ? b : (MS.receiver === b ? a : b); if (MS.state === 'serveWait' && MS.srvInfo && mv === MS.srvInfo.w) mv = mv === a ? b : a;
+      var sgn = mv === b ? 1 : -1, push = (minD - d), ux = d > 0.01 ? dx / d : (b.x0 >= a.x0 ? 1 : -1);
       mv.x = inCageX(mv.x + sgn * ux * push); mv.tx = inCageX(mv.tx + sgn * ux * push * 0.5);
     }
   });
@@ -2875,6 +2885,13 @@ function botHit(b, now) {
     if (kind === 'drop') showShot(w.name + ': korte bal');
     else if (kind === 'lob') showShot(w.name + ': lob');
     var bs = botSlag([p[0], p[1], Math.max(0.3, p[2])], w.team === 1, lx, ly, vv, kind === 'lob' ? { lob: 46 + Math.random() * 10 } : { rpm: kind === 'drop' ? -200 : S.sport === 'tennis' ? 900 : 300, vrij: kind === 'smash' ? 0.12 : 0.3 });
+    /* versie 181: haalt de bal het net niet, dan hoger mikken; lukt dat ook niet, dan is het een echte fout */
+    for (var hg = 1; hg <= 3 && bs.outcome !== 'in'; hg++) bs = botSlag([p[0], p[1], Math.max(0.3, p[2])], w.team === 1, lx, ly, vv, kind === 'lob' ? { lob: 46 + hg * 5 } : { rpm: 200, vrij: 0.3 + hg * 0.25 });
+    if (bs.outcome !== 'in') {
+      showOutBall(w.team === 1 ? spiegel(bs) : bs, w.team === 1, now); MS.ball = null; MS.state = 'busy';
+      later(function () { pointTo(1 - w.team, w.name + (bs.outcome === 'net' ? ' slaat in het net' : ' slaat uit')); }, Math.max(300, bs.tEvent * 1000));
+      return;
+    }
     launchShot(w, bs, nearestOf(opp, lx), now, kind === 'smash' ? 'drive' : kind);
   } else {
     var net = Math.random() < 0.5, mir = w.team === 1;
@@ -2901,7 +2918,7 @@ function onMatchSwing(pl, m) {
   if (MS.state === 'serveWait' && MS.srvInfo && MS.srvInfo.w.p === pl) {
     var tz = TOSS[S.sport], hb = MS.heldBall, nowS = performance.now();
     if (hb && hb.tossT0) {
-      var dtS = nowS - (hb.tossT0 + tz.ideal) - clamp(+m.lag || 0, 0, 400);
+      var dtS = (S.swingAt != null ? S.swingAt : nowS - clamp(+m.lag || 0, 0, 400)) - (hb.tossT0 + tz.ideal);   /* versie 181: het echte slagmoment, ook op traag wifi */
       if (Math.abs(dtS) > tz.win * 1.5) { opnieuwOpgooien(hb, nowS); showShot(dtS < 0 ? 'Te vroeg: nog een keer' : 'Te laat: nog een keer'); return; }
       humanServe(MS.srvInfo, m, clamp(1 - Math.abs(dtS) / tz.win * 0.8, 0, 1)); return;
     }
@@ -2920,6 +2937,7 @@ function onMatchSwing(pl, m) {
   var d = m.block ? 0 : m.uitgesteld ? m.dd : (best === 1e9 ? tp - b.tContact : best);
   if (Math.abs(d) > winFor(b)) { b.volley = wasVolley; return; }  // te vroeg of te laat: telt niet
   var kan = m.block ? now : raakbaarVanaf(b, w.team === 1, now);
+  if (b.moetStuiten && !m.block) kan = Math.max(kan, Math.min(b.tContact, b.t0 + (b.baan.bounceTimes[0] || 0) * 1000 + 70));   /* versie 181: een opslag (en bij pickleball ook de return en de derde bal) mag je pas na de stuit slaan */
   if (kan > now0 + 20 && !m.uitgesteld) {   /* de bal is nog bij de tegenstander: even wachten en dan slaan */
     b.volley = wasVolley; b.wacht = true; var m2 = Object.assign({}, m, { uitgesteld: true, dd: d, lag: 0 });
     later(function () { if (MS.ball === b && !b.judged) { S.swingAt = performance.now(); onMatchSwing(pl, m2); S.swingAt = null; } }, kan - now0);
@@ -2973,9 +2991,10 @@ function pointTo(t, reason) {
   showVerdict(scoort ? 'Punt voor ' + teamName(t) : (MS.pk.team === t ? 'Opslag voor ' + teamName(t) : 'Tweede opslagbeurt'), MS.teams[t].some(function (w) { return w.kind === 'human'; }) ? 'perfect' : 'bad');
   if (MS.teams[t].some(function (w) { return w.kind === 'human'; })) { celebrate(MS.ranked ? 1.3 : 1); shake(1.2); } else { applause(0.4); shake(0.7); if (G3 && G3.crowd) crowdCheer(0.4); }
   if (G3 && G3.props) G3.props.coaches.forEach(function (co) { if (co.team === t) co.cheerUntil = performance.now() + 2600; });   // de coach van dat team juicht
+  if (won) MS.winner = t;
   updateMatchHud();
   MS.state = 'wait'; MS.after = 'serve'; MS.nextAt = performance.now() + 3000; MS.pauseFrom = performance.now();   // 3 s om de stand te bekijken
-  if (won) { MS.winner = t; MS.after = 'end'; MS.nextAt += 600; MS.pauseFrom = 0; }
+  if (won) { MS.after = 'end'; MS.nextAt += 600; MS.pauseFrom = 0; }
 }
 function scoreLine(t) {
   return MS.sets.map(function (s) { return s[2] === 'stb' ? '[' + s[t] + '-' + s[1 - t] + ']' : s[t] + '-' + s[1 - t]; }).join(' ');
@@ -3257,7 +3276,7 @@ function modelFor(av) {
 }
 function loadModel(id) {
   var M = PLAYERS3D[id];
-  if (!M || M.loading || M.ready || !window.THREE || !THREE.GLTFLoader || !THREE.SkeletonUtils) return;
+  if (!M || M.loading || M.ready || performance.now() < (M.opnieuw || 0) || !window.THREE || !THREE.GLTFLoader || !THREE.SkeletonUtils) return;
   M.loading = true; modelRust = Infinity;
   var onGltf = function (g) {
     M.gltf = g; g.animations.forEach(function (a) { M.clips[a.name.toLowerCase()] = a; });
@@ -3293,7 +3312,7 @@ function loadModel(id) {
     try { measureShirtUV(M); } catch (e) { if (window.console) console.warn('SwingLab shirt', e); }
     M.ready = true; CHAR.ready = true; modelKlaar();
   };
-  var onFail = function (e) { M.failed = true; M.loading = false; modelKlaar(); CHAR.failed = Object.keys(PLAYERS3D).every(function (k) { return PLAYERS3D[k].failed; }); if (window.console) console.warn('SwingLab: speler ' + id + ' niet geladen', e); };
+  var onFail = function (e) { M.failed = true; M.opnieuw = performance.now() + 15000;   /* versie 181: niet elk beeldje opnieuw proberen */ M.loading = false; modelKlaar(); CHAR.failed = Object.keys(PLAYERS3D).every(function (k) { return PLAYERS3D[k].failed; }); if (window.console) console.warn('SwingLab: speler ' + id + ' niet geladen', e); };
   var src = (window.SPELER_GLBS && window.SPELER_GLBS[id]) || M.file;
   if (/^data:/.test(src)) {
     // ingebouwd model (veldenviewer): zelf omzetten naar bytes, zonder netwerkverzoek (gepubliceerde pagina's laten dat niet toe)
@@ -5135,12 +5154,20 @@ function paintScreen(cv) {
       var y = hh * (0.47 + t * 0.27);
       c.fillStyle = MS.server === t ? '#B9E631' : 'rgba(255,255,255,.25)'; c.beginPath(); c.arc(84, y - 18, 10, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#fff'; c.font = '700 54px system-ui, sans-serif'; c.textBaseline = 'alphabetic';
-      var nm = teamName(t); if (nm.length > 18) nm = nm.slice(0, 17) + '…'; c.fillText(nm, 110, y);
-      var x = w - 330; MS.sets.forEach(function (s) { c.fillStyle = 'rgba(255,255,255,.55)'; c.fillText(String(s[t]), x, y); x += 60; });
-      c.fillStyle = '#fff'; c.fillText(String(S.sport === 'pickleball' ? MS.setsWon[t] : MS.games[t]), w - 200, y);
+      standRegel(c, t, 110, y, w - 200, 54, 18); if (MS.winner != null) return;
       c.fillStyle = '#3d8dff'; c.fillRect(w - 140, y - 52, 100, 66); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(pointText(t), w - 90, y); c.textAlign = 'left';
     });
   }
+}
+/* versie 181: naam, gespeelde sets en games. De cijfers schuiven op naar links, zodat ze in een lange wedstrijd niet over elkaar vallen */
+function standRegel(c, t, x0, y, xg, maat, lang) {
+  var n = MS.sets.length, klein = n > 2 ? maat - 10 : maat, stap = n > 2 ? 58 : 64, nm = teamName(t); if (nm.length > lang) nm = nm.slice(0, lang - 1) + '…';
+  var links = xg - 34 - n * stap;
+  c.fillText(nm, x0, y, links - x0 - 14);
+  c.textAlign = 'right'; c.font = '700 ' + klein + 'px system-ui, sans-serif'; c.fillStyle = 'rgba(255,255,255,.55)';
+  MS.sets.forEach(function (s, i) { c.fillText(String(s[t]), links + (i + 1) * stap, y); });
+  c.textAlign = 'left'; c.font = '700 ' + maat + 'px system-ui, sans-serif'; c.fillStyle = '#fff';
+  if (S.sport === 'pickleball' || MS.winner == null) c.fillText(String(S.sport === 'pickleball' ? MS.setsWon[t] : MS.games[t]), xg, y);
 }
 function screenTex() {
   var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 440; paintScreen(cv);
@@ -5166,9 +5193,7 @@ function paintBoard(cv) {
     var y = hh * (0.42 + t * 0.4);
     c.fillStyle = MS.server === t ? '#B9E631' : 'rgba(255,255,255,.25)'; c.beginPath(); c.arc(200, y - 16, 9, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#fff'; c.font = '700 50px system-ui, sans-serif'; c.textBaseline = 'alphabetic';
-    var nm = teamName(t); if (nm.length > 20) nm = nm.slice(0, 19) + '…'; c.fillText(nm, 222, y);
-    var x = w - 380; MS.sets.forEach(function (s) { c.fillStyle = 'rgba(255,255,255,.55)'; c.fillText(String(s[t]), x, y); x += 56; });
-    c.fillStyle = '#fff'; c.fillText(String(S.sport === 'pickleball' ? MS.setsWon[t] : MS.games[t]), w - 220, y);
+    standRegel(c, t, 222, y, w - 220, 50, 20); if (MS.winner != null) return;
     c.fillStyle = acc; c.fillRect(w - 150, y - 48, 120, 62); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(pointText(t), w - 90, y); c.textAlign = 'left';
   });
 }

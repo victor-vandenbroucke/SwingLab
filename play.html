@@ -76,6 +76,7 @@ body.solo{background:linear-gradient(#e6ecf4,#a9b9ce)}
 .lp.host{box-shadow:inset 0 0 0 .4vh var(--lime)}
 .mboard{position:absolute;left:3vh;top:3vh;max-width:46vh;background-color:rgba(16,20,30,.55)!important;background-image:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.01))!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:2vh;padding:1.6vh 2.2vh;font-size:1.7vh;min-width:38vh;box-shadow:0 1.6vh 3.4vh -1.8vh rgba(0,0,0,.7)!important;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
 .mrow{display:grid;grid-template-columns:3vh 1fr auto 6vh 7vh;align-items:center;gap:1vh;padding:.4vh 0}
+.mrow.af{grid-template-columns:3vh 1fr auto auto}
 .mrow .sts{display:flex;gap:.8vh;font-family:var(--num);font-weight:700;color:rgba(255,255,255,.55)}
 .ptimer{position:absolute;left:3vh;bottom:3vh;display:flex;align-items:center;gap:1.2vh;padding:.8vh 1.6vh .8vh .8vh;border-radius:99px;background-color:rgba(16,20,30,.55)!important;background-image:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.01))!important;border:1px solid rgba(255,255,255,.08)!important;font-size:1.8vh;color:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
 .ptimer i{width:4vh;height:4vh;border-radius:50%;background:conic-gradient(var(--lime) calc(var(--p,0)*360deg), rgba(255,255,255,.15) 0);-webkit-mask:radial-gradient(circle, transparent 52%, #000 54%);mask:radial-gradient(circle, transparent 52%, #000 54%)}
@@ -323,7 +324,7 @@ body.match .hud-top{display:none!important}
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '180';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '181';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek);
 function $(id) { return document.getElementById(id); }
@@ -478,10 +479,10 @@ function startPeer() {
 function startWatch(code) {
   document.body.classList.add('watching');
   /* versie 178: duidelijke tekst als er geen beeld (meer) is, een kruisje om terug te gaan en volledig scherm op iPhone */
-  var msg = $('watchMsg'), vid = $('watchVideo'), kader = $('watch'), klok = 0, einde = false, live = false;
+  var msg = $('watchMsg'), vid = $('watchVideo'), kader = $('watch'), klok = 0, einde = false, live = false, rust = false;
   function zeg(t, stil, dim) { clearTimeout(klok); msg.textContent = t; msg.style.opacity = '1'; kader.classList.toggle('stil', !!stil); if (dim) klok = setTimeout(function () { msg.style.opacity = '0'; }, 4000); }
   function straks(ms, t) { clearTimeout(klok); klok = setTimeout(function () { zeg(t, true); }, ms); }
-  function toonLive() { live = true; zeg('Live · tik voor volledig scherm', false, true); }
+  function toonLive() { live = true; if (rust) return; zeg('Live · tik voor volledig scherm', false, true); }
   function stop(t) { if (einde) return; einde = true; zeg(t, true); try { pw.destroy(); } catch (e) {} }
   $('watchX').addEventListener('click', function (e) { e.stopPropagation(); try { pw.destroy(); } catch (er) {} location.href = 'index.html'; });
   zeg('Verbinden…', true); straks(15000, 'Verbinden lukt niet.\nProbeer een ander wifi of mobiele data.');
@@ -489,7 +490,7 @@ function startWatch(code) {
   pw.on('open', function () {
     var c = pw.connect('swinglab-' + code, { metadata: { watch: true }, reliable: true });
     c.on('open', function () { if (live) return; zeg('Even wachten op beeld…', true); straks(15000, 'Nog geen beeld.\nHet begint vanzelf als het spel start.'); });
-    c.on('data', function (m) { if (!m) return; if (m.type === 'vol') stop('Er kijken al 3 mensen mee.\nProbeer het straks nog eens.'); else if (m.type === 'pauze') zeg('De speler is even weg.\nHet beeld komt vanzelf terug.', true); else if (m.type === 'live' && live) toonLive(); });
+    c.on('data', function (m) { if (!m) return; if (m.type === 'vol') stop('Er kijken al 3 mensen mee.\nProbeer het straks nog eens.'); else if (m.type === 'pauze') { rust = true; zeg('De speler is even weg.\nHet beeld komt vanzelf terug.', true); } else if (m.type === 'live') { rust = false; if (live) toonLive(); } });
     c.on('close', function () { stop('Het spel is gestopt.'); });
   });
   pw.on('call', function (call) {

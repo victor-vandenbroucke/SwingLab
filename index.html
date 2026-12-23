@@ -2218,6 +2218,11 @@ html.vol,html.vol body{height:100vh;height:100lvh}
 /* inloggen op een klein of liggend scherm: het logo en de titel vielen boven het scherm en je kon er niet naartoe scrollen */
 .gate{align-items:flex-start}
 .gate .gate-in{margin:auto}
+/* VERSIE 181: "Waar staat het net?" had een effen zwart of wit vlak, met een harde rand onder de statusbalk en boven de knop. Nu dezelfde achtergrond als de training */
+.tcal{background:none}
+.train:has(.tcal:not([hidden]))>:not(.tcal):not(#btnStop){visibility:hidden}
+@media (max-height:480px){.dial .unit{font-size:11px}}
+@media (max-width:350px){#rankSheet .rk-kop{column-gap:10px;padding:16px 14px}#rankSheet .rk-kop-emb{width:44px;height:44px}#rankSheet .rk-kop-naam b{font-size:20px}#rankSheet .rk-kop-naam small{font-size:12px}#rankSheet .rk-kop-sp b{font-size:22px}#vpTitel{font-size:19px}}
 </style>
 </head>
 <body>
@@ -2328,7 +2333,7 @@ html.vol,html.vol body{height:100vh;height:100lvh}
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 180</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 181</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -7849,7 +7854,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 180, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 181, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

@@ -1844,8 +1844,9 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 @media (max-width:350px){.meld{gap:9px}.md-t b{font-size:15px}.md-t small{font-size:12.5px}.meld .md-knop{padding:0 13px;font-size:14px}}
 @media (prefers-reduced-motion:reduce){.meld,.md-ic{animation:none}}
 /* ===== VERSIE 147: de bovenkant houdt haar kleur bij een melding =====
-   Safari kleurt de statusbalk naar de achtergrondKLEUR van een vast element bovenaan. Een verloop leest het niet (zelfde oplossing als bij .backdrop in versie 111).
-   Geef .meld en wat erin zit dus nooit een background-color. Het smalle strookje erboven geeft Safari bovendien altijd de gewone kleur om af te lezen. */
+   Safari prikt in het midden, 4 px onder de bovenrand, en neemt de kleur van het vaste element daar (nagelezen in de code van WebKit, versie 148). De melding schoof daar voorbij,
+   en zolang er een venster openstaat houdt Safari die kleur vast. Daarom ligt er tijdens een melding een strook boven (.md-top) in de gewone kleur, die precies dat punt afdekt.
+   Ze moet dikker zijn dan 10 px om mee te tellen (het meeste valt boven het scherm) en een echte background-color hebben. */
 .meld{--md:#141b27;background:linear-gradient(var(--md),var(--md))}
 .md-x{background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1))}
 .md-ic{background:linear-gradient(var(--ic,transparent),var(--ic,transparent))}
@@ -1853,9 +1854,9 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 .md-munt i{background:linear-gradient(#f2b632,#f2b632)}
 .meld .md-knop{background:linear-gradient(var(--lime),var(--lime))}
 .meld .md-knop.rood{background:linear-gradient(#e0483e,#e0483e)}
-.md-top{display:none;position:fixed;left:0;right:0;top:0;height:4px;z-index:401;pointer-events:none;background-color:var(--topband,var(--topc))}
+.md-top{display:none;position:fixed;left:0;right:0;top:-24px;height:30px;z-index:401;pointer-events:none;background-color:var(--topband,var(--topc))}
 @media (prefers-color-scheme:dark){.meld{--md:#05080d}}
-@media (display-mode:browser){.meld:not([hidden])+.md-top{display:block}}
+.meld:not([hidden])+.md-top{display:block}
 </style>
 </head>
 <body>
@@ -1980,7 +1981,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 147</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 148</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -6569,7 +6570,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 147, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 148, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

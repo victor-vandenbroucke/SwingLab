@@ -2171,6 +2171,8 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
 .vink input:checked{background:var(--lime);box-shadow:0 0 0 1.5px var(--lime)}
 .vink input:checked::after{opacity:1}
 .vink input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+/* ---------- VERSIE 171: link naar de privacyverklaring ---------- */
+.pv-link{display:flex;align-items:center;justify-content:center;min-height:44px}
 </style>
 </head>
 <body>
@@ -2281,7 +2283,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 170</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 171</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2305,6 +2307,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
       <button type="submit" class="start" id="authSubmit">Inloggen</button>
     </form>
     <button type="button" class="textbtn pf-center" id="authForgot">Wachtwoord vergeten?</button>
+    <a class="textbtn pf-center pv-link" href="privacy.html">Privacyverklaring</a>
   </div>
 
   <div id="pfRecover" hidden>
@@ -2398,6 +2401,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
       <button type="button" class="pf-act admin" id="btnAdmin" hidden>Beheer: alle accounts</button>
       <button type="button" class="pf-act" id="meLogout">Uitloggen</button>
     </section>
+    <a class="textbtn pf-center pv-link" href="privacy.html">Privacyverklaring</a>
   </div>
 </main>
 </div>
@@ -2594,6 +2598,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
       <button type="submit" class="start" id="gSignupBtn">Account aanmaken</button>
       <p class="gate-small" id="gSignHint" hidden>Geen mail gekregen? Kijk je e-mailadres na en pas het hierboven aan.</p>
     </form>
+    <p class="gate-small"><a class="linkbtn" id="gPrivacy" href="privacy.html">Privacyverklaring</a></p>
     <p class="gate-small">Heb je al een account? <button type="button" class="linkbtn" id="gToLogin">Inloggen</button></p>
   </div>
 </section>
@@ -7282,6 +7287,9 @@ function bindGate() {
   $('gNetTest').addEventListener('click', netTest);
   $('gToSignup').addEventListener('click', function () { gatePage(true); });
   $('gToLogin').addEventListener('click', function () { gatePage(false); });
+  /* versie 171: na het lezen van de privacyverklaring kom je terug op Account aanmaken, niet op Inloggen */
+  $('gPrivacy').addEventListener('click', function () { try { sessionStorage.setItem('swinglab.maken', '1'); } catch (e) {} });
+  try { if (sessionStorage.getItem('swinglab.maken')) { sessionStorage.removeItem('swinglab.maken'); gatePage(true); } } catch (e) {}
   $('gLoginForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var email = $('gEmail').value.trim(), pass = $('gPass').value, btn = $('gLoginBtn');
@@ -7599,7 +7607,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 170, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 171, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

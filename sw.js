@@ -1,7 +1,7 @@
 /* SwingLab service worker: werkt offline na het eerste bezoek.
    Verhoog CACHE bij elke nieuwe versie zodat oude bestanden opgeruimd worden. */
-const V = '170';
-const CACHE = 'swinglab-v170';
+const V = '171';
+const CACHE = 'swinglab-v171';
 // De 3D-spelers en kapsels (samen ruim 10 MB) veranderen bijna nooit: ze worden pas bewaard als je ze nodig hebt, en blijven staan bij een nieuwe versie.
 // Verandert er toch een .glb-bestand, verhoog dan dit nummer.
 const VAST = 'swinglab-3d-1';
@@ -9,7 +9,7 @@ const VAST = 'swinglab-3d-1';
 const TROF = 'swinglab-trofee-2';
 // En voor de fotootjes in Jouw speler (speler/*.webp, samen 130 kB).
 const SPEL = 'swinglab-speler-2';
-const ASSETS = ['./', './index.html', './play.html', './tv.html', './linkworx-kleur.png', './manifest.webmanifest', './letters/archivo.css', './letters/archivo-latin.woff2', './letters/archivo-latin-ext.woff2', './letters/archivo-vietnamese.woff2', './peerjs.min.js', './three.min.js', './three-extra.js', './rackets3d.js', './kleding3d.js', './racketfoto.html', './trofeeen3d.js', './trofeekijk.js', './trofeeen/licht.webp', './spel.js?v=' + V, './sport-padel.js?v=' + V, './sport-tennis.js?v=' + V, './sport-pickleball.js?v=' + V, './supabase.js', './omweg.js', './591.supabase.js',
+const ASSETS = ['./', './index.html', './play.html', './tv.html', './privacy.html', './linkworx-kleur.png', './manifest.webmanifest', './letters/archivo.css', './letters/archivo-latin.woff2', './letters/archivo-latin-ext.woff2', './letters/archivo-vietnamese.woff2', './peerjs.min.js', './three.min.js', './three-extra.js', './rackets3d.js', './kleding3d.js', './racketfoto.html', './trofeeen3d.js', './trofeekijk.js', './trofeeen/licht.webp', './spel.js?v=' + V, './sport-padel.js?v=' + V, './sport-tennis.js?v=' + V, './sport-pickleball.js?v=' + V, './supabase.js', './omweg.js', './591.supabase.js',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
 
 // Een nieuwe versie wacht tot de gebruiker in de app op "Activeren" tikt (zie index.html)

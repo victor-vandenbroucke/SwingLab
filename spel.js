@@ -2007,8 +2007,8 @@ function renderRacketStudio(now) {
   }
   if (STUDIO.rkAuto) STUDIO.rkY += Math.min(50, now - R0.last) * 0.0005; R0.last = now;
   var sig = [key, STUDIO.rkX, STUDIO.rkY, W, H, px, DONKER && DONKER.matches].join(); if (R0.sig === sig) return; R0.sig = sig;   // niets veranderd: niet opnieuw tekenen (spaart batterij)
-  R0.draai.rotation.set(STUDIO.rkX || 0, STUDIO.rkY || 0, 0);
-  var cam = R0.cam, t = Math.tan(cam.fov * Math.PI / 360); cam.aspect = W / H; cam.position.set(0, 0, Math.max(R0.h / 2 / t, R0.w / 2 / t / cam.aspect) * 1.1 + 0.1); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
+  R0.draai.rotation.set(STUDIO.rkX || 0, STUDIO.rkY || 0, STUDIO.vriend ? -0.24 : 0, 'ZYX');   /* op de vriendpagina een beetje schuin, rechts van de naam */
+  var cam = R0.cam, t = Math.tan(cam.fov * Math.PI / 360); cam.aspect = W / H; cam.position.set(0, 0, Math.max(R0.h / 2 / t, R0.w / 2 / t / cam.aspect) * 1.1 + 0.1); cam.lookAt(0, 0, 0); if (STUDIO.vriend) cam.setViewOffset(W, H, -W * 0.2, 0, W, H); cam.updateProjectionMatrix();
   studioGrond();
   var enc = r.outputEncoding; r.outputEncoding = THREE.sRGBEncoding; r.render(R0.scene, cam); r.outputEncoding = enc;
   ctx.drawImage(r.domElement, 0, 0, W, H);
@@ -2022,6 +2022,7 @@ function studioGrond() {
   g.addColorStop(0, k[0]); g.addColorStop(1, k[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); return d;
 }
 function renderStudio(now) {
+  if (STUDIO.vriend && STUDIO.wacht > now) { studioGrond(); return; }   /* eerst weten welk racket */
   if (STUDIO.solo && STUDIO.focus === 'racket' && G3 && USE3D) { renderRacketStudio(now); return; }
   if (G3 && G3.rkStudio) G3.rkStudio.sig = '';
   var donker = true; if (STUDIO.solo) donker = studioGrond(); else { ctx.fillStyle = '#141922'; ctx.fillRect(0, 0, W, H); }
@@ -2057,11 +2058,9 @@ function renderStudio(now) {
   }
   if (STUDIO.portrait && st.chars[0] && st.chars[0].B.head) { var hp = wpos(st.chars[0].B.head); R = 1.05; ty = hp.y + 0.02; cam.fov = 30; cam.position.set(0, hp.y + 0.06, -R); cam.lookAt(0, ty, 0); cam.aspect = W / H; cam.updateProjectionMatrix(); G3.r.render(st.scene, cam); ctx.drawImage(G3.r.domElement, 0, 0, W, H); portraitTick(); return; }
   cam.aspect = W / H; cam.fov = 30; if (window.__studioLook) ty = window.__studioLook; cam.position.set(Math.sin(th) * R, camY, -Math.cos(th) * R); cam.lookAt(0, ty, 0);
-  if (STUDIO.vriend) cam.setViewOffset(W, H, -W * 0.23, 0, W, H);   /* links staat de naam */
   cam.updateProjectionMatrix();
   G3.r.render(st.scene, cam);
   ctx.drawImage(G3.r.domElement, 0, 0, W, H);
-  if (STUDIO.vriend && !STUDIO.wacht && !STUDIO.gemeld) { STUDIO.gemeld = true; if (!STUDIO.rustig) STUDIO.juich = now + 2600; try { parent.postMessage({ type: 'swinglab-speler-ok' }, location.origin); } catch (e) {} }
   // naam boven elk karakter
   st.chars.forEach(function (H3, i) {
     if (!H3 || !STUDIO.chars[i]) return;
@@ -2210,8 +2209,9 @@ function startSolo() {
   document.body.classList.add('solo');
   STUDIO = { anim: 'staan', rot: 0, zoom: 1.35, solo: true, wacht: performance.now() + 1500, chars: [{ label: '', av: soloAv(null) }] };
   document.body.classList.add('studio');
-  STUDIO.vriend = /[?&]vriend=1/.test(location.search); STUDIO.rustig = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if (STUDIO.vriend) { STUDIO.wacht = performance.now() + 8000; STUDIO.rot = 14; }
+  /* versie 160: de pagina van een vriend toont het racket van zijn sport (vraag van Victor), geen speler: dan hoeft er ook geen spelersmodel te laden */
+  STUDIO.vriend = /[?&]vriend=1/.test(location.search); var rustig = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (STUDIO.vriend) { STUDIO.wacht = performance.now() + 8000; STUDIO.focus = 'racket'; STUDIO.rkY = -0.5; STUDIO.rkX = 0.06; STUDIO.rkAuto = !rustig; }
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin) return; var m = e.data || {};
     if (m.type === 'swinglab-focus') { if (m.focus === 'racket' && STUDIO.focus !== 'racket') { STUDIO.rkY = -0.5; STUDIO.rkX = 0.06; STUDIO.rkAuto = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } STUDIO.focus = m.focus; return; }
@@ -2221,7 +2221,7 @@ function startSolo() {
   var drag = null, el = document.getElementById('cv') || document.body;
   el.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, r: STUDIO.rot || 0, ry: STUDIO.rkY || 0, rx: STUDIO.rkX || 0 }; STUDIO.rkAuto = false; try { el.setPointerCapture(e.pointerId); } catch (_) {} });
   el.addEventListener('pointermove', function (e) { if (drag && STUDIO.focus === 'racket') { STUDIO.rkY = drag.ry + (e.clientX - drag.x) * 0.012; STUDIO.rkX = Math.max(-1.2, Math.min(1.2, drag.rx + (e.clientY - drag.y) * 0.009)); } else if (drag) STUDIO.rot = drag.r + (e.clientX - drag.x) * 0.6; });   /* versie 108: draait mee met je vinger */
-  ['pointerup', 'pointercancel'].forEach(function (t) { el.addEventListener(t, function (e) { if (STUDIO.vriend && drag && t === 'pointerup' && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 8) STUDIO.juich = performance.now() + 2600; drag = null; }); });   /* tik op je vriend: juichen */
+  ['pointerup', 'pointercancel'].forEach(function (t) { el.addEventListener(t, function (e) { if (STUDIO.vriend && drag) STUDIO.rkAuto = !rustig; drag = null; }); });
   el.style.touchAction = STUDIO.vriend ? 'pan-y' : 'none';
   try { parent.postMessage({ type: 'swinglab-solo-ready' }, location.origin); } catch (e) {}
   if (/[?&]portrait=1/.test(location.search)) {

@@ -77,7 +77,8 @@ body.solo{background:linear-gradient(#e6ecf4,#a9b9ce)}
 .mboard{position:absolute;left:3vh;top:3vh;max-width:46vh;background-color:rgba(16,20,30,.55)!important;background-image:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.01))!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:2vh;padding:1.6vh 2.2vh;font-size:1.7vh;min-width:38vh;box-shadow:0 1.6vh 3.4vh -1.8vh rgba(0,0,0,.7)!important;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
 .mrow{display:grid;grid-template-columns:3vh 1fr auto 6vh 7vh;align-items:center;gap:1vh;padding:.4vh 0}
 .mrow.af{grid-template-columns:3vh 1fr auto auto}
-.mrow .sts{display:flex;gap:.8vh;font-family:var(--num);font-weight:700;color:rgba(255,255,255,.55)}
+.mrow .sts{display:flex;gap:.6vh;text-align:center;font-family:var(--num);font-weight:700;color:rgba(255,255,255,.55)}
+.mrow .sts span{min-width:1.9vh}
 .ptimer{position:absolute;left:3vh;bottom:3vh;display:flex;align-items:center;gap:1.2vh;padding:.8vh 1.6vh .8vh .8vh;border-radius:99px;background-color:rgba(16,20,30,.55)!important;background-image:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.01))!important;border:1px solid rgba(255,255,255,.08)!important;font-size:1.8vh;color:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
 .ptimer i{width:4vh;height:4vh;border-radius:50%;background:conic-gradient(var(--lime) calc(var(--p,0)*360deg), rgba(255,255,255,.15) 0);-webkit-mask:radial-gradient(circle, transparent 52%, #000 54%);mask:radial-gradient(circle, transparent 52%, #000 54%)}
 .ptimer b{font-family:var(--num);font-weight:800;font-size:2.6vh;min-width:2vh;text-align:center}
@@ -324,7 +325,7 @@ body.match .hud-top{display:none!important}
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '193';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '194';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek);
 function $(id) { return document.getElementById(id); }

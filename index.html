@@ -36,7 +36,7 @@
   color-scheme:light;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
+  padding-bottom:var(--sab);
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -171,7 +171,7 @@ body{--tb-aan:color-mix(in srgb, var(--lime) 82%, #000)}
 /* 2. de balk, het pilletje en het indrukeffect */
 .tabbalk{
   display:block;position:fixed;z-index:40;
-  left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  left:50%;bottom:calc(10px + var(--sab));
   width:min(calc(100% - 24px),440px);
   transform:translateX(-50%);
   padding:6px;border-radius:999px;
@@ -237,7 +237,7 @@ body{--tb-aan:color-mix(in srgb, var(--lime) 82%, #000)}
   .tabbalk{transition:opacity .2s ease !important;}
 }
 /* ruimte onderaan zodat niets achter de balk verdwijnt */
-.view{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+.view{padding-bottom:calc(112px + var(--sab))}
 
 /* Stats */
 .bars{display:flex;align-items:flex-end;gap:8px;height:150px;padding:18px 16px 12px;background:var(--surface);border-radius:24px}
@@ -288,7 +288,7 @@ details[open] summary::after{transform:rotate(225deg)}
 .foot{margin:22px 4px 0;font-size:13px;color:var(--ink3)}
 
 /* Training screen */
-.train{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 18px) 22px calc(env(safe-area-inset-bottom,0px) + 22px);user-select:none;-webkit-user-select:none;touch-action:none}
+.train{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 18px) 22px calc(var(--sab) + 22px);user-select:none;-webkit-user-select:none;touch-action:none}
 .t-head{width:100%;max-width:520px;display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--ink2)}
 .t-head b{color:var(--ink);font-weight:600}
 .dial{position:relative;width:min(80vw,46vh,360px);aspect-ratio:1;margin:auto 0}
@@ -364,7 +364,7 @@ details[open] summary::after{transform:rotate(225deg)}
 .ana canvas,#anaCourt{display:block;width:100%;height:auto;border-radius:16px;background:#20242c}
 .ana-line{margin-top:10px;font-weight:700;font-size:15px}
 .ana-tip{margin-top:4px;font-size:14px;color:var(--ink2);min-height:1.2em}
-.tcal{position:absolute;inset:0 0 calc(env(safe-area-inset-bottom,0px) + 96px) 0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px;background:var(--bg);text-align:center}
+.tcal{position:absolute;inset:0 0 calc(var(--sab) + 96px) 0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px;background:var(--bg);text-align:center}
 .ana-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .ana-grid div{padding:10px 6px;border-radius:14px;background:var(--surface);box-shadow:0 0 0 1px var(--line);text-align:center}
 .ana-grid b{display:block;font-family:var(--num);font-variation-settings:"wdth" 115;font-size:24px;font-weight:800}
@@ -439,7 +439,7 @@ summary .badge{margin-right:auto}
 
 /* Sheet */
 .backdrop{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
-.sheet{width:100%;max-width:560px;background:var(--bg);border-radius:30px 30px 0 0;padding:26px 24px calc(env(safe-area-inset-bottom,0px) + 24px);max-height:92vh;overflow:auto}
+.sheet{width:100%;max-width:560px;background:var(--bg);border-radius:30px 30px 0 0;padding:26px 24px calc(var(--sab) + 24px);max-height:92vh;overflow:auto}
 .sheet h2{margin-top:0}
 .sheet-p{font-size:16px;color:var(--ink2);margin:0 0 14px}
 .sheet-steps{margin:0 0 20px;padding-left:22px;font-size:16px;line-height:1.5}
@@ -448,7 +448,7 @@ summary .badge{margin-right:auto}
 .how p{margin:0;font-size:16px}
 .how p b{display:block}
 .sheet .start{margin-top:8px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 96px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;font-size:15px;max-width:calc(100% - 40px);z-index:70;text-align:center;pointer-events:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 96px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;font-size:15px;max-width:calc(100% - 40px);z-index:70;text-align:center;pointer-events:none}
 
 @media (prefers-reduced-motion:reduce){
   .ring .pr{transition:none}
@@ -584,7 +584,7 @@ button:active:not(:disabled),.card:active{transform:scale(.96)!important}
 @media (prefers-color-scheme:dark){.rk-row{background:rgba(255,255,255,.04)}}
 .rk-row b{font-size:14px!important;font-weight:800;margin-bottom:10px!important}
 
-.tossbtn{position:fixed;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:70;padding:26px 18px;border-radius:26px;font-size:22px;font-weight:800;background:var(--lime);color:#fff;box-shadow:0 18px 40px -16px color-mix(in srgb, var(--lime) 80%, transparent),inset 1px 1px 0 rgba(255,255,255,.6)}
+.tossbtn{position:fixed;left:16px;right:16px;bottom:calc(24px + var(--sab));z-index:70;padding:26px 18px;border-radius:26px;font-size:22px;font-weight:800;background:var(--lime);color:#fff;box-shadow:0 18px 40px -16px color-mix(in srgb, var(--lime) 80%, transparent),inset 1px 1px 0 rgba(255,255,255,.6)}
 
 .pfbadge{display:flex;align-items:center;justify-content:center;background-color:var(--lg2-tint);background-image:linear-gradient(150deg,color-mix(in srgb, var(--lime) 35%, transparent),color-mix(in srgb, var(--lime) 8%, transparent));background-size:cover;background-position:center;box-shadow:var(--lg2-rim),0 4px 12px -8px rgba(0,0,0,.4);font-family:var(--num);font-weight:800;color:var(--ink)}
 .divprog{padding:14px 16px;border-radius:20px;background-color:var(--lg2-tint);box-shadow:var(--lg2-rim);margin:12px 0}
@@ -668,7 +668,7 @@ body::before{display:block!important;content:"";position:fixed;left:0;right:0;to
 /* ===== hersteld in versie 68: inlogscherm, profiel, knoppen, beheer en vrienden (per ongeluk weggevallen in versie 63) ===== */
 
 /* ===== versie 57: eerst inloggen, en een rustig, minimalistisch profiel ===== */
-.gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 22px calc(24px + env(safe-area-inset-bottom,0px));overflow:auto}
+.gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 22px calc(24px + var(--sab));overflow:auto}
 .gate::before{content:"";position:fixed;inset:-30vmax;z-index:-1;background:radial-gradient(closest-side at 72% 25%, color-mix(in srgb, var(--topk,#2f7bff) 34%, transparent), transparent),radial-gradient(closest-side at 25% 70%, color-mix(in srgb, var(--topk,#2f7bff) 18%, transparent), transparent),var(--topc,var(--bg));filter:blur(48px)}
 .gate-in{width:100%;max-width:380px;padding:28px 22px 22px;border-radius:30px;background-color:var(--lg2-tint);background-image:var(--lg2-fill);border:1px solid var(--lg2-rand);box-shadow:var(--lg2-rim),0 20px 50px -24px rgba(0,14,44,.4);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);text-align:center}
 .gate-logo{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 20px -10px rgba(0,0,0,.4)}
@@ -916,7 +916,7 @@ html{background-color:var(--topband,var(--topc))!important}
 #tvplay.is-done .tv-verdict{font-size:clamp(34px,10vw,52px)!important;margin-top:8vh!important}
 #tvplay.is-done #tvRecal{display:none}
 /* grote, rustige stopknop onderaan */
-#tvplay #tvStop{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);width:auto;max-width:none;padding:20px!important;font-size:17px!important;border-radius:22px!important;background:color-mix(in srgb, var(--ink) 8%, transparent)!important;color:var(--ink)!important}
+#tvplay #tvStop{position:absolute;left:20px;right:20px;bottom:calc(var(--sab) + 24px);width:auto;max-width:none;padding:20px!important;font-size:17px!important;border-radius:22px!important;background:color-mix(in srgb, var(--ink) 8%, transparent)!important;color:var(--ink)!important}
 
 /* versie 95: echt ogend racket, altijd gelijk met de telefoon */
 #tvplay:has(#tvPlay:not([hidden])) .rkface{position:fixed!important;inset:0!important;top:0!important;bottom:0!important;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0}
@@ -994,7 +994,7 @@ html{background-color:var(--topband,var(--topc))!important}
 .druppelbalk .tb:active{transform:none;}
 .druppelbalk.klein .tb.on{color:var(--topk,#2f7bff)!important;}
 /* de bol steekt boven de balk uit: iets meer ruimte onderaan */
-.view{padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))}
+.view{padding-bottom:calc(128px + var(--sab))}
 /* ===== VERSIE 105: Vandaag rustiger ===== */
 #view-home .today{flex-direction:column;align-items:stretch;gap:14px}
 #view-home .td-top{display:flex;align-items:center;gap:20px}
@@ -1135,7 +1135,7 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
 @media (max-width:389px){.top .coins::after{display:none}}
 #pfSync:not(.err){color:var(--ink2)!important;opacity:1}
 /* tijdens het spelen: je 3D-racket tussen de titel en de stopknop */
-#tvplay:has(#tvPlay:not([hidden])) .rkface{top:calc(env(safe-area-inset-top,0px) + 64px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 100px)!important;left:0!important;right:0!important}
+#tvplay:has(#tvPlay:not([hidden])) .rkface{top:calc(env(safe-area-inset-top,0px) + 64px)!important;bottom:calc(var(--sab) + 100px)!important;left:0!important;right:0!important}
 #tvplay .rkface svg,#tvplay .rkface img{flex:none;height:var(--rk-h,56vh)!important;width:auto!important;max-width:none!important;max-height:none!important;transform:rotate(var(--rk-rot,0deg));transition:transform .25s ease}
 #tvplay .rkface svg>g{filter:none}
 /* versie 118: je gsm is je racket. Het blad vult het scherm, het handvat loopt onderaan uit beeld */
@@ -1479,7 +1479,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   .st-wis{color:#ff7a7e}
 }
 /* ===== VERSIE 133: vervaging achter de balk, tot aan de bovenlijn van de balk (--bh = hoogte van de balk) ===== */
-.tb-waas{position:fixed;left:0;right:0;bottom:0;z-index:39;height:calc(var(--bh,77px) + 10px + env(safe-area-inset-bottom,0px));pointer-events:none;transition:opacity .25s ease}
+.tb-waas{position:fixed;left:0;right:0;bottom:0;z-index:39;height:calc(var(--bh,77px) + 10px + var(--sab));pointer-events:none;transition:opacity .25s ease}
 .tb-waas.weg,body.gated .tb-waas{opacity:0;visibility:hidden}
 .tb-waas i,.tb-waas::after{position:absolute;inset:0}
 .tb-waas i:nth-child(1){-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14px);mask-image:linear-gradient(180deg,transparent 0,#000 14px)}
@@ -1531,7 +1531,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 .gal-kop{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:600px;margin:0 auto;padding:calc(var(--sb) + 14px) 20px 12px}
 .gal-kop h2{margin:0;color:#fff}
 #galerij .rk-x{background:rgba(255,255,255,.12);color:#fff}
-#galRol{flex:1;min-height:0;max-width:none;max-height:none!important;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 40px);border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none!important;-webkit-mask:linear-gradient(180deg,transparent 0,rgba(0,0,0,.5) 14px,#000 34px);mask:linear-gradient(180deg,transparent 0,rgba(0,0,0,.5) 14px,#000 34px)}
+#galRol{flex:1;min-height:0;max-width:none;max-height:none!important;padding:0 0 calc(var(--sab) + 40px);border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none!important;-webkit-mask:linear-gradient(180deg,transparent 0,rgba(0,0,0,.5) 14px,#000 34px);mask:linear-gradient(180deg,transparent 0,rgba(0,0,0,.5) 14px,#000 34px)}
 #galRol::before,#galRol::after{display:none!important}
 #galRek{position:relative;max-width:600px;margin:0 auto;padding:14px 16px 0;animation:galOp .4s cubic-bezier(.2,.8,.3,1) both}
 /* hoe vol je hal is */
@@ -1600,7 +1600,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 #gkMed>.li{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;color:#6d7a90}
 #gk3d{position:absolute;inset:0;opacity:0;transition:opacity .25s ease}
 #gkMed.is3d #gk3d{opacity:1}#gkMed.is3d>img{opacity:0;transition:opacity .25s ease .1s}
-.gk-info{position:relative;flex:none;align-self:stretch;margin:0 12px calc(env(safe-area-inset-bottom,0px) + 14px);padding:20px 18px 18px;border-radius:28px;background:#1b2230;box-shadow:0 14px 34px rgba(0,0,0,.55);animation:galKaart .34s cubic-bezier(.2,.9,.3,1.1) both}
+.gk-info{position:relative;flex:none;align-self:stretch;margin:0 12px calc(var(--sab) + 14px);padding:20px 18px 18px;border-radius:28px;background:#1b2230;box-shadow:0 14px 34px rgba(0,0,0,.55);animation:galKaart .34s cubic-bezier(.2,.9,.3,1.1) both}
 @keyframes galKaart{from{opacity:0;transform:translateY(46px)}}
 .gk-info h3{margin:0;font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:24px;color:#fff}
 #gkUit{margin:6px auto 16px;max-width:300px;font-size:15px;line-height:1.35;color:#b4bdcc}
@@ -1706,7 +1706,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 /* wat je past, met de prijs */
 .met-bar .spl{padding-bottom:96px}
 .met-bar .spl button{scroll-margin-bottom:92px}
-.spl-bar{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9;display:flex;align-items:center;gap:10px;padding:9px;border-radius:24px;background:#141b27;color:#fff;box-shadow:0 14px 34px -10px rgba(6,14,30,.6);animation:splOp .28s cubic-bezier(.2,1.1,.4,1)}
+.spl-bar{position:absolute;left:12px;right:12px;bottom:calc(12px + var(--sab));z-index:9;display:flex;align-items:center;gap:10px;padding:9px;border-radius:24px;background:#141b27;color:#fff;box-shadow:0 14px 34px -10px rgba(6,14,30,.6);animation:splOp .28s cubic-bezier(.2,1.1,.4,1)}
 .spl-bar[hidden]{display:none}
 @keyframes splOp{from{transform:translateY(26px);opacity:0}}
 .spl-bar>span:not(.spl-emb):not(.spl-prijs){flex:1 1 auto;min-width:0}
@@ -2197,15 +2197,19 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
 .pf-voet{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 22px;margin-top:4px}
 #view-profile .pf-voet>a,#view-profile .pf-voet>#meDelete{display:flex;align-items:center;width:auto;min-height:44px;margin:0;padding:0 4px;font-size:15px}
 /* de balk is 76 px hoog (met de bol 89): 104 px laat 15 px lucht */
-.view{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+.view{padding-bottom:calc(104px + var(--sab))}
 .view>:last-child,#pfLoggedIn>:last-child{margin-bottom:0}
-#view-stats:has(>#vgTot[hidden]){padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+#view-stats:has(>#vgTot[hidden]){padding-bottom:calc(86px + var(--sab))}
 @media (prefers-reduced-motion:reduce){.pf-bewerk{animation:none}}
 /* ===== VERSIE 178: e-mailadres, privacy en account verwijderen achter het potloodje (vraag van Victor) ===== */
 .pf-meer{margin-top:18px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
 #view-profile .pf-meer #meEmail{margin:0;overflow-wrap:anywhere}
 .pf-meer .pf-voet{margin:2px 0 -10px}
 .meld .md-oud,.meld.half .md-oud{position:absolute;min-height:0;padding:0;pointer-events:none}
+
+/* ---------- VERSIE 179: de balk onderaan staat op elk toestel even hoog. --sab = de veilige ruimte onderaan; maatScherm() past ze aan als een iPhone het scherm te klein doorgeeft ---------- */
+:root{--sab:env(safe-area-inset-bottom,0px)}
+html.vol,html.vol body{height:100vh;height:100lvh}
 </style>
 </head>
 <body>
@@ -2316,7 +2320,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 178</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 179</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -3770,6 +3774,59 @@ var tril = (function () {
 function veerIcoon(svg) {
   if (!svg || !svg.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   svg.animate([{ transform: 'scale(1)' }, { transform: 'scale(.78)', offset: .22, easing: 'cubic-bezier(.3,0,.6,1)' }, { transform: 'scale(1.18)', offset: .58, easing: 'cubic-bezier(.3,0,.5,1)' }, { transform: 'scale(1)' }], { duration: 520 });
+}
+/* ===== versie 179: de juiste hoogte van het scherm =====
+   Een bekende fout van iPhones: als app op het beginscherm is de pagina soms precies een statusbalk te kort
+   (iPhone 11: 848 in plaats van 896). Alles wat onderaan vaststaat, hangt dan te hoog.
+   Eerst laten we de iPhone opnieuw meten (html.vol, en #rol even weg en terug). Helpt dat niet, dan gaat het
+   ontbrekende stuk af van de veilige ruimte onderaan (--sab): het streepje van de iPhone ligt dan al buiten de pagina. */
+var MAAT = { kort: 0, laatst: 0, pogingen: 0, bezig: false };
+function maatTekort() {
+  if (!isIOS() || !isStandalone()) return 0;
+  var sw = screen.width, sh = screen.height, b = innerWidth, h = innerHeight, staand = h >= b;
+  var vb = staand ? Math.min(sw, sh) : Math.max(sw, sh), vh = staand ? Math.max(sw, sh) : Math.min(sw, sh);
+  if (Math.abs(b - vb) > 1) return 0;                    /* een deel van het scherm (iPad): dan klopt de hoogte */
+  var t = Math.round(vh - h);
+  if (t < 15 || t > 90) return 0;                        /* meer dan een statusbalk: dat is het toetsenbord */
+  if (staand && maatRand('top') < 1) return 0;          /* de pagina begint onder de statusbalk en loopt dus wel tot onderaan */
+  return t;
+}
+function maatRand(kant) {
+  var p = document.createElement('div'); p.style.cssText = 'position:absolute;visibility:hidden;width:0;height:env(safe-area-inset-' + kant + ',0px)';
+  document.body.appendChild(p); var h = p.getBoundingClientRect().height; p.remove(); return h;
+}
+function maatZet(t) {
+  var s = document.documentElement.style; MAAT.kort = t;
+  if (t) s.setProperty('--sab', Math.max(0, maatRand('bottom') - t) + 'px'); else s.removeProperty('--sab');
+  var v = $('versionLine'); if (v) v.textContent = v.textContent.replace(/ \(scherm.*$/, '') + (t ? ' (scherm ' + innerHeight + ' van ' + (innerHeight + t) + ')' : '');
+}
+function maatScherm() {
+  if (MAAT.bezig) return;
+  var t = maatTekort(), html = document.documentElement;
+  if (!t) { MAAT.pogingen = 0; if (MAAT.kort) maatZet(0); return; }
+  if (t !== MAAT.kort) maatZet(t);
+  if (MAAT.pogingen >= 3 || Date.now() - MAAT.laatst < 800) return;   /* hooguit drie keer per keer dat je de app opent */
+  var el = document.activeElement; if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;   /* niet terwijl je typt */
+  MAAT.laatst = Date.now(); MAAT.pogingen++; MAAT.bezig = true;
+  var rol = $('rol'), y = rol.scrollTop, vlak = null;
+  if (MAAT.pogingen > 1) {   /* de eerste keer met de pagina zelf, daarna met een onzichtbaar vlak: anders spelen de animaties telkens opnieuw */
+    rol = vlak = document.createElement('div'); vlak.style.cssText = 'position:absolute;top:0;left:0;width:100%;z-index:-3;pointer-events:none'; document.body.appendChild(vlak);
+  }
+  html.classList.add('vol'); rol.style.bottom = 'auto'; rol.style.height = (innerHeight + t) + 'px';
+  rol.style.display = 'none'; void rol.offsetHeight; rol.style.display = ''; void rol.offsetHeight;
+  rol.scrollTop = y;
+  setTimeout(function () {
+    if (vlak) vlak.remove(); else { rol.style.bottom = rol.style.height = ''; rol.scrollTop = y; }
+    var n = maatTekort(); if (n) html.classList.remove('vol');
+    MAAT.bezig = false; maatZet(n);
+  }, 250);
+}
+function maatVolg() {
+  var later = function () { maatScherm(); setTimeout(maatScherm, 350); setTimeout(maatScherm, 1300); };
+  ['resize', 'orientationchange', 'pageshow', 'focusout'].forEach(function (n) { addEventListener(n, later); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { MAAT.pogingen = 0; later(); } });
+  if (window.visualViewport) visualViewport.addEventListener('resize', later);
+  later();
 }
 function startTabbalk() {
   var nav = document.querySelector('.tabbar'); if (!nav) return;
@@ -7720,7 +7777,8 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 178, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 179, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);
 data.settings.onboarded = true;   // geen infoscherm meer bij de start

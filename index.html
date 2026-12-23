@@ -2162,6 +2162,15 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
 #view-stats .vg-ses .vg-ring::before{background:conic-gradient(color-mix(in srgb,var(--ink) 55%,transparent) var(--pct),color-mix(in srgb,var(--ink) 10%,transparent) 0)}
 @media (max-width:359px){.vg-recs span{font-size:12.5px}.vg-recs span::before{width:7px;height:7px;margin-right:4px}}
 @media (prefers-color-scheme:dark){.tr-kaart .tr-ic{background:rgba(255,255,255,.08);color:var(--ink)}#view-stats .vg-recs>div,#view-stats .vg-recs>.leeg{background:var(--kuil)}}
+/* ---------- VERSIE 170: vakje "13 jaar of ouder" bij het maken van een account ---------- */
+.vink{display:flex;align-items:center;gap:12px;min-height:44px;margin:2px 2px 12px;cursor:pointer;text-align:left}
+.vink[hidden]{display:none}
+.vink span{font-size:15px;font-weight:600;color:var(--ink)}
+.vink input{flex:none;-webkit-appearance:none;appearance:none;width:26px;height:26px;margin:0;border-radius:8px;background:var(--surface);box-shadow:0 0 0 1.5px var(--ink2);display:grid;place-items:center;cursor:pointer}
+.vink input::after{content:"";width:7px;height:13px;margin-top:-3px;border:solid var(--lime-ink);border-width:0 3px 3px 0;transform:rotate(45deg);opacity:0}
+.vink input:checked{background:var(--lime);box-shadow:0 0 0 1.5px var(--lime)}
+.vink input:checked::after{opacity:1}
+.vink input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -2272,7 +2281,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 169</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 170</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2292,6 +2301,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
       <label class="fld" id="fldName"><span>Naam</span><input id="authName" type="text" autocomplete="nickname" maxlength="40" placeholder="Zoals anderen je zien" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
       <label class="fld"><span>E-mail</span><input id="authEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
       <label class="fld"><span>Wachtwoord</span><input id="authPass" type="password" autocomplete="current-password" placeholder="Minstens 6 tekens" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
+      <label class="vink" id="fldOud" hidden><input id="authOud" type="checkbox" autocomplete="off"><span>Ik ben 13 jaar of ouder</span></label>
       <button type="submit" class="start" id="authSubmit">Inloggen</button>
     </form>
     <button type="button" class="textbtn pf-center" id="authForgot">Wachtwoord vergeten?</button>
@@ -2580,6 +2590,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
       </div>
       <label class="fld"><span>E-mail</span><input id="gSEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
       <label class="fld"><span>Wachtwoord</span><input id="gSPass" type="password" autocomplete="new-password" placeholder="Minstens 6 tekens" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label>
+      <label class="vink" id="gOudVak"><input id="gOud" type="checkbox" autocomplete="off"><span>Ik ben 13 jaar of ouder</span></label>
       <button type="submit" class="start" id="gSignupBtn">Account aanmaken</button>
       <p class="gate-small" id="gSignHint" hidden>Geen mail gekregen? Kijk je e-mailadres na en pas het hierboven aan.</p>
     </form>
@@ -6566,6 +6577,7 @@ function renderProfile() {
   if (!ME) {
     Array.prototype.forEach.call(document.querySelectorAll('#segAuth button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-auth') === AUTH_MODE)); });
     $('fldName').hidden = AUTH_MODE !== 'register';
+    $('fldOud').hidden = AUTH_MODE !== 'register'; if (AUTH_MODE !== 'register') $('authOud').checked = false;
     $('authSubmit').textContent = AUTH_MODE === 'register' ? 'Account maken' : 'Inloggen';
     $('authPass').setAttribute('autocomplete', AUTH_MODE === 'register' ? 'new-password' : 'current-password');
     return;
@@ -7264,6 +7276,8 @@ function netTest() {
     out.innerHTML = html + '<p class="nt-tip">' + tip + '</p>';
   });
 }
+/* versie 170: een account maken kan pas als je bevestigt dat je 13 of ouder bent. We bewaren geen leeftijd of geboortedatum. */
+function oudGenoeg(id) { if ($(id).checked) return true; meld('mens', 'Bevestig je leeftijd', 'Vink aan dat je 13 jaar of ouder bent.'); return false; }
 function bindGate() {
   $('gNetTest').addEventListener('click', netTest);
   $('gToSignup').addEventListener('click', function () { gatePage(true); });
@@ -7290,6 +7304,7 @@ function bindGate() {
     if (!ln) { meld('mens', 'Vul je achternaam in'); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { meld('mail', 'E-mailadres klopt niet', 'Vul een geldig e-mailadres in.'); return; }
     if (pass.length < 6) { meld('slot', 'Wachtwoord te kort', 'Kies minstens 6 tekens.'); return; }
+    if (!oudGenoeg('gOud')) return;
     if (btn.classList.contains('done')) return;
     btn.disabled = true;
     sbInit().then(function () {
@@ -7320,19 +7335,21 @@ function bindProfile() {
   $('segAuth').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; AUTH_MODE = b.getAttribute('data-auth'); renderProfile(); });
   $('authForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    var email = $('authEmail').value.trim(), pass = $('authPass').value, name = $('authName').value.trim();
+    var email = $('authEmail').value.trim(), pass = $('authPass').value, name = $('authName').value.trim(), nieuw = AUTH_MODE === 'register';   // onthouden: wisselen tijdens het laden mag het leeftijdsvakje niet omzeilen
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { meld('mail', 'E-mailadres klopt niet', 'Vul een geldig e-mailadres in.'); return; }
     if (pass.length < 6) { meld('slot', 'Wachtwoord te kort', 'Kies minstens 6 tekens.'); return; }
-    if (AUTH_MODE === 'register' && !name) { meld('mens', 'Vul je naam in'); return; }
+    if (nieuw && !name) { meld('mens', 'Vul je naam in'); return; }
+    if (nieuw && !oudGenoeg('authOud')) return;
     var btn = $('authSubmit'); btn.disabled = true;
     sbInit().then(function () {
       if (!SB) throw new Error('Failed to fetch');
-      return AUTH_MODE === 'register'
+      return nieuw
         ? q(SB.auth.signUp({ email: email, password: pass, options: { data: { display_name: name, first_name: String(name).trim().split(/\s+/)[0], last_name: String(name).trim().split(/\s+/).slice(1).join(' ') }, emailRedirectTo: location.origin + location.pathname } }))
         : q(SB.auth.signInWithPassword({ email: email, password: pass }));
     }).then(function (d) {
-      if (AUTH_MODE === 'register' && d && !d.session) meld('mail', 'Account gemaakt', 'Tik op de link in je mailbox en log daarna in.', 7000);
-      else meld('goed', AUTH_MODE === 'register' ? 'Welkom bij SwingLab' : 'Ingelogd', AUTH_MODE === 'register' ? 'Je account staat klaar.' : 'Welkom terug!');
+      if (nieuw) $('authOud').checked = false;
+      if (nieuw && d && !d.session) meld('mail', 'Account gemaakt', 'Tik op de link in je mailbox en log daarna in.', 7000);
+      else meld('goed', nieuw ? 'Welkom bij SwingLab' : 'Ingelogd', nieuw ? 'Je account staat klaar.' : 'Welkom terug!');
       $('authPass').value = '';
     }, function (err) { meldFout(err); }).then(function () { btn.disabled = false; });
   });
@@ -7582,7 +7599,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 169, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 170, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

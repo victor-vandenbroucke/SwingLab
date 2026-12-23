@@ -1768,6 +1768,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 .spl-stof i{filter:none}
 .spl-rk svg{height:84%;width:auto;max-width:80%}
 .spl-rij.vorm .spl-rk{aspect-ratio:1/1.18}
+.spl-rij.vorm img{aspect-ratio:144/170}
 .spl-kl{width:52px;height:52px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
 .zes .spl-kl{width:46px;height:46px}
 .zes button>b{font-size:12px}
@@ -1983,7 +1984,7 @@ body:has(>.backdrop:not([hidden])) .md-top,.md-top.even{display:block}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 149</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 150</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -4875,8 +4876,15 @@ var AV = {
 };
 /* racketontwerp per sport: vorm en vier kleuren */
 var RK = {
-  shape: { padel: [['standaard', 'Standaard', 0], ['rond', 'Rond', 0], ['traan', 'Traan', 4000], ['diamant', 'Diamant', 8000]], tennis: [['standaard', 'Standaard', 0], ['oversize', 'Groot blad', 4000], ['compact', 'Compact', 4000]], pickleball: [['standaard', 'Standaard', 0], ['lang', 'Lang', 4000], ['breed', 'Breed', 4000]] },
-  col: [['sport', 'Sport', 0], ['zwart', 'Zwart', 0, '#1b1d22'], ['wit', 'Wit', 0, '#f2f2f2'], ['rood', 'Rood', 0, '#d63b3b'], ['blauw', 'Blauw', 0, '#2f7bff'], ['groen', 'Groen', 0, '#2fbf5b'], ['oranje', 'Oranje', 0, '#ff8a2a'], ['geel', 'Geel', 0, '#f2d43a'], ['roze', 'Roze', 1500, '#ff5fa2'], ['paars', 'Paars', 1500, '#7a4be0'], ['navy', 'Marine', 1500, '#1d2a4a'], ['neon', 'Neon', 6000, '#c6ff3a'], ['zilver', 'Zilver', 0, '#b9bec6', 'zilver'], ['goud', 'Goud', 0, '#e6b53a', 'goud'], ['brons', 'Brons', 0, '#b0703a', 'brons'], ['platina', 'Platina', 0, '#dfe9f2', 'platina'], ['diamant', 'Diamant', 0, '#7fd8ff', 'diamant'], ['pro', 'Pro', 0, '#0d0f13', 'pro'], ['legende', 'Legende', 0, '#6a2cc8', 'legende']],
+  shape: { padel: [['standaard', 'Standaard', 0], ['rond', 'Rond', 0], ['traan', 'Traan', 4000], ['diamant', 'Diamant', 8000], ['dubbel', 'Dubbele brug', 9000], ['aero', 'Aero', 14000]], tennis: [['standaard', 'Standaard', 0], ['oversize', 'Groot blad', 4000], ['compact', 'Compact', 4000], ['klassiek', 'Klassiek', 9000], ['aero', 'Aero', 14000]], pickleball: [['standaard', 'Standaard', 0], ['lang', 'Lang', 4000], ['breed', 'Breed', 4000], ['ovaal', 'Ovaal', 9000], ['open', 'Open hals', 14000]] },
+  /* versie 150: patroon (op het blad, bij tennis op het frame) en wikkeling van de grip. Een patroon koop je een keer, voor alle sporten */
+  print: { blad: [['strepen', 'Strepen', 0], ['effen', 'Effen', 0], ['lijnen', 'Lijnen', 3000], ['verloop', 'Verloop', 4000], ['helft', 'Helft', 4000], ['golven', 'Golven', 6000], ['geo', 'Facet', 8000], ['karbon', 'Carbon', 10000], ['topo', 'Hoogtelijn', 12000]],
+    tennis: [['strepen', 'Zijvlakken', 0], ['effen', 'Effen', 0], ['lijnen', 'Banden', 3000], ['verloop', 'Verloop', 4000], ['helft', 'Helft', 4000], ['kroon', 'Kroon', 6000]] },
+  wrap: [['standaard', 'Overgrip', 0], ['ribbel', 'Ribbel', 3000], ['tweekleur', 'Tweekleur', 4000], ['leer', 'Leer', 7000]],
+  /* glans op het kleurbolletje van metaal en parelmoer */
+  glans: { zilver: '#f1f3f6,#b9bec6 45%,#868d97', goud: '#fbe3a0,#e6b53a 48%,#a87818', brons: '#dca57a,#b0703a 48%,#7a4820', platina: '#ffffff,#dfe9f2 45%,#a9b8c6', diamant: '#d8f4ff,#7fd8ff 48%,#4aa6d6', titanium: '#b3bac4,#7c848f 48%,#4d545e', rosegoud: '#f8d3c6,#d99a86 48%,#a5644f', parelmoer: '#ffffff,#e9dcf5 38%,#d2e6f4 68%,#f6e0ea', chroom: '#ffffff,#aab3be 38%,#f4f7fa 56%,#7d8793' },
+  col: [['sport', 'Sport', 0], ['zwart', 'Zwart', 0, '#1b1d22'], ['wit', 'Wit', 0, '#f2f2f2'], ['rood', 'Rood', 0, '#d63b3b'], ['blauw', 'Blauw', 0, '#2f7bff'], ['groen', 'Groen', 0, '#2fbf5b'], ['oranje', 'Oranje', 0, '#ff8a2a'], ['geel', 'Geel', 0, '#f2d43a'], ['roze', 'Roze', 1500, '#ff5fa2'], ['paars', 'Paars', 1500, '#7a4be0'], ['navy', 'Marine', 1500, '#1d2a4a'], ['grijs', 'Grijs', 0, '#6f7782'], ['lichtblauw', 'Lichtblauw', 1500, '#8ccaf2'], ['turkoois', 'Turkoois', 1500, '#19b5ad'], ['bordeaux', 'Bordeaux', 1500, '#7d2036'], ['zand', 'Zand', 1500, '#d9c7a3'], ['olijf', 'Olijf', 1500, '#66723f'], ['koraal', 'Koraal', 2500, '#ff6f5e'], ['lavendel', 'Lavendel', 2500, '#b7a3ea'], ['neon', 'Neon', 6000, '#c6ff3a'],
+    ['titanium', 'Titanium', 10000, '#7c848f'], ['rosegoud', 'Roségoud', 15000, '#d99a86'], ['parelmoer', 'Parelmoer', 20000, '#efe8f3'], ['chroom', 'Chroom', 25000, '#d3dae2'], ['zilver', 'Zilver', 0, '#b9bec6', 'zilver'], ['goud', 'Goud', 0, '#e6b53a', 'goud'], ['brons', 'Brons', 0, '#b0703a', 'brons'], ['platina', 'Platina', 0, '#dfe9f2', 'platina'], ['diamant', 'Diamant', 0, '#7fd8ff', 'diamant'], ['pro', 'Pro', 0, '#0d0f13', 'pro'], ['legende', 'Legende', 0, '#6a2cc8', 'legende']],
   parts: [['frame', 'Frame'], ['face', 'Blad'], ['grip', 'Grip'], ['strings', 'Snaren']]
 };
 function avKlef(cat) { return cat === 'bril' || cat === 'sieraad' || cat === 'pols' ? 'extra' : cat; }
@@ -4888,7 +4896,7 @@ function myAv() {
   var hi = avItem('hair', a.hair); if (hi[5] && hi[5] !== a.gender) a.hair = 'eigen';
   if (a.gender !== 'm') a.beard = 'geen';
   if (!a.racket || typeof a.racket !== 'object') a.racket = {};
-  ['padel', 'tennis', 'pickleball'].forEach(function (sp) { var r = a.racket[sp] || (a.racket[sp] = {}); r.shape = r.shape || 'standaard'; r.frame = r.frame || 'sport'; r.face = r.face || 'zwart'; r.grip = r.grip || 'zwart'; r.strings = r.strings || 'wit'; });
+  ['padel', 'tennis', 'pickleball'].forEach(function (sp) { var r = a.racket[sp] || (a.racket[sp] = {}); r.shape = r.shape || 'standaard'; r.frame = r.frame || 'sport'; r.face = r.face || 'zwart'; r.grip = r.grip || 'zwart'; r.strings = r.strings || 'wit'; r.print = r.print || 'strepen'; r.wrap = r.wrap || 'standaard'; });
   return a;
 }
 var avCat = 'gender';   /* waar de camera op let, zie sendFocus */
@@ -5249,7 +5257,8 @@ function racketFaceSVG(sp, eigen) {
 var RKFOTO = { klaar: {}, fr: null, key: '' };
 function racketFoto(sp) {
   var r = myAv().racket[sp] || {}, kl = { frame: rkColor(r.frame || 'sport', sp), face: rkColor(r.face || 'zwart', sp), grip: rkColor(r.grip || 'zwart', sp), strings: rkColor(r.strings || 'wit', sp) };
-  var key = [sp, r.shape, kl.frame, kl.face, kl.grip, kl.strings].join('|');
+  kl.print = r.print || 'strepen'; kl.wrap = r.wrap || 'standaard';
+  var key = [sp, r.shape, kl.frame, kl.face, kl.grip, kl.strings, kl.print, kl.wrap].join('|');
   if (RKFOTO.klaar[key]) return RKFOTO.klaar[key];
   if (RKFOTO.klaar[key] === undefined && RKFOTO.key !== key) {
     RKFOTO.key = key; if (RKFOTO.fr) RKFOTO.fr.remove();
@@ -5323,9 +5332,9 @@ window.addEventListener('message', function (e) { if (e.origin === location.orig
 /* ---------- VERSIE 144: Jouw speler opnieuw ----------
    Vier duidelijke tabs met een naam, foto's van het echte 3D-model (speler/*.webp), eerst passen en dan pas kopen.
    SPL.pas = wat je past maar nog niet hebt { cat, id }; cat is een lijst uit AV, of rk:shape, rk:frame, rk:face, rk:grip, rk:strings. */
-var SPL = { part: 'karakter', tab: { karakter: 'lichaam', racket: 'rk:shape' }, sub: { hoofd: 'hair', kleding: 'shirt', extra: 'extra' }, pas: null, terug: [], bezig: false, hint: 0 };
+var SPL = { part: 'karakter', tab: { karakter: 'lichaam', racket: 'rk:shape' }, sub: { hoofd: 'hair', kleding: 'shirt', extra: 'extra', 'rk:face': 'rk:face', 'rk:grip': 'rk:grip' }, pas: null, terug: [], bezig: false, hint: 0 };
 var SPL_TABS = { karakter: [['lichaam', 'Lichaam'], ['hoofd', 'Hoofd'], ['kleding', 'Kleding'], ['extra', 'Extra']], racket: [['rk:shape', 'Vorm'], ['rk:frame', 'Frame'], ['rk:face', 'Blad'], ['rk:grip', 'Grip'], ['rk:strings', 'Snaren']] };
-var SPL_SUB = { hoofd: [['hair', 'Kapsel'], ['hairCol', 'Haarkleur'], ['beard', 'Baard']], kleding: [['shirt', 'Shirt'], ['shorts', 'Broek'], ['shoes', 'Schoenen'], ['sokken', 'Sokken']], extra: [['extra', 'Hoofd'], ['bril', 'Bril'], ['sieraad', 'Sieraad'], ['pols', 'Pols']] };
+var SPL_SUB = { hoofd: [['hair', 'Kapsel'], ['hairCol', 'Haarkleur'], ['beard', 'Baard']], kleding: [['shirt', 'Shirt'], ['shorts', 'Broek'], ['shoes', 'Schoenen'], ['sokken', 'Sokken']], extra: [['extra', 'Hoofd'], ['bril', 'Bril'], ['sieraad', 'Sieraad'], ['pols', 'Pols']], 'rk:face': [['rk:face', 'Kleur'], ['rk:print', 'Patroon']], 'rk:grip': [['rk:grip', 'Kleur'], ['rk:wrap', 'Wikkeling']] };
 var SPL_IC = {
   lichaam: '<circle cx="12" cy="7.500" r="4"/><path d="M4.500 20.500c.8-4.300 3.700-6.700 7.500-6.700s6.700 2.400 7.500 6.700"/>',
   hoofd: '<path d="M6.300 12.500v1.200a5.700 5.700 0 0 0 11.400 0v-1.200"/><path d="M5.700 12.800C4.800 7.300 7.600 3.500 12 3.500s7.200 3.800 6.300 9.300c-1-2.200-2.300-3.400-4-4-2 1.500-5 2.200-8.600 4z" fill="currentColor"/>',
@@ -5350,6 +5359,8 @@ function splDiv(id) { return DIVS.filter(function (d) { return d[0] === id; })[0
 function splCats() { var t = SPL.tab[SPL.part]; return t === 'lichaam' ? ['gender', 'skin'] : [SPL_SUB[t] ? SPL.sub[t] : t]; }
 function splLijst(cat) {
   if (cat === 'rk:shape') return RK.shape[data.settings.sport];
+  if (cat === 'rk:print') return RK.print[data.settings.sport === 'tennis' ? 'tennis' : 'blad'];
+  if (cat === 'rk:wrap') return RK.wrap;
   if (cat.indexOf('rk:') === 0) return RK.col;
   var g = myAv().gender, l = AV[cat].filter(function (it) { return !(cat === 'hair' && it[5] && it[5] !== g); });
   return cat === 'skin' ? l.slice(-1).concat(l.slice(0, -1)) : l;   /* bleek hoort voor licht */
@@ -5357,8 +5368,8 @@ function splLijst(cat) {
 /* alles over een keuze: naam, prijs, divisie, en of ze van jou is */
 function splItem(cat, id) {
   var it = splLijst(cat).filter(function (x) { return x[0] === id; })[0]; if (!it) return null;
-  var rk = cat.indexOf('rk:') === 0, vorm = cat === 'rk:shape', div = rk ? (vorm ? null : it[4]) : it[6];
-  var key = vorm ? 'rkshape:' + data.settings.sport + ':' + id : rk ? 'rkcol:' + id : avKlef(cat) + ':' + id;
+  var rk = cat.indexOf('rk:') === 0, vorm = cat === 'rk:shape', soort = cat === 'rk:print' || cat === 'rk:wrap', div = rk ? (vorm || soort ? null : it[4]) : it[6];
+  var key = vorm ? 'rkshape:' + data.settings.sport + ':' + id : soort ? cat.replace(':', '') + ':' + id : rk ? 'rkcol:' + id : avKlef(cat) + ':' + id;
   return { cat: cat, id: id, naam: it[1].replace(' (divisie)', ''), prijs: it[2], kleur: id === 'sport' ? SPORT_COL[data.settings.sport] : it[3], div: div || null, key: key,
     own: rk ? (div ? divReached(div) : !it[2] || data.settings.owned.indexOf(key) >= 0) : avOwned(cat, it) };
 }
@@ -5382,11 +5393,13 @@ function splStof(cat, x) {
   };
   return (X[cat] && X[cat][x.id]) || P[x.id] || x.kleur || '#888';
 }
+/* versie 150: vorm, patroon en wikkeling tonen een foto van het echte 3D-racket */
+function splRkFoto(c) { return c === 'rk:shape' || c === 'rk:print' || c === 'rk:wrap'; }
 function splBeeld(x, av) {
   var c = x.cat;
   if (SPL_VORM[c]) return '<span class="spl-stof"><i style="background:' + splStof(c, x) + ';--m:' + esc(splMasker(c)).replace(/&#39;/g, "'") + '"></i></span>';
-  if (c === 'rk:shape') { var r = JSON.parse(JSON.stringify(splAv().racket[data.settings.sport])); r.shape = x.id; return '<span class="spl-rk">' + racketFaceSVG(data.settings.sport, r) + '</span>'; }
-  if (x.kleur) return '<span class="spl-kl" style="background:' + x.kleur + '"></span>';
+  if (splRkFoto(c)) return '<img alt="" width="144" height="170" decoding="async" src="speler/' + c.replace(':', '') + '-' + (c === 'rk:wrap' ? '' : data.settings.sport + '-') + x.id + '.webp">';
+  if (x.kleur) return '<span class="spl-kl" style="background:' + (c.indexOf('rk:') === 0 && RK.glans[x.id] ? 'linear-gradient(135deg,' + RK.glans[x.id] + ')' : x.kleur) + '"></span>';
   var g = c === 'gender' ? x.id : av.gender, h = av.skin === 's3' || av.skin === 's4' ? 'd' : 'l';
   return '<img alt="" width="144" height="144" decoding="async" src="speler/' + (c === 'gender' ? 'extra' : c) + '-' + g + h + '-' + (c === 'gender' ? 'geen' : x.id) + '.webp?2">';
 }
@@ -5401,10 +5414,10 @@ function splTekenItems(av) {
     var xs = splLijst(cat).map(function (it) { return splItem(cat, it[0]); }), foto = ['gender', 'hair', 'beard', 'extra', 'bril', 'sieraad', 'pols'].indexOf(cat) >= 0;
     var gr = [['Van jou', xs.filter(function (x) { return x.own; })], ['Te koop', xs.filter(function (x) { return !x.own && !x.div; }).sort(function (a, b) { return a.prijs - b.prijs; })], ['Win je in de ranking', xs.filter(function (x) { return !x.own && x.div; })]].filter(function (g) { return g[1].length; });
     /* weinig vormen, of alleen "geen" van jou: gewoon alles naast elkaar, zonder kopjes */
-    if (cat === 'rk:shape' || (gr.length > 1 && gr[0][0] === 'Van jou' && gr[0][1].length === 1)) gr = [['', gr.reduce(function (a, g) { return a.concat(g[1]); }, [])]];
+    if (splRkFoto(cat) || (gr.length > 1 && gr[0][0] === 'Van jou' && gr[0][1].length === 1)) gr = [['', gr.reduce(function (a, g) { return a.concat(g[1]); }, [])]];
     gr.forEach(function (g) {
       var kop = cats.length > 1 ? (cat === 'gender' ? '' : 'Huidskleur') : gr.length > 1 ? g[0] : '';
-      html += (kop ? '<h3>' + kop + '</h3>' : '') + '<div class="spl-rij ' + (foto ? 'foto' : SPL_VORM[cat] ? 'stof' : cat === 'rk:shape' ? 'vorm' : 'kleur') + (cat === 'gender' ? ' twee' : cat === 'skin' ? ' zes' : '') + '">' + g[1].map(function (x) { return splKnop(x, av); }).join('') + '</div>';
+      html += (kop ? '<h3>' + kop + '</h3>' : '') + '<div class="spl-rij ' + (foto ? 'foto' : SPL_VORM[cat] ? 'stof' : splRkFoto(cat) ? 'foto vorm' : 'kleur') + (cat === 'gender' ? ' twee' : cat === 'skin' ? ' zes' : '') + '">' + g[1].map(function (x) { return splKnop(x, av); }).join('') + '</div>';
     });
   });
   var h = html.replace(/rk[a-z0-9]{5}(face|grip|tube|carb|in|sh|cl)\b/g, '$1'), waar = cats.join();
@@ -5435,7 +5448,7 @@ function renderAvatarSheet() {
   $('avCoins').textContent = fmtPts(data.settings.points || 0);
   Array.prototype.forEach.call(document.querySelectorAll('#avPart button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-part') === SPL.part)); });
   var tabs = SPL_TABS[SPL.part].filter(function (x) { return x[0] !== 'rk:strings' || sp === 'tennis'; });
-  $('avTabs').innerHTML = tabs.map(function (x) { return '<button type="button" data-tab="' + x[0] + '" aria-pressed="' + (x[0] === t) + '">' + splSvg(x[0]) + '<span>' + x[1] + '</span></button>'; }).join('');
+  $('avTabs').innerHTML = tabs.map(function (x) { return '<button type="button" data-tab="' + x[0] + '" aria-pressed="' + (x[0] === t) + '">' + splSvg(x[0]) + '<span>' + (x[0] === 'rk:face' && sp === 'tennis' ? 'Accent' : x[1]) + '</span></button>'; }).join('');
   var sub = (SPL_SUB[t] || []).filter(function (x) { return x[0] !== 'beard' || av.gender === 'm'; });
   $('avSub').hidden = !sub.length;
   $('avSub').innerHTML = sub.map(function (x) { return '<button type="button" data-sub="' + x[0] + '" aria-pressed="' + (x[0] === SPL.sub[t]) + '">' + x[1] + '</button>'; }).join('');
@@ -5478,7 +5491,7 @@ function splTerug() { if (!SPL.terug.length || SPL.bezig) return; SPL.pas = null
 function splDobbel() {
   if (SPL.bezig) return; SPL.pas = null; splOnthoud();
   var av = myAv(), rk = SPL.part === 'racket', oud = JSON.stringify(av), n = 0;
-  var cats = rk ? ['rk:shape', 'rk:frame', 'rk:face', 'rk:grip'].concat(data.settings.sport === 'tennis' ? ['rk:strings'] : []) : ['hair', 'hairCol', 'shirt', 'shorts', 'shoes', 'sokken', 'extra', 'bril', 'sieraad', 'pols'].concat(av.gender === 'm' ? ['beard'] : []);
+  var cats = rk ? ['rk:shape', 'rk:frame', 'rk:face', 'rk:print', 'rk:grip', 'rk:wrap'].concat(data.settings.sport === 'tennis' ? ['rk:strings'] : []) : ['hair', 'hairCol', 'shirt', 'shorts', 'shoes', 'sokken', 'extra', 'bril', 'sieraad', 'pols'].concat(av.gender === 'm' ? ['beard'] : []);
   do { cats.forEach(function (c) { var l = splLijst(c).filter(function (it) { return splItem(c, it[0]).own; }); splZet(av, c, l[Math.floor(Math.random() * l.length)][0]); }); } while (JSON.stringify(av) === oud && ++n < 8);
   lookChanged(); if (!rk) sendFocus('body');
   var d = $('splDobbel'); d.classList.remove('rol'); void d.offsetWidth; d.classList.add('rol');
@@ -5486,7 +5499,7 @@ function splDobbel() {
 function splBind() {
   $('avPart').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; SPL.part = b.getAttribute('data-part'); SPL.pas = null; renderAvatarSheet(); });
   $('avTabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; SPL.tab[SPL.part] = b.getAttribute('data-tab'); SPL.pas = null; renderAvatarSheet(); });
-  $('avSub').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; SPL.sub[SPL.tab.karakter] = b.getAttribute('data-sub'); SPL.pas = null; renderAvatarSheet(); });
+  $('avSub').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; SPL.sub[SPL.tab[SPL.part]] = b.getAttribute('data-sub'); SPL.pas = null; renderAvatarSheet(); });
   $('avItems').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) splKies(b.getAttribute('data-cat'), b.getAttribute('data-id')); });
   $('splBar').addEventListener('click', function (e) { var b = e.target.closest('[data-bar]'); if (!b || SPL.bezig) return; if (b.getAttribute('data-bar') === 'koop') splKoop(); else { SPL.pas = null; renderAvatarSheet(); } });
   $('splTerug').addEventListener('click', splTerug);
@@ -6576,7 +6589,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 149, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 150, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

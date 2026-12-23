@@ -5,10 +5,14 @@ var SwingRackets = (function () {
   function lin(hex) { var c = new THREE.Color(hex); return FIJN ? c.convertSRGBToLinear() : c; }   /* het spel tekent zonder sRGB-uitvoer */
   function tint(hex, f) { var c = new THREE.Color(hex), t = new THREE.Color(f < 0 ? '#000' : '#fff'); return '#' + c.lerp(t, Math.abs(f)).getHexString(); }
   function licht(hex) { var c = new THREE.Color(hex); return c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.55; }
-  var METAAL = { '#b9bec6': 1, '#e6b53a': 1, '#b0703a': 1, '#dfe9f2': 1, '#7fd8ff': 1 };
+  /* 1 = metaal, 2 = spiegelend (chroom), 3 = parelmoer */
+  var METAAL = { '#b9bec6': 1, '#e6b53a': 1, '#b0703a': 1, '#dfe9f2': 1, '#7fd8ff': 1, '#d99a86': 1, '#7c848f': 1, '#d3dae2': 2, '#efe8f3': 3 };
+  function metaal(hex) { return METAAL[String(hex).toLowerCase()] || 0; }
   function lak(hex) {
-    var m = METAAL[hex.toLowerCase()];
-    if (!FIJN) return new THREE.MeshStandardMaterial({ color: lin(hex), roughness: m ? 0.28 : 0.38, metalness: m ? 0.4 : 0.1 });
+    var m = metaal(hex);
+    if (!FIJN) return new THREE.MeshStandardMaterial({ color: lin(hex), roughness: m === 2 ? 0.16 : m ? 0.28 : 0.38, metalness: m === 3 ? 0.15 : m ? 0.4 : 0.1 });
+    if (m === 2) return new THREE.MeshPhysicalMaterial({ color: lin(hex), roughness: 0.09, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.35 });
+    if (m === 3) return new THREE.MeshPhysicalMaterial({ color: lin(hex), roughness: 0.3, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.12, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [260, 260] });
     return new THREE.MeshPhysicalMaterial({ color: lin(hex), roughness: m ? 0.24 : 0.38, metalness: m ? 0.85 : 0.05, clearcoat: m ? 0.8 : 0.4, clearcoatRoughness: 0.22, envMapIntensity: m ? 1 : 0.8, specularIntensity: m ? 1 : 0.4 });
   }
   function mat(hex, r) { return new THREE.MeshStandardMaterial({ color: lin(hex), roughness: r == null ? 0.8 : r, metalness: 0 }); }
@@ -69,9 +73,10 @@ var SwingRackets = (function () {
   function textuur(c, kleur) { var t = new THREE.CanvasTexture(c); if (kleur && FIJN) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; }
 
   /* blad: plaat met (gaatjes en) een tekening op voor- en achterkant */
-  function plaat(omtrek, dikte, gaten, teken, ruw, zijkleur) {
+  function plaat(omtrek, dikte, gaten, teken, ruw, zijkleur, metal, opening) {
     var s = new THREE.Shape(omtrek.map(function (p) { return new THREE.Vector2(p[0], p[1]); }));
     (gaten || []).forEach(function (g) { var h = new THREE.Path(); h.absarc(g[0], g[1], 6.5, 0, Math.PI * 2, false); s.holes.push(h); });
+    if (opening) s.holes.push(new THREE.Path(opening.map(function (p) { return new THREE.Vector2(p[0], p[1]); })));
     var b = 1, geo = new THREE.ExtrudeGeometry(s, { depth: dikte - 2 * b, bevelEnabled: true, bevelSize: b, bevelOffset: -b, bevelThickness: b, bevelSegments: FIJN ? 2 : 1, curveSegments: FIJN ? 10 : 4 });
     geo.translate(0, 0, -dikte / 2 + b); geo.computeBoundingBox();
     var bb = geo.boundingBox.clone(), w = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y, P = geo.attributes.position, U = geo.attributes.uv;
@@ -81,7 +86,8 @@ var SwingRackets = (function () {
       c.setTransform(px, 0, 0, -px, -bb.min.x * px, bb.max.y * px);   /* tekenen in mm, y naar boven */
       teken(c, bb);
     }), true);
-    var kap = !FIJN ? new THREE.MeshStandardMaterial({ map: tx, roughness: Math.max(0.45, ruw), metalness: 0.05 }) : new THREE.MeshPhysicalMaterial({ map: tx, roughness: ruw, metalness: 0.08, clearcoat: ruw < 0.5 ? 0.5 : 0.05, clearcoatRoughness: 0.25, envMapIntensity: 0.55 });
+    var kap = !FIJN ? new THREE.MeshStandardMaterial({ map: tx, roughness: metal ? 0.34 : Math.max(0.45, ruw), metalness: metal && metal < 3 ? 0.35 : 0.05 }) : metal === 3 ? new THREE.MeshPhysicalMaterial({ map: tx, roughness: 0.32, metalness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.18, iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [300, 300], envMapIntensity: 0.8 }) :
+      metal ? new THREE.MeshPhysicalMaterial({ map: tx, roughness: metal === 2 ? 0.16 : 0.3, metalness: metal === 2 ? 0.5 : 0.72, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: metal === 2 ? 0.95 : 1 }) : new THREE.MeshPhysicalMaterial({ map: tx, roughness: ruw, metalness: 0.08, clearcoat: ruw < 0.5 ? 0.5 : 0.05, clearcoatRoughness: 0.25, envMapIntensity: 0.55 });
     return new THREE.Mesh(geo, [kap, mat(zijkleur, 0.9)]);
   }
   /* ---- opdruk ---- */
@@ -101,6 +107,36 @@ var SwingRackets = (function () {
     v.addColorStop(0, 'rgba(' + rgb + ',0)'); v.addColorStop(0.35, 'rgba(' + rgb + ',' + a0 * 0.6 + ')'); v.addColorStop(0.75, 'rgba(' + rgb + ',' + a0 + ')'); v.addColorStop(1, 'rgba(' + rgb + ',' + (dicht ? a0 : 0) + ')');
     c.fillStyle = v; c.beginPath(); in1.concat(in2.reverse()).forEach(function (q, i) { c[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); c.fill();
   }
+  function rgba(hex, a) { var k = new THREE.Color(hex); return 'rgba(' + [k.r, k.g, k.b].map(function (x) { return Math.round(x * 255); }).join(',') + ',' + a + ')'; }
+  /* versie 150: patroon op het blad, in de kleur van het frame. Alles in mm; bb = het vlak. strepen hoort bij de sport en staat in teken() */
+  function patroon(c, bb, k, soort) {
+    var x0 = bb.min.x, x1 = bb.max.x, y0 = bb.min.y, y1 = bb.max.y, w = x1 - x0, h = y1 - y0, kl = opKleur(k), v, i, j, x, y;
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    if (soort === 'verloop') { v = c.createLinearGradient(0, y0 + h * 0.18, 0, y1); v.addColorStop(0, rgba(kl, 0)); v.addColorStop(0.55, rgba(kl, 0.5)); v.addColorStop(1, rgba(kl, 0.96)); c.fillStyle = v; c.fillRect(x0, y0, w, h); }
+    if (soort === 'helft') {
+      c.fillStyle = rgba(kl, 0.92); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x0 + w * 0.72, y1); c.lineTo(x0 + w * 0.28, y0); c.lineTo(x1, y0); c.fill();
+      c.strokeStyle = rgba(kl, 0.6); c.lineWidth = 1.6; c.beginPath(); c.moveTo(x0 + w * 0.72 - 9, y1); c.lineTo(x0 + w * 0.28 - 9, y0); c.stroke();
+    }
+    if (soort === 'lijnen') { v = c.createLinearGradient(0, y0 + h * 0.2, 0, y1); v.addColorStop(0, rgba(kl, 0)); v.addColorStop(0.4, rgba(kl, 0.45)); v.addColorStop(1, rgba(kl, 0.95)); c.strokeStyle = v; for (i = -40; i < 60; i++) { c.lineWidth = i % 4 ? 0.9 : 2.6; c.beginPath(); c.moveTo(x0 + i * 8, y0); c.lineTo(x0 + i * 8 + h * 0.62, y1); c.stroke(); } }
+    if (soort === 'golven') for (i = 0; i < 26; i++) {
+      var f = i / 25; c.strokeStyle = rgba(kl, 0.12 + 0.75 * f * f); c.lineWidth = 0.8 + 3.4 * f; c.beginPath();
+      for (x = x0 - 4; x <= x1 + 4; x += 4) { y = y0 + h * (0.24 + 0.78 * f) + (6 + 12 * f) * Math.sin((x - x0) / w * 5.2 + f * 3.4); c[x === x0 - 4 ? 'moveTo' : 'lineTo'](x, y); } c.stroke();
+    }
+    if (soort === 'geo') {
+      var S = 34, wil = function (a, b) { var s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, pt = function (a, b) { return [x0 + (a + (b & 1 ? 0.5 : 0) - 1) * S + (wil(a, b) - 0.5) * 15, y0 + (b - 1) * S * 0.86 + (wil(b + 9, a) - 0.5) * 15]; };
+      for (j = 0; j < 14; j++) for (i = 0; i < 12; i++) {
+        var A = pt(i, j), B = pt(i + 1, j), C = pt(i, j + 1), D = pt(i + 1, j + 1);
+        (j & 1 ? [[A, B, D], [A, D, C]] : [[A, B, C], [B, D, C]]).forEach(function (q, n) { var t = Math.max(0, Math.min(1, ((q[0][1] + q[1][1] + q[2][1]) / 3 - y0) / h * 1.15 - 0.22)), a = t * (0.35 + 0.65 * wil(i * 3 + n, j * 7)); c.fillStyle = rgba(kl, a.toFixed(3)); c.strokeStyle = rgba(kl, (a * 0.9).toFixed(3)); c.lineWidth = 0.5; c.beginPath(); c.moveTo(q[0][0], q[0][1]); c.lineTo(q[1][0], q[1][1]); c.lineTo(q[2][0], q[2][1]); c.closePath(); c.fill(); c.stroke(); });
+      }
+    }
+    if (soort === 'topo') for (i = 1; i < 26; i++) {
+      c.strokeStyle = rgba(kl, i % 5 ? 0.42 : 0.9); c.lineWidth = i % 5 ? 0.9 : 1.8; c.beginPath();
+      for (j = 0; j <= 160; j++) { var a = j / 160 * Math.PI * 2, r = i * 12 * (1 + 0.2 * Math.sin(2 * a + 0.6 + i * 0.05) + 0.11 * Math.sin(3 * a + 2 + i * 0.13) + 0.05 * Math.sin(5 * a + i * 0.21)); c[j ? 'lineTo' : 'moveTo'](x0 + w * 0.7 + Math.cos(a) * r, y0 + h * 0.72 + Math.sin(a) * r * 0.94); } c.stroke();
+    }
+    if (soort === 'karbon') { var st = 11, wit = licht(k.face); for (y = y0, i = 0; y < y1; y += st, i++) for (x = x0, j = 0; x < x1; x += st, j++) {
+      var op = (i + j) % 4 < 2; v = op ? c.createLinearGradient(x, 0, x + st, 0) : c.createLinearGradient(0, y, 0, y + st); var l = wit ? '0,0,0' : '255,255,255', z = op ? 0.25 : 0.12; v.addColorStop(0, 'rgba(' + l + ',0.01)'); v.addColorStop(0.5, 'rgba(' + l + ',' + z + ')'); v.addColorStop(1, 'rgba(' + l + ',0.01)'); c.fillStyle = v; c.fillRect(x, y, st - 0.5, st - 0.5); } }
+    c.restore();
+  }
   /* woordmerk op de rand van het frame, loopt mee met de bocht. zij: 'voor', 'achter' of 'buiten' */
   function randTekst(g, p, zij, af, hoogte, kleur) {
     if (!FIJN) return;
@@ -113,27 +149,51 @@ var SwingRackets = (function () {
     var tx = textuur(doek(1024, Math.max(16, Math.round(1024 * hoogte / lang)), function (c, W, H) { c.fillStyle = kleur; c.font = '700 ' + H * 0.8 + 'px Archivo, "Segoe UI", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; try { c.letterSpacing = H * 0.28 + 'px'; } catch (e) {} c.fillText('SWINGLAB', W / 2, H * 0.55); }), true);
     g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.4, transparent: true, side: THREE.DoubleSide, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false })));
   }
+  /* woordmerk op het blad: bij Helft krijgt elke kant een letterkleur die je kunt lezen */
+  function merk(c, bb, k, cx, cy, r, mid, h) {
+    boogTekst(c, 'SWINGLAB', cx, cy, r, mid, h, inkt(k.face)); if (k.print !== 'helft') return;
+    var w = bb.max.x - bb.min.x, x0 = bb.min.x, y0 = bb.min.y, y1 = bb.max.y; c.save(); c.beginPath(); c.moveTo(bb.max.x, y1); c.lineTo(x0 + w * 0.72, y1); c.lineTo(x0 + w * 0.28, y0); c.lineTo(bb.max.x, y0); c.clip();
+    patroon(c, bb, k, 'helft'); boogTekst(c, 'SWINGLAB', cx, cy, r, mid, h, inkt(opKleur(k))); c.restore();
+  }
   function weefsel(c, bb, basis) {           /* fijn carbon, schuin geweven */
     var st = FIJN ? 2.4 : 7, wit = licht(basis), op = wit ? 'rgba(0,0,0,.035)' : 'rgba(255,255,255,.04)', neer = wit ? 'rgba(0,0,0,.008)' : 'rgba(0,0,0,.12)';
+    if (metaal(basis)) {                     /* metaal is geborsteld, niet geweven */
+      for (var q = 0; q < 900; q++) { var yy = bb.min.y + Math.random() * (bb.max.y - bb.min.y); c.fillStyle = q % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.07)'; c.fillRect(bb.min.x + (Math.random() - 0.3) * 200, yy, 60 + Math.random() * 220, 0.25 + Math.random() * 0.5); }
+      var vg = c.createLinearGradient(bb.min.x, bb.max.y, bb.max.x, bb.min.y); vg.addColorStop(0, 'rgba(255,255,255,.12)'); vg.addColorStop(0.45, 'rgba(0,0,0,.06)'); vg.addColorStop(0.62, 'rgba(255,255,255,.1)'); vg.addColorStop(1, 'rgba(0,0,0,.24)'); c.fillStyle = vg; c.fillRect(bb.min.x, bb.min.y, 400, 500); return;
+    }
     for (var y = bb.min.y, r = 0; y < bb.max.y; y += st, r++) for (var x = bb.min.x, k = 0; x < bb.max.x; x += st, k++) { c.fillStyle = (r + k) % 4 < 2 ? op : neer; c.fillRect(x, y, st, st); }
   }
 
   /* greep met gewikkelde grip, afwerkband en dop */
-  function greep(g, len, w, d, kleur, accent, dopb, kw, kd, logo) {   /* kw, kd: hoeveel breder de kraag is */
+  function greep(g, len, w, d, kleur, wikkel, tweede, dopb, kw, kd, logo) {   /* kw, kd: hoeveel breder de kraag is */
     kw = kw || 3.4; kd = kd || 3.4;
-    var T = FIJN ? 40 : 14, Y = FIJN ? Math.round(len * 1.3) : 3, pos = [], uv = [], idx = [], pitch = 24;
+    var T = FIJN ? 40 : 14, Y = FIJN ? Math.round(len * 1.3) : 3, pos = [], uv = [], idx = [], pitch = wikkel === 'ribbel' ? 17 : 24, band = wikkel === 'leer' || wikkel === 'tweekleur' || wikkel === 'ribbel';
     for (var i = 0; i <= Y; i++) for (var j = 0; j <= T; j++) {
       var y = -len / 2 + len * i / Y, th = j / T * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
       var e = 3.2, r = 1 / Math.pow(Math.pow(Math.abs(c) / (w / 2), e) + Math.pow(Math.abs(s) / (d / 2), e), 1 / e);
       var f = y / pitch + j / T; f -= Math.floor(f);
-      if (FIJN) r += Math.min(1, Math.max(0, (len / 2 - Math.abs(y) - 12) / 14)) * (0.7 * f - 1.3 * Math.exp(-Math.pow(Math.min(f, 1 - f) / 0.05, 2)));   /* overlap en naad */
-      pos.push(c * r * MM, y * MM, s * r * MM); uv.push(j / T * 6, y / 16);
+      if (FIJN && wikkel === 'ribbel') r += Math.min(1, Math.max(0, (len / 2 - Math.abs(y) - 12) / 10)) * (1.9 * Math.exp(-Math.pow((f - 0.5) / 0.13, 2)) - 0.5);
+      else if (FIJN) r += Math.min(1, Math.max(0, (len / 2 - Math.abs(y) - 12) / 14)) * (0.7 * f - 1.3 * Math.exp(-Math.pow(Math.min(f, 1 - f) / 0.05, 2)));   /* overlap en naad */
+      pos.push(c * r * MM, y * MM, s * r * MM); if (band) uv.push(j / T, y / pitch + j / T); else uv.push(j / T * 6, y / 16);
     }
     for (i = 0; i < Y; i++) for (j = 0; j < T; j++) { var a = i * (T + 1) + j, b = a + 1, k = a + T + 1, l = k + 1; idx.push(a, k, b, b, k, l); }
     var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    var bt = textuur(doek(64, 64, function (c) { c.fillStyle = '#999'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#333'; [[16, 16], [48, 16], [32, 48], [0, 48], [64, 48]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 5, 0, 7); c.fill(); }); }));
-    bt.wrapS = bt.wrapT = THREE.RepeatWrapping;
-    var m = mat(kleur, 0.92); m.bumpMap = bt; m.bumpScale = 0.0006; g.add(new THREE.Mesh(geo, m));
+    var m = mat(kleur, 0.92), bt = band ? null : textuur(doek(64, 64, function (c) { c.fillStyle = '#999'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#333'; [[16, 16], [48, 16], [32, 48], [0, 48], [64, 48]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 5, 0, 7); c.fill(); }); }));
+    if (bt) { bt.wrapS = bt.wrapT = THREE.RepeatWrapping; m.bumpMap = bt; m.bumpScale = 0.0006; }
+    if (band) {                              /* de tekening loopt mee met de wikkeling: v = 0 is de naad */
+      var bk = textuur(doek(512, 256, function (c, W, H) {
+        c.fillStyle = kleur; c.fillRect(0, 0, W, H); var i;
+        if (wikkel === 'tweekleur') { c.fillStyle = lijkt(kleur, tweede) ? inkt(kleur) : tweede; c.fillRect(0, H * 0.58, W, H * 0.42); }
+        if (wikkel === 'ribbel') { var v = c.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(0,0,0,.42)'); v.addColorStop(0.32, 'rgba(0,0,0,.2)'); v.addColorStop(0.5, 'rgba(255,255,255,.12)'); v.addColorStop(0.68, 'rgba(0,0,0,.2)'); v.addColorStop(1, 'rgba(0,0,0,.42)'); c.fillStyle = v; c.fillRect(0, 0, W, H); }
+        if (wikkel === 'leer') {
+          for (i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; c.beginPath(); c.ellipse(Math.random() * W, Math.random() * H, 2 + Math.random() * 5, 1 + Math.random() * 2, Math.random() * 3, 0, 7); c.fill(); }
+          c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(0, 0, W, 5); c.fillRect(0, H - 5, W, 5);
+          c.strokeStyle = licht(kleur) ? 'rgba(40,28,18,.7)' : 'rgba(255,246,228,.72)'; c.lineWidth = 7; c.lineCap = 'round'; for (i = 0; i < 20; i++) { c.beginPath(); c.moveTo((i + 0.25) * W / 20, H * 0.13); c.lineTo((i + 0.75) * W / 20, H * 0.13); c.stroke(); }
+        }
+        if (wikkel === 'tweekleur') { c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(0, 0, W, 4); c.fillRect(0, H * 0.58 - 3, W, 5); }
+      }), true); bk.wrapS = bk.wrapT = THREE.RepeatWrapping; m.map = bk; m.color.set('#fff'); if (wikkel === 'leer') m.roughness = 0.62;
+    }
+    g.add(new THREE.Mesh(geo, m));
     function ring(y0, y1, a, b, mt) {        /* afgerond blokje: [breedte, diepte] onder en boven */
       var n = FIJN ? 72 : 18, pos = [], idx = [], f = [[a, y0], [b, y1]];
       f.forEach(function (q) { for (var i = 0; i < n; i++) { var t = i / n * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), r = 1 / Math.pow(Math.pow(Math.abs(c) / (q[0][0] / 2), 3.6) + Math.pow(Math.abs(s) / (q[0][1] / 2), 3.6), 1 / 3.6); pos.push(c * r * MM, q[1] * MM, s * r * MM); } });
@@ -164,32 +224,43 @@ var SwingRackets = (function () {
     traan:     [[76, 330, 129, 290, 129, 227], [129, 155, 78, 91, 48, 50], [35, 31, 20, 14, 17, -14]],
     diamant:   [[80, 330, 129.5, 297, 129.5, 237], [129.5, 164, 75, 92, 47, 50], [34.5, 30.5, 20, 14, 17, -14]]
   };
+  PADEL.dubbel = [[73, 324, 130, 272, 130, 201], [130, 135, 88, 89, 52, 52], [34.5, 33, 20, 14, 17, -14]];
+  PADEL.aero = [[84, 332, 130, 288, 128, 224], [126, 160, 72, 112, 47, 62], [32, 38, 20, 16, 17, -14]];
   function padel(g, vorm, k, det) {
     var len = 122, y0 = len / 2, lakF = lak(k.frame);
-    greep(g, len, 34, 29, k.grip, lakF, 7, 11, 9, false);
-    var buiten = herverdeel(spiegel(bezier([0, vorm === 'rond' ? 318 : 330], PADEL[vorm], 24)), det ? 200 : 64).map(function (p) { return [p[0], p[1] + y0]; });
-    var midden = schuif(buiten, -6), dik = 38, prof = rondRecht(12, dik, 4.6, 5);
+    greep(g, len, 34, 29, k.grip, k.wrap, k.frame, 7, 11, 9, false);
+    var buiten = herverdeel(spiegel(bezier([0, vorm === 'rond' ? 318 : vorm === 'dubbel' ? 324 : 330], PADEL[vorm], 24)), det ? 200 : 64).map(function (p) { return [p[0], p[1] + y0]; });
+    var midden = schuif(buiten, -6), dik = 38, ruim = vorm === 'dubbel' || vorm === 'aero' ? 12 : 0, prof = rondRecht(12, dik, 4.6, 5);
     g.add(new THREE.Mesh(buis(midden, prof, false, function (y) { var t = Math.max(0, Math.min(1, (y - y0) / 55)); return 0.7 + 0.3 * t * t * (3 - 2 * t); }), lakF));
     /* dicht hart onderaan, waar de armen samenkomen */
     var lk = [], rk = []; midden.forEach(function (p) { if (p[1] < y0 + 40) (p[0] < 0 ? lk : rk).push(p); }); rk.reverse();
     hartstuk(g, lk, rk, 12, 26, 10, lakF);
     /* brug onder het blad */
-    var yb = y0 + 92, links = null, rechts = null;
+    var yb = y0 + (vorm === 'dubbel' ? 104 : vorm === 'aero' ? 108 : 92), links = null, rechts = null;
     midden.forEach(function (p) { if (p[1] >= yb) { if (!links) links = p; rechts = p; } });
     var brug = herverdeel(bezier(links, [[links[0] * 0.6, yb - 24, rechts[0] * 0.6, yb - 24, rechts[0], rechts[1]]], 30), 40);
     g.add(new THREE.Mesh(buis(brug, rondRecht(11, dik - 2, 4.5, 5)), lakF));
+    if (vorm === 'dubbel') {                 /* tweede brug eronder, met een stijl in het midden */
+      var y2 = yb - 27, l2 = null, r2 = null; midden.forEach(function (p) { if (p[1] >= y2) { if (!l2) l2 = p; r2 = p; } });
+      g.add(new THREE.Mesh(buis(herverdeel(bezier(l2, [[l2[0] * 0.6, y2 - 17, r2[0] * 0.6, y2 - 17, r2[0], r2[1]]], 30), 40), rondRecht(8, dik - 10, 3.4, 5)), lakF));
+      g.add(new THREE.Mesh(buis([[0, y2 - 11], [0, y2], [0, yb - 17]], rondRecht(8, dik - 12, 3.2, 5)), lakF));
+    }
+    if (vorm === 'aero') {                   /* spoilerlijn in de kleur van het blad rond het frame */
+      var sp = midden.slice(Math.round(midden.length * 0.1), Math.round(midden.length * 0.335)), sq = midden.slice(Math.round(midden.length * 0.665), Math.round(midden.length * 0.9)), lijn = lak(lijkt(k.frame, k.face) ? opKleur(k) : k.face);
+      [sp, sq].forEach(function (s) { [11.5, -11.5].forEach(function (z) { var m = new THREE.Mesh(buis(schuif(s, 4.2), rondRecht(4.4, 6.5, 1.9, 4)), lijn); m.position.z = z * MM; g.add(m); }); });
+    }
     /* blad met echte gaatjes, plaats vrij voor het woordmerk */
-    var vlak = midden.filter(function (p) { return p[1] >= yb; }).concat(brug.slice(1, -1).reverse()), gaten = [], my = y0 + 236, nb = midden.length, baan = herverdeel(midden.slice(Math.round(nb * 0.2), Math.round(nb * 0.72)), 80);
-    for (var r = 0, y = y0 + 122; y < y0 + 325; y += 22, r++) for (var x = -125 + (r % 2 ? 12.5 : 0); x < 130; x += 25) {
-      var rr = Math.hypot(x, y - my), letters = y < my && rr > 108 && Math.abs(x) < 70;
+    var vlak = midden.filter(function (p) { return p[1] >= yb; }).concat(brug.slice(1, -1).reverse()), gaten = [], my = y0 + 236 + (vorm === 'aero' ? 14 : vorm === 'dubbel' ? 10 : 0), nb = midden.length, baan = herverdeel(midden.slice(Math.round(nb * 0.2), Math.round(nb * 0.72)), 80);
+    for (var r = 0, y = y0 + 122 + ruim; y < y0 + 325; y += 22, r++) for (var x = -125 + (r % 2 ? 12.5 : 0); x < 130; x += 25) {
+      var rr = Math.hypot(x, y - my), letters = y < my - 40 && rr > 108;
       if (binnen(vlak, x, y) && afstand(vlak, x, y) > 23 && !letters) gaten.push([x, y]);
     }
     g.add(plaat(vlak, dik - 5, gaten, function (c, bb) {
       c.fillStyle = k.face; c.fillRect(-200, -200, 400, 900);
       weefsel(c, bb, k.face); var kl = opKleur(k);
-      staart(c, baan, 13, 1, 9, kl, 0.85); staart(c, baan, 28, 0.4, 2, kl, 0.5);
-      boogTekst(c, 'SWINGLAB', 0, my, 134, -Math.PI / 2, 12.5, inkt(k.face));
-    }, 0.42, tint(k.face, licht(k.face) ? -0.35 : 0.4)));
+      if (k.print === 'strepen') { staart(c, baan, 13, 1, 9, kl, 0.85); staart(c, baan, 28, 0.4, 2, kl, 0.5); } else patroon(c, bb, k, k.print);
+      merk(c, bb, k, 0, my, 134, -Math.PI / 2, 12.5);
+    }, 0.42, tint(k.face, licht(k.face) ? -0.35 : 0.4), metaal(k.face)));
     [[0.13, 0.31], [0.69, 0.87]].forEach(function (s) { randTekst(g, midden.slice(Math.round(nb * s[0]), Math.round(nb * s[1])), 'buiten', 6.2, 13, inkt(k.frame)); });
     /* stootrand bovenaan */
     var n = buiten.length, top = midden.slice(Math.round(n * 0.34), Math.round(n * 0.66) + 1);
@@ -203,28 +274,41 @@ var SwingRackets = (function () {
   }
 
   /* ---- tennis ---- */
-  var TENNIS = { standaard: [130, 171], oversize: [141, 184], compact: [121, 160] };
+  /* halve breedte en hoogte van het blad, breedte en diepte van het frame, hoe ver de armen uit elkaar staan */
+  var TENNIS = { standaard: [130, 171], oversize: [141, 184], compact: [121, 160], aero: [131, 172, 13.5, 27, 0.74], klassiek: [116, 151, 10, 19, 0.44] };
   function tennis(g, vorm, k, det) {
     var len = 190, y0 = len / 2, a = TENNIS[vorm][0] - 5.5, b = TENNIS[vorm][1] - 5.5, tot = 685, cy = tot - len / 2 - b - 5.5, lakF = lak(k.frame), lakA = lak(k.face);
-    greep(g, len, 33, 29, k.grip, lakF, 9, 5, 5, true);
+    greep(g, len, 33, 29, k.grip, k.wrap, k.frame, 9, 5, 5, true);
+    var FB = TENNIS[vorm][2] || 11, FD = TENNIS[vorm][3] || 23, HOEK = TENNIS[vorm][4] || 0.6;
     var N = det ? 180 : 80, ov = [];
     function punt(t) { var s = Math.sin(t); return [a * Math.cos(t) * (1 + 0.035 * s), cy + b * s]; }   /* iets breder bovenaan */
     for (var i = 0; i < 400; i++) ov.push(punt(-Math.PI / 2 - i / 400 * Math.PI * 2));   /* met de klok mee vanaf onder */
     ov = herverdeel(ov, N, true);
-    var prof = rondRecht(11, 23, 4.8, 6);
+    var prof = rondRecht(FB, FD, vorm === 'klassiek' ? 3.2 : FB * 0.436, 6);
     function stuk(f0, f1) { var o = []; for (var i = Math.round(f0 * N); i <= Math.round(f1 * N); i++) o.push(ov[i % N]); return o; }
-    [[0.33, 0.67, lakF], [0.83, 1.17, lakF], [0.17, 0.33, lakA], [0.67, 0.83, lakA]].forEach(function (s) { g.add(new THREE.Mesh(buis(stuk(s[0], s[1]), prof), s[2])); });   /* kleurvlakken liggen gelijk met het frame */
-    [[0.185, 0.315], [0.685, 0.815]].forEach(function (s) { randTekst(g, stuk(s[0], s[1]), 'buiten', 5.65, 10, inkt(k.face)); });
+    /* waar komt de tweede kleur? delen van de omtrek, vanaf onder met de klok mee. Kleurvlakken liggen gelijk met het frame */
+    var P0 = k.print, armL = lakF, armR = lakF, VL = { effen: [], helft: [[0.5, 1]], kroon: [[0.27, 0.73]], lijnen: [[0.15, 0.17], [0.19, 0.22], [0.24, 0.28], [0.72, 0.76], [0.78, 0.81], [0.83, 0.85]] }[P0] || [[0.17, 0.33], [0.67, 0.83]];
+    if (lijkt(k.frame, k.face) && P0 !== 'strepen') lakA = lak(opKleur(k));
+    var inktA = lijkt(k.frame, k.face) && P0 !== 'strepen' ? inkt(opKleur(k)) : inkt(k.face), inktF = inkt(k.frame);
+    if (P0 === 'helft') armR = lakA; if (P0 === 'kroon') armL = armR = lakA;
+    var lakV = null, onder = lin(k.frame), boven = lin(lijkt(k.frame, k.face) ? opKleur(k) : k.face);
+    if (P0 === 'verloop') { VL = []; lakV = lak(k.frame).clone(); lakV.color.set('#fff'); lakV.vertexColors = true; }
+    function kleurV(geo) { if (!lakV) return geo; var p = geo.attributes.position, c = [], q = new THREE.Color(); for (var i = 0; i < p.count; i++) { var t = Math.max(0, Math.min(1, (p.getY(i) / MM - (cy - b * 0.75)) / (b * 1.45))); q.copy(onder).lerp(boven, t * t * (3 - 2 * t)); c.push(q.r, q.g, q.b); } geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return geo; }
+    var f0 = 0, delen = []; VL.forEach(function (s) { if (s[0] > f0) delen.push([f0, s[0], lakF]); delen.push([s[0], s[1], lakA]); f0 = s[1]; }); if (f0 < 1) delen.push([f0, 1, lakF]);
+    if (delen.length === 1) delen = [[0, 0.5, delen[0][2]], [0.5, 1, delen[0][2]]];
+    delen.forEach(function (s) { g.add(new THREE.Mesh(kleurV(buis(stuk(s[0], s[1]), prof)), lakV || s[2])); });
+    if (P0 !== 'lijnen') [[0.185, 0.315], [0.685, 0.815]].forEach(function (s) { randTekst(g, stuk(s[0], s[1]), 'buiten', FB / 2 + 0.15, 10, P0 === 'strepen' ? inktA : P0 === 'helft' && s[0] > 0.5 ? inktA : inktF); });
+    else [[0.3, 0.43], [0.57, 0.7]].forEach(function (s) { randTekst(g, stuk(s[0], s[1]), 'buiten', FB / 2 + 0.15, 10, inktF); });
     g.add(new THREE.Mesh(buis(schuif(stuk(0.38, 0.62), 2.6), rondRecht(8, 13, 3.4, 4)), mat('#15171b', 0.6)));       /* stootrand */
     /* hals: twee armen naar de schacht */
     var armen = {};
     [1, -1].forEach(function (s) {
-      var t0 = -Math.PI / 2 + s * 0.60, p = punt(t0), q = punt(t0 + s * 0.02), dx = (p[0] - q[0]), dy = (p[1] - q[1]), l = Math.hypot(dx, dy); dx /= l; dy /= l;
-      var arm = [0.25, 0.2, 0.15, 0.1, 0.05].map(function (e) { return punt(t0 + s * e); }).concat(bezier(p, [[p[0] + dx * 30, p[1] + dy * 30, s * 34, cy - b - 22, s * 21, cy - b - 72], [s * 13, cy - b - 103, s * 8, y0 + 40, s * 7, y0 - 14]], 24));
+      var t0 = -Math.PI / 2 + s * HOEK, p = punt(t0), q = punt(t0 + s * 0.02), dx = (p[0] - q[0]), dy = (p[1] - q[1]), l = Math.hypot(dx, dy); dx /= l; dy /= l;
+      var arm = [0.25, 0.2, 0.15, 0.1, 0.05].map(function (e) { return punt(t0 + s * e); }).concat(bezier(p, [[p[0] + dx * 30, p[1] + dy * 30, s * (vorm === 'aero' ? 44 : vorm === 'klassiek' ? 31 : 34), cy - b - 22, s * (vorm === 'aero' ? 26 : 21), cy - b - 72], [s * 13, cy - b - 103, s * 8, y0 + 40, s * 7, y0 - 14]], 24));
       arm = herverdeel(arm, 60); armen[s] = arm.filter(function (p) { return p[1] < y0 + 42; }).reverse();
-      g.add(new THREE.Mesh(buis(arm, rondRecht(10.8, 22.4, 4.7, 5)), lakF));
+      g.add(new THREE.Mesh(kleurV(buis(arm, rondRecht(FB - 0.2, FD - 0.6, vorm === 'klassiek' ? 3.1 : FB * 0.43, 5))), lakV || (s < 0 ? armL : armR)));
     });
-    hartstuk(g, armen[-1], armen[1], 9, 20.6, 7, lakF);
+    hartstuk(g, armen[-1], armen[1], 9, FD - 2.4, 7, P0 === 'kroon' ? lakA : lakF);
     if (!det) {                              /* van ver: snaren als tekening, dat flikkert niet */
       var sv = new THREE.ShapeGeometry(new THREE.Shape(ov.map(function (p) { return new THREE.Vector2(p[0], p[1]); }))), SP = sv.attributes.position, SU = sv.attributes.uv;
       for (i = 0; i < SP.count; i++) SU.setXY(i, SP.getX(i) / 300 + 0.5, (SP.getY(i) - cy) / 380 + 0.5); sv.scale(MM, MM, MM);
@@ -259,28 +343,35 @@ var SwingRackets = (function () {
   }
 
   /* ---- pickleball ---- */
-  var PICKLE = { standaard: [198, 275, 126, 46], lang: [186, 283, 138, 50], breed: [212, 262, 122, 40] };
+  var PICKLE = { standaard: [198, 275, 126, 46], lang: [186, 283, 138, 50], breed: [212, 262, 122, 40], ovaal: [204, 284, 128, 96], open: [196, 286, 128, 48] };
   function pickle(g, vorm, k, det) {
     var d = PICKLE[vorm], w = d[0] / 2, h = d[1], len = d[2], r = d[3], y0 = len / 2, q = 0.45, lakF = lak(k.frame);
-    greep(g, len, 34, 28, k.grip, lakF, 7, 10, 6, true);
-    var re = [[0, h], [w - r, h]].concat(bezier([w - r, h], [[w - r * q, h, w, h - r * q, w, h - r]], 16).slice(1), bezier([w, h - r], [[w, h * 0.62, w, h * 0.45, w - 1.5, h * 0.3], [w - 4, h * 0.14, 46, 24, 27, 9], [21, 4, 17, 0, 16, -12]], 18).slice(1));
+    greep(g, len, 34, 28, k.grip, k.wrap, k.frame, 7, 10, 6, true);
+    if (vorm === 'ovaal') q = 0.4;
+    var re = [[0, h], [w - r, h]].concat(bezier([w - r, h], [[w - r * q, h, w, h - r * q, w, h - r]], 16).slice(1), bezier([w, h - r], vorm === 'ovaal' ? [[w, h * 0.5, w - 1, h * 0.42, w - 9, h * 0.3], [w - 24, h * 0.12, 44, 26, 27, 9], [21, 4, 17, 0, 16, -12]] : vorm === 'open' ? [[w, h * 0.62, w, h * 0.45, w - 1.5, h * 0.36], [w - 5, h * 0.2, 45, 52, 33, 22], [27, 9, 18, 2, 16, -12]] : [[w, h * 0.62, w, h * 0.45, w - 1.5, h * 0.3], [w - 4, h * 0.14, 46, 24, 27, 9], [21, 4, 17, 0, 16, -12]], 18).slice(1));
     var buiten = herverdeel(spiegel(re), det ? 180 : 80).map(function (p) { return [p[0], p[1] + y0]; });
     var midden = schuif(buiten, -2.6);
     g.add(new THREE.Mesh(buis(midden, rondRecht(6, 18, 2.8, 5)), lakF));
+    var gat = null;
+    if (vorm === 'open') {                   /* open hals: een afgeronde driehoek tussen de armen, met een eigen rand */
+      gat = herverdeel(bezier([0, y0 + 20], [[-9, y0 + 20, -14, y0 + 30, -26, y0 + 50], [-34, y0 + 63, -30, y0 + 71, -16, y0 + 72], [-6, y0 + 73, 6, y0 + 73, 16, y0 + 72], [30, y0 + 71, 34, y0 + 63, 26, y0 + 50], [14, y0 + 30, 9, y0 + 20, 0, y0 + 20]], 14), det ? 90 : 36, true);
+      g.add(new THREE.Mesh(buis(gat, rondRecht(5, 17, 2.3, 4), true), lakF));
+    }
     g.add(plaat(midden, 14.5, null, function (c, bb) {
       c.fillStyle = k.face; c.fillRect(-200, -200, 400, 900);
       weefsel(c, bb, k.face); var kl = opKleur(k), s = w / 99, X = -78 * s, Y = y0 + h * 0.5 + 150, R = 196, baan = [];
       for (var i = 0; i <= 60; i++) { var a = (-112 + i * 1.95) * Math.PI / 180; baan.push([X + Math.cos(a) * R, Y + Math.sin(a) * R]); }
-      staart(c, baan, -46, 1, 13, kl, 0.85, true); staart(c, baan, -66, 0.4, 3, kl, 0.5, true);
-      boogTekst(c, 'SWINGLAB', X, Y, R + 26, -70 * Math.PI / 180, 15, inkt(k.face));
+      if (k.print === 'strepen') { staart(c, baan, -46, 1, 13, kl, 0.85, true); staart(c, baan, -66, 0.4, 3, kl, 0.5, true); } else patroon(c, bb, k, k.print);
+      merk(c, bb, k, X, Y, R + 26, -70 * Math.PI / 180, 15);
       for (var i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.09)'; c.fillRect(bb.min.x + Math.random() * 230, bb.min.y + Math.random() * 320, 0.7, 0.7); }   /* ruw oppervlak */
-    }, 0.72, '#24272d'));
+    }, 0.72, '#24272d', metaal(k.face), gat));
   }
 
   return {
-    vormen: { padel: [['standaard', 'Standaard'], ['rond', 'Rond'], ['traan', 'Traan'], ['diamant', 'Diamant']], tennis: [['standaard', 'Standaard'], ['oversize', 'Groot blad'], ['compact', 'Compact']], pickleball: [['standaard', 'Standaard'], ['lang', 'Lang'], ['breed', 'Breed']] },
+    vormen: { padel: [['standaard', 'Standaard'], ['rond', 'Rond'], ['traan', 'Traan'], ['diamant', 'Diamant'], ['dubbel', 'Dubbele brug'], ['aero', 'Aero']], tennis: [['standaard', 'Standaard'], ['oversize', 'Groot blad'], ['compact', 'Compact'], ['klassiek', 'Klassiek'], ['aero', 'Aero']], pickleball: [['standaard', 'Standaard'], ['lang', 'Lang'], ['breed', 'Breed'], ['ovaal', 'Ovaal'], ['open', 'Open hals']] },
+    /* kleuren: { frame, face, grip, strings (hex), print: patroon, wrap: wikkeling } */
     maak: function (sport, vorm, kleuren, detail) {
-      FIJN = detail !== false; var g = new THREE.Group(); (sport === 'padel' ? padel : sport === 'tennis' ? tennis : pickle)(g, vorm, kleuren, detail !== false);
+      kleuren = Object.assign({ print: 'strepen', wrap: 'standaard' }, kleuren); FIJN = detail !== false; var g = new THREE.Group(); (sport === 'padel' ? padel : sport === 'tennis' ? tennis : pickle)(g, vorm, kleuren, detail !== false);
       g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g;
     }
   };

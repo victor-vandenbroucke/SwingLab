@@ -953,6 +953,41 @@ insert into public.shop_items (id, price) values
   ('extra:horloge', 22000)
 on conflict (id) do update set price = excluded.price;
 
+-- =====================================================================
+--  VERSIE 150: NIEUWE RACKETVORMEN, KLEUREN, PATRONEN EN WIKKELINGEN (28 stuks)
+--  Een kleur, patroon of wikkeling koop je een keer en geldt voor elke sport; een vorm hoort bij een sport.
+-- =====================================================================
+insert into public.shop_items (id, price) values
+  ('rkshape:padel:dubbel', 9000),
+  ('rkshape:padel:aero', 14000),
+  ('rkshape:tennis:klassiek', 9000),
+  ('rkshape:tennis:aero', 14000),
+  ('rkshape:pickleball:ovaal', 9000),
+  ('rkshape:pickleball:open', 14000),
+  ('rkcol:lichtblauw', 1500),
+  ('rkcol:turkoois', 1500),
+  ('rkcol:bordeaux', 1500),
+  ('rkcol:zand', 1500),
+  ('rkcol:olijf', 1500),
+  ('rkcol:koraal', 2500),
+  ('rkcol:lavendel', 2500),
+  ('rkcol:titanium', 10000),
+  ('rkcol:rosegoud', 15000),
+  ('rkcol:parelmoer', 20000),
+  ('rkcol:chroom', 25000),
+  ('rkprint:lijnen', 3000),
+  ('rkprint:verloop', 4000),
+  ('rkprint:helft', 4000),
+  ('rkprint:golven', 6000),
+  ('rkprint:kroon', 6000),
+  ('rkprint:geo', 8000),
+  ('rkprint:karbon', 10000),
+  ('rkprint:topo', 12000),
+  ('rkwrap:ribbel', 3000),
+  ('rkwrap:tweekleur', 4000),
+  ('rkwrap:leer', 7000)
+on conflict (id) do update set price = excluded.price;
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

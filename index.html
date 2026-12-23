@@ -2283,7 +2283,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 171</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 172</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -6074,6 +6074,7 @@ function cloudErr(e) {
   if (/Password should be|at least 6/i.test(m)) return 'Kies een wachtwoord van minstens 6 tekens.';
   if (/Email not confirmed/i.test(m)) return 'Bevestig eerst je e-mailadres via de link in je mailbox.';
   if (/valid email|invalid format|Unable to validate email/i.test(m)) return 'Dit e-mailadres klopt niet.';
+  if (/foto_blijft/.test(m)) return 'De foto wissen lukte niet. Het account is niet verwijderd, probeer het opnieuw.';
   if (/not_allowed/.test(m)) return 'Alleen de maker van de club kan dat.';
   if (/code_not_found/.test(m)) return 'Die code bestaat niet. Controleer hem nog eens.';
   if (/own_code/.test(m)) return 'Dat is je eigen vriendcode.';
@@ -6279,9 +6280,16 @@ function deleteAccount() {
   if (!loggedIn()) return;
   vraag('weg', 'Account verwijderen?', 'Al je gegevens worden voorgoed gewist.', 'Verwijder').then(function (ja) { if (ja) deleteAccountNu(); });
 }
+/* versie 172: eerst de profielfoto weg, en nakijken of ze echt weg is. Lukt dat niet, dan blijft het account staan: anders blijft de foto voorgoed online. */
+function fotoWeg(id) {
+  var map = SB.storage.from('avatars');
+  return q(map.remove([id + '/avatar.jpg'])).then(function () { return q(map.list(id)); }).then(function (over) {
+    if ((over || []).some(function (f) { return f.name === 'avatar.jpg'; })) throw new Error('foto_blijft');
+  });
+}
 function deleteAccountNu() {
   var btn = $('meDelete'); btn.disabled = true; btn.textContent = 'Bezig met verwijderen…';
-  SB.storage.from('avatars').remove([ME.id + '/avatar.jpg']).catch(function () {}).then(function () { return SB.rpc('delete_my_account'); }).then(function (r) {
+  fotoWeg(ME.id).then(function () { return SB.rpc('delete_my_account'); }).then(function (r) {
     if (r && r.error) throw r.error; return SB.auth.signOut().catch(function () {});
   }).then(function () { wipeLocal(); location.reload(); })
     .catch(function (e) { btn.disabled = false; btn.textContent = 'Account verwijderen'; meldFout(e); });
@@ -6536,7 +6544,7 @@ function adVerwijder() {
   var id = AD.id, r = adRij(id); if (!r) return;
   vraag('weg', 'Account verwijderen?', 'Van ' + adNaam(r) + '. Dit kan niet ongedaan gemaakt worden.', 'Verwijder').then(function (ja) {
     if (!ja) return;
-    SB.storage.from('avatars').remove([id + '/avatar.jpg']).catch(function () {}).then(function () { return q(SB.rpc('admin_delete_profile', { p_id: id })); }).then(function () {
+    fotoWeg(id).then(function () { return q(SB.rpc('admin_delete_profile', { p_id: id })); }).then(function () {
       meld('weg', 'Account verwijderd', adNaam(r)); ADMIN_ROWS = ADMIN_ROWS.filter(function (x) { return x.id !== id; }); if (AD.id === id) adLijst(); else renderAdmin();
     }).catch(function (e) { meldFout(e); });
   });
@@ -7607,7 +7615,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 171, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 172, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

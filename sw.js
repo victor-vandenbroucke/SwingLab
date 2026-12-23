@@ -1,7 +1,7 @@
 /* SwingLab service worker: werkt offline na het eerste bezoek.
    Verhoog CACHE bij elke nieuwe versie zodat oude bestanden opgeruimd worden. */
-const V = '171';
-const CACHE = 'swinglab-v171';
+const V = '172';
+const CACHE = 'swinglab-v172';
 // De 3D-spelers en kapsels (samen ruim 10 MB) veranderen bijna nooit: ze worden pas bewaard als je ze nodig hebt, en blijven staan bij een nieuwe versie.
 // Verandert er toch een .glb-bestand, verhoog dan dit nummer.
 const VAST = 'swinglab-3d-1';

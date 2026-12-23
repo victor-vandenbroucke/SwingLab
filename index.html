@@ -2210,6 +2210,14 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
 /* ---------- VERSIE 179: de balk onderaan staat op elk toestel even hoog. --sab = de veilige ruimte onderaan; maatScherm() past ze aan als een iPhone het scherm te klein doorgeeft ---------- */
 :root{--sab:env(safe-area-inset-bottom,0px)}
 html.vol,html.vol body{height:100vh;height:100lvh}
+/* ---------- VERSIE 180: nakijkronde ---------- */
+/* kleine tekstknoppen: hetzelfde uitzicht, maar een groter vlak om op te tikken */
+.gate .textbtn,.gate .linkbtn,#btnInstallSkip,#authForgot{position:relative}
+.gate .textbtn::after,.gate .linkbtn::after,#btnInstallSkip::after,#authForgot::after{content:"";position:absolute;inset:-8px -10px}
+.foot{color:var(--ink2)}
+/* inloggen op een klein of liggend scherm: het logo en de titel vielen boven het scherm en je kon er niet naartoe scrollen */
+.gate{align-items:flex-start}
+.gate .gate-in{margin:auto}
 </style>
 </head>
 <body>
@@ -2320,7 +2328,7 @@ html.vol,html.vol body{height:100vh;height:100lvh}
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 179</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 180</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2926,24 +2934,32 @@ function wisselEigenaar(uid) {
   if (!oud) { data.meta.owner = uid; saveLocal(); return; }
   clearTimeout(save._st); clearTimeout(cloudTimer); clearTimeout(PUSH.t); PUSH.last = '';
   var eigen = null;
+  var gelukt = false;
   try {
     localStorage.setItem(KEY + '.' + oud, JSON.stringify(data));
     eigen = localStorage.getItem(KEY + '.' + uid);
     if (eigen) localStorage.setItem(KEY, eigen); else localStorage.removeItem(KEY);
+    gelukt = true;
   } catch (e) {}
-  data = load(); data.meta.owner = uid; data.settings.onboarded = true;
+  data = gelukt ? load() : clone(DEFAULTS);   /* versie 180: opslag vol? Dan leeg beginnen, nooit met de slagen van de vorige speler */
+  data.meta.owner = uid; data.settings.onboarded = true;
   if (!eigen) data.meta.haalRij = true;   /* eerst ophalen wat dit account hier al bewaarde, pas daarna zelf bewaren */
-  lastSettingsJson = JSON.stringify(data.settings); saveLocal();
+  lastSettingsJson = instJson(); instBasis(); saveLocal();
   sociaalLeeg(); setActiveChallenge(null);
 }
 function sociaalLeeg() {
   CLOUD.others = []; CLOUD.profiles = {}; CLOUD.friends = []; CLOUD.incoming = []; CLOUD.outgoing = []; CLOUD.groups = []; CLOUD.members = []; CLOUD.challenges = []; CLOUD.syncedAt = 0;
   PLAYING.map = {}; PLAYING.ids = null; PLAYING.at = 0; try { showLive(); UITN.rijen = []; UITN.at = 0; invTeken(); } catch (e) {}
 }
-var lastSettingsJson = JSON.stringify(data.settings);
+/* versie 180: punten, spullen, SP en titel houdt de server bij. Die tellen niet als "instellingen gewijzigd", anders wint een oude look van een nieuwere op een ander toestel */
+var INST = { at: 0, basis: {} };
+function instKaal() { var s = JSON.parse(JSON.stringify(data.settings)); delete s.points; delete s.owned; delete s.sp; delete s.title; return s; }
+function instJson() { return JSON.stringify(instKaal()); }
+function instBasis() { INST = { at: data.meta.settingsAt || 0, basis: instKaal() }; }
+var lastSettingsJson = instJson(); instBasis();
 function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
 function save() {
-  var sj = JSON.stringify(data.settings), settingsChanged = sj !== lastSettingsJson;
+  var sj = instJson(), settingsChanged = sj !== lastSettingsJson;
   if (settingsChanged) { lastSettingsJson = sj; data.meta.settingsAt = Date.now(); }
   saveLocal();
   if (typeof ME !== 'undefined' && ME) { cloudSoon(); if (settingsChanged) { clearTimeout(save._st); save._st = setTimeout(cloudPushSettings, 1500); } }
@@ -3540,7 +3556,7 @@ var HP = { cat: '', lijst: [
     ['Hoe speel ik met mijn laptop?', ['Tik op <b>Speel met laptop/computer</b>.', 'Open op je laptop de link die je dan ziet.', 'Tik de code van je laptop in op je telefoon.']],
     ['Kan het ook op mijn tv?', ['Ja, verbind je laptop met je tv via <b>HDMI</b> of <b>AirPlay</b>.']],
     ['Met hoeveel kunnen we spelen?', ['Tot 4 telefoons op één scherm, met dezelfde code.', 'Ontbreekt er iemand? Dan speelt een bot mee.']],
-    ['Kan ik samen spelen op afstand?', ['Ja. Verbind eerst met je laptop en tik op <b>Iemand online uitnodigen</b>.', 'Je vriend tikt dezelfde code in.']],
+    ['Kan ik samen spelen op afstand?', ['Ja. Verbind eerst met je laptop, open <b>Meer opties</b> en tik op <b>Iemand online uitnodigen</b>.', 'Je vriend tikt dezelfde code in.']],
     ['Wat zijn de spelregels?', ['<b>Tennis</b>: 15-30-40, sets tot 6, tie-break bij <span style="white-space:nowrap">6-6</span>.', '<b>Padel</b>: zoals tennis. Bij 40-40 kies je gouden punt, voordeel of star point.', '<b>Pickleball</b>: alleen wie serveert scoort, games tot 11.', 'De lijn is altijd in.']],
     ['Hoe stop ik een spel?', ['Houd onderaan op je telefoon de knop <b>Houd ingedrukt om te stoppen</b> vast.']]
   ]],
@@ -3560,7 +3576,7 @@ var HP = { cat: '', lijst: [
     ['Waarom staat er een divisie bij?', ['Dat krijg je gratis zodra je die divisie haalt in <b>Ranking</b>.']]
   ]],
   ['punten', 'Punten en ranking', [
-    ['Hoe verdien ik winkelpunten?', ['10 punten per goede slag, in training en wedstrijd.', 'Een wedstrijd geeft 500 extra bij winst en 150 bij verlies.']],
+    ['Hoe verdien ik winkelpunten?', ['<b>Zonder laptop</b> en in een <b>wedstrijd</b>: 10 punten per goede slag.', 'Een wedstrijd geeft 500 extra bij winst en 150 bij verlies.', '<b>Training met laptop</b>: je score van de ronde, hooguit 3.000.']],
     ['Wat zijn SwingPoints?', ['Die win je alleen in <b>Ranking</b>, tegen een tegenstander op jouw niveau.', 'Winst geeft 25, of 30 tegen een sterkere. Verlies kost 12.', 'Je kunt er niets mee kopen.']],
     ['Welke divisies zijn er?', ['Brons, Zilver (300), Goud (700), Platina (1.200), Diamant (1.800), Pro (2.500) en Legende (3.500).']],
     ['Hoe win ik trofeeën?', ['Gewoon door te spelen: ze komen vanzelf.', 'Bij <b>Voortgang</b> zie je wat je nog nodig hebt.']],
@@ -3575,13 +3591,13 @@ var HP = { cat: '', lijst: [
     ['Wat is het verschil met een club?', ['<b>Vrienden</b>: één tegen één, met duels en meekijken.', '<b>Club</b>: samen in één team, met een eigen klassement.', 'Maak er een bij <b>Profiel</b>, <b>Mijn club</b>, <b>Nieuwe club</b>, en deel de code.']],
     ['Hoe maak ik een clubschild?', ['Ga naar <b>Profiel</b>, dan <b>Mijn club</b>, open je club en tik op het schild.', 'Alleen de maker van de club kan dat.']],
     ['Wie kan de club aanpassen?', ['Alleen wie de club maakte: naam, schild en leden, in de tab <b>Beheer</b>.', 'Gaat de maker weg, dan neemt wie het langst lid is de club over.']],
-    ['Wat zien anderen van mij?', ['Vrienden zien je scores, je trofeeën en wanneer je er was.', 'In de ranglijst staan alleen je naam, foto, divisie en SwingPoints.']]
+    ['Wat zien anderen van mij?', ['Vrienden en clubgenoten zien je scores, je trofeeën en wanneer je er was.', 'In de ranglijst staan alleen je naam, foto, divisie en SwingPoints.']]
   ]],
   ['account', 'Account', [
     ['Waarom een account?', ['Je slagen, punten en speler blijven bewaard, ook op een andere telefoon.']],
     ['Ik ben mijn wachtwoord vergeten', ['Tik bij het inloggen op <b>Wachtwoord vergeten?</b>', 'Je krijgt een mail met een link. Kijk ook bij spam.']],
     ['Hoe verander ik mijn naam of foto?', ['Ga naar <b>Profiel</b> en tik bovenaan op het potloodje.']],
-    ['Hoe wis ik mijn slagen?', ['Onderaan <b>Instellingen</b>, bij <b>Slagen en records wissen</b>.']],
+    ['Hoe wis ik mijn slagen?', ['Onderaan <b>Instellingen</b>, bij <b>Slagen en records wissen</b>.', 'Ze verdwijnen op al je toestellen.']],
     ['Hoe verwijder ik mijn account?', ['Ga naar <b>Profiel</b> en tik bovenaan op het potloodje.', 'Tik daarna op <b>Account verwijderen</b>. Alles wordt voorgoed gewist.']]
   ]],
   ['fout', 'Het werkt niet', [
@@ -4336,7 +4352,7 @@ function soloFlight(sport, kmh, lift, az, dir, overhead, hs) {
     vx -= 0.022 * s * vx * dt; vy -= 0.022 * s * vy * dt; vz -= (9.81 + 0.022 * s * vz) * dt;
     var py = y; x += vx * dt; y += vy * dt; z += vz * dt; if (z > apex) apex = z;
     if (!crossed && py < nY && y >= nY) { crossed = true; if (z < soloNetTop(sp, x) + 0.03) { outcome = 'net'; land = [x, nY]; break; } }
-    if (sp.glass && (y > L || Math.abs(x) > sp.W / 2) && z < 3) { outcome = 'out'; land = [clampNum(x, -sp.W / 2, sp.W / 2), Math.min(y, L)]; break; }   // rechtstreeks tegen het glas
+    if (sp.glass && (y > L || Math.abs(x) > sp.W / 2) && z < 3) { outcome = 'out'; land = [clampNum(x, -sp.W / 2, sp.W / 2), y > L ? L + 0.01 : y]; break; }   // rechtstreeks tegen het glas (achter de lijn = te lang)
     if (z <= 0) { land = [x, y]; outcome = (y < nY) ? 'net' : (Math.abs(x) <= hw && y <= L ? 'in' : 'out'); break; }
   }
   if (!land) { land = [x, y]; outcome = 'out'; }
@@ -4381,7 +4397,7 @@ function shotSentence(a) {
   return 'Je bal zou ' + (a.depth || 'halflang') + ' ' + (a.known ? SIDE_TXT[a.side] + ' ' : '') + 'landen' + boog + '. Binnen!';
 }
 function renderShotLine(a) {
-  var what = a.overhead || a.kind === 'smash' ? 'Smash' : (a.dir === 'fh' ? 'Forehand' : 'Backhand');
+  var what = a.overhead || a.kind === 'smash' ? 'Smash' : !a.known ? 'Slag' : (a.dir === 'fh' ? 'Forehand' : 'Backhand');
   $('tAnaLine').textContent = what + ' · ' + a.speed + ' km/u';
   $('tAnaTip').innerHTML = '<b class="ana-' + a.outcome + '">' + esc(shotSentence(a)) + '</b><br>' + esc(a.tip) + (a.known ? '' : ' <i>(Stel de richting van het net in om links en rechts te zien.)</i>');
 }
@@ -4656,6 +4672,9 @@ function renderTvSettings() {
   $('deuceBox').hidden = s.sport !== 'padel';
   Array.prototype.forEach.call(document.querySelectorAll('#segDeuce button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-deuce') === (mt.deuce || 'golden'))); });
   $('lineupHint').textContent = lineupText() + ' Je speelt ' + lenTxt + '.';
+  /* versie 180: keuzes voor een wedstrijd alleen bij een wedstrijd (40-40 telt ook bij Ranking) */
+  if (pm !== 'match') { $('fmtBox').hidden = true; $('teamBox').hidden = true; } if (pm === 'train') $('deuceBox').hidden = true;
+  ['lblLen', 'segLen', 'lineupHint'].forEach(function (id) { $(id).hidden = pm !== 'match'; });
   $('tvSportBadge').textContent = SPORTS[s.sport].name;
   drillChips($('tvDrills'), true);
   Array.prototype.forEach.call(document.querySelectorAll('#segHand button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-hand') === s.hand)); });
@@ -4735,6 +4754,7 @@ function tvConnect() {
   var perm = requestMotion(); // moet binnen de tik gebeuren
   tvStep('busy');
   Promise.all([perm, loadPeer()]).then(function (r) {
+    if ($('tvplay').hidden || TVS) return;   /* intussen gesloten */
     if (r[0] === 'denied') { tvDigits = ''; tvRenderCode(); tvStep('setup'); meld('gsm', 'Beweging staat uit', 'Sluit SwingLab af, open opnieuw en kies Sta toe.', 7000); return; }
     tvStartSession(code);
   }, function () { tvDigits = ''; tvRenderCode(); tvStep('setup'); meld('net', 'Laden lukte niet', 'Controleer je internet.'); });
@@ -4751,7 +4771,7 @@ function tvStartSession(code) {
     if (TVS === me && !(me.conn && me.conn.open)) tvFail('Verbinden lukt niet. Controleer de code en of je laptop en telefoon internet hebben.');
   }, 12000);
   peer.on('open', function () {
-    if (TVS !== me) return;
+    if (TVS !== me || me.conn) return;   /* versie 180: ook na opnieuw verbinden met de koppelserver komt 'open'. Je bent dan al verbonden met je laptop */
     var c = peer.connect('swinglab-' + code.toLowerCase(), { serialization: 'json' });
     me.conn = c;
     c.on('open', function () {
@@ -4760,7 +4780,7 @@ function tvStartSession(code) {
       tvSend(tvConfigMsg('hello'));
       window.addEventListener('devicemotion', tvOnMotion);
       window.addEventListener('deviceorientation', tvOnOrient);
-      if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (w) { if (TVS === me) me.wake = w; else w.release(); }, function () {});
+      tvWakker();
       // eerst de instellingen kiezen, dan pas de wachthouding
       if (TVS.sport !== data.settings.sport) { TVS.sport = data.settings.sport; TVS.radius = SPORTS[TVS.sport].radius; }
       racketFoto(TVS.sport);   /* alvast klaarzetten */
@@ -4802,8 +4822,14 @@ function tvSend(m) {
   try { TVS.conn.send(m); } catch (e) {}
 }
 
+/* versie 180: het scherm blijft aan zolang je speelt. De iPhone laat dat los zodra je even naar een andere app gaat, dus daarna vragen we het opnieuw */
+function tvWakker() {
+  var me = TVS; if (!me || !('wakeLock' in navigator) || document.hidden || (me.wake && !me.wake.released)) return;
+  navigator.wakeLock.request('screen').then(function (w) { if (TVS === me && !(me.wake && !me.wake.released)) me.wake = w; else w.release(); }, function () {});
+}
 function tvCleanup() {
   var me = TVS; if (!me) return;
+  SERVE_MODE = false; TOSS.armed = false;
   stopPlaying();
   window.removeEventListener('devicemotion', tvOnMotion);
   window.removeEventListener('deviceorientation', tvOnOrient);
@@ -4831,6 +4857,7 @@ function stopPlaying() {
 // niet wissen bij even op slot of naar de achtergrond: zolang je verbonden bent, blijf je "aan het spelen"
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState !== 'visible') return;
+  if (TVS && TVS.conn && TVS.conn.open) tvWakker();
   if (PLAY.code && TVS && TVS.conn && TVS.conn.open && PLAY.beat) PLAY.beat();      // terug in beeld: meteen opnieuw melden
   if (loggedIn()) { PLAYING.at = 0; loadPlaying(); }   // terug in de app: meteen kijken wie er speelt
 });
@@ -4936,7 +4963,7 @@ function tvSettingsChanged() {
   if (TVS) { TVS.sport = data.settings.sport; TVS.radius = SPORTS[TVS.sport].radius; tvSendConfig(); }
 }
 function tvGoPlay() {
-  tvStep('play');
+  tvStep('play'); tvWakker();
   renderPlayDrills();
   $('tvVerdict').textContent = 'Kijk naar je scherm'; $('tvVerdict').className = 'tv-verdict num';
   $('tvSub').textContent = 'Begin elke slag vanuit de wachthouding.';
@@ -5176,7 +5203,7 @@ function tvOnData(m) {
   if (m.type === 'tossNow') { SERVE_MODE = true; TOSS.armed = false; TOSS.done = true; buzz([25]); $('tvVerdict').textContent = 'Nu slaan!'; return; }
   if (m.type === 'serveTurn') { SERVE_MODE = true; showToss(); $('tvVerdict').textContent = m.second ? 'Tweede opslag' : 'Jouw opslag'; $('tvVerdict').className = 'tv-verdict num'; $('tvSub').textContent = TVS.sport === 'tennis' ? 'De bal gaat zo omhoog. Sla als hij valt.' : 'Beweeg je telefoon kort omlaag: de bal stuit. Sla als hij opkomt.'; buzz([30, 40, 30]); return; }
   if (m.type === 'goReady') { if (TVS.isHost === false && (TVS.step === 'wait' || TVS.step === 'play')) tvBeginReady(); return; }
-  if (m.type === 'full') { tvFail(m.reason === 'vol' ? 'Dit scherm zit vol: er spelen al 4 spelers.' : 'Op deze tv wordt nu gespeeld. Wacht tot de ronde voorbij is en probeer opnieuw.'); return; }
+  if (m.type === 'full') { tvFail(m.reason === 'vol' ? 'Dit scherm zit vol: er spelen al 4 spelers.' : 'Op dit scherm wordt nu gespeeld. Wacht tot de ronde voorbij is en probeer opnieuw.'); return; }
   if (m.type === 'score') { $('tvScore').hidden = false; $('tvScore').textContent = m.text; return; }
   if (m.type === 'matchEnd') {
     $('tvVerdict').textContent = m.won ? 'Gewonnen!' : 'Verloren';
@@ -5618,7 +5645,9 @@ function ptrTempo(dist) { return matchMedia('(prefers-reduced-motion: reduce)').
     if (dist >= PULL && !el.classList.contains('ready')) buzz(8);
     el.classList.toggle('ready', dist >= PULL);
   }
-  addEventListener('touchstart', function (e) { if (blocked() || e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; d = 0; $('ptr').classList.remove('back'); $('ptr').classList.remove('off'); ptrStart(data.settings.sport); }, { passive: true });
+  function terug() { var el = $('ptr'); PTR.doel = 0; el.classList.add('back'); el.classList.remove('ready'); el.style.transform = 'translate(-50%,-10px)'; el.style.opacity = '0'; setTimeout(function () { if (!busy && y0 == null) el.classList.add('off'); }, 320); }
+  addEventListener('touchcancel', function () { if (y0 == null) return; y0 = null; d = 0; if (!busy) terug(); });
+  addEventListener('touchstart', function (e) { if (blocked() || e.touches.length !== 1) { if (y0 != null && !busy) terug(); y0 = null; return; } y0 = e.touches[0].clientY; d = 0; $('ptr').classList.remove('back'); $('ptr').classList.remove('off'); ptrStart(data.settings.sport); }, { passive: true });
   addEventListener('touchmove', function (e) { if (y0 == null) return; d = e.touches[0].clientY - y0; if (d <= 0 || $('rol').scrollTop > 0) { d = 0; return; } show(d); }, { passive: true });
   addEventListener('touchend', function () {
     if (y0 == null) return; y0 = null;
@@ -5628,7 +5657,7 @@ function ptrTempo(dist) { return matchMedia('(prefers-reduced-motion: reduce)').
       var done = function () { location.reload(); };
       try { if (loggedIn() && typeof cloudRefresh === 'function') { CLOUD.syncedAt = 0; cloudRefresh(); } } catch (er) {}
       setTimeout(done, 1000);
-    } else { PTR.doel = 0; el.classList.add('back'); el.style.transform = 'translate(-50%,-10px)'; el.style.opacity = '0'; setTimeout(function () { if (!busy) el.classList.add('off'); }, 320); }
+    } else terug();
     d = 0;
   });
 })();
@@ -6101,6 +6130,7 @@ function splKoop() {
     return;
   }
   if ((data.settings.points || 0) < x.prijs) return;
+  if (metAccount()) { meld('net', 'Geen internet', 'Kopen kan zodra je weer verbinding hebt.'); return; }
   data.settings.points -= x.prijs; data.settings.owned.push(x.key); klaar();
 }
 function splTerug() { if (!SPL.terug.length || SPL.bezig) return; SPL.pas = null; data.settings.avatar = JSON.parse(SPL.terug.pop()); lookChanged(); }
@@ -6162,6 +6192,8 @@ function sbInit() {
 /* ---------- eerst inloggen ---------- */
 var GATE = { poll: 0, email: '', pass: '' };
 function gateShow(on) { var g = $('authGate'); if (!g) return; g.hidden = !on; document.body.classList.toggle('gated', !!on); if (!on && GATE.poll) { clearInterval(GATE.poll); GATE.poll = 0; } }
+/* versie 180: na het inloggen blijft er geen wachtwoord in de velden staan */
+function gateLeeg() { $('gPass').value = ''; $('gSPass').value = ''; GATE.pass = ''; var b = $('gSignupBtn'); if (b.classList.contains('done')) { b.classList.remove('done'); b.textContent = 'Account aanmaken'; } b.disabled = false; $('gSignHint').hidden = true; }
 function gatePage(signup) { $('gateLogin').hidden = !!signup; $('gateSignup').hidden = !signup; }
 function onAuth(ev, session) {
   if (ev === 'PASSWORD_RECOVERY') RECOVERING = true;
@@ -6173,7 +6205,7 @@ function onAuth(ev, session) {
     if (ev !== 'SIGNED_OUT' && heeftSessie()) { gateShow(false); clearTimeout(onAuth._t); onAuth._t = setTimeout(sessieOpnieuw, 30000); }
     else gateShow(true);
   }
-  if (u && (!ME || ME.id !== u.id)) { wisselEigenaar(u.id); ME = { id: u.id, email: u.email, profile: null }; cloudAfterLogin(); renderHome(); }
+  if (u && (!ME || ME.id !== u.id)) { gateLeeg(); wisselEigenaar(u.id); ME = { id: u.id, email: u.email, profile: null }; cloudAfterLogin(); renderHome(); }
   else if (!u && ME) { ME = null; clearTimeout(PUSH.t); sociaalLeeg(); renderHome(); }
   if (RECOVERING && u && !$('view-profile').classList.contains('active')) showView('profile');   /* anders zie je het veld voor je nieuwe wachtwoord niet */
   renderProfile();
@@ -6182,11 +6214,13 @@ function sessieOpnieuw() {
   if (ME || !SB || !heeftSessie()) return;
   SB.auth.getSession().then(function (r) { onAuth('INITIAL', r.data && r.data.session); }, function () {});
 }
-window.addEventListener('online', function () { sessieOpnieuw(); setTimeout(belRun, 1500); });
+window.addEventListener('online', function () { sessieOpnieuw(); if (ME && !ME.inst) cloudRefresh(); setTimeout(belRun, 1500); setTimeout(ronRun, 1500); });
 
+function laatstGewist(list) { return (list || []).reduce(function (m, r) { return Math.max(m, (isObj(r) && +r.wis) || 0); }, 0); }
 /* Statistieken van alle toestellen samen (alleen voor weergave; schrijven gebeurt altijd in data.stats van dit toestel) */
 function combineStats(list) {
-  var out = clone(DEFAULTS.stats);
+  var out = clone(DEFAULTS.stats), wis = laatstGewist(list);
+  if (wis) { out.wis = wis; list = list.filter(function (r) { return isObj(r) && (+r.wis || 0) >= wis; }); }   /* versie 180: gewist op een toestel is gewist op allemaal */
   list.forEach(function (raw) {
     var s = cleanStats(mergeDefaults(DEFAULTS.stats, JSON.parse(JSON.stringify(raw || {}))));
     out.total += s.total; out.hits += s.hits; out.timeMs += s.timeMs;
@@ -6208,6 +6242,7 @@ function cloudErr(e) {
   var m = (e && (e.message || e.error_description)) || '';
   if (/Invalid login credentials/i.test(m)) return 'E-mail of wachtwoord klopt niet.';
   if (/already registered|already exists/i.test(m)) return 'Er bestaat al een account met dit e-mailadres.';
+  if (/different from the old/i.test(m)) return 'Kies een ander wachtwoord dan je vorige.';
   if (/Password should be|at least 6/i.test(m)) return 'Kies een wachtwoord van minstens 6 tekens.';
   if (/Email not confirmed/i.test(m)) return 'Bevestig eerst je e-mailadres via de link in je mailbox.';
   if (/valid email|invalid format|Unable to validate email/i.test(m)) return 'Dit e-mailadres klopt niet.';
@@ -6221,7 +6256,7 @@ function cloudErr(e) {
   if (/email rate limit/i.test(m)) return 'Er zijn nu te veel mails verstuurd. Probeer het over een uur opnieuw.';
   if (/email address.*not authorized/i.test(m)) return 'Naar dit adres kan nu geen mail vertrekken.';
   if (/rate limit|too many/i.test(m)) return 'Even te veel pogingen. Probeer het over een minuutje opnieuw.';
-  if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Geen verbinding. Controleer je internet.';
+  if (/Failed to fetch|NetworkError|network|load failed|timed out|te lang/i.test(m)) return 'Geen verbinding. Controleer je internet.';
   if (/JWT|token|session|not authenticated|Niet ingelogd/i.test(m)) return 'Je sessie is verlopen. Log uit en opnieuw in.';
   if (/Niet genoeg punten/i.test(m)) return 'Je hebt niet genoeg punten.';
   if (/Te snel/i.test(m)) return 'Even wachten en dan opnieuw.';
@@ -6239,7 +6274,7 @@ function cloudStep(label, p, ms) {
 function cloudFail(e) {
   var msg = (e && (e.message || e.error_description || e.details)) || String(e || 'onbekende fout');
   CLOUD.syncErr = (e && e.stage ? e.stage + ': ' : '') + msg;
-  CLOUD.syncErr = 'je gegevens laden' + (/fetch|network|timeout|te lang/i.test(msg) ? ': geen verbinding. Controleer je internet' : ': log uit en opnieuw in');
+  CLOUD.syncErr = 'je gegevens laden' + (/fetch|network|timeout|timed out|load failed|te lang/i.test(msg) ? ': geen verbinding. Controleer je internet' : ': log uit en opnieuw in');
 }
 function cloudAfterLogin() {
   CLOUD.busy = true; CLOUD.syncErr = ''; renderProfile();
@@ -6247,18 +6282,24 @@ function cloudAfterLogin() {
     ME.profile = prof || { id: ME.id, display_name: 'Speler', settings: {}, settings_updated_at: new Date(0).toISOString() };
     // instellingen: de nieuwste versie wint
     var remoteAt = Date.parse(ME.profile.settings_updated_at || 0) || 0, rs = ME.profile.settings || {};
-    if (Object.keys(rs).length && remoteAt > (data.meta.settingsAt || 0)) {
-      data.settings = mergeDefaults(DEFAULTS.settings, rs); data.settings.onboarded = true;
-      data.meta.settingsAt = remoteAt; lastSettingsJson = JSON.stringify(data.settings); saveLocal();
-    } else if ((data.meta.settingsAt || 0) > remoteAt) cloudPushSettings();
+    /* versie 180: is het account sinds het openen van de app elders aangepast, neem dat dan over; alleen wat je hier intussen zelf koos blijft */
+    if (Object.keys(rs).length && remoteAt > INST.at) {
+      var hier = instKaal(), nieuw = mergeDefaults(DEFAULTS.settings, rs), zelf = false;
+      Object.keys(hier).forEach(function (k) { if (JSON.stringify(hier[k]) !== JSON.stringify(INST.basis[k])) { nieuw[k] = hier[k]; zelf = true; } });
+      data.settings = nieuw; data.settings.onboarded = true;
+      data.meta.settingsAt = zelf ? Date.now() : remoteAt; lastSettingsJson = instJson(); saveLocal();
+      ME.inst = true; if (zelf) cloudPushSettings();
+    } else { ME.inst = true; if ((data.meta.settingsAt || 0) > remoteAt) cloudPushSettings(); }
+    instBasis();
     serverMirror(ME.profile);   // punten, SwingPoints en items komen van de server
     return cloudStep('statistieken', cloudSyncStats());
   }).then(function () { return cloudStep('vrienden en groepen', cloudLoadSocial()); })
     .then(function () { CLOUD.syncErr = ''; try { PLAYING.at = 0; loadPlaying(); } catch (er) {} }, function (e) { cloudFail(e); })
-    .then(function () { CLOUD.busy = false; renderHome(); if ($('view-stats').classList.contains('active')) renderStats(); renderProfile(); belRun(); });
+    .then(function () { CLOUD.busy = false; renderHome(); if ($('view-stats').classList.contains('active')) renderStats(); renderProfile(); belRun(); ronRun(); });
 }
 function cloudRefresh() {
   if (!ME || CLOUD.busy) return;
+  if (!ME.inst) { cloudAfterLogin(); return; }   /* het laden van je account lukte nog niet: eerst dat, anders overschrijf je het */
   if (Date.now() - CLOUD.syncedAt < 60000 && !CLOUD.syncErr) { renderProfile(); return; }   // hooguit één keer per minuut
   CLOUD.busy = true; CLOUD.syncErr = ''; renderProfile();
   cloudStep('statistieken', cloudSyncStats()).then(function () { return cloudStep('vrienden en groepen', cloudLoadSocial()); })
@@ -6274,7 +6315,8 @@ function cloudSyncStats() {
   });
   return eerst.then(function () { if (ME !== me) throw new Error('ander account'); return q(SB.from('device_stats').upsert({ user_id: me.id, device_id: DEVICE_ID, stats: data.stats, updated_at: new Date().toISOString() })); })
     .then(function () { return q(SB.from('device_stats').select('device_id, stats').eq('user_id', me.id).neq('device_id', DEVICE_ID)); })
-    .then(function (rows) { if (ME === me) { CLOUD.others = (rows || []).map(function (r) { return r.stats; }); CLOUD.syncedAt = Date.now(); } });
+    .then(function (rows) { if (ME === me) { CLOUD.others = (rows || []).map(function (r) { return r.stats; }); CLOUD.syncedAt = Date.now();
+      var w = laatstGewist(CLOUD.others); if (w > (+data.stats.wis || 0)) { data.stats = clone(DEFAULTS.stats); data.stats.wis = w; saveLocal(); cloudSoon(); } } });
 }
 function cloudPushStats() {
   if (!ME || !SB || data.meta.haalRij || data.meta.owner !== ME.id) return;
@@ -6284,12 +6326,12 @@ function cloudPushStats() {
 /* zuinig bewaren: alleen bij een echte wijziging, gebundeld, en zonder wat de server zelf bijhoudt (punten, SP, items) */
 var PUSH = { t: 0, last: '' };
 function cloudPushSettings() {
-  if (!ME || !SB) return;
+  if (!ME || !SB || !ME.inst) return;
   clearTimeout(PUSH.t);
   PUSH.t = setTimeout(function () {
     var s = JSON.parse(JSON.stringify(data.settings)); delete s.points; delete s.owned; delete s.sp; delete s.title;
     var js = JSON.stringify(s); if (js === PUSH.last) return; PUSH.last = js;
-    SB.from('profiles').update({ settings: s, settings_updated_at: new Date(data.meta.settingsAt || Date.now()).toISOString() }).eq('id', ME.id).then(function () {}, function () { PUSH.last = ''; });
+    SB.from('profiles').update({ settings: s, settings_updated_at: new Date(data.meta.settingsAt || Date.now()).toISOString() }).eq('id', ME.id).then(function (r) { if (r && r.error) PUSH.last = ''; }, function () { PUSH.last = ''; });
   }, 4000);
 }
 var cloudTimer = 0;
@@ -6329,18 +6371,33 @@ function cloudRound(m) {
               perfect: m.perfect | 0, good: m.good | 0, miss: m.miss | 0, outs: m.outs | 0, best_speed: Math.min(300, m.best | 0) };
   var ch = ACTIVE_CH && ACTIVE_CH.sport === s.sport && ACTIVE_CH.drill === drill && ACTIVE_CH.level === s.level ? ACTIVE_CH : null;
   if (ch) row.challenge_id = ch.id;
-  SB.from('scores').insert(row).then(function () { BD.cache = {}; });
-  if (!ch) return;
-  setActiveChallenge(null);
-  q(SB.rpc('submit_challenge_score', { p_challenge: ch.id, p_score: row.score })).then(function (c) {
+  if (ch) setActiveChallenge(null);
+  var l = ronLijst(); l.push({ uid: ME.id, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), row: row, score: row.score, ch: ch ? { id: ch.id, vs: ch.vs } : null }); ronZet(l); ronRun();
+}
+/* versie 180: een score zonder internet gaat niet verloren. Ze wacht op je toestel en vertrekt zodra je weer verbinding hebt */
+var RON = { bezig: false, t: 0, l: null, gemeld: false };
+function ronLijst() { if (!RON.l) { try { RON.l = JSON.parse(localStorage.getItem('swinglab.rondes') || '[]'); } catch (e) {} if (!Array.isArray(RON.l)) RON.l = []; } return RON.l.slice(); }
+function ronZet(l) { RON.l = l.slice(-40); try { if (l.length) localStorage.setItem('swinglab.rondes', JSON.stringify(RON.l)); else localStorage.removeItem('swinglab.rondes'); } catch (e) {} }
+function geenNet(e) { return navigator.onLine === false || /fetch|network|load failed|timeout|timed out|JWT/i.test(String((e && e.message) || '')); }
+function ronRun() {
+  clearTimeout(RON.t); if (RON.bezig || !loggedIn()) return;
+  var it = ronLijst().filter(function (x) { return x.uid === ME.id; })[0]; if (!it) return;
+  RON.bezig = true;
+  var bij = function (f) { ronZet(ronLijst().map(function (x) { if (x.id === it.id) f(x); return x; }).filter(function (x) { return x.row || x.ch; })); };
+  var stap = it.row ? q(SB.from('scores').insert(it.row)).then(function () { BD.cache = {}; }, function (e) { if (geenNet(e)) throw e; }).then(function () { bij(function (x) { x.row = null; }); }) : Promise.resolve();
+  stap.then(function () { return it.ch ? duelScore(it.ch, it.score).then(function () { bij(function (x) { x.ch = null; }); }, function (e) { if (geenNet(e)) throw e; bij(function (x) { x.ch = null; }); meldFout(e); }) : null; })
+    .then(function () { RON.bezig = false; RON.gemeld = false; ronRun(); }, function () { RON.bezig = false; if (it.ch && !RON.gemeld) { RON.gemeld = true; meld('duel', 'Geen internet', 'Je score wordt later verstuurd.'); } RON.t = setTimeout(ronRun, 30000); });
+}
+function duelScore(ch, punten) {
+  return q(SB.rpc('submit_challenge_score', { p_challenge: ch.id, p_score: punten })).then(function (c) {
     var mine = c.challenger === ME.id ? c.challenger_score : c.opponent_score, theirs = c.challenger === ME.id ? c.opponent_score : c.challenger_score;
     var msg = theirs == null ? 'Uitdaging tegen ' + ch.vs + ': jouw ' + fmt(mine) + ' punten staan. Nu is het aan ' + ch.vs + '.'
       : 'Uitdaging tegen ' + ch.vs + ': jij ' + fmt(mine) + ', ' + ch.vs + ' ' + fmt(theirs) + '. ' + (mine > theirs ? 'Gewonnen!' : mine === theirs ? 'Gelijkspel.' : 'Verloren, volgende keer beter.');
     if (theirs == null) meld('duel', 'Je ' + fmt(mine) + ' punten staan', 'Nu is het aan ' + ch.vs + '.', 6000);
     else meld('duel', mine > theirs ? 'Duel gewonnen' : mine === theirs ? 'Gelijkspel' : 'Duel verloren', 'Jij ' + fmt(mine) + ', ' + ch.vs + ' ' + fmt(theirs), 6000);
-    $('tvSub').textContent = msg;
-    cloudLoadSocial().then(renderProfile);
-  }, function (e) { meldFout(e); });
+    if (TVS) $('tvSub').textContent = msg;
+    cloudLoadSocial().then(renderProfile, function () {});
+  });
 }
 function setActiveChallenge(ch) {
   ACTIVE_CH = ch;
@@ -6411,7 +6468,13 @@ function uploadPhoto(file) {
   }).catch(function (e) { meldFout(e); });
 }
 function wipeLocal() {
-  try { Object.keys(localStorage).forEach(function (k) { if (/^swinglab/i.test(k)) localStorage.removeItem(k); }); sessionStorage.clear(); } catch (e) {}
+  /* versie 180: speelt er nog iemand anders op dit toestel, dan blijven diens slagen en punten staan */
+  try {
+    var uid = eigenaar(), eigen = [KEY + '.' + uid, KEY, 'swinglab.auth'], anderen = Object.keys(localStorage).some(function (k) { return k.indexOf(KEY + '.') === 0 && k !== KEY + '.' + uid; });
+    if (anderen) { belZet(uid, []); ronZet(ronLijst().filter(function (x) { return x.uid !== uid; })); eigen.forEach(function (k) { localStorage.removeItem(k); }); }
+    else Object.keys(localStorage).forEach(function (k) { if (/^swinglab/i.test(k)) localStorage.removeItem(k); });
+    sessionStorage.clear();
+  } catch (e) {}
 }
 function deleteAccount() {
   if (!loggedIn()) return;
@@ -7244,7 +7307,7 @@ function bindDuels() {
   });
 }
 /* versie 177: het potloodje bovenaan Profiel (vraag van Victor). Naam en foto wijzig je in de spelerskaart zelf; "Mijn gegevens" bestaat niet meer */
-function meNamen() { var p = (ME && ME.profile) || {}, d = String(p.display_name || '').split(/\s+/); return [p.first_name || d[0] || '', p.last_name || d.slice(1).join(' ')]; }
+function meNamen() { var p = (ME && ME.profile) || {}, d = String(p.display_name || '').split(/\s+/); return p.first_name ? [p.first_name, p.last_name || ''] : [d[0] || '', p.last_name || d.slice(1).join(' ')]; }
 function meKan() { $('meSave').disabled = !$('meFirst').value.trim(); }
 function pfWijzig(aan) {
   if (aan) { var n = meNamen(); $('meFirst').value = n[0]; $('meLast').value = n[1]; meKan(); }
@@ -7296,8 +7359,10 @@ function loadBoard() {
   if (!tv) {
     var ws = weekStart();
     q(SB.from('device_stats').select('user_id, stats').in('user_id', ids)).then(function (rows) {
-      var tot = {}; ids.forEach(function (id) { tot[id] = 0; });
+      var tot = {}, gewist = {}; ids.forEach(function (id) { tot[id] = 0; });
+      (rows || []).forEach(function (r) { gewist[r.user_id] = Math.max(gewist[r.user_id] || 0, laatstGewist([r.stats])); });
       (rows || []).forEach(function (r) {
+        if (laatstGewist([r.stats]) < gewist[r.user_id]) return;
         var days = (r.stats && r.stats.days) || {};
         Object.keys(days).forEach(function (k) { if (keyToDate(k) >= ws) tot[r.user_id] = (tot[r.user_id] || 0) + ((days[k] && days[k].h) || 0); });
       });
@@ -7449,13 +7514,13 @@ function bindGate() {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { meld('mail', 'E-mailadres klopt niet', 'Vul een geldig e-mailadres in.'); return; }
     if (!pass) { meld('slot', 'Vul je wachtwoord in'); return; }
     btn.disabled = true;
-    sbInit().then(function () { return q(SB.auth.signInWithPassword({ email: email, password: pass })); })
+    sbInit().then(function () { if (!SB) throw new Error('Failed to fetch'); return q(SB.auth.signInWithPassword({ email: email, password: pass })); })
       .then(function () { meld('goed', 'Ingelogd', 'Welkom terug!'); }, function (err) { meldFout(err); }).then(function () { btn.disabled = false; });
   });
   $('gForgot').addEventListener('click', function () {
     var email = $('gEmail').value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { meld('mail', 'Vul eerst je e-mailadres in'); return; }
-    sbInit().then(function () { return q(SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); })
+    sbInit().then(function () { if (!SB) throw new Error('Failed to fetch'); return q(SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); })
       .then(function () { meld('mail', 'Check je mail', 'Kies via de link een nieuw wachtwoord. Kijk ook bij spam.', 8000); }, function (er) { meldFout(er); });
   });
   $('gSignupForm').addEventListener('submit', function (e) {
@@ -7517,7 +7582,7 @@ function bindProfile() {
   $('authForgot').addEventListener('click', function () {
     var email = $('authEmail').value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { meld('mail', 'Vul eerst je e-mailadres in'); return; }
-    sbInit().then(function () { return q(SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); })
+    sbInit().then(function () { if (!SB) throw new Error('Failed to fetch'); return q(SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); })
       .then(function () { meld('mail', 'Check je mail', 'Kies via de link een nieuw wachtwoord. Kijk ook bij spam.', 8000); }, function (e) { meldFout(e); });
   });
   $('recoverForm').addEventListener('submit', function (e) {
@@ -7534,7 +7599,11 @@ function bindProfile() {
     var code = $('frCode').value.trim();
     if (!/^[0-9A-Fa-f]{6}$/.test(code)) { meld('mens', 'Code klopt niet', 'Een vriendcode heeft 6 tekens.'); return; }
     q(SB.rpc('add_friend', { p_code: code })).then(function (name) {
-      $('frCode').value = ''; meld('mens', 'Verzoek gestuurd', 'Naar ' + name); dlKies('dFriends', 'mijn'); return cloudLoadSocial();
+      $('frCode').value = ''; dlKies('dFriends', 'mijn');
+      return cloudLoadSocial().then(null, function () {}).then(function () {
+        var al = CLOUD.friends.some(function (id) { var p = CLOUD.profiles[id]; return p && String(p.friend_code || '').toUpperCase() === code.toUpperCase(); });
+        if (al) meld('mens', 'Jullie zijn vrienden', name + ' staat in je lijst.'); else meld('mens', 'Verzoek gestuurd', 'Naar ' + name);
+      });
     }).then(renderProfile, function (e) { meldFout(e); });
   });
   $('frList').addEventListener('click', function (e) {
@@ -7556,8 +7625,9 @@ function bindProfile() {
   $('grCreate').addEventListener('click', function () {
     var name = $('grName').value.trim();
     if (!name) { meld('groep', 'Geef je club een naam'); return; }
-    q(SB.rpc('create_group', { p_name: name })).then(function (code) { $('grName').value = ''; meld('groep', 'Club gemaakt', 'Deel de code ' + code + ' met je clubgenoten.', 6000); CL.at = 0; dlKies('dGroups', 'mijn'); return cloudLoadSocial().then(function () { renderProfile(); var g = CLOUD.groups.filter(function (x) { return x.code === code; })[0]; if (g) { cpOpen(g.id); seOpen(g.id); } }); })
-      .then(null, function (e) { meldFout(e); });
+    var knop = $('grCreate'); knop.disabled = true;
+    q(SB.rpc('create_group', { p_name: name })).then(function (code) { knop.disabled = false; $('grName').value = ''; meld('groep', 'Club gemaakt', 'Deel de code ' + code + ' met je clubgenoten.', 6000); CL.at = 0; dlKies('dGroups', 'mijn'); return cloudLoadSocial().then(function () { renderProfile(); var g = CLOUD.groups.filter(function (x) { return x.code === code; })[0]; if (g) { cpOpen(g.id); seOpen(g.id); } }); })
+      .then(null, function (e) { knop.disabled = false; meldFout(e); });
   });
   $('mePhoto').addEventListener('change', function (e) { var f = e.target.files && e.target.files[0]; if (f) uploadPhoto(f); e.target.value = ''; });
   $('pfBewerk').addEventListener('submit', function (e) {
@@ -7573,7 +7643,9 @@ function bindProfile() {
     }, function (e) { meKan(); meldFout(e); });
   });
   $('meLogout').addEventListener('click', function () {
-    vraag('uit', 'Uitloggen?', 'Je gegevens blijven bewaard.', 'Log uit').then(function (ja) { if (ja) SB.auth.signOut().then(function () { meld('uit', 'Uitgelogd', 'Tot op de baan!'); gateShow(true); gatePage(false); }); });
+    vraag('uit', 'Uitloggen?', 'Je gegevens blijven bewaard.', 'Log uit').then(function (ja) { if (ja) SB.auth.signOut({ scope: 'local' }).then(function (r) {   /* alleen dit toestel */
+      if (r && r.error) { try { localStorage.removeItem('swinglab.auth'); } catch (e) {} location.reload(); return; }   /* geen internet: toch echt uitgelogd op dit toestel */
+      meld('uit', 'Uitgelogd', 'Tot op de baan!'); gateShow(true); gatePage(false); }); });
   });
   $('meDelete').addEventListener('click', deleteAccount);
   bindVrienden();
@@ -7724,7 +7796,7 @@ function bind() {
   bindInstellingen();
   $('btnReset').addEventListener('click', function () {
     vraag('weg', 'Alles wissen?', 'Slagen, records en trainingen. Dit kan niet terug.', 'Wis alles').then(function (ja) { if (!ja) return;
-    data.stats = clone(DEFAULTS.stats); delete data.meta.haalRij; save(); renderHome(); renderSettings(); meld('goed', 'Alles gewist', 'Je begint opnieuw van nul.');
+    data.stats = clone(DEFAULTS.stats); data.stats.wis = Date.now(); delete data.meta.haalRij; save(); renderHome(); renderSettings(); meld('goed', 'Alles gewist', 'Je begint opnieuw van nul.');
     });
   });
 
@@ -7777,7 +7849,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 179, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 180, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

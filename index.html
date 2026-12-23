@@ -1347,23 +1347,6 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 .vk-in input:focus,.me-naam input:focus{outline:2px solid var(--lime);outline-offset:0}
 .vk-in .vk-b{padding:0 18px}
 /* duels */
-.ch-duel{margin-bottom:10px;padding:14px;border-radius:20px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.ch-duel.beurt{background:color-mix(in srgb,var(--lime) 17%,transparent)}
-.ch-top{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center}
-.ch-top small{font-size:13px;line-height:1.3;color:var(--ink2)}
-.ch-tag{flex:none;padding:5px 11px;border-radius:99px;font-size:12.5px;font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent)}
-.beurt .ch-tag{background:var(--lime);color:var(--lime-ink)}
-.gewonnen .ch-tag{background:#2fbf5b;color:#06210f}
-.ch-vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:12px 0 4px}
-.ch-vs>div{min-width:0;text-align:center}
-.ch-vs .avatar{width:52px;height:52px;margin:0 auto;font-size:17px}
-.ch-vs b{display:block;margin-top:6px;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ch-vs strong,.ch-vs small{display:flex;align-items:center;justify-content:center;height:26px}
-.ch-vs strong{font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:20px;color:var(--ink)}
-.ch-vs small{font-size:12.5px;color:var(--ink2)}
-.ch-vs i{font-style:normal;font-size:13px;color:var(--ink2)}
-.gewonnen .ch-vs>div:last-child strong,.verloren .ch-vs>div:first-child strong{color:var(--ink2)}
-.ch-duel .vk-knoppen{margin-top:8px}
 .ch-wie{display:flex;gap:6px;overflow-x:auto;margin:0 -4px;padding:4px;scrollbar-width:none}
 .ch-wie::-webkit-scrollbar{display:none}
 .ch-wie>button{flex:0 0 72px;padding:6px 2px;font-size:13px;font-weight:600;color:var(--ink2);text-align:center}
@@ -1373,10 +1356,6 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 .ch-wie button[aria-pressed="true"]{color:var(--ink);font-weight:800}
 .ch-wie button[aria-pressed="true"] .avatar{outline:3px solid var(--lime);outline-offset:2px}
 .ch-wie .vk-leeg{flex:1}
-#chKeuze{margin:8px 0 4px}
-#chKeuze[hidden],#chMeer[hidden],#chSend[hidden]{display:none}
-#dChal #chKeuze .selrow{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
-#chSend{margin-top:10px}
 /* groepen */
 .vk-groep{margin-bottom:12px;padding:14px;border-radius:20px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .vk-gkop{display:flex;align-items:center}
@@ -1400,7 +1379,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   .pf-foto[style*="#15171c"]{--divc:#e9ecf2!important}
   .vk-in input,.me-naam input{background:var(--kuil);box-shadow:var(--in)}
   .vk-b:not(.stil):not(:disabled){box-shadow:0 5px 11px -5px rgba(0,0,0,.6)}
-  .vk-leeg,.ch-duel:not(.beurt),.vk-groep{background:var(--kuil)}
+  .vk-leeg,.vk-groep{background:var(--kuil)}
   .vk-wie small.playing{color:#4fd67a}
   .vk-b.rood,#view-profile #meDelete{color:#ff7a7e!important}
 }
@@ -2116,6 +2095,40 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
 @media (max-height:480px){#clubSheet .sheet{height:96vh;max-height:96vh}.cp-schild .cs{width:80px;height:88px}}
 @media (prefers-color-scheme:dark){#clubSheet .vast #cpTabs{background:#10192a!important}#clubSheet #cpX{background:#27324a;color:#fff}}
 @media (prefers-reduced-motion:reduce){.cp-dagen i::after{animation:none}}
+/* ---------- VERSIE 161: Uitdagingen eenvoudiger (vraag van Victor): jouw beurt bovenaan, een knop Nieuw duel, de rest als korte regels ---------- */
+.du-kop{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 2px 2px;font-size:15px;font-weight:700;color:var(--ink)}
+.du-kop span{font-size:13px;font-weight:500;color:var(--ink2)}
+.du-beurt{margin-bottom:10px;padding:14px;border-radius:20px;background:color-mix(in srgb,var(--lime) 15%,transparent)}
+.du-rij{display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 0;box-sizing:border-box}
+.du-rij+.du-rij{border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
+.du-beurt>.du-rij{min-height:0;padding:0 0 12px}
+.du-rij .avatar{flex:none;width:44px;height:44px;margin:0;font-size:15px}.du-beurt .avatar{width:52px;height:52px;font-size:17px}
+.du-rij>span{flex:1;min-width:0}.du-rij b{display:block;font-size:15.5px;font-weight:700;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}.du-beurt b{font-size:17px}
+.du-rij small{display:block;margin-top:2px;font-size:13px;line-height:1.3;color:var(--ink2)}
+.du-rij strong{flex:none;font-family:var(--num);font-size:16px;font-weight:800;color:var(--ink);white-space:nowrap}.du-rij strong em{margin:0 2px;font-style:normal;font-weight:500;color:var(--ink2)}
+.du-rij .uit{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:#949daa}.gewonnen .uit{background:#2fbf5b}.verloren .uit{background:#e5484d}
+.du-weer{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent)}.du-weer .li{width:18px;height:18px}
+.du-beurt .vk-b{width:100%;min-height:48px;box-sizing:border-box;font-size:16px}.du-beurt .twee{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+#duNieuw{min-height:50px;margin:0}#chList:not(:empty)+#duNieuw{margin-top:4px}
+#duRest:empty{display:none}
+.du-stap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 14px;text-align:center}
+.du-stap i{display:flex;align-items:center;justify-content:center;width:52px;height:52px;margin:0 auto 8px;border-radius:18px;color:var(--ink);background:color-mix(in srgb,var(--lime) 18%,transparent)}.du-stap .li{width:25px;height:25px}
+.du-stap span{font-size:13.5px;line-height:1.3;color:var(--ink2)}
+/* het venster Nieuw duel */
+#duelSheet .sheet{display:flex!important;flex-direction:column!important;overflow:hidden!important;max-height:92vh}
+#duelSheet .rk-top{flex:none;display:flex;align-items:center;gap:12px}#duelSheet .rk-top h2{flex:1;min-width:0;margin:0;text-align:left}
+#duelSheet .sheet-scroll{flex:0 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -4px;padding:0 4px 12px}
+#duelSheet h3{margin:20px 2px 10px;font-size:16px;font-weight:700;color:var(--ink)}
+#duelSheet .ch-wie>button{flex-basis:78px;min-width:0;max-width:78px}#duelSheet .ch-wie .avatar{width:60px;height:60px}
+#duWat{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin-top:14px;padding:13px 16px;border-radius:18px;text-align:left;color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+#duWat span{flex:1;min-width:0;font-size:15.5px;font-weight:700}#duWat small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--ink2)}#duWat b{flex:none;font-size:14px;font-weight:700}
+#duWat[hidden],#duKies[hidden]{display:none}
+.du-drill{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.du-drill button{min-height:52px;padding:8px 12px;border-radius:16px;font-size:14.5px;font-weight:600;line-height:1.25;text-align:left;color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.du-drill button[aria-pressed="true"]{color:var(--lime-ink);background:var(--lime)}
+#duelSheet #chSend{flex:none;min-height:54px;margin:4px 0 0;font-size:17px}
+@media (max-width:359px){.du-rij{gap:9px}.du-drill button{padding:8px 10px;font-size:13.5px}.du-stap span{font-size:12.5px}}
+@media (max-height:480px){.du-drill{grid-template-columns:repeat(3,minmax(0,1fr))}#duelSheet h3{margin-top:12px}}
 </style>
 </head>
 <body>
@@ -2226,7 +2239,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 160</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 161</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2298,19 +2311,8 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
       <summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.8-1.6l9.9-10.2a.5.5 0 0 1 .9.5l-1.9 6A1 1 0 0 0 13 10h7a1 1 0 0 1 .8 1.6l-9.9 10.2a.5.5 0 0 1-.9-.5l1.9-6A1 1 0 0 0 11 14z"/></svg></span><span class="sm-t">Uitdagingen<small id="chSub"></small></span><span class="badge" id="chBadge" hidden></span></summary>
       <div class="dbody">
         <div id="chList"></div>
-        <div id="chNieuw">
-          <div class="pf-sub">Wie daag je uit?</div>
-          <div class="ch-wie" id="chWie" role="group" aria-label="Kies een vriend"></div>
-          <button type="button" class="bd-keuze" id="chMeer" aria-expanded="false" aria-controls="chKeuze"><span id="chWhat"></span><b>Aanpassen</b></button>
-          <div id="chKeuze" hidden>
-            <div class="seg" id="chSport" role="group" aria-label="Sport"><button type="button" data-chsport="padel">Padel</button><button type="button" data-chsport="tennis">Tennis</button><button type="button" data-chsport="pickleball">Pickleball</button></div>
-            <div class="selrow">
-              <label class="sel"><span>Training</span><select id="chDrill"></select></label>
-              <label class="sel"><span>Tempo</span><select id="chLevel"><option value="rustig">Rustig</option><option value="normaal">Normaal</option><option value="snel">Snel</option></select></label>
-            </div>
-          </div>
-          <button type="button" class="start small" id="chSend">Daag uit</button>
-        </div>
+        <button type="button" class="vk-b breed" id="duNieuw">Nieuw duel</button>
+        <div id="duRest"></div>
       </div>
     </details>
 
@@ -2574,6 +2576,23 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
     <div class="sheet-scroll"><div class="vp-podium" id="vpPodium"><div id="vpHeld"></div></div><div class="vp-doe" id="vpDoe"></div>
       <div class="seg" role="group" aria-label="Wat wil je zien" id="vpTabs"><button type="button" data-vptab="twee">Jullie twee</button><button type="button" data-vptab="tro">Trofeeën</button><button type="button" data-vptab="duel">Duels</button></div>
       <div id="vpIn"></div></div>
+  </div>
+</div>
+<div class="backdrop" id="duelSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="duTitel">
+    <div class="rk-top"><h2 id="duTitel">Nieuw duel</h2><button type="button" class="rk-x" id="duX" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="sheet-scroll">
+      <h3>Tegen wie?</h3>
+      <div class="ch-wie" id="chWie" role="group" aria-label="Kies een vriend"></div>
+      <h3>Welke sport?</h3>
+      <div class="seg" id="chSport" role="group" aria-label="Sport"><button type="button" data-chsport="padel">Padel</button><button type="button" data-chsport="tennis">Tennis</button><button type="button" data-chsport="pickleball">Pickleball</button></div>
+      <button type="button" id="duWat"><span id="chWhat"></span><b>Wijzig</b></button>
+      <div id="duKies" hidden>
+        <h3>Welke training?</h3><div class="du-drill" id="chDrill" role="group" aria-label="Training"></div>
+        <h3>Hoe snel?</h3><div class="seg" id="chLevel" role="group" aria-label="Tempo"><button type="button" data-chlevel="rustig">Rustig</button><button type="button" data-chlevel="normaal">Normaal</button><button type="button" data-chlevel="snel">Snel</button></div>
+      </div>
+    </div>
+    <button type="button" class="vk-b breed" id="chSend"></button>
   </div>
 </div>
 <div class="backdrop" id="schildSheet" hidden>
@@ -3468,7 +3487,7 @@ var HP = { cat: '', lijst: [
   ['vrienden', 'Vrienden', [
     ['Hoe voeg ik een vriend toe?', ['Ga naar <b>Profiel</b>, dan <b>Vrienden</b>.', 'Vul de vriendcode in, of deel jouw code.']],
     ['Wat betekenen de bolletjes?', ['<b>Groen</b>: online.', '<b>Oranje</b>: net weg, minder dan een half uur geleden.', '<b>Grijs</b>: niet online.']],
-    ['Hoe daag ik iemand uit?', ['Tik op de naam van je vriend en dan op <b>Daag uit</b>.', 'Jullie spelen dezelfde training. De hoogste score wint.']],
+    ['Hoe daag ik iemand uit?', ['Ga naar <b>Profiel</b>, dan <b>Uitdagingen</b>, en tik op <b>Nieuw duel</b>.', 'Kies je vriend en de sport.', 'Jullie spelen elk één ronde. De hoogste score wint.']],
     ['Kan ik meekijken?', ['Ja. Speelt een vriend, dan staat er <b>Kijk mee</b> bij zijn of haar naam.']],
     ['Wat is het verschil met een club?', ['<b>Vrienden</b>: één tegen één, met duels en meekijken.', '<b>Club</b>: samen in één team, met een eigen klassement.', 'Maak er een bij <b>Profiel</b>, dan <b>Mijn club</b>, en deel de code.']],
     ['Hoe maak ik een clubschild?', ['Ga naar <b>Profiel</b>, dan <b>Mijn club</b>, open je club en tik op het schild.', 'Alleen wie de club maakte, kan het schild aanpassen.']],
@@ -6656,7 +6675,7 @@ function vpDuels(id) {
   return '<section class="ad-kaart vp-blok"><div class="vp-stand"><div>' + pfFoto(ME.id) + '<span>Jij</span></div><p><b>' + g + '<i></i>' + v + '</b>' + (g > v ? 'Jij staat voor' : v > g ? wie + ' staat voor' : 'Gelijke stand') + '</p><div>' + pfFoto(id) + '<span>' + wie + '</span></div></div></section>' +
     '<section class="ad-kaart vp-lijst">' + l.slice(0, 8).map(function (r) {
       var c = r.c, t = { geweigerd: 'Geweigerd', gewonnen: 'Gewonnen', gelijk: 'Gelijk', verloren: 'Verloren', beurt: 'Jouw beurt', wacht: 'Wacht op ' + voornaam(id) }[r.st];
-      return '<div class="' + r.st + '"><i></i><span><b>' + esc(t) + '</b><small>' + esc((SPORTS[c.sport] ? SPORTS[c.sport].name + ', ' : '') + drillName(c.sport, c.drill).toLowerCase()) + '</small></span>' + (r.st === 'beurt' ? '<button type="button" class="vk-b" data-vp="beurt">Speel</button>' : r.ik != null && r.zij != null ? '<strong>' + fmt(r.ik) + ' <em>tegen</em> ' + fmt(r.zij) + '</strong>' : '') + '</div>';
+      return '<div class="' + r.st + '"><i></i><span><b>' + esc(t) + '</b><small>' + esc((SPORTS[c.sport] ? SPORTS[c.sport].name + ', ' : '') + drillName(c.sport, c.drill).toLowerCase()) + '</small></span>' + (r.st === 'beurt' ? '<button type="button" class="vk-b" data-vp="beurt" data-id="' + c.id + '">Speel</button>' : r.ik != null && r.zij != null ? '<strong>' + fmt(r.ik) + ' <em>tegen</em> ' + fmt(r.zij) + '</strong>' : '') + '</div>';
     }).join('') + '</section>';
 }
 function vriendWeg(id) {
@@ -6675,7 +6694,8 @@ function bindVriend() {
     if (wat === 'weg') vriendWeg(id);
     else if (wat === 'weer') { vpHaal(); vpTeken(); }
     else if (wat === 'kijk') kijkMee(PLAYING.map[id]);
-    else { vpSluit(); cpSluit(); if (wat === 'daag') { CH.wie = id; renderChallenges(); } setTimeout(function () { naarDeel('dChal', wat === 'daag' ? 'chNieuw' : 'chList'); }, 60); }
+    else if (wat === 'daag') { vpSluit(); cpSluit(); duOpen(id); }
+    else { vpSluit(); cpSluit(); duSpeel(b.getAttribute('data-id')); }
   });
 }
 
@@ -6903,34 +6923,77 @@ function chStand(c) {
   r.st = c.status === 'declined' ? 'geweigerd' : c.status === 'done' ? (r.ik > r.zij ? 'gewonnen' : r.ik === r.zij ? 'gelijk' : 'verloren') : r.ik == null ? 'beurt' : 'wacht';
   return r;
 }
-function chHTML(r) {
-  var c = r.c, wat = (SPORTS[c.sport] ? SPORTS[c.sport].name + ', ' : '') + drillName(c.sport, c.drill).toLowerCase() + ', ' + c.level;
-  var tag = { geweigerd: 'Geweigerd', gewonnen: 'Gewonnen', gelijk: 'Gelijkspel', verloren: 'Verloren', beurt: 'Jouw beurt', wacht: 'Wacht op ' + voornaam(r.wie) }[r.st];
-  var pt = function (v) { return v == null ? '<small>' + (r.st === 'geweigerd' ? '–' : 'aan zet') + '</small>' : '<strong>' + fmt(v) + '</strong>'; };
-  return '<div class="ch-duel ' + r.st + '"><div class="ch-top"><span class="ch-tag">' + esc(tag) + '</span><small>' + esc(wat) + '</small></div>' +
-    '<div class="ch-vs"><div>' + pfFoto(ME.id) + '<b>Jij</b>' + pt(r.ik) + '</div><i>tegen</i><div>' + pfFoto(r.wie) + '<b>' + esc(voornaam(r.wie)) + '</b>' + pt(r.zij) + '</div></div>' +
-    (r.st === 'beurt' ? '<div class="vk-knoppen"><button type="button" class="vk-b" data-ch-play="' + c.id + '">Speel nu</button>' + (r.iAmCh ? '' : '<button type="button" class="vk-b stil" data-ch-decline="' + c.id + '">Weigeren</button>') + '</div>'
-      : r.st === 'gewonnen' || r.st === 'verloren' || r.st === 'gelijk' ? '<div class="vk-knoppen"><button type="button" class="vk-b stil" data-ch-weer="' + c.id + '">' + (r.st === 'verloren' ? 'Neem revanche' : 'Nog eens') + '</button></div>' : '') + '</div>';
+/* ---------- VERSIE 161: Uitdagingen. Wat jij moet doen staat bovenaan, dan een knop voor een nieuw duel, dan wachten en uitslagen ---------- */
+function duWat(c) { return (SPORTS[c.sport] ? SPORTS[c.sport].name + ', ' : '') + drillName(c.sport, c.drill).toLowerCase(); }
+function duBeurt(r) {
+  var c = r.c, wie = voornaam(r.wie);
+  return '<div class="du-beurt"><div class="du-rij">' + pfFoto(r.wie) + '<span><b>' + esc(r.zij != null ? 'Versla ' + wie + ': ' + fmt(r.zij) + ' punten' : r.iAmCh ? 'Jouw duel met ' + wie : wie + ' daagt je uit') + '</b><small>' + esc(duWat(c)) + '</small></span></div>' +
+    '<div class="' + (r.iAmCh ? '' : 'twee') + '"><button type="button" class="vk-b" data-ch-play="' + c.id + '">Speel</button>' + (r.iAmCh ? '' : '<button type="button" class="vk-b stil" data-ch-decline="' + c.id + '">Weiger</button>') + '</div></div>';
+}
+function duRij(r) {
+  var c = r.c, wie = voornaam(r.wie), uit = r.st !== 'wacht', t = { gewonnen: 'Gewonnen', verloren: 'Verloren', gelijk: 'Gelijk', geweigerd: 'Geweigerd' }[r.st];
+  return '<div class="du-rij ' + r.st + '">' + pfFoto(r.wie) + '<span><b>' + esc(uit ? wie : 'Wacht op ' + wie) + '</b><small>' + (uit ? '<i class="uit"></i>' + t + (SPORTS[c.sport] ? ', ' + SPORTS[c.sport].name.toLowerCase() : '') : esc(duWat(c))) + '</small></span>' +
+    (r.ik != null ? '<strong>' + fmt(r.ik) + (r.zij != null ? '<em>–</em>' + fmt(r.zij) : '') + '</strong>' : '') +
+    (uit ? '<button type="button" class="du-weer" data-ch-weer="' + c.id + '" aria-label="Opnieuw tegen ' + esc(wie) + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.700L3 8"/><path d="M3 3v5h5"/></svg></button>' : '') + '</div>';
 }
 function renderChallenges() {
-  var s = data.settings, fr = CLOUD.friends, rang = { beurt: 0, wacht: 1 };
-  var alles = CLOUD.challenges.map(chStand).sort(function (a, b) { var x = rang[a.st], y = rang[b.st]; return (x == null ? 2 : x) - (y == null ? 2 : y); });
-  var nu = alles.filter(function (r) { return rang[r.st] != null; }), klaar = alles.filter(function (r) { return rang[r.st] == null; }), beurt = nu.filter(function (r) { return r.st === 'beurt'; }).length;
-  $('chSub').textContent = beurt ? (beurt === 1 ? 'Het is jouw beurt' : beurt + ' keer jouw beurt') : nu.length ? 'Wachten op je tegenstander' : 'Wie haalt de hoogste score?';
-  bdZet('chList', nu.concat(PF.oud ? klaar : klaar.slice(0, nu.length ? 1 : 2)).map(chHTML).join('') +
-    (!PF.oud && klaar.length > (nu.length ? 1 : 2) ? '<button type="button" class="bd-alles" data-ch-oud="1">Toon oudere duels</button>' : ''));
-  if (fr.indexOf(CH.wie) < 0) CH.wie = fr[0] || '';
-  /* zolang je niets kiest: dezelfde sport, training en tempo als bij Speel met laptop/computer */
-  var sp = CH.sport || s.sport, dr = CH.sport ? CH.drill || 'basis' : CH.drill || curTvDrill(), lv = CH.level || s.level;
-  CH.nu = { sport: sp, drill: dr, level: lv };
-  bdZet('chWie', fr.length ? fr.map(function (id) { return '<button type="button" data-chwie="' + id + '" aria-pressed="' + (id === CH.wie) + '">' + pfFoto(id) + '<span>' + esc(voornaam(id)) + '</span></button>'; }).join('')
-    : '<div class="vk-leeg"><b>Eerst een vriend</b>Voeg iemand toe om een duel te starten.<button type="button" class="vk-b" data-chvriend="1">Vriend toevoegen</button></div>');
-  $('chMeer').hidden = $('chSend').hidden = !fr.length; if (!fr.length) $('chKeuze').hidden = true;
-  $('chWhat').textContent = SPORTS[sp].name + ', ' + drillName(sp, dr).toLowerCase() + ', ' + lv;
-  $('chSend').textContent = CH.wie ? 'Daag ' + voornaam(CH.wie) + ' uit' : 'Daag uit';
-  Array.prototype.forEach.call($('chSport').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-chsport') === sp)); });
-  bdZet('chDrill', TV_DRILLS[sp].map(function (d) { return '<option value="' + d[0] + '">' + d[1] + '</option>'; }).join(''));
-  $('chDrill').value = dr; $('chLevel').value = lv;
+  var fr = CLOUD.friends, alles = CLOUD.challenges.map(chStand), zoek = function (st) { return alles.filter(function (r) { return r.st === st; }); };
+  var beurt = zoek('beurt'), wacht = zoek('wacht'), klaar = alles.filter(function (r) { return r.st !== 'beurt' && r.st !== 'wacht'; }), g = zoek('gewonnen').length, v = zoek('verloren').length;
+  $('chSub').textContent = beurt.length ? (beurt.length === 1 ? 'Het is jouw beurt' : beurt.length + ' keer jouw beurt') : wacht.length ? 'Wachten op je tegenstander' : 'Wie haalt de hoogste score?';
+  bdZet('chList', beurt.map(duBeurt).join('') || (alles.length ? '' : '<div class="du-stap">' + [['samen', 'Kies een vriend'], ['zwaai', 'Speel elk één ronde'], ['beker', 'Hoogste score wint']].map(function (s) { return '<div><i>' + vgIc(s[0]) + '</i><span>' + s[1] + '</span></div>'; }).join('') + '</div>'));
+  $('duNieuw').textContent = fr.length ? 'Nieuw duel' : 'Voeg eerst een vriend toe'; $('duNieuw').classList.toggle('stil', beurt.length > 0);
+  bdZet('duRest', (wacht.length ? '<div class="du-kop">Nog bezig</div>' + wacht.map(duRij).join('') : '') +
+    (klaar.length ? '<div class="du-kop">Uitslagen<span>' + g + ' gewonnen, ' + v + ' verloren</span></div>' + (PF.oud ? klaar : klaar.slice(0, 3)).map(duRij).join('') : '') +
+    (!PF.oud && klaar.length > 3 ? '<button type="button" class="bd-alles" data-ch-oud="1">Toon alle ' + klaar.length + '</button>' : ''));
+  if (!$('duelSheet').hidden) duTeken();
+}
+/* het venster Nieuw duel. Zolang je niets kiest: dezelfde sport, training en tempo als bij Speel met laptop/computer */
+function duOpen(wie, c) {
+  var fr = CLOUD.friends; if (!fr.length) { naarDeel('dFriends', 'frCode'); return; }
+  CH.wie = fr.indexOf(wie) >= 0 ? wie : fr.indexOf(CH.wie) >= 0 ? CH.wie : fr[0]; CH.sport = c ? c.sport : ''; CH.drill = c ? c.drill : ''; CH.level = c ? c.level : '';
+  duKiesOpen(false); $('duelSheet').hidden = false; duTeken(); $('chSend').disabled = false; $('duX').focus({ preventScroll: true });
+  var b = $('chWie').querySelector('[aria-pressed=true]'); if (b) $('chWie').scrollLeft = b.offsetLeft - $('chWie').clientWidth / 2 + b.offsetWidth / 2;
+}
+function duKiesOpen(open) { $('duKies').hidden = !open; $('duWat').hidden = open; }
+function duTeken() {
+  var s = data.settings, fr = CLOUD.friends; if (!fr.length) { $('duelSheet').hidden = true; return; } if (fr.indexOf(CH.wie) < 0) CH.wie = fr[0];
+  var sp = CH.sport || s.sport, dr = CH.drill || (CH.sport ? 'basis' : curTvDrill()), lv = CH.level || s.level; CH.nu = { sport: sp, drill: dr, level: lv };
+  var druk = function (id, attr, w) { Array.prototype.forEach.call($(id).children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute(attr) === w)); }); };
+  bdZet('chWie', fr.map(function (id) { return '<button type="button" data-chwie="' + id + '">' + pfFoto(id) + '<span>' + esc(voornaam(id)) + '</span></button>'; }).join('')); druk('chWie', 'data-chwie', CH.wie);
+  bdZet('chWhat', esc(drillName(sp, dr)) + '<small>Tempo ' + LEVEL_NAMES[lv] + '</small>');
+  bdZet('chDrill', TV_DRILLS[sp].map(function (d) { return '<button type="button" data-chdrill="' + d[0] + '">' + d[1] + '</button>'; }).join(''));
+  druk('chSport', 'data-chsport', sp); druk('chDrill', 'data-chdrill', dr); druk('chLevel', 'data-chlevel', lv);
+  $('chSend').textContent = 'Daag ' + voornaam(CH.wie) + ' uit';
+}
+function duSpeel(id) {
+  var c = CLOUD.challenges.filter(function (x) { return x.id === id; })[0]; if (!c) return;
+  var r = chStand(c); data.settings.sport = c.sport; data.settings.drills[c.sport] = c.drill; data.settings.level = c.level; data.settings.match.mode = 'train'; save();   /* een uitdaging is een training */
+  setActiveChallenge({ id: c.id, sport: c.sport, drill: c.drill, level: c.level, vs: nameOf(r.wie), target: r.zij });
+  showView('home'); openTv();
+}
+function bindDuels() {
+  $('duNieuw').addEventListener('click', function () { duOpen(); });
+  $('duX').addEventListener('click', function () { $('duelSheet').hidden = true; });
+  $('duelSheet').addEventListener('click', function (e) {
+    if (e.target === this) { this.hidden = true; return; }
+    var b = e.target.closest('button'); if (!b) return; var k = function (n) { return b.getAttribute('data-ch' + n); };
+    if (b.id === 'duWat') { duKiesOpen(true); $('duKies').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+    if (k('wie')) CH.wie = k('wie'); else if (k('sport')) { CH.sport = k('sport'); CH.drill = ''; } else if (k('drill')) { CH.sport = CH.nu.sport; CH.drill = k('drill'); } else if (k('level')) CH.level = k('level'); else return;
+    duTeken();
+  });
+  $('chSend').addEventListener('click', function () {
+    var opp = CH.wie, s = CH.nu, b = this; if (!opp) return; b.disabled = true;
+    q(SB.from('challenges').insert({ challenger: ME.id, opponent: opp, sport: s.sport, drill: s.drill, level: s.level })).then(function () {
+      $('duelSheet').hidden = true; meld('duel', nameOf(opp) + ' is uitgedaagd', 'Speel jouw ronde wanneer je wil.'); $('dChal').open = true; return cloudLoadSocial();
+    }).then(function () { renderProfile(); setTimeout(function () { $('dChal').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }, function (e) { b.disabled = false; meldFout(e); });
+  });
+  $('dChal').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var play = b.getAttribute('data-ch-play'), dec = b.getAttribute('data-ch-decline'), weer = b.getAttribute('data-ch-weer');
+    if (b.getAttribute('data-ch-oud')) { PF.oud = true; renderChallenges(); }
+    else if (weer) { var w = CLOUD.challenges.filter(function (x) { return x.id === weer; })[0]; if (w) duOpen(chStand(w).wie, w); }
+    else if (dec) q(SB.rpc('decline_challenge', { p_challenge: dec })).then(cloudLoadSocial).then(renderProfile, function (e2) { meldFout(e2); });
+    else if (play) duSpeel(play);
+  });
 }
 function meGewijzigd() {
   var p = (ME && ME.profile) || {}, f = p.first_name || String(p.display_name || '').split(/\s+/)[0] || '', l = p.last_name || String(p.display_name || '').split(/\s+/).slice(1).join(' ');
@@ -6945,16 +7008,6 @@ function bindVrienden() {
     $('grLid').hidden = !lid; $('grNieuw').hidden = lid;
     Array.prototype.forEach.call($('grWat').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
   });
-  $('chNieuw').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return; var w = b.getAttribute('data-chwie'), sp = b.getAttribute('data-chsport');
-    if (w) CH.wie = w; else if (sp) { CH.sport = sp; CH.drill = ''; }
-    else if (b.getAttribute('data-chvriend')) { naarDeel('dFriends', 'frCode'); return; }
-    else if (b.id === 'chMeer') { var open = $('chKeuze').hidden; $('chKeuze').hidden = !open; b.setAttribute('aria-expanded', String(open)); b.lastElementChild.textContent = open ? 'Klaar' : 'Aanpassen'; return; }
-    else return;
-    renderChallenges();
-  });
-  $('chDrill').addEventListener('change', function () { CH.sport = CH.nu.sport; CH.drill = $('chDrill').value; renderChallenges(); });
-  $('chLevel').addEventListener('change', function () { CH.level = $('chLevel').value; renderChallenges(); });
 }
 
 /* versie 123: eenvoudig klassement. Twee keuzes (meeste slagen of beste score), jouw plaats bovenaan, en de rest van de keuzes achter "Aanpassen" */
@@ -7236,7 +7289,7 @@ function bindProfile() {
     var call = acc ? SB.rpc('accept_friend', { p_requester: acc }) : SB.rpc('remove_friend', { p_other: rem });
     q(call).then(function () { ZIEN.at = 0; return cloudLoadSocial(); }).then(renderProfile, function (e2) { meldFout(e2); });
   });
-  bindVriend(); bindClub(); bindClubPagina();
+  bindVriend(); bindClub(); bindClubPagina(); bindDuels();
   $('grJoin').addEventListener('click', function () {
     var code = $('grCode').value.trim();
     if (!/^[0-9A-Fa-f]{6}$/.test(code)) { meld('groep', 'Code klopt niet', 'Een clubcode heeft 6 tekens.'); return; }
@@ -7248,28 +7301,6 @@ function bindProfile() {
     if (!name) { meld('groep', 'Geef je club een naam'); return; }
     q(SB.rpc('create_group', { p_name: name })).then(function (code) { $('grName').value = ''; meld('groep', 'Club gemaakt', 'Deel de code ' + code + ' met je clubgenoten.', 6000); CL.at = 0; return cloudLoadSocial().then(function () { renderProfile(); var g = CLOUD.groups.filter(function (x) { return x.code === code; })[0]; if (g) { cpOpen(g.id); seOpen(g.id); } }); })
       .then(null, function (e) { meldFout(e); });
-  });
-  $('chSend').addEventListener('click', function () {
-    var opp = CH.wie, s = CH.nu;
-    if (!opp) return;
-    q(SB.from('challenges').insert({ challenger: ME.id, opponent: opp, sport: s.sport, drill: s.drill, level: s.level }))
-      .then(function () { meld('duel', nameOf(opp) + ' is uitgedaagd', 'Speel jouw ronde wanneer je wil.'); $('dChal').scrollIntoView({ behavior: 'smooth', block: 'start' }); return cloudLoadSocial(); })
-      .then(renderProfile, function (e) { meldFout(e); });
-  });
-  $('chList').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    var play = b.getAttribute('data-ch-play'), dec = b.getAttribute('data-ch-decline'), weer = b.getAttribute('data-ch-weer');
-    if (b.getAttribute('data-ch-oud')) { PF.oud = true; renderChallenges(); return; }
-    if (weer) {
-      var w = CLOUD.challenges.filter(function (x) { return x.id === weer; })[0]; if (!w) return;
-      CH.wie = w.challenger === ME.id ? w.opponent : w.challenger; CH.sport = w.sport; CH.drill = w.drill; CH.level = w.level; renderChallenges(); $('chNieuw').scrollIntoView({ behavior: 'smooth', block: 'center' }); return;
-    }
-    if (dec) { q(SB.rpc('decline_challenge', { p_challenge: dec })).then(cloudLoadSocial).then(renderProfile, function (e2) { meldFout(e2); }); return; }
-    var c = CLOUD.challenges.filter(function (x) { return x.id === play; })[0]; if (!c) return;
-    var iAmCh = c.challenger === ME.id, other = iAmCh ? c.opponent : c.challenger, theirs = iAmCh ? c.opponent_score : c.challenger_score;
-    data.settings.sport = c.sport; data.settings.drills[c.sport] = c.drill; data.settings.level = c.level; data.settings.match.mode = 'train'; save();   /* een uitdaging is een training */
-    setActiveChallenge({ id: c.id, sport: c.sport, drill: c.drill, level: c.level, vs: nameOf(other), target: theirs });
-    showView('home'); openTv();
   });
   $('mePhoto').addEventListener('change', function (e) { var f = e.target.files && e.target.files[0]; if (f) uploadPhoto(f); e.target.value = ''; });
   $('meSave').addEventListener('click', function () {
@@ -7472,7 +7503,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 160, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 161, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

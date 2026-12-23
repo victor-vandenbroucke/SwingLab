@@ -1843,6 +1843,19 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 @media (prefers-color-scheme:dark){.meld{background:#05080d;box-shadow:0 16px 34px -8px rgba(0,0,0,.9)}}
 @media (max-width:350px){.meld{gap:9px}.md-t b{font-size:15px}.md-t small{font-size:12.5px}.meld .md-knop{padding:0 13px;font-size:14px}}
 @media (prefers-reduced-motion:reduce){.meld,.md-ic{animation:none}}
+/* ===== VERSIE 147: de bovenkant houdt haar kleur bij een melding =====
+   Safari kleurt de statusbalk naar de achtergrondKLEUR van een vast element bovenaan. Een verloop leest het niet (zelfde oplossing als bij .backdrop in versie 111).
+   Geef .meld en wat erin zit dus nooit een background-color. Het smalle strookje erboven geeft Safari bovendien altijd de gewone kleur om af te lezen. */
+.meld{--md:#141b27;background:linear-gradient(var(--md),var(--md))}
+.md-x{background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1))}
+.md-ic{background:linear-gradient(var(--ic,transparent),var(--ic,transparent))}
+.md-emb,.md-munt{background:none}
+.md-munt i{background:linear-gradient(#f2b632,#f2b632)}
+.meld .md-knop{background:linear-gradient(var(--lime),var(--lime))}
+.meld .md-knop.rood{background:linear-gradient(#e0483e,#e0483e)}
+.md-top{display:none;position:fixed;left:0;right:0;top:0;height:4px;z-index:401;pointer-events:none;background-color:var(--topband,var(--topc))}
+@media (prefers-color-scheme:dark){.meld{--md:#05080d}}
+@media (display-mode:browser){.meld:not([hidden])+.md-top{display:block}}
 </style>
 </head>
 <body>
@@ -1967,7 +1980,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 146</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 147</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2419,7 +2432,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </div>
 </div>
 
-<div class="meld" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="meld" id="toast" role="status" aria-live="polite" hidden></div><i class="md-top" aria-hidden="true"></i>
 
 <script src="config.js"></script>
 <script src="omweg.js"></script>
@@ -3147,7 +3160,7 @@ function meldBeeld(s) {
   if (s === 'punten') return '<span class="md-ic md-munt"><i></i></span>';
   if (s.indexOf('div:') === 0) return '<span class="md-ic md-emb">' + divEmblemSVG(DIV_COL[s.slice(4)] || '#b0703a') + '</span>';
   var x = MELD_IC[s] || MELD_IC.goed;
-  return '<span class="md-ic" style="background:' + (x[0] === 'sport' ? 'var(--lime);color:var(--lime-ink)' : x[0]) + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true">' + x[1] + '</svg></span>';
+  return '<span class="md-ic" style="--ic:' + (x[0] === 'sport' ? 'var(--lime);color:var(--lime-ink)' : x[0]) + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true">' + x[1] + '</svg></span>';
 }
 function meld(soort, kop, tekst, ms) { meldRij({ s: soort, k: kop, r: tekst || '', ms: ms || Math.min(7000, 3200 + 45 * (kop + (tekst || '')).length) }); }
 function vraag(soort, kop, tekst, knop) { return new Promise(function (ok) { meldRij({ s: soort, k: kop, r: tekst || '', knop: knop, ok: ok }); }); }
@@ -6556,7 +6569,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 146, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 147, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

@@ -2331,7 +2331,7 @@ html.vol,html.vol body{height:100vh;height:100lvh}
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 185</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 186</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -6158,7 +6158,11 @@ function splBind() {
 /* ---------- Accounts (Supabase) ----------
    Alles is optioneel: zonder config.js of zonder account blijft de app volledig werken.
    Statistieken: elk toestel bewaart zijn eigen rij in de cloud, de app telt alle toestellen op. */
-var SB = null, ME = null, RECOVERING = /type=recovery/.test(location.hash);
+/* versie 186: de knop in een mail draagt zelf een code (#mail=...&soort=...). De app lost die pas in als de speler iets doet.
+   Vroeger was de link zelf de code: een mailbox die links vooraf controleert, gebruikte hem dan al op */
+var MAILCODE = (function () { var m = /[#&]mail=([\w-]{20,200})&soort=(recovery|signup)/.exec(location.hash); return m ? { code: m[1], soort: m[2] } : null; })();
+function mailKlaar() { MAILCODE = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+var SB = null, ME = null, RECOVERING = /type=recovery/.test(location.hash) || !!(MAILCODE && MAILCODE.soort === 'recovery');
 var LINKFOUT = /error_code=|error=access_denied/.test(location.hash);   /* een oude of al gebruikte link uit een mail */
 var CLOUD = { others: [], profiles: {}, friends: [], incoming: [], outgoing: [], groups: [], members: [], challenges: [], syncedAt: 0, busy: false };
 var ACTIVE_CH = null;
@@ -6198,9 +6202,9 @@ function gateShow(on) { var g = $('authGate'); if (!g) return; g.hidden = !on; d
 function gateLeeg() { $('gPass').value = ''; $('gSPass').value = ''; GATE.pass = ''; var b = $('gSignupBtn'); if (b.classList.contains('done')) { b.classList.remove('done'); b.textContent = 'Account aanmaken'; } b.disabled = false; $('gSignHint').hidden = true; }
 function gatePage(signup) { $('gateLogin').hidden = !!signup; $('gateSignup').hidden = !signup; }
 function onAuth(ev, session) {
-  if (ev === 'PASSWORD_RECOVERY') RECOVERING = true;
+  if (ev === 'PASSWORD_RECOVERY' && !herstelUit.klaar) RECOVERING = true;
   var u = session && session.user; TERUG.wacht = false;
-  if (!u && RECOVERING && (ev === 'INITIAL' || ev === 'SIGNED_OUT')) RECOVERING = false;
+  if (!u && RECOVERING && !MAILCODE && (ev === 'INITIAL' || ev === 'SIGNED_OUT')) RECOVERING = false;
   if (u) gateShow(false);
   else if ((ev === 'INITIAL_SESSION' || ev === 'INITIAL' || ev === 'SIGNED_OUT') && !RECOVERING) {
     /* versie 115: zonder internet kan je sessie niet vernieuwd worden. Je bent dan niet uitgelogd: gewoon verder spelen, later opnieuw proberen */
@@ -6209,7 +6213,7 @@ function onAuth(ev, session) {
   }
   if (u && (!ME || ME.id !== u.id)) { gateLeeg(); wisselEigenaar(u.id); ME = { id: u.id, email: u.email, profile: null }; cloudAfterLogin(); renderHome(); }
   else if (!u && ME) { ME = null; clearTimeout(PUSH.t); sociaalLeeg(); renderHome(); }
-  if (RECOVERING && u && !$('view-profile').classList.contains('active')) showView('profile');   /* anders zie je het veld voor je nieuwe wachtwoord niet */
+  if (RECOVERING && (u || MAILCODE) && !$('view-profile').classList.contains('active')) showView('profile');   /* anders zie je het veld voor je nieuwe wachtwoord niet */
   renderProfile();
 }
 function sessieOpnieuw() {
@@ -6253,6 +6257,16 @@ function combineStats(list) {
 }
 function VS() { return (ME && CLOUD.others.length) ? combineStats([data.stats].concat(CLOUD.others)) : data.stats; }
 
+/* versie 186: de code uit een mail */
+function linkOp(e) { return /otp_expired/.test((e && e.code) || '') || /invalid or has expired/i.test((e && e.message) || ''); }
+function herstelUit() { herstelUit.klaar = true; RECOVERING = false; mailKlaar(); $('recoverPass').value = ''; if (!ME) gateShow(true); renderProfile(); }
+function mailBevestig() {
+  if (!MAILCODE || MAILCODE.soort !== 'signup' || mailBevestig.bezig) return; mailBevestig.bezig = true;
+  sbInit().then(function () { if (!SB) throw new Error('Failed to fetch'); return q(SB.auth.verifyOtp({ token_hash: MAILCODE.code, type: 'signup' })); })
+    .then(function () { mailKlaar(); meld('goed', 'Welkom bij SwingLab', 'Je account staat klaar.'); }, function (e) {
+      if (linkOp(e)) { mailKlaar(); if (!ME) meld('mail', 'Deze knop werkt niet meer', 'Probeer gewoon in te loggen.', 8000); } else meldFout(e);
+    }).then(function () { mailBevestig.bezig = false; });
+}
 function cloudErr(e) {
   var m = (e && (e.message || e.error_description)) || '';
   if (/Invalid login credentials/i.test(m)) return 'E-mail of wachtwoord klopt niet.';
@@ -7623,7 +7637,11 @@ function bindProfile() {
     e.preventDefault();
     var pass = $('recoverPass').value;
     if (pass.length < 6) { meld('slot', 'Wachtwoord te kort', 'Kies minstens 6 tekens.'); return; }
-    q(SB.auth.updateUser({ password: pass })).then(function () { RECOVERING = false; $('recoverPass').value = ''; try { history.replaceState(null, '', location.pathname); } catch (er) {} meld('slot', 'Nieuw wachtwoord bewaard'); if (!ME) gateShow(true); renderProfile(); }, function (e2) { meldFout(e2); });
+    var b = $('recoverForm').querySelector('button'); if (b.disabled) return; b.disabled = true;
+    sbInit().then(function () { if (!SB) throw new Error('Failed to fetch'); return MAILCODE ? q(SB.auth.verifyOtp({ token_hash: MAILCODE.code, type: 'recovery' })).then(mailKlaar) : null; })
+      .then(function () { return q(SB.auth.updateUser({ password: pass })); })
+      .then(function () { herstelUit(); meld('slot', 'Nieuw wachtwoord bewaard'); }, function (e2) { if (MAILCODE && linkOp(e2)) { herstelUit(); meld('mail', 'Deze knop werkt niet meer', 'Vraag een nieuwe mail aan.', 6000); } else meldFout(e2); })
+      .then(function () { b.disabled = false; });
   });
   $('pfCode').addEventListener('click', function () {
     var c = ME && ME.profile && ME.profile.friend_code;
@@ -7871,6 +7889,9 @@ document.addEventListener('toggle', function (e) { var d = e.target; if (d && d.
 renderProfile();
 // nieuw op dit toestel (nog nooit ingelogd)? Dan meteen het inlogscherm, nog voor Supabase geladen is
 try { if (sbConfig() && !RECOVERING && !localStorage.getItem('swinglab.auth')) gateShow(true); } catch (e) {}
+if (RECOVERING && MAILCODE) showView('profile');
+if (MAILCODE && MAILCODE.soort === 'signup') { setTimeout(mailBevestig, 300); window.addEventListener('online', mailBevestig); }
+window.addEventListener('hashchange', function () { if (/[#&]mail=/.test(location.hash)) location.reload(); });   /* de app stond al open in dit tabblad */
 if (LINKFOUT) setTimeout(function () { meld('mail', 'Deze link werkt niet meer', 'Vraag een nieuwe aan.', 6000); }, 600);
 sbInit();
 (function () {
@@ -7878,7 +7899,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 185, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 186, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

@@ -2239,7 +2239,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 161</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 162</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -3488,6 +3488,7 @@ var HP = { cat: '', lijst: [
     ['Hoe voeg ik een vriend toe?', ['Ga naar <b>Profiel</b>, dan <b>Vrienden</b>.', 'Vul de vriendcode in, of deel jouw code.']],
     ['Wat betekenen de bolletjes?', ['<b>Groen</b>: online.', '<b>Oranje</b>: net weg, minder dan een half uur geleden.', '<b>Grijs</b>: niet online.']],
     ['Hoe daag ik iemand uit?', ['Ga naar <b>Profiel</b>, dan <b>Uitdagingen</b>, en tik op <b>Nieuw duel</b>.', 'Kies je vriend en de sport.', 'Jullie spelen elk één ronde. De hoogste score wint.']],
+    ['Kan ik een duel annuleren?', ['Ja, zolang het niet afgelopen is.', 'Ga naar <b>Profiel</b>, dan <b>Uitdagingen</b>, en tik op <b>Annuleer</b> of op het kruisje.']],
     ['Kan ik meekijken?', ['Ja. Speelt een vriend, dan staat er <b>Kijk mee</b> bij zijn of haar naam.']],
     ['Wat is het verschil met een club?', ['<b>Vrienden</b>: één tegen één, met duels en meekijken.', '<b>Club</b>: samen in één team, met een eigen klassement.', 'Maak er een bij <b>Profiel</b>, dan <b>Mijn club</b>, en deel de code.']],
     ['Hoe maak ik een clubschild?', ['Ga naar <b>Profiel</b>, dan <b>Mijn club</b>, open je club en tik op het schild.', 'Alleen wie de club maakte, kan het schild aanpassen.']],
@@ -3558,7 +3559,7 @@ function meldBeeld(s) {
   return [/^#[0-9a-f]{6}$/i.test(c) ? c : '#2f7bff', '<span class="md-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true">' + x[1] + '</svg></span>'];
 }
 function meld(soort, kop, tekst, ms) { meldRij({ s: soort, k: kop, r: tekst || '', ms: ms || Math.min(7000, 3200 + 45 * (kop + (tekst || '')).length) }); }
-function vraag(soort, kop, tekst, knop) { return new Promise(function (ok) { meldRij({ s: soort, k: kop, r: tekst || '', knop: knop, ok: ok }); }); }
+function vraag(soort, kop, tekst, knop, nee) { return new Promise(function (ok) { meldRij({ s: soort, k: kop, r: tekst || '', knop: knop, nee: nee, ok: ok }); }); }
 function meldRij(m) {
   var n = MELD.nu;
   if (n && n.k === m.k && n.r === m.r && !n.knop && !m.knop) { meldKlok(m.ms); return; }                      /* dezelfde melding nog eens: gewoon langer laten staan */
@@ -3576,7 +3577,7 @@ function meldVolgende() {
   el.innerHTML = b[1] + '<span class="md-t"><b>' + esc(m.k) + '</b>' + (m.r ? '<small>' + esc(m.r) + '</small>' : '') + '</span>' +
     /* versie 154: puntjes eronder. Zo'n melding blijft staan tot je ze sluit */
     (m.lijst ? '<ul class="md-lijst">' + m.lijst.map(function (x) { return '<li class="' + x[0] + '">' + esc(x[1]) + '</li>'; }).join('') + '</ul>' : '') +
-    (m.knop ? '<span class="md-k"><button type="button" class="md-knop" data-md="nee">Annuleer</button><button type="button" class="md-knop ja" data-md="ja">' + esc(m.knop) + '</button></span>'
+    (m.knop ? '<span class="md-k"><button type="button" class="md-knop" data-md="nee">' + esc(m.nee || 'Annuleer') + '</button><button type="button" class="md-knop ja" data-md="ja">' + esc(m.knop) + '</button></span>'
       : m.lijst ? '<span class="md-k">' + (meer ? '<button type="button" class="md-knop md-meer" data-md="meer">Toon alle ' + m.lijst.length + '</button>' : '') + '<button type="button" class="md-knop ja" data-md="nee">Oké</button></span>'
       : '<button type="button" class="md-dicht" data-md="nee">Sluiten</button>');
   el.classList.toggle('vraag', !!m.knop); el.classList.toggle('lijst', !!m.lijst); el.setAttribute('role', m.knop ? 'alertdialog' : 'status');
@@ -6928,13 +6929,13 @@ function duWat(c) { return (SPORTS[c.sport] ? SPORTS[c.sport].name + ', ' : '') 
 function duBeurt(r) {
   var c = r.c, wie = voornaam(r.wie);
   return '<div class="du-beurt"><div class="du-rij">' + pfFoto(r.wie) + '<span><b>' + esc(r.zij != null ? 'Versla ' + wie + ': ' + fmt(r.zij) + ' punten' : r.iAmCh ? 'Jouw duel met ' + wie : wie + ' daagt je uit') + '</b><small>' + esc(duWat(c)) + '</small></span></div>' +
-    '<div class="' + (r.iAmCh ? '' : 'twee') + '"><button type="button" class="vk-b" data-ch-play="' + c.id + '">Speel</button>' + (r.iAmCh ? '' : '<button type="button" class="vk-b stil" data-ch-decline="' + c.id + '">Weiger</button>') + '</div></div>';
+    '<div class="twee"><button type="button" class="vk-b" data-ch-play="' + c.id + '">Speel</button><button type="button" class="vk-b stil" data-ch-' + (r.iAmCh ? 'stop' : 'decline') + '="' + c.id + '">' + (r.iAmCh ? 'Annuleer' : 'Weiger') + '</button></div></div>';
 }
 function duRij(r) {
   var c = r.c, wie = voornaam(r.wie), uit = r.st !== 'wacht', t = { gewonnen: 'Gewonnen', verloren: 'Verloren', gelijk: 'Gelijk', geweigerd: 'Geweigerd' }[r.st];
   return '<div class="du-rij ' + r.st + '">' + pfFoto(r.wie) + '<span><b>' + esc(uit ? wie : 'Wacht op ' + wie) + '</b><small>' + (uit ? '<i class="uit"></i>' + t + (SPORTS[c.sport] ? ', ' + SPORTS[c.sport].name.toLowerCase() : '') : esc(duWat(c))) + '</small></span>' +
     (r.ik != null ? '<strong>' + fmt(r.ik) + (r.zij != null ? '<em>–</em>' + fmt(r.zij) : '') + '</strong>' : '') +
-    (uit ? '<button type="button" class="du-weer" data-ch-weer="' + c.id + '" aria-label="Opnieuw tegen ' + esc(wie) + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.700L3 8"/><path d="M3 3v5h5"/></svg></button>' : '') + '</div>';
+    (uit ? '<button type="button" class="du-weer" data-ch-weer="' + c.id + '" aria-label="Opnieuw tegen ' + esc(wie) + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.700L3 8"/><path d="M3 3v5h5"/></svg></button>' : '<button type="button" class="du-weer" data-ch-stop="' + c.id + '" aria-label="Annuleer duel met ' + esc(wie) + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>') + '</div>';
 }
 function renderChallenges() {
   var fr = CLOUD.friends, alles = CLOUD.challenges.map(chStand), zoek = function (st) { return alles.filter(function (r) { return r.st === st; }); };
@@ -6971,6 +6972,13 @@ function duSpeel(id) {
   setActiveChallenge({ id: c.id, sport: c.sport, drill: c.drill, level: c.level, vs: nameOf(r.wie), target: r.zij });
   showView('home'); openTv();
 }
+/* versie 162: een duel annuleren kan zolang het niet afgelopen is. Wie uitdaagde, haalt het weg; de ander weigert het (dat kon al) */
+function duStop(id) {
+  var c = CLOUD.challenges.filter(function (x) { return x.id === id; })[0]; if (!c) return; var ik = c.challenger === ME.id;
+  vraag('weg', 'Duel annuleren?', ik ? 'Het verdwijnt voor jullie allebei.' : voornaam(c.challenger) + ' ziet dat je stopt.', 'Ja, annuleer', 'Nee').then(function (ja) {
+    if (ja) q(SB.rpc(ik ? 'cancel_challenge' : 'decline_challenge', { p_challenge: id })).then(function () { if (ACTIVE_CH && ACTIVE_CH.id === id) setActiveChallenge(null); meld('duel', 'Duel geannuleerd'); return cloudLoadSocial(); }).then(renderProfile, function (e) { meldFout(e); });
+  });
+}
 function bindDuels() {
   $('duNieuw').addEventListener('click', function () { duOpen(); });
   $('duX').addEventListener('click', function () { $('duelSheet').hidden = true; });
@@ -6988,8 +6996,9 @@ function bindDuels() {
     }).then(function () { renderProfile(); setTimeout(function () { $('dChal').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }, function (e) { b.disabled = false; meldFout(e); });
   });
   $('dChal').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return; var play = b.getAttribute('data-ch-play'), dec = b.getAttribute('data-ch-decline'), weer = b.getAttribute('data-ch-weer');
-    if (b.getAttribute('data-ch-oud')) { PF.oud = true; renderChallenges(); }
+    var b = e.target.closest('button'); if (!b) return; var play = b.getAttribute('data-ch-play'), dec = b.getAttribute('data-ch-decline'), weer = b.getAttribute('data-ch-weer'), stop = b.getAttribute('data-ch-stop');
+    if (stop) duStop(stop);
+    else if (b.getAttribute('data-ch-oud')) { PF.oud = true; renderChallenges(); }
     else if (weer) { var w = CLOUD.challenges.filter(function (x) { return x.id === weer; })[0]; if (w) duOpen(chStand(w).wie, w); }
     else if (dec) q(SB.rpc('decline_challenge', { p_challenge: dec })).then(cloudLoadSocial).then(renderProfile, function (e2) { meldFout(e2); });
     else if (play) duSpeel(play);
@@ -7503,7 +7512,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 161, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 162, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

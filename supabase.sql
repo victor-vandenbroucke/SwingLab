@@ -1054,6 +1054,21 @@ $$;
 revoke all on function public.club_schild(uuid, text) from public, anon;
 grant execute on function public.club_schild(uuid, text) to authenticated;
 
+-- ============================================================
+--  VERSIE 162: EEN DUEL ANNULEREN
+--  Alleen wie uitdaagde, en alleen zolang het duel niet afgelopen is.
+-- ============================================================
+create or replace function public.cancel_challenge(p_challenge uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not_logged_in'; end if;
+  delete from challenges where id = p_challenge and challenger = auth.uid() and status = 'open';
+  if not found then raise exception 'challenge_not_open'; end if;
+end;
+$$;
+revoke all on function public.cancel_challenge(uuid) from public, anon;
+grant execute on function public.cancel_challenge(uuid) to authenticated;
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

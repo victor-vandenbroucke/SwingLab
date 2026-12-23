@@ -1820,6 +1820,33 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   .spl-bar{background:#05080d;box-shadow:0 14px 30px -8px rgba(0,0,0,.85)}
 }
 @media (prefers-reduced-motion:reduce){.spl-bar,.spl-dobbel.rol .li{animation:none}.spl button>em{transition:none}}
+
+/* =================== VERSIE 145: MELDINGEN =================== */
+.meld{position:fixed;left:12px;right:12px;bottom:calc(var(--mb,14px) + env(safe-area-inset-bottom,0px));z-index:400;margin:0 auto;max-width:460px;min-height:64px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:9px;border-radius:28px;background:#141b27;color:#fff;box-shadow:0 16px 36px -10px rgba(6,14,30,.6);animation:mdOp .36s cubic-bezier(.2,1.15,.35,1);touch-action:none;text-align:left}
+.meld[hidden]{display:none}
+.meld.vrij{bottom:var(--mb)}
+.meld.boven{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px);animation-name:mdNeer}
+.meld.uit{opacity:0;transform:translateY(14px);transition:opacity .2s,transform .2s;pointer-events:none}
+.meld.boven.uit{transform:translateY(-14px)}
+@keyframes mdOp{from{opacity:0;transform:translateY(26px) scale(.96)}}
+@keyframes mdNeer{from{opacity:0;transform:translateY(-26px) scale(.96)}}
+.meld button{border:0;margin:0;font:inherit;cursor:pointer}
+.md-x{flex:none;display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff}
+.md-x .li{width:20px;height:20px}
+.md-t{flex:1 1 auto;min-width:0}
+.md-t b{display:block;font-size:16px;line-height:1.25;font-weight:700;color:#fff;overflow-wrap:anywhere}
+.md-t small{display:block;margin-top:2px;font-size:13.5px;line-height:1.3;color:#b9c3d3}
+.md-ic{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin-right:5px;border-radius:14px;color:#fff;animation:mdPlop .5s .12s cubic-bezier(.2,1.7,.4,1) backwards}
+.md-ic .li{width:23px;height:23px;stroke-width:2.2}
+.md-emb,.md-munt{background:none;border-radius:0}
+.md-emb svg{width:42px;height:42px}
+.md-munt i{width:34px;height:34px;border-radius:50%;background:#f2b632;box-shadow:inset 0 0 0 4px #d08f12}
+@keyframes mdPlop{from{opacity:0;transform:scale(.4)}}
+.meld .md-knop{flex:none;min-height:46px;padding:0 18px;border-radius:23px;background:var(--lime);color:var(--lime-ink);font-size:15px;font-weight:700}
+.meld .md-knop.rood{background:#e0483e;color:#fff}
+@media (prefers-color-scheme:dark){.meld{background:#05080d;box-shadow:0 16px 34px -8px rgba(0,0,0,.9)}}
+@media (max-width:350px){.meld{gap:9px}.md-t b{font-size:15px}.md-t small{font-size:12.5px}.meld .md-knop{padding:0 13px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.meld,.md-ic{animation:none}}
 </style>
 </head>
 <body>
@@ -1944,7 +1971,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 144</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 145</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2396,7 +2423,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </div>
 </div>
 
-<div class="toast" id="toast" role="status" hidden></div>
+<div class="meld" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="config.js"></script>
 <script src="omweg.js"></script>
@@ -3108,10 +3135,69 @@ function sliderHTML(sport, field, label, val, min, max) {
     '<input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="1" value="' + val + '" data-sport="' + sport + '" data-field="' + field + '"></div>';
 }
 
-function toast(msg, ms) {
-  var t = $('toast'); t.textContent = msg; t.hidden = false;
-  clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, ms || 3500);
+/* ---------- VERSIE 145: elke melding is dezelfde donkere balk (vraag van Victor): kruisje, titel, korte regel, beeld rechts.
+   meld(soort, titel, regel): nieuwe melding. Komen er meer tegelijk, dan volgen ze elkaar op.
+   vraag(soort, titel, regel, knop): zelfde balk met een knop, in plaats van het grijze venster van iPhone. Geeft true of false. ---------- */
+var MELD_IC = {
+  goed: ['#22a559', '<path d="m5 12.5 4.5 4.5L19 7.5"/>'], fout: ['#e0483e', '<path d="M12 4.5v9.5M12 19h.01" stroke-width="3"/>'], let: ['#e8912d', '<path d="M12 4.5v9.5M12 19h.01" stroke-width="3"/>'],
+  slagen: ['sport', '<circle cx="12" cy="12" r="8"/><path d="M6.6 6.2a8.2 8.2 0 0 1 0 11.6M17.4 6.2a8.2 8.2 0 0 0 0 11.6"/>'], net: ['#e8912d', '<path d="M4.5 10a11 11 0 0 1 15 0M7.5 13.5a6.5 6.5 0 0 1 9 0M12 17.5h.01"/>'],
+  mail: ['#2f7bff', '<rect x="4" y="6.5" width="16" height="11.5" rx="2.5"/><path d="m4.8 8 7.2 5.3L19.2 8"/>'], kopie: ['#2f7bff', '<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 5.5h-8a3 3 0 0 0-3 3v7"/>'],
+  mens: ['#2f7bff', '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 19c.8-3.6 3.6-5.2 7-5.2s6.200 1.600 7 5.200"/>'], groep: ['#2f7bff', '<circle cx="9" cy="9" r="3.200"/><path d="M3.500 18.500c.6-3 2.700-4.500 5.500-4.500s4.900 1.500 5.500 4.500M15.500 6.200a3.200 3.200 0 0 1 0 5.700M17.300 14.400c1.900.6 2.900 2 3.200 4.100"/>'],
+  duel: ['#7a4be0', '<path d="M13.500 3.500 6 13.500h5l-.8 7L18 10.500h-5z"/>'], gsm: ['sport', '<rect x="7.500" y="3.500" width="9" height="17" rx="2.500"/><path d="M11 17.500h2"/>'], weg: ['#e0483e', '<path d="M5 7.500h14M9.500 7.500V5h5v2.500M7 7.500l.8 11.500h8.400L17 7.500"/>'],
+  slot: ['#7a4be0', '<rect x="5.500" y="11" width="13" height="9" rx="2.500"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>'], uit: ['#6b7687', '<path d="M10 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3M14.500 8.500 18 12l-3.500 3.500M18 12H9.500"/>']
+};
+var MELD = { rij: [], nu: null, t: 0 };
+function meldBeeld(s) {
+  if (s === 'punten') return '<span class="md-ic md-munt"><i></i></span>';
+  if (s.indexOf('div:') === 0) return '<span class="md-ic md-emb">' + divEmblemSVG(DIV_COL[s.slice(4)] || '#b0703a') + '</span>';
+  var x = MELD_IC[s] || MELD_IC.goed;
+  return '<span class="md-ic" style="background:' + (x[0] === 'sport' ? 'var(--lime);color:var(--lime-ink)' : x[0]) + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true">' + x[1] + '</svg></span>';
 }
+function meld(soort, kop, tekst, ms) { meldRij({ s: soort, k: kop, r: tekst || '', ms: ms || Math.min(7000, 3200 + 45 * (kop + (tekst || '')).length) }); }
+function vraag(soort, kop, tekst, knop) { return new Promise(function (ok) { meldRij({ s: soort, k: kop, r: tekst || '', knop: knop, ok: ok }); }); }
+function meldRij(m) {
+  var n = MELD.nu;
+  if (n && n.k === m.k && n.r === m.r && !n.knop && !m.knop) { meldKlok(m.ms); return; }                      /* dezelfde melding nog eens: gewoon langer laten staan */
+  if (m.knop) { MELD.rij = MELD.rij.filter(function (x) { return !x.knop; }); if (n && n.knop) n.ok(false); }      /* een nieuwe vraag gaat voor */
+  if (m.knop) MELD.rij.unshift(m); else MELD.rij.push(m);
+  if (MELD.rij.length > 4) MELD.rij.splice(1, 1);
+  if (!n || m.knop) meldVolgende(); else if (!n.knop) meldKlok(Math.min(1500, n.ms));
+}
+function meldKlok(ms) { clearTimeout(MELD.t); if (ms) MELD.t = setTimeout(meldVolgende, ms); }
+function meldVolgende() {
+  var el = $('toast'), m = MELD.nu = MELD.rij.shift() || null; clearTimeout(MELD.t);
+  if (!m) { el.classList.add('uit'); MELD.t = setTimeout(function () { if (!MELD.nu) el.hidden = true; }, 220); return; }
+  el.innerHTML = '<button type="button" class="md-x" data-md="nee" aria-label="' + (m.knop ? 'Niet doen' : 'Sluiten') + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span class="md-t"><b>' + esc(m.k) + '</b>' + (m.r ? '<small>' + esc(m.r) + '</small>' : '') + '</span>' +
+    (m.knop ? '<button type="button" class="md-knop' + (m.s === 'weg' ? ' rood' : '') + '" data-md="ja">' + esc(m.knop) + '</button>' : meldBeeld(m.s));
+  el.classList.toggle('vraag', !!m.knop); el.setAttribute('role', m.knop ? 'alertdialog' : 'status');
+  meldPlek(); el.classList.remove('uit'); el.hidden = false; el.style.transform = ''; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  if (!m.knop) meldKlok(MELD.rij.length ? 1500 : m.ms);
+}
+function meldDicht(ja) { var m = MELD.nu; if (!m) return; meldVolgende(); if (m.knop) m.ok(!!ja); }
+/* boven de tabbalk, boven de koopbalk van Jouw speler en boven het toetsenbord; tijdens het spelen bovenaan, want onderaan zit daar de stopknop */
+function meldPlek() {
+  var el = $('toast'), vv = window.visualViewport, kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0, sb = $('splBar'), b = 14, tb;
+  var open = !!document.querySelector('.backdrop:not([hidden])'), spel = !$('train').hidden || !$('tvplay').hidden;
+  if (kb > 80) b = kb + 12; else if (sb && sb.offsetParent) b = window.innerHeight - sb.getBoundingClientRect().top + 10; else if (!open && (tb = $('tabbalk')) && !tb.classList.contains('weg') && tb.offsetHeight && !document.body.classList.contains('gated')) b = window.innerHeight - tb.getBoundingClientRect().top + 16;
+  el.classList.toggle('boven', spel && !open); el.style.setProperty('--mb', Math.round(b) + 'px'); el.classList.toggle('vrij', b > 14);
+}
+(function () {
+  document.addEventListener('DOMContentLoaded', zet); if (document.readyState !== 'loading') zet();
+  function zet() {
+    var el = $('toast'), y0 = null, dy = 0; if (!el || el._md) return; el._md = true;
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-md]'); if (b) { e.stopPropagation(); meldDicht(b.getAttribute('data-md') === 'ja'); } });
+    el.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+    el.addEventListener('touchmove', function (e) { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (el.classList.contains('boven')) dy = Math.min(0, dy); else dy = Math.max(0, dy); el.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
+    el.addEventListener('touchend', function () { if (Math.abs(dy) > 34) meldDicht(false); else el.style.transform = ''; y0 = null; });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { if (MELD.nu) meldPlek(); });
+  }
+})();
+/* een losse zin als melding: twee zinnen worden titel en regel */
+function toast(msg, ms, soort) {
+  var m = /^(.{4,46}?)[.!?] (.+)$/.exec(msg || '');
+  if (m) meld(soort || 'goed', m[1], m[2], ms); else if (soort === 'fout') meld('fout', 'Dat lukte niet', msg, ms); else meld(soort || 'goed', String(msg || '').replace(/\.$/, ''), '', ms);
+}
+function meldFout(e) { var m = cloudErr(e); toast(m, 0, /verbinding|internet/i.test(m) ? 'net' : 'fout'); }
 
 /* ---------- Navigatie ---------- */
 /* =====================================================================
@@ -3467,7 +3553,7 @@ function startTraining() {
   unlockAudio(); // moet binnen de tik gebeuren
   requestMotion().then(function (res) {
     if (res === 'denied') {
-      toast('SwingLab heeft toegang tot beweging nodig. Sluit de app helemaal af, open hem opnieuw en kies Sta toe.', 6000);
+      meld('gsm', 'Beweging staat uit', 'Sluit SwingLab af, open opnieuw en kies Sta toe.', 7000);
       return;
     }
     beginSession(res === 'ok');
@@ -3778,7 +3864,7 @@ function stopTraining() {
     if (metAccount() && T.hits > 0) beloon('train', Math.min(300, T.hits), false, false, true);   /* versie 115: ook deze punten bij je account */
     save(); cloudPushStats();
   }
-  var summary = T.swings > 0 ? (T.hits + ' van ' + T.swings + ' slagen goed. Top: ' + T.peak + ' km/u.') : '';
+  var summary = T.swings > 0 ? (T.hits + ' van ' + T.swings + ' slagen goed, top ' + T.peak + ' km/u') : '';
   window.removeEventListener('deviceorientation', soloOrient);
   var shots = T.shots || [], sport = T.sport;
   if (shots.length && data.stats.sessions.length) { var last = data.stats.sessions[data.stats.sessions.length - 1]; last.inn = shots.filter(function (a) { return a.outcome === 'in'; }).length; last.out = shots.filter(function (a) { return a.outcome === 'out'; }).length; last.net = shots.filter(function (a) { return a.outcome === 'net'; }).length; save(); }
@@ -3787,7 +3873,7 @@ function stopTraining() {
   document.body.style.overflow = '';
   renderHome();
   // het overzicht toont zelf dat de training bewaard is (geen melding er bovenop)
-  if (summary) toast('Bewaard. ' + summary);
+  if (summary) meld('slagen', 'Training bewaard', summary);
 }
 
 function requestWake() {
@@ -3925,9 +4011,9 @@ function venuePick(name, iconic) {
   var sp = data.settings.sport; data.settings.venue = data.settings.venue || {};
   if (name && iconic && data.settings.owned.indexOf('venue:' + name) < 0) {
     var price = VENUE_PRICE[iconic] || 0;
-    if ((data.settings.points || 0) < price) { toast('Je hebt nog ' + fmt(price - (data.settings.points || 0)) + ' punten nodig voor ' + name + '.'); return; }
-    if (!confirm(name + ' vrijspelen voor ' + fmtPts(price) + ' punten?')) return;
-    data.settings.points -= price; data.settings.owned.push('venue:' + name);
+    if ((data.settings.points || 0) < price) { meld('punten', name, 'Nog ' + fmt(price - (data.settings.points || 0)) + ' punten nodig'); return; }
+    vraag("punten", name, "Vrijspelen voor " + fmtPts(price) + " punten?", "Koop").then(function (ja) { if (ja) { data.settings.points -= price; data.settings.owned.push("venue:" + name); venuePick(name, iconic); } });
+    return;
   }
   data.settings.venue[sp] = name; save(); renderVenuePick(); tvSendConfig();
   try { if (typeof cloudPushSettings === 'function') cloudPushSettings(); } catch (e) {}
@@ -3997,7 +4083,7 @@ function openTv(tik) {
   var jc = joinCode(); if (!jc) return;
   tvDigits = jc; tvRenderCode();
   if (tik === true) { tvConnect(); return; }
-  toast('Code ' + jc + ' staat klaar. Tik op het scherm om mee te doen.', 6000);
+  meld('gsm', 'Code ' + jc + ' staat klaar', 'Tik op het scherm om mee te doen.', 6000);
   $('tvSetup').addEventListener('click', function (e) { if (tvDigits === jc) { e.stopPropagation(); e.preventDefault(); tvConnect(); } }, { capture: true, once: true });
 }
 function closeTvSetup() {
@@ -4038,14 +4124,14 @@ function showToss() {
 function doToss() { if (TOSS.done) return; TOSS.armed = false; TOSS.done = true; TOSS.op = performance.now(); tvSend({ type: 'toss' }); buzz(15); $('tvSub').textContent = 'Nu slaan!'; }
 function tvConnect() {
   var code = tvDigits;
-  if (!/^\d{4}$/.test(code)) { toast('Tik de 4 cijfers in die op je laptop staan.'); return; }
+  if (!/^\d{4}$/.test(code)) { meld('let', 'Tik de 4 cijfers in', 'Ze staan op je laptop.'); return; }
   unlockAudio();
   var perm = requestMotion(); // moet binnen de tik gebeuren
   tvStep('busy');
   Promise.all([perm, loadPeer()]).then(function (r) {
-    if (r[0] === 'denied') { tvDigits = ''; tvRenderCode(); tvStep('setup'); toast('SwingLab heeft toegang tot beweging nodig. Sluit de app helemaal af, open hem opnieuw en kies Sta toe.', 6000); return; }
+    if (r[0] === 'denied') { tvDigits = ''; tvRenderCode(); tvStep('setup'); meld('gsm', 'Beweging staat uit', 'Sluit SwingLab af, open opnieuw en kies Sta toe.', 7000); return; }
     tvStartSession(code);
-  }, function () { tvDigits = ''; tvRenderCode(); tvStep('setup'); toast('Het koppelonderdeel kon niet laden. Controleer je internet.'); });
+  }, function () { tvDigits = ''; tvRenderCode(); tvStep('setup'); meld('net', 'Laden lukte niet', 'Controleer je internet.'); });
 }
 
 function tvStartSession(code) {
@@ -4079,7 +4165,7 @@ function tvStartSession(code) {
       setPlaying(TVS.code);   // vrienden zien dat je aan het spelen bent
     });
     c.on('data', tvOnData);
-    c.on('close', function () { if (TVS === me && (me.step !== 'busy' || me.open)) tvEnd('Verbinding met je laptop verbroken.'); });
+    c.on('close', function () { if (TVS === me && (me.step !== 'busy' || me.open)) tvEnd('Verbinding weg. Je laptop is niet meer gekoppeld.'); });
   });
   peer.on('disconnected', function () { if (TVS === me && !peer.destroyed) setTimeout(function () { try { if (TVS === me && peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (e) {} }, 3000); });
   peer.on('error', function (err) {
@@ -4123,7 +4209,7 @@ function tvCleanup() {
   TVS = null;
   setTimeout(function () { try { if (me.conn) me.conn.close(); } catch (e) {} try { if (me.peer) me.peer.destroy(); } catch (e) {} }, 150);
 }
-function tvFail(msg) { tvCleanup(); tvDigits = ''; tvRenderCode(); tvStep('setup'); toast(msg, 5000); }
+function tvFail(msg) { tvCleanup(); tvDigits = ''; tvRenderCode(); tvStep('setup'); toast(msg, 6000, 'net'); }
 
 /* ---------- aan het spelen: vrienden zien een groen bolletje en kunnen meekijken ---------- */
 var PLAY = { code: null, t: 0 };
@@ -4189,8 +4275,8 @@ function tvEnd(msg) {
   $('tvplay').hidden = true;
   document.body.style.overflow = '';
   renderHome();
-  var sum = me.swings > 0 ? 'Bewaard: ' + me.hits + ' van ' + me.swings + ' slagen goed.' : '';
-  if (msg || sum) toast((msg ? msg + ' ' : '') + sum, 5000);
+  if (msg) toast(msg, 4500, 'let');
+  if (me.swings > 0) meld('slagen', me.swings === 1 ? '1 slag bewaard' : me.swings + ' slagen bewaard', me.hits + ' goed' + (me.peak ? ', top ' + Math.round(me.peak) + ' km/u' : ''), 5000);
 }
 
 var LIFT_NEUTRAL = 5; // een gewone slag gaat van nature een beetje omhoog
@@ -4214,7 +4300,7 @@ function tvReadyTap() {
   if (!TVS) return;
   if (!TVS.R) { tvBeginCalib(); return; }   // toestel zonder standsensor
   var R = TVS.R, y = [R[1], R[4], R[7]];
-  if (Math.abs(y[2]) > 0.85) { toast('Richt je telefoon meer naar voren, naar het scherm, en tik opnieuw.'); return; }
+  if (Math.abs(y[2]) > 0.85) { meld('gsm', 'Richt naar het scherm', 'Hou je telefoon meer naar voren en tik opnieuw.'); return; }
   tvCaptureReady(y);
 }
 function tvCaptureReady(y) {
@@ -4226,12 +4312,12 @@ function tvCaptureReady(y) {
 /* Drie keer tikken tijdens het spel: de huidige houding is de nieuwe wachthouding */
 function tvQuickRecal() {
   if (!TVS) return;
-  if (TVS.mode !== 'ready' || !TVS.R) { toast('Opnieuw kalibreren kan via Wachthouding opnieuw instellen.'); return; }
+  if (TVS.mode !== 'ready' || !TVS.R) { meld('gsm', 'Opnieuw instellen', 'Dat kan via Wachthouding opnieuw instellen.'); return; }
   var R = TVS.R, y = [R[1], R[4], R[7]];
-  if (Math.abs(y[2]) > 0.85) { toast('Richt je telefoon naar voren, naar het scherm, en tik opnieuw 3 keer.'); return; }
+  if (Math.abs(y[2]) > 0.85) { meld('gsm', 'Richt naar het scherm', 'Hou je telefoon naar voren en tik opnieuw 3 keer.'); return; }
   TVS.yaw = heading(y);
   buzz([30, 40, 30]);
-  toast('Opnieuw gekalibreerd.');
+  meld('goed', 'Opnieuw ingesteld', 'Je wachthouding is vernieuwd.');
   tvSend({ type: 'recal' });
 }
 function tvConfigMsg(type) {
@@ -4429,14 +4515,14 @@ function tvCalibTimer(ev) {
   return function () { if (TVS && TVS.pend === ev) { TVS.pend = null; tvCalibCommit(ev); } };
 }
 function tvCalibCommit(ev) {
-  if (ev.peak < 30) { toast('Zwaai iets vlotter, zoals een echte forehand.'); return; }
+  if (ev.peak < 30) { meld('let', 'Zwaai iets vlotter', 'Zoals een echte forehand.'); return; }
   var n = norm3(ev.vec); if (!n) return;
   TVS.calib.push(n); TVS.calibRaw.push(ev.vec); tvDots(); buzz(20);
   if (TVS.calib.length < 2) return;
   var a = TVS.calib[0], b = TVS.calib[1];
   if (dot3(a, b) < 0.5) {
     TVS.calib = []; tvDots();
-    toast('Die twee slagen leken niet op elkaar. Maak nog eens 2 forehands.');
+    meld('let', 'Nog eens 2 forehands', 'Die twee slagen leken niet op elkaar.');
     return;
   }
   TVS.vec = norm3([a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
@@ -4471,7 +4557,7 @@ function tvOnData(m) {
     if (!TVS.isHost && SPORTS[m.sport] && TVS.sport !== m.sport) { TVS.sport = m.sport; TVS.radius = SPORTS[m.sport].radius; if (TVS.step === 'play') updateRacketFace(); }
     if (TVS.isHost && wasGast && SPORTS[TVS.sport]) {   /* de gastheer is weg en jij neemt over: zelfde sport */
       data.settings.sport = TVS.sport; if (m.mode === 'match' || m.mode === 'ranked') data.settings.match.mode = 'match'; save();
-      if (TVS.step === 'play') toast('Jij kiest nu voor iedereen.');
+      if (TVS.step === 'play') meld('mens', 'Jij bent nu de gastheer', 'Jij kiest het spel voor iedereen.');
     }
     /* versie 115: komt er iemand bij of gaat er iemand weg, dan wisselt het spel tussen training en wedstrijd. Het grote scherm moet dat ook weten */
     if (TVS.isHost && m.mode && m.mode !== playMode() && TVS.tvPhase !== 'play' && TVS.tvPhase !== 'countdown') {
@@ -4498,7 +4584,7 @@ function tvOnData(m) {
     var stronger = !!(m.oppDiv != null ? m.oppDiv > divIndexFor(mySP()) : false); trWedstrijd(m, stronger);
     if (m.ranked) {
       if (metAccount()) beloon('ranked', 0, m.won, stronger).then(function (d) { if (d && TVS) $('tvSub').textContent += ' ' + divLabel(); renderRankCard(); });
-      else { var dm = applyDivision(data.settings.sport, m.won, stronger); save(); $('tvSub').textContent += ' ' + dm; if (/^Promotie/.test(dm)) toast(dm); }
+      else { var dm = applyDivision(data.settings.sport, m.won, stronger); save(); $('tvSub').textContent += ' ' + dm; if (/^Promotie/.test(dm)) { var dx = DIVS[divIndexFor(mySP())]; meld('div:' + dx[0], 'Promotie naar ' + dx[1], 'Je nieuwe titel: ' + dx[2], 6000); } }
       tvSendConfig();
     } else if (m.st) {
       if (metAccount()) beloon('match', m.st.hits || 0, m.won);
@@ -4581,8 +4667,8 @@ function belRun() {
     var d = r.data || {}; weg(); BEL.laatst = Date.now(); BEL.gemeld = false; BEL.bezig = false;
     if (ME && ME.id === uid) {
       serverMirror(d);
-      if (d.coins_added) toast('+' + fmtPts(d.coins_added) + ' punten');
-      if (d.promoted) toast('Promotie naar ' + d.division + '! Titel: ' + d.title + '.');
+      if (d.coins_added) meld('punten', '+' + fmtPts(d.coins_added) + ' punten', 'Je hebt er nu ' + fmtPts(data.settings.points || 0));
+      if (d.promoted) meld('div:' + String(d.division).toLowerCase(), 'Promotie naar ' + d.division, 'Je nieuwe titel: ' + d.title, 6000);
       if (!T) renderHome();
     }
     klaar(d); belRun();
@@ -4591,20 +4677,20 @@ function belRun() {
     if (/Te snel/i.test(m)) { BEL.laatst = Date.now(); BEL.t = setTimeout(belRun, 10600); return; }
     if (navigator.onLine === false || /fetch|network|load failed|timeout|JWT|ingelogd/i.test(m)) { belOffline(); BEL.t = setTimeout(belRun, 30000); return; }
     var l2 = belAlles()[uid] || []; l2.forEach(function (x) { if (x.id === it.id) x.n = (x.n || 0) + 1; });   /* onbekende fout: vijf keer proberen */
-    if (it.n >= 4) { weg(); klaar(null); toast(cloudErr(e)); } else belZet(uid, l2);
+    if (it.n >= 4) { weg(); klaar(null); meldFout(e); } else belZet(uid, l2);
     BEL.t = setTimeout(belRun, 30000);
   });
 }
 function belOffline() {
   Object.keys(BEL.wacht).forEach(function (k) { var f = BEL.wacht[k]; delete BEL.wacht[k]; f(null); });
-  if (!BEL.gemeld) { BEL.gemeld = true; toast('Geen internet. Je punten worden later bijgeschreven.', 5000); }
+  if (!BEL.gemeld) { BEL.gemeld = true; meld('net', 'Geen internet', 'Je punten worden later bijgeschreven.'); }
 }
 function addPoints(n, why) {
   n = Math.round(n || 0); if (!n) return;
   if (metAccount()) { beloon('train', n / 10); return; }   /* de server telt: 10 punten per goede slag */
   data.settings.points = Math.max(0, (data.settings.points || 0) + n); save();
   countTo($('coinChip'), data.settings.points || 0);
-  if (why) toast('+' + fmt(n) + ' punten: ' + why);
+  if (why) meld('punten', '+' + fmt(n) + ' punten', why.charAt(0).toUpperCase() + why.slice(1));
 }
 /* Een ranglijst per sport met verzonnen spelers, zoals de echte toptoernooien: #1 heeft zo'n 12.500 punten */
 var RANK_N = 300, rankCache = {};
@@ -5338,12 +5424,12 @@ function splKies(cat, id) {
 }
 function splKoop() {
   var x = SPL.pas && splItem(SPL.pas.cat, SPL.pas.id); if (!x || x.own || x.div || SPL.bezig) return;
-  var klaar = function () { splOnthoud(); splZet(myAv(), x.cat, x.id); SPL.pas = null; lookChanged(); toast(x.naam + ' is nu van jou.');
+  var klaar = function () { splOnthoud(); splZet(myAv(), x.cat, x.id); SPL.pas = null; lookChanged(); meld('goed', x.naam, 'Is nu van jou');
     var b = document.querySelector('#avItems [data-id="' + x.id + '"]'); if (b) b.scrollIntoView({ block: 'nearest' }); };
   if (loggedIn()) {
     SPL.bezig = true; splTekenBar();
     SB.rpc('buy_item', { p_item: x.key }).then(function (r) { if (r.error) throw r.error; SPL.bezig = false; serverMirror(r.data); klaar(); })
-      .catch(function (e) { SPL.bezig = false; toast(cloudErr(e)); renderAvatarSheet(); });
+      .catch(function (e) { SPL.bezig = false; meldFout(e); renderAvatarSheet(); });
     return;
   }
   if ((data.settings.points || 0) < x.prijs) return;
@@ -5574,10 +5660,11 @@ function cloudRound(m) {
     var mine = c.challenger === ME.id ? c.challenger_score : c.opponent_score, theirs = c.challenger === ME.id ? c.opponent_score : c.challenger_score;
     var msg = theirs == null ? 'Uitdaging tegen ' + ch.vs + ': jouw ' + fmt(mine) + ' punten staan. Nu is het aan ' + ch.vs + '.'
       : 'Uitdaging tegen ' + ch.vs + ': jij ' + fmt(mine) + ', ' + ch.vs + ' ' + fmt(theirs) + '. ' + (mine > theirs ? 'Gewonnen!' : mine === theirs ? 'Gelijkspel.' : 'Verloren, volgende keer beter.');
-    toast(msg, 6000);
+    if (theirs == null) meld('duel', 'Je ' + fmt(mine) + ' punten staan', 'Nu is het aan ' + ch.vs + '.', 6000);
+    else meld('duel', mine > theirs ? 'Duel gewonnen' : mine === theirs ? 'Gelijkspel' : 'Duel verloren', 'Jij ' + fmt(mine) + ', ' + ch.vs + ' ' + fmt(theirs), 6000);
     $('tvSub').textContent = msg;
     cloudLoadSocial().then(renderProfile);
-  }, function (e) { toast(cloudErr(e)); });
+  }, function (e) { meldFout(e); });
 }
 function setActiveChallenge(ch) {
   ACTIVE_CH = ch;
@@ -5639,25 +5726,27 @@ function photoToBlob(file) {
   });
 }
 function uploadPhoto(file) {
-  if (!loggedIn()) { toast('Log eerst in.'); return; }
+  if (!loggedIn()) { meld('mens', 'Log eerst in', 'Dan kan je een foto kiezen.'); return; }
   photoToBlob(file).then(function (blob) {
     return SB.storage.from('avatars').upload(ME.id + '/avatar.jpg', blob, { upsert: true, cacheControl: '604800', contentType: 'image/jpeg' });
   }).then(function (r) {
     if (r.error) throw r.error; var v = (ME.profile.avatar_version || 0) + 1;
-    return q(SB.from('profiles').update({ avatar_version: v }).eq('id', ME.id)).then(function () { ME.profile.avatar_version = v; if (CLOUD.profiles[ME.id]) CLOUD.profiles[ME.id].avatar_version = v; renderProfile(); renderHome(); toast('Foto staat erop.'); });
-  }).catch(function (e) { toast(cloudErr(e)); });
+    return q(SB.from('profiles').update({ avatar_version: v }).eq('id', ME.id)).then(function () { ME.profile.avatar_version = v; if (CLOUD.profiles[ME.id]) CLOUD.profiles[ME.id].avatar_version = v; renderProfile(); renderHome(); meld('goed', 'Foto bewaard', 'Je vrienden zien hem ook.'); });
+  }).catch(function (e) { meldFout(e); });
 }
 function wipeLocal() {
   try { Object.keys(localStorage).forEach(function (k) { if (/^swinglab/i.test(k)) localStorage.removeItem(k); }); sessionStorage.clear(); } catch (e) {}
 }
 function deleteAccount() {
   if (!loggedIn()) return;
-  if (!confirm('Account verwijderen? Al je gegevens worden gewist en de app begint opnieuw.')) return;
+  vraag('weg', 'Account verwijderen?', 'Al je gegevens worden voorgoed gewist.', 'Verwijder').then(function (ja) { if (ja) deleteAccountNu(); });
+}
+function deleteAccountNu() {
   var btn = $('meDelete'); btn.disabled = true; btn.textContent = 'Bezig met verwijderen…';
   SB.storage.from('avatars').remove([ME.id + '/avatar.jpg']).catch(function () {}).then(function () { return SB.rpc('delete_my_account'); }).then(function (r) {
     if (r && r.error) throw r.error; return SB.auth.signOut().catch(function () {});
   }).then(function () { wipeLocal(); location.reload(); })
-    .catch(function (e) { btn.disabled = false; btn.textContent = 'Account verwijderen'; toast(cloudErr(e)); });
+    .catch(function (e) { btn.disabled = false; btn.textContent = 'Account verwijderen'; meldFout(e); });
 }
 function nameOf(id) { var p = CLOUD.profiles[id]; return p ? p.display_name : 'Speler'; }
 function drillName(sport, id) { var l = TV_DRILLS[sport] || []; for (var i = 0; i < l.length; i++) if (l[i][0] === id) return l[i][1]; return id; }
@@ -5694,7 +5783,7 @@ function groepTekst(g) {
   });
 }
 function openInvite() {
-  var code = TVS && TVS.code; if (!code) { toast('Verbind eerst met je laptop.'); return; }
+  var code = TVS && TVS.code; if (!code) { meld('gsm', 'Verbind eerst met je laptop', 'Dan kan je iemand uitnodigen.'); return; }
   $('invText').textContent = inviteText(code);
   var fl = (typeof CLOUD !== 'undefined' && ME) ? CLOUD.friends : [];
   $('invFriends').innerHTML = fl.length ? '<div class="tv-lbl">Of nodig een vriend uit in de app</div>' + fl.map(function (id) { return '<button type="button" class="adrow" data-inv="' + id + '">' + avatarHTML(CLOUD.profiles[id]) + '<span>' + esc(nameOf(id)) + '</span></button>'; }).join('') : '';
@@ -5702,7 +5791,7 @@ function openInvite() {
 }
 function sendInvite(to) {
   if (!SB || !ME || !TVS || !TVS.code) return;
-  q(SB.from('invites').insert({ from_user: ME.id, to_user: to, code: TVS.code, sport: data.settings.sport })).then(function () { toast('Uitnodiging verstuurd.'); }, function (e) { toast(cloudErr(e)); });
+  q(SB.from('invites').insert({ from_user: ME.id, to_user: to, code: TVS.code, sport: data.settings.sport })).then(function () { meld('goed', 'Uitnodiging verstuurd'); }, function (e) { meldFout(e); });
 }
 var UITN = { at: 0 };
 function loadInvites(nu) {
@@ -5754,12 +5843,12 @@ function adminSave(id, card) {
     if (f === 'unlocked') v = v.split(',').map(function (x) { return x.trim(); }).filter(Boolean); else if (/^(points|swing_points)/.test(f)) v = parseInt(v, 10) || 0; upd[f] = v; });
   var pay = { display_name: upd.display_name, coins: upd.points, swing_points: upd.swing_points, unlocked_items: upd.unlocked };
   SB.rpc('admin_update_profile', { p_id: id, p: pay }).then(function (r) {
-    if (r.error) throw r.error; toast('Opgeslagen.');
+    if (r.error) throw r.error; meld('goed', 'Opgeslagen');
     return q(SB.from('profiles').select(ADMIN_VELDEN).eq('id', id).maybeSingle()).then(function (nw) {
       if (nw) ADMIN_ROWS = ADMIN_ROWS.map(function (x) { return x.id === id ? nw : x; }); renderAdmin();
       if (ME && ME.id === id) liveRefresh(true);
     });
-  }).catch(function (e) { toast(cloudErr(e)); });
+  }).catch(function (e) { meldFout(e); });
 }
 function renderProfile() {
   try { $('btnAdmin').hidden = !(ME && ME.profile && ME.profile.is_admin); loadInvites(); } catch (e) {}
@@ -5808,7 +5897,7 @@ function pfDivHTML() {
 }
 function deel(tekst) {
   if (navigator.share) { navigator.share({ text: tekst }).catch(function () {}); return; }
-  if (navigator.clipboard) navigator.clipboard.writeText(tekst).then(function () { toast('Gekopieerd. Plak het in een bericht.'); }, function () {});
+  if (navigator.clipboard) navigator.clipboard.writeText(tekst).then(function () { meld('kopie', 'Gekopieerd', 'Plak het in een bericht.'); }, function () {});
 }
 function deelMijnCode() {
   var c = ME && ME.profile && ME.profile.friend_code; if (!c) return;
@@ -6086,25 +6175,25 @@ function bindGate() {
   $('gLoginForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var email = $('gEmail').value.trim(), pass = $('gPass').value, btn = $('gLoginBtn');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Vul een geldig e-mailadres in.'); return; }
-    if (!pass) { toast('Vul je wachtwoord in.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { meld('mail', 'E-mailadres klopt niet', 'Vul een geldig e-mailadres in.'); return; }
+    if (!pass) { meld('slot', 'Vul je wachtwoord in'); return; }
     btn.disabled = true;
     sbInit().then(function () { return q(SB.auth.signInWithPassword({ email: email, password: pass })); })
-      .then(function () { toast('Ingelogd.'); }, function (err) { toast(cloudErr(err)); }).then(function () { btn.disabled = false; });
+      .then(function () { meld('goed', 'Ingelogd', 'Welkom terug!'); }, function (err) { meldFout(err); }).then(function () { btn.disabled = false; });
   });
   $('gForgot').addEventListener('click', function () {
     var email = $('gEmail').value.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Vul eerst je e-mailadres in.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { meld('mail', 'Vul eerst je e-mailadres in'); return; }
     sbInit().then(function () { return q(SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); })
-      .then(function () { toast('Check je mail voor een nieuwe link.'); }, function (er) { toast(cloudErr(er)); });
+      .then(function () { meld('mail', 'Check je mail', 'Daar staat een nieuwe link in.'); }, function (er) { meldFout(er); });
   });
   $('gSignupForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var fn = $('gFirst').value.trim(), ln = $('gLast').value.trim(), email = $('gSEmail').value.trim(), pass = $('gSPass').value, btn = $('gSignupBtn');
-    if (!fn) { toast('Vul je voornaam in.'); return; }
-    if (!ln) { toast('Vul je achternaam in.'); return; }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Vul een geldig e-mailadres in.'); return; }
-    if (pass.length < 6) { toast('Kies minstens 6 tekens.'); return; }
+    if (!fn) { meld('mens', 'Vul je voornaam in'); return; }
+    if (!ln) { meld('mens', 'Vul je achternaam in'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { meld('mail', 'E-mailadres klopt niet', 'Vul een geldig e-mailadres in.'); return; }
+    if (pass.length < 6) { meld('slot', 'Wachtwoord te kort', 'Kies minstens 6 tekens.'); return; }
     if (btn.classList.contains('done')) return;
     btn.disabled = true;
     sbInit().then(function () {
@@ -6112,16 +6201,16 @@ function bindGate() {
       return q(SB.auth.signUp({ email: email, password: pass, options: { data: { display_name: (fn + ' ' + ln).trim(), first_name: fn, last_name: ln }, emailRedirectTo: location.origin + location.pathname } }));
     }).then(function (d) {
       if (d && d.session) return;   // geen verificatie nodig: meteen ingelogd
-      if (d && d.user && Array.isArray(d.user.identities) && !d.user.identities.length) { btn.disabled = false; toast('Er bestaat al een account met dit e-mailadres. Log in.', 5000); return; }
+      if (d && d.user && Array.isArray(d.user.identities) && !d.user.identities.length) { btn.disabled = false; meld('mail', 'Je hebt al een account', 'Log in met dit e-mailadres.', 5000); return; }
       $('gSignHint').hidden = false;
       btn.classList.add('done'); btn.innerHTML = '<svg class="li" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Bekijk je inbox voor de verificatie';
       // na het bevestigen meteen ingelogd: we proberen het op de achtergrond, zodat je niet opnieuw moet inloggen
       GATE.email = email; GATE.pass = pass; clearInterval(GATE.poll);
       GATE.poll = setInterval(function () {
-        SB.auth.signInWithPassword({ email: GATE.email, password: GATE.pass }).then(function (r) { if (r && r.data && r.data.session) { clearInterval(GATE.poll); GATE.poll = 0; GATE.pass = ''; toast('Geverifieerd. Welkom!'); } });
+        SB.auth.signInWithPassword({ email: GATE.email, password: GATE.pass }).then(function (r) { if (r && r.data && r.data.session) { clearInterval(GATE.poll); GATE.poll = 0; GATE.pass = ''; meld('goed', 'Welkom bij SwingLab', 'Je account is bevestigd.'); } });
       }, 5000);
       setTimeout(function () { clearInterval(GATE.poll); GATE.poll = 0; }, 20 * 60 * 1000);
-    }, function (err) { btn.disabled = false; toast(cloudErr(err)); });
+    }, function (err) { btn.disabled = false; meldFout(err); });
   });
   /* versie 115: een typfout in je e-mailadres? Aanpassen en opnieuw proberen */
   ['gSEmail', 'gSPass', 'gFirst', 'gLast'].forEach(function (id) { $(id).addEventListener('input', function () {
@@ -6136,9 +6225,9 @@ function bindProfile() {
   $('authForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var email = $('authEmail').value.trim(), pass = $('authPass').value, name = $('authName').value.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Vul een geldig e-mailadres in.'); return; }
-    if (pass.length < 6) { toast('Kies een wachtwoord van minstens 6 tekens.'); return; }
-    if (AUTH_MODE === 'register' && !name) { toast('Vul je naam in.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { meld('mail', 'E-mailadres klopt niet', 'Vul een geldig e-mailadres in.'); return; }
+    if (pass.length < 6) { meld('slot', 'Wachtwoord te kort', 'Kies minstens 6 tekens.'); return; }
+    if (AUTH_MODE === 'register' && !name) { meld('mens', 'Vul je naam in'); return; }
     var btn = $('authSubmit'); btn.disabled = true;
     sbInit().then(function () {
       if (!SB) throw new Error('Failed to fetch');
@@ -6146,33 +6235,33 @@ function bindProfile() {
         ? q(SB.auth.signUp({ email: email, password: pass, options: { data: { display_name: name, first_name: String(name).trim().split(/\s+/)[0], last_name: String(name).trim().split(/\s+/).slice(1).join(' ') }, emailRedirectTo: location.origin + location.pathname } }))
         : q(SB.auth.signInWithPassword({ email: email, password: pass }));
     }).then(function (d) {
-      if (AUTH_MODE === 'register' && d && !d.session) toast('Account gemaakt. Bevestig je e-mailadres via de link in je mailbox en log daarna in.', 7000);
-      else toast(AUTH_MODE === 'register' ? 'Welkom bij SwingLab!' : 'Ingelogd.');
+      if (AUTH_MODE === 'register' && d && !d.session) meld('mail', 'Account gemaakt', 'Tik op de link in je mailbox en log daarna in.', 7000);
+      else meld('goed', AUTH_MODE === 'register' ? 'Welkom bij SwingLab' : 'Ingelogd', AUTH_MODE === 'register' ? 'Je account staat klaar.' : 'Welkom terug!');
       $('authPass').value = '';
-    }, function (err) { toast(cloudErr(err)); }).then(function () { btn.disabled = false; });
+    }, function (err) { meldFout(err); }).then(function () { btn.disabled = false; });
   });
   $('authForgot').addEventListener('click', function () {
     var email = $('authEmail').value.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Vul eerst je e-mailadres in.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { meld('mail', 'Vul eerst je e-mailadres in'); return; }
     sbInit().then(function () { return q(SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); })
-      .then(function () { toast('Je krijgt een mail met een link om een nieuw wachtwoord te kiezen.', 6000); }, function (e) { toast(cloudErr(e)); });
+      .then(function () { meld('mail', 'Check je mail', 'Kies via de link een nieuw wachtwoord.', 6000); }, function (e) { meldFout(e); });
   });
   $('recoverForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var pass = $('recoverPass').value;
-    if (pass.length < 6) { toast('Kies een wachtwoord van minstens 6 tekens.'); return; }
-    q(SB.auth.updateUser({ password: pass })).then(function () { RECOVERING = false; $('recoverPass').value = ''; try { history.replaceState(null, '', location.pathname); } catch (er) {} toast('Nieuw wachtwoord opgeslagen.'); if (!ME) gateShow(true); renderProfile(); }, function (e2) { toast(cloudErr(e2)); });
+    if (pass.length < 6) { meld('slot', 'Wachtwoord te kort', 'Kies minstens 6 tekens.'); return; }
+    q(SB.auth.updateUser({ password: pass })).then(function () { RECOVERING = false; $('recoverPass').value = ''; try { history.replaceState(null, '', location.pathname); } catch (er) {} meld('slot', 'Nieuw wachtwoord bewaard'); if (!ME) gateShow(true); renderProfile(); }, function (e2) { meldFout(e2); });
   });
   $('pfCode').addEventListener('click', function () {
     var c = ME && ME.profile && ME.profile.friend_code;
-    if (c && navigator.clipboard) navigator.clipboard.writeText(c).then(function () { toast('Vriendcode gekopieerd.'); }, function () {});
+    if (c && navigator.clipboard) navigator.clipboard.writeText(c).then(function () { meld('kopie', 'Vriendcode gekopieerd', 'Plak hem in een bericht.'); }, function () {});
   });
   $('frAdd').addEventListener('click', function () {
     var code = $('frCode').value.trim();
-    if (!/^[0-9A-Fa-f]{6}$/.test(code)) { toast('Een vriendcode heeft 6 tekens.'); return; }
+    if (!/^[0-9A-Fa-f]{6}$/.test(code)) { meld('mens', 'Code klopt niet', 'Een vriendcode heeft 6 tekens.'); return; }
     q(SB.rpc('add_friend', { p_code: code })).then(function (name) {
-      $('frCode').value = ''; toast('Verzoek gestuurd naar ' + name + '.'); return cloudLoadSocial();
-    }).then(renderProfile, function (e) { toast(cloudErr(e)); });
+      $('frCode').value = ''; meld('mens', 'Verzoek gestuurd', 'Naar ' + name); return cloudLoadSocial();
+    }).then(renderProfile, function (e) { meldFout(e); });
   });
   $('frList').addEventListener('click', function (e) {
     var wb = e.target.closest('[data-watch]'); if (wb) { window.open(location.pathname.replace(/[^/]*$/, '') + 'play.html?kijk=' + wb.getAttribute('data-watch'), '_blank'); return; }
@@ -6180,36 +6269,38 @@ function bindProfile() {
     var daag = b.getAttribute('data-fr-daag'); if (daag) { CH.wie = daag; renderChallenges(); naarDeel('dChal', 'chNieuw'); return; }
     var acc = b.getAttribute('data-fr-accept'), rem = b.getAttribute('data-fr-remove');
     if (!acc && !rem) return;
-    if (rem && b.getAttribute('data-confirm') && !confirm(nameOf(rem) + ' verwijderen als vriend?')) return;
-    var call = acc ? SB.rpc('accept_friend', { p_requester: acc }) : SB.rpc('remove_friend', { p_other: rem });
-    q(call).then(cloudLoadSocial).then(renderProfile, function (e2) { toast(cloudErr(e2)); });
+    (rem && b.getAttribute('data-confirm') ? vraag('weg', nameOf(rem), 'Verwijderen als vriend?', 'Verwijder') : Promise.resolve(true)).then(function (ja) {
+      if (!ja) return;
+      var call = acc ? SB.rpc('accept_friend', { p_requester: acc }) : SB.rpc('remove_friend', { p_other: rem });
+      q(call).then(cloudLoadSocial).then(renderProfile, function (e2) { meldFout(e2); });
+    });
   });
   $('grJoin').addEventListener('click', function () {
     var code = $('grCode').value.trim();
-    if (!/^[0-9A-Fa-f]{6}$/.test(code)) { toast('Een groepscode heeft 6 tekens.'); return; }
-    q(SB.rpc('join_group', { p_code: code })).then(function (name) { $('grCode').value = ''; toast('Je bent lid van ' + name + '.'); return cloudLoadSocial(); })
-      .then(renderProfile, function (e) { toast(cloudErr(e)); });
+    if (!/^[0-9A-Fa-f]{6}$/.test(code)) { meld('groep', 'Code klopt niet', 'Een groepscode heeft 6 tekens.'); return; }
+    q(SB.rpc('join_group', { p_code: code })).then(function (name) { $('grCode').value = ''; meld('groep', name, 'Je bent nu lid'); return cloudLoadSocial(); })
+      .then(renderProfile, function (e) { meldFout(e); });
   });
   $('grCreate').addEventListener('click', function () {
     var name = $('grName').value.trim();
-    if (!name) { toast('Geef je groep een naam.'); return; }
-    q(SB.rpc('create_group', { p_name: name })).then(function (code) { $('grName').value = ''; toast('Groep gemaakt. Deel de code ' + code + ' met je clubgenoten.', 6000); return cloudLoadSocial(); })
-      .then(renderProfile, function (e) { toast(cloudErr(e)); });
+    if (!name) { meld('groep', 'Geef je groep een naam'); return; }
+    q(SB.rpc('create_group', { p_name: name })).then(function (code) { $('grName').value = ''; meld('groep', 'Groep gemaakt', 'Deel de code ' + code + ' met je clubgenoten.', 6000); return cloudLoadSocial(); })
+      .then(renderProfile, function (e) { meldFout(e); });
   });
   $('grList').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var code = b.getAttribute('data-gr-code'), leave = b.getAttribute('data-gr-leave'), bord = b.getAttribute('data-gr-bord'), nodig = b.getAttribute('data-gr-deel');
     if (bord) { BD.scope = 'g:' + bord; BD.alles = false; renderBoardControls(); loadBoard(); $('dBoard').open = true; $('dBoard').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (nodig) { var g = CLOUD.groups.filter(function (x) { return x.id === nodig; })[0]; if (g) deel(groepTekst(g)); return; }
-    if (code) { if (navigator.clipboard) navigator.clipboard.writeText(code).then(function () { toast('Groepscode gekopieerd.'); }, function () {}); return; }
-    if (leave && confirm('Deze groep verlaten?')) q(SB.rpc('leave_group', { p_group: leave })).then(cloudLoadSocial).then(renderProfile, function (e2) { toast(cloudErr(e2)); });
+    if (code) { if (navigator.clipboard) navigator.clipboard.writeText(code).then(function () { meld('kopie', 'Groepscode gekopieerd', 'Plak hem in een bericht.'); }, function () {}); return; }
+    if (leave) vraag('weg', 'Groep verlaten?', 'Je staat dan niet meer in het klassement.', 'Verlaat').then(function (ja) { if (ja) q(SB.rpc('leave_group', { p_group: leave })).then(cloudLoadSocial).then(renderProfile, function (e2) { meldFout(e2); }); });
   });
   $('chSend').addEventListener('click', function () {
     var opp = CH.wie, s = CH.nu;
     if (!opp) return;
     q(SB.from('challenges').insert({ challenger: ME.id, opponent: opp, sport: s.sport, drill: s.drill, level: s.level }))
-      .then(function () { toast('Uitdaging gestuurd naar ' + nameOf(opp) + '. Speel jouw ronde wanneer je wil.'); $('dChal').scrollIntoView({ behavior: 'smooth', block: 'start' }); return cloudLoadSocial(); })
-      .then(renderProfile, function (e) { toast(cloudErr(e)); });
+      .then(function () { meld('duel', nameOf(opp) + ' is uitgedaagd', 'Speel jouw ronde wanneer je wil.'); $('dChal').scrollIntoView({ behavior: 'smooth', block: 'start' }); return cloudLoadSocial(); })
+      .then(renderProfile, function (e) { meldFout(e); });
   });
   $('chList').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -6219,7 +6310,7 @@ function bindProfile() {
       var w = CLOUD.challenges.filter(function (x) { return x.id === weer; })[0]; if (!w) return;
       CH.wie = w.challenger === ME.id ? w.opponent : w.challenger; CH.sport = w.sport; CH.drill = w.drill; CH.level = w.level; renderChallenges(); $('chNieuw').scrollIntoView({ behavior: 'smooth', block: 'center' }); return;
     }
-    if (dec) { q(SB.rpc('decline_challenge', { p_challenge: dec })).then(cloudLoadSocial).then(renderProfile, function (e2) { toast(cloudErr(e2)); }); return; }
+    if (dec) { q(SB.rpc('decline_challenge', { p_challenge: dec })).then(cloudLoadSocial).then(renderProfile, function (e2) { meldFout(e2); }); return; }
     var c = CLOUD.challenges.filter(function (x) { return x.id === play; })[0]; if (!c) return;
     var iAmCh = c.challenger === ME.id, other = iAmCh ? c.opponent : c.challenger, theirs = iAmCh ? c.opponent_score : c.challenger_score;
     data.settings.sport = c.sport; data.settings.drills[c.sport] = c.drill; data.settings.level = c.level; data.settings.match.mode = 'train'; save();   /* een uitdaging is een training */
@@ -6229,16 +6320,15 @@ function bindProfile() {
   $('mePhoto').addEventListener('change', function (e) { var f = e.target.files && e.target.files[0]; if (f) uploadPhoto(f); e.target.value = ''; });
   $('meSave').addEventListener('click', function () {
     var fn = $('meFirst').value.trim().slice(0, 20), ln = $('meLast').value.trim().slice(0, 30), n = (fn + ' ' + ln).trim();
-    if (!fn) { toast('Vul je voornaam in.'); return; }
+    if (!fn) { meld('mens', 'Vul je voornaam in'); return; }
     q(SB.from('profiles').update({ display_name: n.slice(0, 40), first_name: fn, last_name: ln }).eq('id', ME.id)).then(function () {
       ME.profile.first_name = fn; ME.profile.last_name = ln;
       ME.profile.display_name = n.slice(0, 40); if (CLOUD.profiles[ME.id]) CLOUD.profiles[ME.id].display_name = n.slice(0, 40);
-      toast('Naam opgeslagen.'); renderProfile();
-    }, function (e) { toast(cloudErr(e)); });
+      meld('goed', 'Naam bewaard'); renderProfile();
+    }, function (e) { meldFout(e); });
   });
   $('meLogout').addEventListener('click', function () {
-    if (!confirm('Uitloggen?')) return;
-    SB.auth.signOut().then(function () { toast('Uitgelogd.'); gateShow(true); gatePage(false); });
+    vraag('uit', 'Uitloggen?', 'Je gegevens blijven bewaard.', 'Log uit').then(function (ja) { if (ja) SB.auth.signOut().then(function () { meld('uit', 'Uitgelogd', 'Tot op de baan!'); gateShow(true); gatePage(false); }); });
   });
   $('meDelete').addEventListener('click', deleteAccount);
   bindVrienden();
@@ -6299,15 +6389,16 @@ function bind() {
     var b = e.target.closest('[data-save]'); if (b) adminSave(b.getAttribute('data-save'), b.closest('.adcard'));
     var rs = e.target.closest('[data-reset]'); if (rs) {
       var rid = rs.getAttribute('data-reset');
-      if (!confirm('Een herstelmail sturen naar deze speler?')) return;
+      vraag('mail', 'Herstelmail sturen?', 'Naar het e-mailadres van deze speler.', 'Verstuur').then(function (ja) { if (!ja) return;
       rs.disabled = true; var oud = rs.textContent; rs.textContent = 'Bezig…';
       SB.rpc('admin_email_of', { p_id: rid }).then(function (r) { if (r.error) throw r.error; if (!r.data) throw new Error('Geen e-mailadres gevonden'); return SB.auth.resetPasswordForEmail(r.data, { redirectTo: location.origin + location.pathname }); })
-        .then(function (r) { if (r && r.error) throw r.error; toast('Herstelmail verstuurd.'); })
-        .catch(function (er) { toast(cloudErr(er)); })
+        .then(function (r) { if (r && r.error) throw r.error; meld('mail', 'Herstelmail verstuurd'); })
+        .catch(function (er) { meldFout(er); })
         .then(function () { rs.disabled = false; rs.textContent = oud; });
+      });
       return;
     }
-    var d = e.target.closest('[data-del]'); if (d && confirm('Dit account definitief verwijderen?')) { var id = d.getAttribute('data-del'); SB.storage.from('avatars').remove([id + '/avatar.jpg']).catch(function () {}).then(function () { return SB.rpc('admin_delete_profile', { p_id: id }); }).then(function (r) { if (r && r.error) throw r.error; toast('Verwijderd.'); openAdmin(); }).catch(function (er) { toast(cloudErr(er)); }); }
+    var d = e.target.closest('[data-del]'); if (d) vraag('weg', 'Account verwijderen?', 'Dit kan niet ongedaan gemaakt worden.', 'Verwijder').then(function (ja) { if (!ja) return; var id = d.getAttribute('data-del'); SB.storage.from('avatars').remove([id + '/avatar.jpg']).catch(function () {}).then(function () { return SB.rpc('admin_delete_profile', { p_id: id }); }).then(function (r) { if (r && r.error) throw r.error; meld('weg', 'Account verwijderd'); openAdmin(); }).catch(function (er) { meldFout(er); }); });
   });
   $('segMode').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -6345,7 +6436,7 @@ function bind() {
   $('tvKeys').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) tvKey(b.getAttribute('data-k')); });
   $('tvUrl').addEventListener('click', function () {
     var url = tvPageUrl();
-    if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('Link gekopieerd.'); }, function () {});
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { meld('kopie', 'Link gekopieerd', 'Plak hem in een bericht.'); }, function () {});
   });
   $('segHand').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; data.settings.hand = b.getAttribute('data-hand'); tvSettingsChanged(); });
   $('segLevel').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; data.settings.level = b.getAttribute('data-level'); tvSettingsChanged(); });
@@ -6375,7 +6466,7 @@ function bind() {
   $('tvNext').addEventListener('click', function () {
     if (!TVS || !TVS.R) return;
     var R = TVS.R, y = [R[1], R[4], R[7]];
-    if (Math.abs(y[2]) > 0.85) { toast('Richt je telefoon meer naar voren, naar het scherm, en tik opnieuw.'); return; }
+    if (Math.abs(y[2]) > 0.85) { meld('gsm', 'Richt naar het scherm', 'Hou je telefoon meer naar voren en tik opnieuw.'); return; }
     TVS.yaw = heading(y); tvSendConfig(); tvSend({ type: 'ready' }); buzz([30, 40, 30]);
     $('tvNext').hidden = true;
   });
@@ -6407,8 +6498,9 @@ function bind() {
   });
   bindInstellingen();
   $('btnReset').addEventListener('click', function () {
-    if (!confirm('Alle slagen, records en trainingen wissen? Dit kan niet ongedaan worden.')) return;
-    data.stats = clone(DEFAULTS.stats); delete data.meta.haalRij; save(); renderHome(); renderSettings(); toast('Slagen en records gewist.');
+    vraag('weg', 'Alles wissen?', 'Slagen, records en trainingen. Dit kan niet terug.', 'Wis alles').then(function (ja) { if (!ja) return;
+    data.stats = clone(DEFAULTS.stats); delete data.meta.haalRij; save(); renderHome(); renderSettings(); meld('goed', 'Alles gewist', 'Je begint opnieuw van nul.');
+    });
   });
 
   $('btnInstallOk').addEventListener('click', function () { $('installSheet').hidden = true; afterInstall = null; });
@@ -6421,7 +6513,7 @@ function bind() {
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) return;
     if (T) stopTraining();
-    if (TVS && (TVS.step === 'ready' || TVS.step === 'calib' || TVS.step === 'play')) tvEnd('Gestopt omdat SwingLab naar de achtergrond ging.');
+    if (TVS && (TVS.step === 'ready' || TVS.step === 'calib' || TVS.step === 'play')) tvEnd('Spel gestopt. SwingLab ging naar de achtergrond.');
   });
   /* versie 115: terug in de app (of na middernacht) tonen Vandaag en Voortgang de juiste dag */
   var dag = dayKey();
@@ -6439,14 +6531,14 @@ document.addEventListener('toggle', function (e) { var d = e.target; if (d && d.
 renderProfile();
 // nieuw op dit toestel (nog nooit ingelogd)? Dan meteen het inlogscherm, nog voor Supabase geladen is
 try { if (sbConfig() && !RECOVERING && !localStorage.getItem('swinglab.auth')) gateShow(true); } catch (e) {}
-if (LINKFOUT) setTimeout(function () { toast('Deze link werkt niet meer. Vraag een nieuwe aan.', 6000); }, 600);
+if (LINKFOUT) setTimeout(function () { meld('mail', 'Deze link werkt niet meer', 'Vraag een nieuwe aan.', 6000); }, 600);
 sbInit();
 (function () {
   var r = null; try { r = sessionStorage.getItem('swinglab.resume'); sessionStorage.removeItem('swinglab.resume'); } catch (e) {}
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
-  if (r === 'train') setTimeout(function () { toast('Klaar. Tik nog eens op Start training.'); }, 300);
+  if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 144, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 145, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 
@@ -6534,7 +6626,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 /* alleen voor tests */
-window.__swinglab = { rankListHTML: rankListHTML, rankHeadHTML: rankHeadHTML, rkSVG: function () { return racketFaceSVG(data.settings.sport); }, sendTest: function (busy) { var sent = []; var old = TVS; TVS = { conn: { open: true, dataChannel: { bufferedAmount: busy }, send: function (m) { sent.push(m.type); } } }; tvSend({ type: 'o' }); tvSend({ type: 'o' }); tvSend({ type: 'swing', speed: 80 }); TVS = old; return sent; }, liveState: function () { return { friends: CLOUD.friends.length, map: JSON.stringify(PLAYING.map), at: PLAYING.at, busy: CLOUD.busy, logged: !!loggedIn() }; }, speedFor: function (wx, wy, wz, r, lin) { if (lin != null) { LIN.ok = true; LIN.vx = 0; LIN.vz = lin; LIN.r = 0; } return strokeSpeed(wx, wy, wz, r); }, data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, soloFlight: soloFlight, setR: function (R) { if (TVS) TVS.R = R; } };
+window.__swinglab = { meld: meld, vraag: vraag, rankListHTML: rankListHTML, rankHeadHTML: rankHeadHTML, rkSVG: function () { return racketFaceSVG(data.settings.sport); }, sendTest: function (busy) { var sent = []; var old = TVS; TVS = { conn: { open: true, dataChannel: { bufferedAmount: busy }, send: function (m) { sent.push(m.type); } } }; tvSend({ type: 'o' }); tvSend({ type: 'o' }); tvSend({ type: 'swing', speed: 80 }); TVS = old; return sent; }, liveState: function () { return { friends: CLOUD.friends.length, map: JSON.stringify(PLAYING.map), at: PLAYING.at, busy: CLOUD.busy, logged: !!loggedIn() }; }, speedFor: function (wx, wy, wz, r, lin) { if (lin != null) { LIN.ok = true; LIN.vx = 0; LIN.vz = lin; LIN.r = 0; } return strokeSpeed(wx, wy, wz, r); }, data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, soloFlight: soloFlight, setR: function (R) { if (TVS) TVS.R = R; } };
 })();
 </script>
 </body>

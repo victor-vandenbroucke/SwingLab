@@ -364,7 +364,6 @@ details[open] summary::after{transform:rotate(225deg)}
 .ana canvas,#anaCourt{display:block;width:100%;height:auto;border-radius:16px;background:#20242c}
 .ana-line{margin-top:10px;font-weight:700;font-size:15px}
 .ana-tip{margin-top:4px;font-size:14px;color:var(--ink2);min-height:1.2em}
-.tcal{position:absolute;inset:0 0 calc(var(--sab) + 96px) 0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px;background:var(--bg);text-align:center}
 .ana-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .ana-grid div{padding:10px 6px;border-radius:14px;background:var(--surface);box-shadow:0 0 0 1px var(--line);text-align:center}
 .ana-grid b{display:block;font-family:var(--num);font-variation-settings:"wdth" 115;font-size:24px;font-weight:800}
@@ -2218,9 +2217,7 @@ html.vol,html.vol body{height:100vh;height:100lvh}
 /* inloggen op een klein of liggend scherm: het logo en de titel vielen boven het scherm en je kon er niet naartoe scrollen */
 .gate{align-items:flex-start}
 .gate .gate-in{margin:auto}
-/* VERSIE 181: "Waar staat het net?" had een effen zwart of wit vlak, met een harde rand onder de statusbalk en boven de knop. Nu dezelfde achtergrond als de training */
-.tcal{background:none}
-.train:has(.tcal:not([hidden]))>:not(.tcal):not(#btnStop){visibility:hidden}
+
 @media (max-height:480px){.dial .unit{font-size:11px}}
 @media (max-width:350px){#rankSheet .rk-kop{column-gap:10px;padding:16px 14px}#rankSheet .rk-kop-emb{width:44px;height:44px}#rankSheet .rk-kop-naam b{font-size:20px}#rankSheet .rk-kop-naam small{font-size:12px}#rankSheet .rk-kop-sp b{font-size:22px}#vpTitel{font-size:19px}}
 .pf-act.admin{box-shadow:none}   /* versie 183: geen witte rand op de zwarte knop */
@@ -2334,7 +2331,7 @@ html.vol,html.vol body{height:100vh;height:100lvh}
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 183</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 184</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2493,14 +2490,6 @@ html.vol,html.vol body{height:100vh;height:100lvh}
     <canvas id="tCourt" width="680" height="560" aria-label="Terrein met waar je ballen landen"></canvas>
     <div class="ana-line" id="tAnaLine">Maak een slag</div>
     <div class="ana-tip" id="tAnaTip"></div>
-    <button type="button" class="textbtn" id="tReaim">Richting van het net opnieuw instellen</button>
-  </div>
-
-  <div class="tcal" id="tCal" hidden>
-    <div class="tv-big">Waar staat het net?</div>
-    <p class="tv-sub">Houd je gsm als racket naar het net en tik op het scherm.</p>
-    <button type="button" class="tapbig" id="tCalTap">Tik hier</button>
-    <button type="button" class="textbtn" id="tCalSkip">Overslaan</button>
   </div>
 
   <div class="nosensor" id="noSensor" hidden>
@@ -4204,8 +4193,7 @@ function beginSession(hasMotionApi) {
   window.addEventListener('deviceorientation', soloOrient);
   drawCourtTop($('tCourt'), T.sport, [], null, false);
   $('tAnaLine').textContent = 'Maak een slag'; $('tAnaTip').textContent = 'Hier zie je waar je bal zou landen, berekend uit de stand van je racket.';
-  soloCalShow(true);
-  setTimeout(function () { if (T && !T.R) soloCalShow(false); }, 1500);   // geen standsensor: zonder richting verder
+
   $('tLabel').innerHTML = '<b>' + SPORTS[T.sport].name + '</b>, ' + (T.mode === 'control' ? 'controle' : 'kracht');
   $('tSpeed').textContent = '–';
   $('tUnit').textContent = 'km/u, laatste slag';
@@ -4412,7 +4400,7 @@ function shotSentence(a) {
 function renderShotLine(a) {
   var what = a.overhead || a.kind === 'smash' ? 'Smash' : !a.known ? 'Slag' : (a.dir === 'fh' ? 'Forehand' : 'Backhand');
   $('tAnaLine').textContent = what + ' · ' + a.speed + ' km/u';
-  $('tAnaTip').innerHTML = '<b class="ana-' + a.outcome + '">' + esc(shotSentence(a)) + '</b><br>' + esc(a.tip) + (a.known ? '' : ' <i>(Stel de richting van het net in om links en rechts te zien.)</i>');
+  $('tAnaTip').innerHTML = '<b class="ana-' + a.outcome + '">' + esc(shotSentence(a)) + '</b><br>' + esc(a.tip);
 }
 /* het terrein van bovenaf, in de stijl van je sport, met waar elke bal landde */
 function drawCourtTop(cv, sport, shots, last) {
@@ -4453,7 +4441,7 @@ function drawCourtTop(cv, sport, shots, last) {
   }
   c.textAlign = 'left';
 }
-function soloCalShow(show) { $('tCal').hidden = !show; }
+
 function showAnalysisSummary(sport, shots, saved) {
   if (!shots.length) return false;
   var n = shots.length, cnt = { in: 0, out: 0, net: 0 }, fh = 0, sumS = 0, top = 0, dep = { diep: 0, halflang: 0, kort: 0 }, sd = { links: 0, midden: 0, rechts: 0 }, long = 0, wide = 0, known = false;
@@ -7758,12 +7746,7 @@ function bind() {
   $('trainSheet').addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('#btnStart')) $('trainSheet').hidden = true;
   }, true);
-  $('tCalTap').addEventListener('click', function () {
-    if (T && T.R) { T.yaw = heading([T.R[1], T.R[4], T.R[7]]); buzz([20, 30, 20]); }
-    soloCalShow(false);
-  });
-  $('tCalSkip').addEventListener('click', function () { soloCalShow(false); });
-  $('tReaim').addEventListener('click', function () { soloCalShow(true); });
+
   $('anaClose').addEventListener('click', function () { $('anaSheet').hidden = true; });
   // na de flits de kleuraanpassing weer weghalen, zodat de cijfers leesbaar blijven (ook in donkere modus)
   $('dial').querySelector('.flash').addEventListener('animationend', function () { $('dial').classList.remove('hit', 'fast'); });
@@ -7895,7 +7878,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 183, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 184, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

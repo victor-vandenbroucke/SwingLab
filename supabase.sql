@@ -1171,6 +1171,26 @@ grant select, insert, delete on public.invites to authenticated;
 drop policy if exists rooms_read on public.rooms;
 create policy rooms_read on public.rooms for select to authenticated using (host = auth.uid() or public.are_friends(auth.uid(), host));
 
+-- =====================================================================
+--  VERSIE 184: Kijk mee voor elke speler op een scherm, geen lege clubs (goedgekeurd door Victor)
+-- =====================================================================
+-- Twee ingelogde spelers op hetzelfde scherm hebben dezelfde code: een rij per speler, niet per code.
+alter table public.rooms drop constraint if exists rooms_pkey;
+alter table public.rooms add primary key (code, host);
+
+-- Gaat het laatste lid weg (ook door zijn account te verwijderen), dan verdwijnt de club. Vervangt de functie van versie 163.
+create or replace function public.club_opvolger() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update groups g set created_by = (select m.user_id from group_members m where m.group_id = g.id order by m.joined_at, m.user_id limit 1)
+   where g.id = old.group_id and (g.created_by is null or g.created_by = old.user_id)
+     and exists (select 1 from group_members m where m.group_id = g.id);
+  delete from groups g where g.id = old.group_id and not exists (select 1 from group_members m where m.group_id = g.id);
+  return null;
+end;
+$$;
+revoke all on function public.club_opvolger() from public, anon, authenticated;
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

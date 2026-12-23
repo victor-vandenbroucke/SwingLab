@@ -1034,6 +1034,26 @@ end $$;
 revoke all on function public.admin_update_profile(uuid, jsonb) from public, anon;
 grant execute on function public.admin_update_profile(uuid, jsonb) to authenticated;
 
+-- ============================================================
+--  VERSIE 157: CLUBSCHILD (vorm.patroon.kleur1.kleur2.symbool)
+--  Alleen wie de club maakte mag het aanpassen, of elk lid als die persoon weg is.
+-- ============================================================
+alter table public.groups add column if not exists schild text;
+create or replace function public.club_schild(p_group uuid, p_schild text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not_logged_in'; end if;
+  if p_schild is null or length(p_schild) > 60 or p_schild !~ '^[a-z]+(\.[a-z]+){4}$' then raise exception 'bad_schild'; end if;
+  update groups g set schild = p_schild
+   where g.id = p_group
+     and exists (select 1 from group_members m where m.group_id = g.id and m.user_id = auth.uid())
+     and (g.created_by = auth.uid() or not exists (select 1 from group_members m where m.group_id = g.id and m.user_id = g.created_by));
+  if not found then raise exception 'not_allowed'; end if;
+end;
+$$;
+revoke all on function public.club_schild(uuid, text) from public, anon;
+grant execute on function public.club_schild(uuid, text) to authenticated;
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

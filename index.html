@@ -2129,6 +2129,16 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
 #duelSheet #chSend{flex:none;min-height:54px;margin:4px 0 0;font-size:17px}
 @media (max-width:359px){.du-rij{gap:9px}.du-drill button{padding:8px 10px;font-size:13.5px}.du-stap span{font-size:12.5px}}
 @media (max-height:480px){.du-drill{grid-template-columns:repeat(3,minmax(0,1fr))}#duelSheet h3{margin-top:12px}}
+/* ---------- VERSIE 163: alleen de maker past de club aan (vraag van Victor): tab Beheer op de clubpagina ---------- */
+.cp-maker{display:inline-block;margin-left:7px;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;vertical-align:1px;color:var(--ink);background:color-mix(in srgb,var(--ink) 11%,transparent)}
+.cp-held .cp-door{margin-top:4px;font-size:13.5px}
+#cpTabs [hidden]{display:none}#clubSheet .vast #cpTabs button{padding-inline:2px;font-size:13px}
+.cp-bh h3{margin:0 0 10px;font-size:16px;font-weight:700;color:var(--ink)}.cp-bh .cp-lid{min-height:56px}
+.cp-lid>.cs{flex:none;width:40px;height:44px}
+.cp-weg{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;color:#d63940;background:color-mix(in srgb,var(--ink) 8%,transparent)}.cp-weg .li{width:18px;height:18px}
+.cp-noot{margin:4px 14px 14px;font-size:13.5px;line-height:1.4;text-align:center;color:var(--ink2)}
+@media (max-width:359px){#cpTabs button{padding-inline:2px;font-size:13px}}
+@media (prefers-color-scheme:dark){.cp-weg{color:#ff7c80}}
 </style>
 </head>
 <body>
@@ -2239,7 +2249,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 162</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 163</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2566,7 +2576,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cpTitel">
     <button type="button" class="rk-x" id="cpX" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     <div class="sheet-scroll"><div id="cpHeld"></div><div class="cp-doe" id="cpDoe"></div>
-      <div class="seg" role="group" aria-label="Wat wil je zien" id="cpTabs"><button type="button" data-cptab="week">Deze week</button><button type="button" data-cptab="leden">Leden</button><button type="button" data-cptab="records">Records</button></div>
+      <div class="seg" role="group" aria-label="Wat wil je zien" id="cpTabs"><button type="button" data-cptab="week">Deze week</button><button type="button" data-cptab="leden">Leden</button><button type="button" data-cptab="records">Records</button><button type="button" data-cptab="beheer" id="cpBh" hidden>Beheer</button></div>
       <div id="cpIn"></div></div>
   </div>
 </div>
@@ -3491,7 +3501,8 @@ var HP = { cat: '', lijst: [
     ['Kan ik een duel annuleren?', ['Ja, zolang het niet afgelopen is.', 'Ga naar <b>Profiel</b>, dan <b>Uitdagingen</b>, en tik op <b>Annuleer</b> of op het kruisje.']],
     ['Kan ik meekijken?', ['Ja. Speelt een vriend, dan staat er <b>Kijk mee</b> bij zijn of haar naam.']],
     ['Wat is het verschil met een club?', ['<b>Vrienden</b>: één tegen één, met duels en meekijken.', '<b>Club</b>: samen in één team, met een eigen klassement.', 'Maak er een bij <b>Profiel</b>, dan <b>Mijn club</b>, en deel de code.']],
-    ['Hoe maak ik een clubschild?', ['Ga naar <b>Profiel</b>, dan <b>Mijn club</b>, open je club en tik op het schild.', 'Alleen wie de club maakte, kan het schild aanpassen.']],
+    ['Hoe maak ik een clubschild?', ['Ga naar <b>Profiel</b>, dan <b>Mijn club</b>, open je club en tik op het schild.', 'Alleen de maker van de club kan dat.']],
+    ['Wie kan de club aanpassen?', ['Alleen wie de club maakte: naam, schild en leden, in de tab <b>Beheer</b>.', 'Gaat de maker weg, dan neemt wie het langst lid is de club over.']],
     ['Wat zien anderen van mij?', ['Vrienden zien je scores, je trofeeën en wanneer je er was.', 'In de ranglijst staan alleen je naam, foto, divisie en SwingPoints.']]
   ]],
   ['account', 'Account', [
@@ -6022,6 +6033,7 @@ function cloudErr(e) {
   if (/Password should be|at least 6/i.test(m)) return 'Kies een wachtwoord van minstens 6 tekens.';
   if (/Email not confirmed/i.test(m)) return 'Bevestig eerst je e-mailadres via de link in je mailbox.';
   if (/valid email|invalid format|Unable to validate email/i.test(m)) return 'Dit e-mailadres klopt niet.';
+  if (/not_allowed/.test(m)) return 'Alleen de maker van de club kan dat.';
   if (/code_not_found/.test(m)) return 'Die code bestaat niet. Controleer hem nog eens.';
   if (/own_code/.test(m)) return 'Dat is je eigen vriendcode.';
   if (/challenge_not_open/.test(m)) return 'Deze uitdaging is al afgelopen.';
@@ -6785,8 +6797,9 @@ function csWillekeurig(n) {
 /* de kaart van een club: kleur van het schild, wat jullie samen sloegen en de top 3. Bewust anders dan Vrienden (personen, een tegen een) */
 var CL = { at: 0, van: '', map: null, bezig: false }, SE = { id: '', code: '', was: '', tab: 'vorm' };
 function clubIds(g) { return CLOUD.members.filter(function (m) { return m.group_id === g.id; }).map(function (m) { return m.user_id; }); }
-/* het schild aanpassen mag wie de club maakte, of iedereen als die persoon weg is (de database controleert dat ook) */
-function clubMag(g) { return !CLOUD.geenSchild && (g.created_by === ME.id || clubIds(g).indexOf(g.created_by) < 0); }
+/* alleen de maker past de club aan (de database controleert dat ook, en geeft de club door als de maker weggaat) */
+function clubMaker(g) { return g.created_by === ME.id; }
+function clubMag(g) { return !CLOUD.geenSchild && clubMaker(g); }
 function clubLicht(k) { return [1, 3, 5].reduce(function (s, i, n) { var c = parseInt(k.substr(i, 2), 16) / 255; c = c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); return s + c * [.2126, .7152, .0722][n]; }, 0); }
 function clubGrond(g) { return kaartKleur(csVind(CS_KLEUR, csVoor(g).split('.')[2])[1]); }
 /* achtergrond in een kleur waar tekst goed leesbaar op is: donker met witte tekst, of (' licht') de kleur zelf met donkere tekst */
@@ -6833,10 +6846,11 @@ function cpTeken() {
   if (!CP.id) return; var g = ME && cpClub(); if (!g) { cpSluit(); return; }
   var ids = clubIds(g), per = CL.van === ME.id && CL.per, mag = clubMag(g), svg = csSVG(csVoor(g), g.name), aan = ids.filter(function (id) { var z = cpZien(id); return z && z[0] === 'aan'; }).length;
   bdZet('cpHeld', '<div class="cp-held">' + (mag ? '<button type="button" class="cp-schild" data-cp="schild" aria-label="Clubschild aanpassen">' + svg + '<em><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.200 6.800a2.800 2.800 0 0 0-4-4L3.800 16.200a2 2 0 0 0-.5.8L2 21.400a.5.5 0 0 0 .6.6l4.400-1.300a2 2 0 0 0 .8-.5z"/></svg></em></button>' : '<span class="cp-schild">' + svg + '</span>') +
-    '<h2 id="cpTitel" lang="nl">' + esc(g.name) + '</h2><p><span>' + clubLeden(ids.length) + '</span>' + (per ? '<span class="zien aan"><i></i>' + aan + ' online</span>' : '') + '</p></div>');
+    '<h2 id="cpTitel" lang="nl">' + esc(g.name) + '</h2><p><span>' + clubLeden(ids.length) + '</span>' + (per ? '<span class="zien aan"><i></i>' + aan + ' online</span>' : '') + '</p>' + (ids.indexOf(g.created_by) >= 0 ? '<p class="cp-door">Gemaakt door ' + (clubMaker(g) ? 'jou' : esc(nameOf(g.created_by))) + '</p>' : '') + '</div>');
+  $('cpBh').hidden = !clubMaker(g); if (CP.tab === 'beheer' && !clubMaker(g)) CP.tab = 'week';
   bdZet('cpDoe', '<button type="button" class="vk-b" data-cp="nodig">Nodig uit</button><button type="button" class="vk-b stil" data-cp="code">Code ' + esc(g.code) + '</button>');
   Array.prototype.forEach.call($('cpTabs').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-cptab') === CP.tab)); });
-  bdZet('cpIn', CP.tab === 'leden' ? cpLeden(g, ids) : per ? (CP.tab === 'records' ? cpRecords(ids, per) : cpWeek(ids, per)) : '<p class="vp-leeg">' + (CL.fout ? 'De cijfers laden lukt nu niet.<button type="button" class="vk-b stil" data-cp="weer">Probeer opnieuw</button>' : 'Cijfers laden…') + '</p>');
+  bdZet('cpIn', CP.tab === 'beheer' ? cpBeheer(g, ids) : CP.tab === 'leden' ? cpLeden(g, ids) : per ? (CP.tab === 'records' ? cpRecords(ids, per) : cpWeek(ids, per)) : '<p class="vp-leeg">' + (CL.fout ? 'De cijfers laden lukt nu niet.<button type="button" class="vk-b stil" data-cp="weer">Probeer opnieuw</button>' : 'Cijfers laden…') + '</p>');
 }
 function cpWeek(ids, per) {
   var dag = [0, 0, 0, 0, 0, 0, 0], nu = (new Date().getDay() + 6) % 7, tot = 0, w = function (id) { return CL.map[id] || 0; };
@@ -6850,8 +6864,25 @@ function cpLeden(g, ids) {
   var rang = { aan: 0, weg: 1, uit: 2 }, plek = function (id) { var z = cpZien(id); return id === ME.id ? -1 : z ? rang[z[0]] : 2; };
   return '<section class="ad-kaart cp-lijst">' + ids.slice().sort(function (a, b) { return plek(a) - plek(b) || nameOf(a).localeCompare(nameOf(b)); }).map(function (id) {
     var z = cpZien(id), vr = CLOUD.friends.indexOf(id) >= 0, d = DIVS[divIndexFor(+(CLOUD.profiles[id] || {}).swing_points || 0)], tag = vr ? 'button' : 'div';
-    return '<' + tag + (vr ? ' type="button" data-cp-lid="' + id + '"' : '') + ' class="cp-lid">' + pfFoto(id) + '<span><b>' + esc(nameOf(id)) + (id === ME.id ? ' (jij)' : '') + '</b><small>' + d[1] + (id === g.created_by ? ', maakte de club' : '') + '</small></span>' + (z ? '<span class="zien ' + z[0] + '"><i></i>' + z[1] + '</span>' : '') + (vr ? '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>' : '') + '</' + tag + '>';
+    return '<' + tag + (vr ? ' type="button" data-cp-lid="' + id + '"' : '') + ' class="cp-lid">' + pfFoto(id) + '<span><b>' + esc(nameOf(id)) + (id === ME.id ? ' (jij)' : '') + (id === g.created_by ? '<span class="cp-maker">Maker</span>' : '') + '</b><small>' + d[1] + '</small></span>' + (z ? '<span class="zien ' + z[0] + '"><i></i>' + z[1] + '</span>' : '') + (vr ? '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>' : '') + '</' + tag + '>';
   }).join('') + '</section><button type="button" class="vp-weg" data-cp="weg">Verlaat club</button>';
+}
+/* alles wat je aan de club kunt wijzigen, alleen voor de maker (de database controleert dat ook) */
+function cpBeheer(g, ids) {
+  var l = ids.filter(function (id) { return id !== ME.id; }).sort(function (a, b) { return nameOf(a).localeCompare(nameOf(b)); });
+  return '<section class="ad-kaart vp-blok cp-bh"><h3>Naam van de club</h3><div class="vk-in"><input id="cpNaam" type="text" maxlength="60" value="' + esc(g.name) + '" aria-label="Naam van de club" autocomplete="off" autocorrect="off" spellcheck="false" data-noac="1"><button type="button" class="vk-b" data-cp="naam">Bewaar</button></div></section>' +
+    (CLOUD.geenSchild ? '' : '<section class="ad-kaart cp-lijst"><button type="button" class="cp-lid" data-cp="schild">' + csSVG(csVoor(g), g.name) + '<span><b>Clubschild</b><small>Vorm, kleur en symbool</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></section>') +
+    '<section class="ad-kaart cp-lijst cp-bh"><h3 style="margin-top:12px">Leden</h3>' + (l.map(function (id) { return '<div class="cp-lid">' + pfFoto(id) + '<span><b>' + esc(nameOf(id)) + '</b></span><button type="button" class="cp-weg" data-cp-uit="' + id + '" aria-label="Verwijder ' + esc(nameOf(id)) + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>'; }).join('') || '<p class="cp-noot">Nog geen andere leden.</p>') + '</section>' +
+    '<p class="cp-noot">Alleen jij ziet deze tab. Verlaat je de club, dan neemt wie het langst lid is ze over.</p>';
+}
+function clubNaam(g) {
+  var n = $('cpNaam').value.trim(); if (!n) { meld('groep', 'Geef je club een naam'); return; } if (n === g.name) { meld('groep', 'Dat is al de naam'); return; }
+  $('cpNaam').blur(); q(SB.rpc('club_naam', { p_group: g.id, p_naam: n })).then(function (r) { g.name = r || n; renderGroups(); renderBoardControls(); meld('groep', g.name, 'Nieuwe naam bewaard.'); }, function (e) { meldFout(e); });
+}
+function clubLidWeg(g, id) {
+  vraag('weg', nameOf(id) + ' verwijderen?', 'De club krijgt dan ook een nieuwe code.', 'Verwijder', 'Nee').then(function (ja) {
+    if (ja) q(SB.rpc('club_lid_weg', { p_group: g.id, p_lid: id })).then(function (code) { meld('groep', nameOf(id) + ' is geen lid meer', code ? 'Nieuwe code: ' + code : ''); return cloudLoadSocial(); }).then(renderProfile, function (e) { meldFout(e); });
+  });
 }
 /* de beste van de club per onderdeel, en wat jullie samen haalden */
 function cpRecords(ids, per) {
@@ -6865,7 +6896,8 @@ function cpRecords(ids, per) {
   return '<section class="ad-kaart vp-blok"><h3>Samen gehaald</h3><div class="vp-tel">' + [[fmtPts(som('hits')), 'goede slagen'], [uur > 0 && uur < 1 ? Math.max(1, Math.round(uur * 60)) + ' min' : fmtPts(Math.floor(uur)) + ' uur', 'gespeeld'], [fmtPts(som('winst')), 'gewonnen wedstrijden'], [fmtPts(som('tro')), 'trofeeën']].map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div></section><section class="ad-kaart cp-lijst"><h3>Clubrecords</h3>' + rec + '</section>';
 }
 function clubWeg(id) {
-  vraag('weg', 'Club verlaten?', 'Je staat dan niet meer in het klassement.', 'Verlaat').then(function (ja) { if (ja) q(SB.rpc('leave_group', { p_group: id })).then(cloudLoadSocial).then(renderProfile, function (e) { meldFout(e); }); });
+  var g = CLOUD.groups.filter(function (x) { return x.id === id; })[0];
+  vraag('weg', 'Club verlaten?', g && clubMaker(g) && clubIds(g).length > 1 ? 'Wie het langst lid is, neemt de club over.' : 'Je staat dan niet meer in het klassement.', 'Verlaat').then(function (ja) { if (ja) q(SB.rpc('leave_group', { p_group: id })).then(cloudLoadSocial).then(renderProfile, function (e) { meldFout(e); }); });
 }
 function bindClubPagina() {
   $('cpX').addEventListener('click', cpSluit);
@@ -6875,8 +6907,10 @@ function bindClubPagina() {
     if (e.target === this) { cpSluit(); return; }
     var b = e.target.closest('[data-cptab]'), g = cpClub(); if (!g) return; if (b) { CP.tab = b.getAttribute('data-cptab'); cpTeken(); return; }
     b = e.target.closest('[data-cp-lid]'); if (b) { vpOpen(b.getAttribute('data-cp-lid')); return; }
+    b = e.target.closest('[data-cp-uit]'); if (b) { clubLidWeg(g, b.getAttribute('data-cp-uit')); return; }
     b = e.target.closest('[data-cp]'); if (!b) return; var wat = b.getAttribute('data-cp');
     if (wat === 'schild') seOpen(g.id);
+    else if (wat === 'naam') clubNaam(g);
     else if (wat === 'nodig') deel(groepTekst(g));
     else if (wat === 'code') { if (navigator.clipboard) navigator.clipboard.writeText(g.code).then(function () { meld('kopie', 'Clubcode gekopieerd', 'Plak hem in een bericht.'); }, function () {}); }
     else if (wat === 'alles') { CP.alles = true; cpTeken(); }
@@ -7512,7 +7546,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 162, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 163, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

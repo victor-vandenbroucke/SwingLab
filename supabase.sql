@@ -1069,6 +1069,62 @@ $$;
 revoke all on function public.cancel_challenge(uuid) from public, anon;
 grant execute on function public.cancel_challenge(uuid) to authenticated;
 
+-- ============================================================
+--  VERSIE 163: ALLEEN DE MAKER PAST DE CLUB AAN
+--  Naam, schild en leden. Gaat de maker weg, dan neemt wie het langst lid is de club over.
+-- ============================================================
+create or replace function public.club_van_mij(p_group uuid) returns void
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not_logged_in'; end if;
+  if not exists (select 1 from groups g join group_members m on m.group_id = g.id and m.user_id = g.created_by where g.id = p_group and g.created_by = auth.uid()) then raise exception 'not_allowed'; end if;
+end;
+$$;
+create or replace function public.club_schild(p_group uuid, p_schild text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.club_van_mij(p_group);
+  if p_schild is null or length(p_schild) > 60 or p_schild !~ '^[a-z]+(\.[a-z]+){4}$' then raise exception 'bad_schild'; end if;
+  update groups set schild = p_schild where id = p_group;
+end;
+$$;
+create or replace function public.club_naam(p_group uuid, p_naam text) returns text
+language plpgsql security definer set search_path = public as $$
+declare n text := left(trim(coalesce(p_naam, '')), 60);
+begin
+  perform public.club_van_mij(p_group);
+  if n = '' then raise exception 'bad_name'; end if;
+  update groups set name = n where id = p_group;
+  return n;
+end;
+$$;
+-- een lid verwijderen: de club krijgt meteen een nieuwe code, anders kan die persoon gewoon terugkomen
+create or replace function public.club_lid_weg(p_group uuid, p_lid uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text;
+begin
+  perform public.club_van_mij(p_group);
+  if p_lid is null or p_lid = auth.uid() then raise exception 'not_allowed'; end if;
+  delete from group_members where group_id = p_group and user_id = p_lid;
+  if not found then raise exception 'not_member'; end if;
+  update groups set code = upper(substr(encode(extensions.gen_random_bytes(6), 'hex'), 1, 6)) where id = p_group returning code into c;
+  return c;
+end;
+$$;
+create or replace function public.club_opvolger() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update groups g set created_by = (select m.user_id from group_members m where m.group_id = g.id order by m.joined_at, m.user_id limit 1)
+   where g.id = old.group_id and (g.created_by is null or g.created_by = old.user_id)
+     and exists (select 1 from group_members m where m.group_id = g.id);
+  return null;
+end;
+$$;
+drop trigger if exists club_opvolger on public.group_members;
+create trigger club_opvolger after delete on public.group_members for each row execute function public.club_opvolger();
+revoke all on function public.club_van_mij(uuid), public.club_schild(uuid, text), public.club_naam(uuid, text), public.club_lid_weg(uuid, uuid), public.club_opvolger() from public, anon, authenticated;
+grant execute on function public.club_schild(uuid, text), public.club_naam(uuid, text), public.club_lid_weg(uuid, uuid) to authenticated;
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

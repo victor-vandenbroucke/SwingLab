@@ -2020,7 +2020,7 @@ body.modal-open #rol{overflow-y:hidden}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 152</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 153</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -5644,6 +5644,10 @@ function cloudErr(e) {
   if (/code_not_found/.test(m)) return 'Die code bestaat niet. Controleer hem nog eens.';
   if (/own_code/.test(m)) return 'Dat is je eigen vriendcode.';
   if (/challenge_not_open/.test(m)) return 'Deze uitdaging is al afgelopen.';
+  var wacht = /only request this after (\d+) second/i.exec(m);   /* tussen twee mails naar dezelfde speler zit een minuut */
+  if (wacht) return 'Er is net al een mail verstuurd. Wacht nog ' + wacht[1] + (wacht[1] === '1' ? ' seconde.' : ' seconden.');
+  if (/email rate limit/i.test(m)) return 'Er zijn nu te veel mails verstuurd. Probeer het over een uur opnieuw.';
+  if (/email address.*not authorized/i.test(m)) return 'Naar dit adres kan nu geen mail vertrekken.';
   if (/rate limit|too many/i.test(m)) return 'Even te veel pogingen. Probeer het over een minuutje opnieuw.';
   if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Geen verbinding. Controleer je internet.';
   if (/JWT|token|session|not authenticated|Niet ingelogd/i.test(m)) return 'Je sessie is verlopen. Log uit en opnieuw in.';
@@ -5933,7 +5937,7 @@ function renderAdmin() {
       '<div class="adquick"><span>Snel punten erbij</span><button type="button" data-add="1000">+1k</button><button type="button" data-add="10000">+10k</button><button type="button" data-add="100000">+100k</button></div>' +
       '<label class="adf">Vrijgespeeld (gescheiden door komma\'s)<textarea data-f="unlocked" rows="2" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1">' + esc((r.unlocked_items || []).join(', ')) + '</textarea></label>' +
       '<p class="addraagt">Draagt: ' + esc([r.shirt, r.shorts, r.shoes, r.hair, r.extra].filter(Boolean).join(', ') || 'standaard') + '</p>' +
-      '<div class="adacts"><button type="button" class="adsave" data-save="' + r.id + '">Opslaan</button><button type="button" class="adreset" data-reset="' + r.id + '">Herstelmail sturen</button><button type="button" class="addel" data-del="' + r.id + '">Account verwijderen</button></div></div></details>';
+      '<div class="adacts"><button type="button" class="adsave" data-save="' + r.id + '">Opslaan</button><button type="button" class="adreset" data-reset="' + r.id + '">Herstelmail sturen</button><button type="button" class="addel" data-del="' + r.id + '">Account verwijderen</button></div><p class="addraagt">Herstelmail: voor wie zijn wachtwoord vergeten is.</p></div></details>';
   }).join('') || '<p class="sheet-p">Geen spelers gevonden.</p>';
 }
 function adminSave(id, card) {
@@ -6283,7 +6287,7 @@ function bindGate() {
     var email = $('gEmail').value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { meld('mail', 'Vul eerst je e-mailadres in'); return; }
     sbInit().then(function () { return q(SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); })
-      .then(function () { meld('mail', 'Check je mail', 'Daar staat een nieuwe link in.'); }, function (er) { meldFout(er); });
+      .then(function () { meld('mail', 'Check je mail', 'Kies via de link een nieuw wachtwoord. Kijk ook bij spam.', 8000); }, function (er) { meldFout(er); });
   });
   $('gSignupForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -6342,7 +6346,7 @@ function bindProfile() {
     var email = $('authEmail').value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { meld('mail', 'Vul eerst je e-mailadres in'); return; }
     sbInit().then(function () { return q(SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); })
-      .then(function () { meld('mail', 'Check je mail', 'Kies via de link een nieuw wachtwoord.', 6000); }, function (e) { meldFout(e); });
+      .then(function () { meld('mail', 'Check je mail', 'Kies via de link een nieuw wachtwoord. Kijk ook bij spam.', 8000); }, function (e) { meldFout(e); });
   });
   $('recoverForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -6487,12 +6491,13 @@ function bind() {
     var b = e.target.closest('[data-save]'); if (b) adminSave(b.getAttribute('data-save'), b.closest('.adcard'));
     var rs = e.target.closest('[data-reset]'); if (rs) {
       var rid = rs.getAttribute('data-reset');
-      vraag('mail', 'Herstelmail sturen?', 'Naar het e-mailadres van deze speler.', 'Verstuur').then(function (ja) { if (!ja) return;
-      rs.disabled = true; var oud = rs.textContent; rs.textContent = 'Bezig…';
-      SB.rpc('admin_email_of', { p_id: rid }).then(function (r) { if (r.error) throw r.error; if (!r.data) throw new Error('Geen e-mailadres gevonden'); return SB.auth.resetPasswordForEmail(r.data, { redirectTo: location.origin + location.pathname }); })
-        .then(function (r) { if (r && r.error) throw r.error; meld('mail', 'Herstelmail verstuurd'); })
+      vraag('mail', 'Herstelmail sturen?', 'Met een link voor een nieuw wachtwoord.', 'Verstuur').then(function (ja) { if (!ja) return;
+      rs.disabled = true; var oud = rs.textContent, adres = '', klaar = false; rs.textContent = 'Bezig…';
+      SB.rpc('admin_email_of', { p_id: rid }).then(function (r) { if (r.error) throw r.error; if (!r.data) throw new Error('Geen e-mailadres gevonden'); adres = r.data; return SB.auth.resetPasswordForEmail(r.data, { redirectTo: location.origin + location.pathname }); })
+        .then(function (r) { if (r && r.error) throw r.error; klaar = true; meld('mail', 'Herstelmail verstuurd', 'Naar ' + adres + '. Kijk ook bij spam.', 8000); })
         .catch(function (er) { meldFout(er); })
-        .then(function () { rs.disabled = false; rs.textContent = oud; });
+        /* een tweede mail kan pas na een minuut: zolang blijft de knop uit */
+        .then(function () { var terug = function () { rs.disabled = false; rs.textContent = oud; }; if (klaar) { rs.textContent = 'Verstuurd'; setTimeout(terug, 61000); } else terug(); });
       });
       return;
     }
@@ -6636,7 +6641,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 152, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 153, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

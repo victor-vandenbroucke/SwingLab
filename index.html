@@ -1860,6 +1860,33 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 .meld:not([hidden])+.md-top{display:block}
 /* versie 149: ook bij elk open venster, anders houdt Safari de kleur vast die er voor het venster stond */
 body:has(>.backdrop:not([hidden])) .md-top,.md-top.even{display:block}
+/* ---------- VERSIE 151: de pagina zelf schuift nooit, alleen #rol (de iPhone sleepte de balk onderaan soms mee) ---------- */
+html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+body{padding-top:0!important}
+#rol{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);scroll-padding-top:env(safe-area-inset-top,0px);outline:none}
+body.modal-open #rol{overflow-y:hidden}
+/* trofeeën in Voortgang */
+.tr-som{display:flex;align-items:baseline;gap:8px;margin:0 4px 10px;font-size:15px;color:var(--ink2)}
+.tr-som b{font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:34px;line-height:1;color:var(--ink)}
+.tr-metaal{display:flex;gap:3px;height:12px;margin:0 4px;border-radius:99px;overflow:hidden}
+.tr-metaal i{min-width:6px;background:var(--mk)}
+.tr-metaal .rest{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.tr-tk{margin:20px 4px 10px;font-size:14px;font-weight:700;color:var(--ink2)}
+.tr-kaart{display:flex;align-items:center;gap:13px;box-sizing:border-box;width:100%;margin:0 0 8px;padding:12px 14px 12px 12px;border-radius:20px;text-align:left;color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.tr-kaart .tr-ic{flex:none;display:flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:16px;background:color-mix(in srgb,var(--mk) 28%,transparent);color:var(--md)}
+.tr-kaart .tr-ic .li{width:26px;height:26px}
+.tr-wat{flex:1;min-width:0}
+.tr-wat b{display:block;font-size:16px;font-weight:700;line-height:1.2}
+.tr-wat small{display:block;margin:2px 0 8px;font-size:13px;color:var(--ink2)}
+.tr-wat small:last-child{margin-bottom:0}
+.tr-wat .vg-balk{display:block;height:7px}
+.tr-wat .vg-balk i{background:linear-gradient(90deg,var(--md),var(--mk))}
+.tr-kaart em{flex:none;min-width:44px;text-align:right;font-style:normal;font-family:var(--num);font-variation-settings:"wdth" 108;font-weight:800;font-size:17px}
+#view-stats .tr-naar{margin-top:14px;padding:17px 18px;font-size:17px;border-radius:20px}
+.tr-naar span{flex:1;text-align:left}
+.tr-naar .li{width:23px;height:23px;stroke-width:2.2}
+@media (max-width:359px){.tr-kaart{gap:10px;padding:11px 10px}.tr-kaart .tr-ic{width:42px;height:42px;border-radius:14px}.tr-kaart .tr-ic .li{width:22px;height:22px}.tr-wat b{font-size:15px}.tr-wat small{font-size:12px}.tr-kaart em{min-width:38px;font-size:15px}#view-stats .tr-naar{padding:15px 14px;font-size:15px}.tr-naar .li{width:20px;height:20px}}
+@media (prefers-color-scheme:dark){.tr-kaart{background:var(--kuil)}.tr-kaart .tr-ic{background:color-mix(in srgb,var(--mk) 20%,transparent);color:var(--ml)}}
 </style>
 </head>
 <body>
@@ -1867,6 +1894,8 @@ body:has(>.backdrop:not([hidden])) .md-top,.md-top.even{display:block}
 <div class="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <!-- ============ VANDAAG ============ -->
+<!-- versie 151: alleen dit vak schuift, nooit de pagina zelf. Zo blijft de balk onderaan altijd staan -->
+<div id="rol">
 <main id="view-home" class="view active" aria-label="Vandaag">
   <header class="top">
     <img src="icon-192.png" alt="">
@@ -1937,7 +1966,7 @@ body:has(>.backdrop:not([hidden])) .md-top,.md-top.even{display:block}
     <div class="vg-dag" id="vgDag" aria-live="polite"></div>
     <button type="button" class="vk-b breed" id="vgTrain">Train nu</button>
   </section>
-  <section class="gcard"><h3 class="gh">Trofeeën<span class="vg-tel" id="vgTel"></span></h3><div id="vgMeds"></div></section>
+  <section class="gcard"><h3 class="gh">Trofeeën</h3><div id="vgMeds"></div></section>
   <section class="gcard" id="vgVgl"><h3 class="gh">Laatste 7 dagen<span class="vg-tel" id="vgVerschil"></span></h3><div id="vgBalken"></div></section>
   <section class="gcard" id="vgRec"><h3 class="gh">Jouw records</h3><div class="vg-recs" id="vgRecs"></div></section>
   <section class="gcard" id="vgSes"><h3 class="gh">Laatste trainingen</h3><div id="sessionList"></div></section>
@@ -1984,7 +2013,7 @@ body:has(>.backdrop:not([hidden])) .md-top,.md-top.even{display:block}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 150</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 151</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2109,7 +2138,7 @@ body:has(>.backdrop:not([hidden])) .md-top,.md-top.even{display:block}
     </section>
   </div>
 </main>
-
+</div>
 <nav class="tabbar" aria-label="Hoofdmenu">
   <button type="button" data-view="home" aria-current="page">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Vandaag
@@ -3057,12 +3086,16 @@ function renderStats() {
   var dagen = Object.keys(days).filter(function (k) { return days[k] && days[k].s > 0; }).length, doelD = Object.keys(days).filter(function (k) { return days[k] && days[k].h >= goal; }).length;
   /* de trofee waar je het dichtst bij bent staat bovenaan, wat voltooid is onderaan */
   var meds = vgMedailles(st, dagen, doelD).sort(function (a, b) { return (a.vol ? 1 : 0) - (b.vol ? 1 : 0) || b.pct - a.pct; }), telt = meds.filter(function (m) { return m.niv; }).length;
-  $('vgTel').textContent = telt ? telt + ' van ' + meds.length : '';
-  $('vgMeds').innerHTML = meds.slice(0, 3).map(function (m) {
-    return '<div class="vg-med"><i class="tr-ic' + (m.niv ? '" style="--md:' + MED_KL[m.niv - 1][0] + ';--mk:' + MED_KL[m.niv - 1][1] + ';--ml:' + MED_KL[m.niv - 1][2] : ' uit') + '">' + vgIc(m.ic) + '</i><div><div class="vg-mk"><b>' + m.naam + '</b><span>' + (m.vol ? 'Voltooid' : m.niv ? 'Niveau ' + m.niv : '') + '</span></div>' +
-      (m.vol ? '' : '<div class="vg-balk"><i style="width:' + m.pct + '%"></i></div>') +
-      '<small>' + medNog(m) + '</small></div></div>';
-  }).join('') + '<button type="button" class="bd-alles" data-vgmeds="1">Toon alle trofeeën</button>';
+  /* versie 151: hoeveel je er hebt (balk in de metaalkleuren van je niveaus), de drie dichtstbijzijnde en een duidelijke knop naar de hal */
+  var kleur = function (k) { return '--md:' + MED_KL[k][0] + ';--mk:' + MED_KL[k][1] + ';--ml:' + MED_KL[k][2]; };
+  $('vgMeds').innerHTML = '<p class="tr-som"><b>' + telt + '</b><span>van ' + meds.length + ' trofeeën behaald</span></p><div class="tr-metaal" aria-hidden="true">' +
+    MED_KL.map(function (x, k) { var n = meds.filter(function (m) { return m.niv === k + 1; }).length; return n ? '<i style="flex:' + n + ';' + kleur(k) + '"></i>' : ''; }).reverse().join('') + (telt < meds.length ? '<i class="rest" style="flex:' + (meds.length - telt) + '"></i>' : '') + '</div>' +
+    '<h4 class="tr-tk">' + (meds[0].vol ? 'Allemaal voltooid' : meds[0].pct ? 'Bijna van jou' : 'Begin hiermee') + '</h4>' +
+    meds.slice(0, 3).map(function (m) {
+      /* het metaal van het niveau waar je naartoe speelt */
+      return '<button type="button" class="tr-kaart" data-vgtro="' + m.id + '" style="' + kleur(m.vol ? m.niv - 1 : m.niv) + '"><i class="tr-ic">' + vgIc(m.ic) + '</i><span class="tr-wat"><b>' + m.naam + '</b><small>' + medNog(m) + '</small>' +
+        (m.vol ? '' : '<span class="vg-balk"><i style="width:' + m.pct + '%"></i></span>') + '</span>' + (m.vol ? '' : '<em>' + m.pct + '%</em>') + '</button>';
+    }).join('') + '<button type="button" class="vk-b breed tr-naar" data-vgmeds="1">' + vgIc('beker') + '<span>Bekijk alle trofeeën</span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>';
 
   var max = Math.max(som, vorig, 1), pr = vorig ? Math.round((som - vorig) / vorig * 100) : 0;
   $('vgVgl').hidden = !som && !vorig;
@@ -3093,7 +3126,7 @@ function bindVoortgang() {
     var b = e.target.closest('button'); if (!b) return;
     var dag = b.getAttribute('data-vgdag');
     if (b.id === 'vgTrain') { renderHome(); $('trainSheet').hidden = false; return; }
-    if (dag) VG.dag = +dag; else if (b.getAttribute('data-vgmeds')) { openGalerij(); return; } else if (b.getAttribute('data-vgalles')) VG.alles = true; else return;
+    if (dag) VG.dag = +dag; else if (b.getAttribute('data-vgmeds')) { openGalerij(); return; } else if (b.getAttribute('data-vgtro')) { openGalerij(); medKaart(b.getAttribute('data-vgtro')); return; } else if (b.getAttribute('data-vgalles')) VG.alles = true; else return;
     renderStats();
     /* de focus blijft op wat je koos (de knoppen worden opnieuw getekend) */
     if (dag) $('view-stats').querySelector('[data-vgdag="' + dag + '"]').focus({ preventScroll: true });
@@ -3495,7 +3528,7 @@ function startTabbalk() {
   addEventListener('resize', function () { F.x = null; plan(); });
 
   /* ===== krimpen bij naar beneden scrollen, terugkomen bij omhoog ===== */
-  var laatsteY = window.scrollY, opgeteld = 0, wisselT = 0;
+  var wisselT = 0;
   function klaarMetWissel() { clearTimeout(wisselT); balk.classList.remove('wissel'); F.x = null; plan(); }
   function zetKlein(ja) {
     if (balk.classList.contains('klein') === ja) return;
@@ -3535,7 +3568,7 @@ function showView(name) {
   if (name === 'stats') { VG.dag = 6; VG.alles = false; renderStats(); }
   if (name === 'settings') { ST.sport = ''; renderSettings(); }
   if (name === 'profile') { renderProfile(); if (ME) cloudRefresh(); }
-  window.scrollTo(0, 0);
+  $('rol').scrollTop = 0;
 }
 
 /* ---------- Training ---------- */
@@ -4996,7 +5029,7 @@ function ptrBallSVG(sport) {
 (function () {
   var PULL = 80, y0 = null, d = 0, busy = false;
   function blocked() {
-    return busy || window.scrollY > 0 || document.body.style.overflow === 'hidden' || !$('authGate').hidden ||
+    return busy || $('rol').scrollTop > 0 || document.body.style.overflow === 'hidden' || !$('authGate').hidden ||
       !!document.querySelector('.backdrop:not([hidden])') || ($('train') && !$('train').hidden) || ($('tvplay') && !$('tvplay').hidden);
   }
   function show(dist) {
@@ -5006,7 +5039,7 @@ function ptrBallSVG(sport) {
     el.classList.toggle('ready', dist >= PULL);
   }
   addEventListener('touchstart', function (e) { if (blocked() || e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; d = 0; $('ptrBall').innerHTML = ptrBallSVG(data.settings.sport); $('ptr').classList.remove('back'); $('ptr').classList.remove('off'); }, { passive: true });
-  addEventListener('touchmove', function (e) { if (y0 == null) return; d = e.touches[0].clientY - y0; if (d <= 0 || window.scrollY > 0) { d = 0; return; } show(d); }, { passive: true });
+  addEventListener('touchmove', function (e) { if (y0 == null) return; d = e.touches[0].clientY - y0; if (d <= 0 || $('rol').scrollTop > 0) { d = 0; return; } show(d); }, { passive: true });
   addEventListener('touchend', function () {
     if (y0 == null) return; y0 = null;
     var el = $('ptr');
@@ -5021,13 +5054,11 @@ function ptrBallSVG(sport) {
 })();
 /* ---------- een venster bovenop: het scherm eronder ligt vast (alleen het venster scrolt) ---------- */
 (function () {
-  var locked = false, y = 0;
+  var locked = false;
   function anyOpen() { return !!document.querySelector('.backdrop:not([hidden])'); }
   function sync() {
     var on = anyOpen(); if (on === locked) return; locked = on;
-    var b = document.body;
-    if (on) { y = window.scrollY; b.style.position = 'fixed'; b.style.top = -y + 'px'; b.style.left = '0'; b.style.right = '0'; b.style.width = '100%'; b.classList.add('modal-open'); }
-    else { b.style.position = ''; b.style.top = ''; b.style.left = ''; b.style.right = ''; b.style.width = ''; b.classList.remove('modal-open'); window.scrollTo(0, y); }
+    document.body.classList.toggle('modal-open', on);   /* #rol staat dan stil (CSS) en onthoudt zelf waar je was */
   }
   var mo = new MutationObserver(sync);
   function watch() { Array.prototype.forEach.call(document.querySelectorAll('.backdrop'), function (el) { mo.observe(el, { attributes: true, attributeFilter: ['hidden'] }); }); sync(); }
@@ -5112,7 +5143,14 @@ function ddEnhance(root) {
   });
 }
 setInterval(function () { Array.prototype.forEach.call(document.querySelectorAll('select[data-dd]'), ddSync); }, 1000);
-addEventListener('scroll', ddClose, { passive: true });
+$('rol').addEventListener('scroll', ddClose, { passive: true });
+/* versie 151: het toetsenbord van de iPhone kan de pagina verschoven achterlaten; dan staat de balk scheef. Zet ze terug zodra je klaar bent met typen */
+(function () {
+  function typt() { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
+  function terug() { setTimeout(function () { if (!typt()) window.scrollTo(0, 0); }, 120); }
+  addEventListener('focusout', terug); addEventListener('scroll', function (e) { if (e.target === document) terug(); }, { passive: true });
+  if (window.visualViewport) visualViewport.addEventListener('resize', terug);
+})();
 /* ---------- live gegevens: ophalen zodra je een tab opent of iets doet (geen zware achtergrondsync) ---------- */
 var LIVE = { at: 0 };
 function liveRefresh(force) {
@@ -6589,7 +6627,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 150, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 151, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

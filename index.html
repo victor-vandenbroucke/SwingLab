@@ -2221,15 +2221,14 @@ html.vol,html.vol body{height:100vh;height:100lvh}
 @media (max-height:480px){.dial .unit{font-size:11px}}
 @media (max-width:350px){#rankSheet .rk-kop{column-gap:10px;padding:16px 14px}#rankSheet .rk-kop-emb{width:44px;height:44px}#rankSheet .rk-kop-naam b{font-size:20px}#rankSheet .rk-kop-naam small{font-size:12px}#rankSheet .rk-kop-sp b{font-size:22px}#vpTitel{font-size:19px}}
 .pf-act.admin{box-shadow:none}   /* versie 183: geen witte rand op de zwarte knop */
-/* ---------- VERSIE 188: zachte bovenkant, lang en geleidelijk zoals bij Instagram (vraag van Victor; vervangt 187) ----------
-   Wat naar boven schuift, vervaagt over 96 px en is helemaal weg waar de statusbalk begint: daar kan de iPhone zelf een rand trekken.
-   Absolute, nooit fixed: zie .md-top. In rust is de waas er niet (--o = 0), want de titels staan 34 px onder de statusbalk. Na 34 px scrollen is ze er helemaal.
-   Het wazige deel (i) stopt voor de statusbalk: anders trekt het kleur van eronder tot tegen de rand en zie je daar toch een lijntje. */
-.bk-waas{--s:env(safe-area-inset-top,0px);position:absolute;left:0;right:0;top:0;height:calc(var(--s) + 96px);z-index:39;pointer-events:none}
+/* ---------- VERSIE 189: zachte bovenkant vanaf de eerste pixel, zoals bij Instagram (vraag van Victor; vervangt 187 en 188) ----------
+   Op de allereerste pixel van het scherm is alles weg, en dat loopt geleidelijk uit tot 44 px onder de statusbalk. Wat wegschuift, zie je dus nog zacht achter het Dynamic Island.
+   Absolute, nooit fixed: zie .md-top. In rust is de waas er niet (--o = 0). Na 34 px scrollen is ze er helemaal. */
+.bk-waas{--s:env(safe-area-inset-top,0px);position:absolute;left:0;right:0;top:0;height:calc(var(--s) + 44px);z-index:39;pointer-events:none}
 .bk-waas i,.bk-waas::after{position:absolute;inset:0;opacity:var(--o,0)}
-.bk-waas i:nth-child(1){-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);-webkit-mask-image:linear-gradient(0deg,transparent 0,rgba(0,0,0,.12) 12px,rgba(0,0,0,.5) 30px,rgba(0,0,0,.88) 46px,#000 58px,#000 66px,rgba(0,0,0,.5) 78px,transparent 90px);mask-image:linear-gradient(0deg,transparent 0,rgba(0,0,0,.12) 12px,rgba(0,0,0,.5) 30px,rgba(0,0,0,.88) 46px,#000 58px,#000 66px,rgba(0,0,0,.5) 78px,transparent 90px)}
-.bk-waas i:nth-child(2){-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(0deg,transparent 28px,rgba(0,0,0,.12) 38px,rgba(0,0,0,.5) 52px,#000 66px,rgba(0,0,0,.5) 76px,transparent 86px);mask-image:linear-gradient(0deg,transparent 28px,rgba(0,0,0,.12) 38px,rgba(0,0,0,.5) 52px,#000 66px,rgba(0,0,0,.5) 76px,transparent 86px)}
-.bk-waas::after{content:"";--b:var(--topband,var(--topc,var(--bg)));background-image:linear-gradient(0deg,transparent 0,color-mix(in srgb,var(--b) 1.1%,transparent) 6px,color-mix(in srgb,var(--b) 4.3%,transparent) 12px,color-mix(in srgb,var(--b) 9.2%,transparent) 18px,color-mix(in srgb,var(--b) 15.6%,transparent) 24px,color-mix(in srgb,var(--b) 23.2%,transparent) 30px,color-mix(in srgb,var(--b) 31.6%,transparent) 36px,color-mix(in srgb,var(--b) 40.7%,transparent) 42px,color-mix(in srgb,var(--b) 50.0%,transparent) 48px,color-mix(in srgb,var(--b) 59.3%,transparent) 54px,color-mix(in srgb,var(--b) 68.4%,transparent) 60px,color-mix(in srgb,var(--b) 76.8%,transparent) 66px,color-mix(in srgb,var(--b) 84.4%,transparent) 72px,color-mix(in srgb,var(--b) 90.8%,transparent) 78px,color-mix(in srgb,var(--b) 95.7%,transparent) 84px,color-mix(in srgb,var(--b) 98.9%,transparent) 90px,color-mix(in srgb,var(--b) 100.0%,transparent) 96px,var(--b) 97px)}
+.bk-waas i:nth-child(1){-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,rgba(0,0,0,.6) 68%,rgba(0,0,0,.2) 86%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 45%,rgba(0,0,0,.6) 68%,rgba(0,0,0,.2) 86%,transparent)}
+.bk-waas i:nth-child(2){-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.85) 25%,rgba(0,0,0,.45) 48%,rgba(0,0,0,.12) 66%,transparent 80%);mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.85) 25%,rgba(0,0,0,.45) 48%,rgba(0,0,0,.12) 66%,transparent 80%)}
+.bk-waas::after{content:"";--b:var(--topband,var(--topc,var(--bg)));background-image:linear-gradient(0deg,color-mix(in srgb,var(--b) 0.0%,transparent) 0.00%,color-mix(in srgb,var(--b) 1.1%,transparent) 6.25%,color-mix(in srgb,var(--b) 4.3%,transparent) 12.50%,color-mix(in srgb,var(--b) 9.2%,transparent) 18.75%,color-mix(in srgb,var(--b) 15.6%,transparent) 25.00%,color-mix(in srgb,var(--b) 23.2%,transparent) 31.25%,color-mix(in srgb,var(--b) 31.6%,transparent) 37.50%,color-mix(in srgb,var(--b) 40.7%,transparent) 43.75%,color-mix(in srgb,var(--b) 50.0%,transparent) 50.00%,color-mix(in srgb,var(--b) 59.3%,transparent) 56.25%,color-mix(in srgb,var(--b) 68.4%,transparent) 62.50%,color-mix(in srgb,var(--b) 76.8%,transparent) 68.75%,color-mix(in srgb,var(--b) 84.4%,transparent) 75.00%,color-mix(in srgb,var(--b) 90.8%,transparent) 81.25%,color-mix(in srgb,var(--b) 95.7%,transparent) 87.50%,color-mix(in srgb,var(--b) 98.9%,transparent) 93.75%,color-mix(in srgb,var(--b) 100.0%,transparent) 100.00%)}
 /* inloggen, trainen en spelen met laptop liggen erboven: daar komt de waas pas als je scrolt */
 body:has(.is-gerold:not([hidden])) .bk-waas{z-index:210;--o:var(--o2,0)!important}
 /* de kleur van de achtergrond zelf loopt ook zonder knik verder onder de statusbalk */
@@ -2344,7 +2343,7 @@ body::before{--s:env(safe-area-inset-top,0px);--b:var(--topband,var(--topc));bac
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 188</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 189</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -6223,7 +6222,7 @@ function gateLeeg() { $('gPass').value = ''; $('gSPass').value = ''; GATE.pass =
 function gatePage(signup) { $('gateLogin').hidden = !!signup; $('gateSignup').hidden = !signup; }
 function onAuth(ev, session) {
   if (ev === 'PASSWORD_RECOVERY' && !herstelUit.klaar) RECOVERING = true;
-  var u = session && session.user; TERUG.wacht = false;
+  var u = session && session.user; TERUG.wacht = false; ZIEN.tok = session && session.access_token || '';
   if (!u && RECOVERING && !MAILCODE && (ev === 'INITIAL' || ev === 'SIGNED_OUT')) RECOVERING = false;
   if (u) gateShow(false);
   else if ((ev === 'INITIAL_SESSION' || ev === 'INITIAL' || ev === 'SIGNED_OUT') && !RECOVERING) {
@@ -6370,14 +6369,14 @@ function cloudSyncStats() {
     if (rij && rij.stats) data.stats = combineStats([data.stats, rij.stats]);
     delete data.meta.haalRij; saveLocal();
   });
-  return eerst.then(function () { if (ME !== me) throw new Error('ander account'); return q(SB.from('device_stats').upsert({ user_id: me.id, device_id: DEVICE_ID, stats: data.stats, updated_at: new Date().toISOString() })); })
+  return eerst.then(function () { if (ME !== me) throw new Error('ander account'); return q(SB.from('device_stats').upsert({ user_id: me.id, device_id: DEVICE_ID, stats: data.stats, updated_at: zienNu() })); })
     .then(function () { return q(SB.from('device_stats').select('device_id, stats').eq('user_id', me.id).neq('device_id', DEVICE_ID)); })
     .then(function (rows) { if (ME === me) { CLOUD.others = (rows || []).map(function (r) { return r.stats; }); CLOUD.syncedAt = Date.now();
       var w = laatstGewist(CLOUD.others); if (w > (+data.stats.wis || 0) && !T && !TVS) { data.stats = naWis(data.stats, w); saveLocal(); cloudSoon(); } } });
 }
 function cloudPushStats() {
   if (!ME || !SB || data.meta.haalRij || data.meta.owner !== ME.id) return;
-  SB.from('device_stats').upsert({ user_id: ME.id, device_id: DEVICE_ID, stats: data.stats, updated_at: new Date().toISOString() })
+  SB.from('device_stats').upsert({ user_id: ME.id, device_id: DEVICE_ID, stats: data.stats, updated_at: zienNu() })
     .then(function (r) { if (!r.error) CLOUD.syncedAt = Date.now(); });
 }
 /* zuinig bewaren: alleen bij een echte wijziging, gebundeld, en zonder wat de server zelf bijhoudt (punten, SP, items) */
@@ -6912,15 +6911,31 @@ function naarDeel(id, punt) { $(id).open = true; if (punt) dlKies(id, 'nieuw'); 
 /* ---------- VERSIE 155: vrienden online, net weg of niet online, en een eigen pagina per vriend ----------
    De app zet elke halve minuut het tijdstip op je eigen rij in device_stats, zolang ze in beeld is. Vrienden mogen die rij al lezen: geen SQL nodig.
    Versie 178 (vraag van Victor): wie op Profiel, een vriend of een club kijkt, ziet het elke 5 seconden opnieuw. Alleen dan, zodat de database licht belast blijft. */
-var ZIEN = { klop: 0, at: 0, map: null }, VP = { id: '', tab: 'twee', data: {}, fout: false };
-var ZIEN_AAN = 85000, ZIEN_WEG = 30 * 60000;
+var ZIEN = { klop: 0, at: 0, map: null, tok: '', weg: null, wegAt: 0 }, VP = { id: '', tab: 'twee', data: {}, fout: false };
+var ZIEN_AAN = 75000, ZIEN_WEG = 30 * 60000;
 function zienKlop() {
   if (!loggedIn() || document.hidden || Date.now() - ZIEN.klop < 28000) return;
-  ZIEN.klop = Date.now(); zienZet(ZIEN.klop);
+  var me = ME, nu = ZIEN.klop = Date.now(), zet = function () { if (ME === me && !document.hidden) zienZet(nu); };
+  if (ZIEN.weg) ZIEN.weg.then(zet); else zet();   /* eerst moet 'ik ben weg' van daarnet aangekomen zijn, anders komt dat er nog achteraan */
 }
 function zienZet(t) { SB.from('device_stats').update({ updated_at: new Date(t).toISOString() }).eq('user_id', ME.id).eq('device_id', DEVICE_ID).then(function () {}, function () {}); }
-/* app weg: meteen zeggen, anders blijf je nog anderhalve minuut op Online staan */
-function zienDag() { if (!loggedIn()) return; ZIEN.klop = 0; zienZet(Date.now() - ZIEN_AAN); }
+/* App weg: meteen zeggen, anders blijf je nog ruim een minuut op Online staan.
+   Versie 189: een iPhone legt de app dan direct stil, en de gewone weg via SB (eerst je sessie nakijken, dan pas versturen) was te traag: het bericht kwam vaak nooit aan.
+   Daarom rechtstreeks met keepalive: de browser verstuurt het dan zelf verder, ook als de app al dicht is. */
+function zienDag() {
+  if (!loggedIn() || Date.now() - ZIEN.wegAt < 1500) return;
+  var c = sbConfig(), t = Date.now() - ZIEN_AAN; ZIEN.klop = 0; ZIEN.wegAt = Date.now();
+  if (!c || !ZIEN.tok) { zienZet(t); return; }
+  var klaar = function () { if (ZIEN.weg === weg) ZIEN.weg = null; }, weg;
+  try {
+    weg = Promise.race([(window.omwegFetch || fetch)(c.url.replace(/\/$/, '') + '/rest/v1/device_stats?user_id=eq.' + ME.id + '&device_id=eq.' + encodeURIComponent(DEVICE_ID), {
+      method: 'PATCH', keepalive: true, headers: { apikey: c.anonKey, Authorization: 'Bearer ' + ZIEN.tok, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ updated_at: new Date(t).toISOString() })
+    }), new Promise(function (r) { setTimeout(r, 3000); })]).then(klaar, klaar); ZIEN.weg = weg;
+  } catch (e) { zienZet(t); }
+}
+/* tijdstip bij het bewaren van je slagen: gebeurt dat nog net na het weggaan, dan mag dat je niet opnieuw op Online zetten */
+function zienNu() { return new Date(document.hidden ? Date.now() - ZIEN_AAN : Date.now()).toISOString(); }
+function zienTerug() { if (document.hidden) return; ZIEN.wegAt = 0; zienKlop(); ZIEN.at = 0; zienHaal(); }
 /* zie je nu iemand zijn bolletje? Niet tijdens het spelen */
 function zienKijkt() { return !T && !TVS && ($('view-profile').classList.contains('active') || !!VP.id || !!CP.id); }
 function zienHaal() {
@@ -6949,7 +6964,8 @@ function geleden(t) {
 function datumLang(t) { var d = new Date(t), o = { day: 'numeric', month: 'long' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('nl-BE', o); }
 function zienHTML(id) { var z = zienStand(id); return z ? '<span class="zien ' + z[0] + '"><i></i>' + z[1] + '</span>' : ''; }
 setInterval(function () { zienKlop(); if (document.hidden || !loggedIn() || !zienKijkt()) return; zienHaal(); loadPlaying(); }, 5000);
-document.addEventListener('visibilitychange', function () { if (document.hidden) zienDag(); else { zienKlop(); ZIEN.at = 0; zienHaal(); } });
+document.addEventListener('visibilitychange', function () { if (document.hidden) zienDag(); else zienTerug(); });
+addEventListener('pagehide', zienDag); addEventListener('pageshow', function (e) { if (e.persisted) zienTerug(); });   /* de app helemaal gesloten, of teruggehaald */
 
 /* ---------- VERSIE 156: de vriendpagina met het racket van je vriend in 3D (tot versie 160 de speler), en drie tabs: Jullie twee, Trofeeën, Duels (vraag van Victor: leuker en meer overzicht) ---------- */
 function vpOpen(id) {
@@ -7715,9 +7731,9 @@ function bindProfile() {
     }, function (e) { meKan(); meldFout(e); });
   });
   $('meLogout').addEventListener('click', function () {
-    vraag('uit', 'Uitloggen?', 'Je gegevens blijven bewaard.', 'Log uit').then(function (ja) { if (ja) SB.auth.signOut({ scope: 'local' }).then(function (r) {   /* alleen dit toestel */
+    vraag('uit', 'Uitloggen?', 'Je gegevens blijven bewaard.', 'Log uit').then(function (ja) { if (ja) { zienDag(); SB.auth.signOut({ scope: 'local' }).then(function (r) {   /* alleen dit toestel */
       if (r && r.error) { try { localStorage.removeItem('swinglab.auth'); } catch (e) {} location.reload(); return; }   /* geen internet: toch echt uitgelogd op dit toestel */
-      meld('uit', 'Uitgelogd', 'Tot op de baan!'); gateShow(true); gatePage(false); }); });
+      meld('uit', 'Uitgelogd', 'Tot op de baan!'); gateShow(true); gatePage(false); }); } });
   });
   $('meDelete').addEventListener('click', deleteAccount);
   bindVrienden();
@@ -7919,7 +7935,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 188, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 189, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

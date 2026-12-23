@@ -1887,6 +1887,13 @@ body.modal-open #rol{overflow-y:hidden}
 .tr-naar .li{width:23px;height:23px;stroke-width:2.2}
 @media (max-width:359px){.tr-kaart{gap:10px;padding:11px 10px}.tr-kaart .tr-ic{width:42px;height:42px;border-radius:14px}.tr-kaart .tr-ic .li{width:22px;height:22px}.tr-wat b{font-size:15px}.tr-wat small{font-size:12px}.tr-kaart em{min-width:38px;font-size:15px}#view-stats .tr-naar{padding:15px 14px;font-size:15px}.tr-naar .li{width:20px;height:20px}}
 @media (prefers-color-scheme:dark){.tr-kaart{background:var(--kuil)}.tr-kaart .tr-ic{background:color-mix(in srgb,var(--mk) 20%,transparent);color:var(--ml)}}
+/* ---------- VERSIE 152: man of vrouw als teken, blauw en roze ---------- */
+.spl-sexe{--sx:#2f7bff;display:flex;flex:none;align-items:center;justify-content:center;width:74px;aspect-ratio:1;border-radius:18px;background:color-mix(in srgb,var(--sx) 18%,transparent);color:var(--sx)}
+.spl-sexe.v{--sx:#ec4899}
+.spl-rij.twee{padding:5px 5px 0 3px}
+.spl-sexe svg{display:block;width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){.spl-sexe{--sx:#5c9bff}.spl-sexe.v{--sx:#ff74b3}}
+@media (max-width:350px){.spl-sexe{width:54px}.spl-sexe svg{width:32px;height:32px}}
 </style>
 </head>
 <body>
@@ -2013,7 +2020,7 @@ body.modal-open #rol{overflow-y:hidden}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 151</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 152</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -5439,7 +5446,9 @@ function splBeeld(x, av) {
   if (splRkFoto(c)) return '<img alt="" width="144" height="170" decoding="async" src="speler/' + c.replace(':', '') + '-' + (c === 'rk:wrap' ? '' : data.settings.sport + '-') + x.id + '.webp">';
   if (x.kleur) return '<span class="spl-kl" style="background:' + (c.indexOf('rk:') === 0 && RK.glans[x.id] ? 'linear-gradient(135deg,' + RK.glans[x.id] + ')' : x.kleur) + '"></span>';
   var g = c === 'gender' ? x.id : av.gender, h = av.skin === 's3' || av.skin === 's4' ? 'd' : 'l';
-  return '<img alt="" width="144" height="144" decoding="async" src="speler/' + (c === 'gender' ? 'extra' : c) + '-' + g + h + '-' + (c === 'gender' ? 'geen' : x.id) + '.webp?2">';
+  /* versie 152: man of vrouw is een teken, geen foto (vraag van Victor) */
+  if (c === 'gender') return '<span class="spl-sexe ' + x.id + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (x.id === 'v' ? '<circle cx="12" cy="8.500" r="5.500"/><path d="M12 14v8M8.500 18.500h7"/>' : '<circle cx="9.750" cy="14.250" r="5.750"/><path d="M14 10l6.500-6.500M15 3.500h5.500V9"/>') + '</svg></span>';
+  return '<img alt="" width="144" height="144" decoding="async" src="speler/' + c + '-' + g + h + '-' + x.id + '.webp?2">';
 }
 function splKnop(x, av) {
   var duur = !x.own && !x.div && (data.settings.points || 0) < x.prijs, onder = x.own ? '' : x.div ? '<small class="spl-div">' + divEmblemSVG(DIV_COL[x.div]) + splDiv(x.div) + '</small>' : '<small class="spl-pr">' + fmtPts(x.prijs) + '</small>';
@@ -6627,7 +6636,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 151, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 152, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

@@ -97,10 +97,14 @@ function drawSLAd(c, x, y, h, col) {
   return h * 1.2 + c.measureText('SWINGLAB').width;
 }
 function slAdWidth(c, h) { c.font = '800 ' + Math.round(h * 0.56) + 'px system-ui, -apple-system, Segoe UI, sans-serif'; return h * 1.2 + c.measureText('SWINGLAB').width; }
-/* versie 166: Linkworx op de borden (wit, h = hoogte van het hele logo, ym = midden), geeft de breedte terug */
-function lxKlaar() { return logoImg('wit').ok ? 1 : 0; }
-function lxBreed(h) { return h * 640 / 192; }
-function drawLX(c, x, ym, h) { var li = logoImg('wit'), b = lxBreed(h), d = h * 0.007; if (li.ok) { c.drawImage(li, x - d, ym - h / 2, b, h); c.drawImage(li, x + d, ym - h / 2, b, h); } return b; }
+/* versie 167: Linkworx altijd in zijn eigen kleuren (keuze van Victor), op een wit vlak want donkerblauw is op donker niet te lezen.
+   lxTeken: alleen het logo, midden op x, ym; drawLX: met een wit vlak van hoogte h (x = links), breedte lxBreed(h) */
+var LX_ASP = 1128 / 338, LX_WIT = '#f6f8fa';
+function lxKlaar() { return logoImg('kleur').ok ? 1 : 0; }
+function lxTeken(c, xm, ym, h) { var li = logoImg('kleur'), b = h * LX_ASP, d = h * 0.007; if (li.ok) { c.drawImage(li, xm - b / 2 - d, ym - h / 2, b, h); c.drawImage(li, xm - b / 2 + d, ym - h / 2, b, h); } }
+function witVlak(c, x, y, b, h, r) { c.fillStyle = LX_WIT; c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + b, y, x + b, y + h, r); c.arcTo(x + b, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + b, y, r); c.closePath(); c.fill(); }
+function lxBreed(h) { return h * (0.8 * LX_ASP + 0.36); }
+function drawLX(c, x, ym, h) { var b = lxBreed(h); witVlak(c, x, ym - h / 2, b, h, h * 0.16); lxTeken(c, x + b / 2, ym, h * 0.8); return b; }
 /* SwingLab en Linkworx naast elkaar in het midden, met een streepje ertussen */
 function duoBreed(c, h) { return slAdWidth(c, h) + lxBreed(h * 1.22) + h * 1.1; }
 function drawDuo(c, w, hh, h) { var a = slAdWidth(c, h), g = h * 0.55, x = (w - duoBreed(c, h)) / 2; drawSLAd(c, x, hh / 2 + h / 2, h); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(x + a + g - 1.5, hh / 2 - h * 0.45, 3, h * 0.9); drawLX(c, x + a + g * 2, hh / 2, h * 1.22); }
@@ -3301,11 +3305,11 @@ function loadModel(id) {
   } else new THREE.GLTFLoader().load(src, onGltf, undefined, onFail);
 }
 /* versie 146: drie stukjes van het shirt zelf (Linkworx, SwingLab en de naam), recht afgesneden, met eigen textuurcoördinaten.
-   versie 166 (vraag van Victor: leesbaar): Linkworx groot vooraan en onder de naam op de rug, SwingLab met zijn woord erboven */
+   versie 166 (vraag van Victor: leesbaar): Linkworx groot vooraan, SwingLab met zijn woord erboven, op de rug alleen de naam. Elk logo maar één keer per shirt (vraag van Victor) */
 function measureShirtUV(M) {
   var k = M.kl; if (!k) return; var K = SwingKleding._, sy = k.bot.Spine2.y, fem = M.g === 'v', uit = [];
-  var PL = fem ? [[0, sy - 0.04, true, 0.13, 0.041, 'linkworx'], [0, sy + 0.085, true, 0.105, 0.022, 'swinglab'], [0, sy + 0.05, false, 0.12, 0.034, 'naam'], [0, sy - 0.035, false, 0.12, 0.038, 'linkworx']]
-                 : [[0, sy + 0.095, true, 0.155, 0.048, 'linkworx'], [0, sy + 0.185, true, 0.12, 0.025, 'swinglab'], [0, sy + 0.185, false, 0.13, 0.036, 'naam'], [0, sy + 0.09, false, 0.15, 0.047, 'linkworx']];
+  var PL = fem ? [[0, sy - 0.04, true, 0.13, 0.041, 'linkworx'], [0, sy + 0.085, true, 0.105, 0.022, 'swinglab'], [0, sy + 0.05, false, 0.12, 0.034, 'naam']]
+                 : [[0, sy + 0.095, true, 0.155, 0.048, 'linkworx'], [0, sy + 0.185, true, 0.12, 0.025, 'swinglab'], [0, sy + 0.185, false, 0.13, 0.036, 'naam']];
   k.shirt.forEach(function (D) {
     PL.forEach(function (q) {
       var x0 = q[0], y0 = q[1], voor = q[2], hw = q[3], hh = q[4], q2 = K.snijd(k, D, [function (x) { return x - x0 + hw; }, function (x) { return hw - x + x0; }, function (x, y) { return y - y0 + hh; }, function (x, y) { return hh - y + y0; }], function () { return 0.0007; }, function (i) { return voor ? D.N[i * 3 + 2] > 0.05 : D.N[i * 3 + 2] < -0.05; });
@@ -3400,7 +3404,9 @@ function makeRigged(av) {
   if (M.decals && skel) M.decals.forEach(function (d) {
     var cv = document.createElement('canvas'); cv.width = d.kind === 'naam' ? 512 : 768; cv.height = Math.round(cv.width * d.hh / d.hw);
     var tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.encoding = THREE.sRGBEncoding; tx.anisotropy = 8; tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
-    var mt = new THREE.MeshStandardMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.12, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false });
+    var mt = new THREE.MeshStandardMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: d.kind === 'linkworx' ? 0.6 : 0.12, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false });
+    /* versie 167: het beeld wordt lineair getekend, dus sRGB maakt hier elke kleur te donker; met wat eigen licht blijven het blauw en het limoen van het logo juist */
+    if (d.kind === 'linkworx') { mt.color.setScalar(0.34); tx.encoding = THREE.LinearEncoding; }
     var dm = new THREE.SkinnedMesh(d.geo, mt); thuis.add(dm); dm.bind(skel, new THREE.Matrix4()); dm.frustumCulled = false; dm.renderOrder = 3; dm.castShadow = false; dm.receiveShadow = true;
     decals.push({ kind: d.kind, mesh: dm, cv: cv, tex: tx, hw: d.hw, hh: d.hh });
   });
@@ -3418,7 +3424,7 @@ function shirtLogoTex() {
 }
 var LOGO_IMG = { wit: null, kleur: null };
 function logoImg(kind) {
-  if (!LOGO_IMG[kind]) { var im = new Image(); im.onload = function () { im.ok = true; LOGO_IMG.v = (LOGO_IMG.v || 0) + 1; if (kind === 'wit') { envCache.key = ''; if (G3 && G3.arena) G3.arena.key = ''; if (G3) G3.stadKey = ''; refreshScreen(); } }; im.src = window['SWINGLAB_LOGO_' + kind.toUpperCase()] || ('linkworx-' + kind + '.png'); LOGO_IMG[kind] = im; }
+  if (!LOGO_IMG[kind]) { var im = new Image(); im.onload = function () { im.ok = true; LOGO_IMG.v = (LOGO_IMG.v || 0) + 1; if (kind === 'kleur') { envCache.key = ''; if (G3 && G3.arena) G3.arena.key = ''; if (G3) G3.stadKey = ''; refreshScreen(); } }; im.src = window['SWINGLAB_LOGO_' + kind.toUpperCase()] || ('linkworx-' + kind + '.png'); LOGO_IMG[kind] = im; }
   return LOGO_IMG[kind];
 }
 function lumOf(hex) { var c = new THREE.Color(hex); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; }
@@ -3460,11 +3466,13 @@ function paintDecals(H3, av, shirtCol, druk) {
   var whiteLogo = lumOf(shirtCol) < 0.42;
   var darkText = !whiteLogo, rand = !druk ? null : whiteLogo ? '#14171d' : '#ffffff';
   H3.decals.forEach(function (d) {
-    var W = d.cv.width, Hh = d.cv.height, c0 = d.cv.getContext('2d'); c0.clearRect(0, 0, W, Hh); metRand(c0, W, Hh, rand, function (c) {
+    var W = d.cv.width, Hh = d.cv.height, c0 = d.cv.getContext('2d'); c0.clearRect(0, 0, W, Hh); metRand(c0, W, Hh, d.kind === 'linkworx' ? null : rand, function (c) {
     if (d.kind === 'linkworx') {
-      var li = logoImg(whiteLogo ? 'wit' : 'kleur');
+      /* wit shirt: het logo zelf; elk ander shirt: op een wit vlak, anders vallen het blauw of het groen weg */
+      var li = logoImg('kleur'), sk = new THREE.Color(shirtCol).getHex(THREE.SRGBColorSpace), vlak = druk || Math.min(sk >> 16, sk >> 8 & 255, sk & 255) < 200;
       if (li.ok) {
-        var lw = W * 0.96, lh = lw * li.height / li.width; if (lh > Hh * 0.94) { lh = Hh * 0.94; lw = lh * li.width / li.height; }
+        if (vlak) witVlak(c, 2, 2, W - 4, Hh - 4, Hh * 0.17);
+        var lw = W * (vlak ? 0.88 : 0.96), lh = lw * li.height / li.width; if (lh > Hh * (vlak ? 0.82 : 0.94)) { lh = Hh * (vlak ? 0.82 : 0.94); lw = lh * li.width / li.height; }
         /* een paar keer met een kleine verschuiving: de dunne letters worden dikker en blijven leesbaar van ver */
         [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (o) { c.drawImage(li, (W - lw) / 2 + o[0] * W * 0.0028, (Hh - lh) / 2 + o[1] * W * 0.0028, lw, lh); });
       }
@@ -5083,7 +5091,7 @@ function tileTex(E) {
   var tex = canvasTex('tegel-' + acc + bk + SL_V + lxKlaar(), 2048, 144, function (c, w, hh) {
     var g = c.createLinearGradient(0, 0, 0, hh); g.addColorStop(0, bk[0]); g.addColorStop(1, bk[1]); c.fillStyle = g; c.fillRect(0, 0, w, hh);
     var half = w / 2, ah = hh * 0.66, aw = slAdWidth(c, ah); drawSLAd(c, (half - aw) / 2 - 30, hh * 0.83, ah);       // vak 1: SwingLab
-    var lh = hh * 0.9; drawLX(c, half + (half - lxBreed(lh)) / 2 - 30, hh / 2, lh);   // vak 2: Linkworx
+    c.fillStyle = LX_WIT; c.fillRect(half, 0, half, hh); lxTeken(c, half + half / 2 - 40, hh / 2, hh * 0.82);   // vak 2: Linkworx op wit
     stripes(c, half - 150, hh * 0.18, 90, hh * 0.64, acc); stripes(c, w - 150, hh * 0.18, 90, hh * 0.64, acc);
   });
   return tex;
@@ -5217,7 +5225,7 @@ function buildArena3D(E) {
     function stripAt(d, z) { if (!E.neon) return; for (var i = 0; i < np; i++) { item(segBox3D(new THREE.Group(), sd, i / np, (i + 1) / np, d - 0.022, d + 0.022, z - 0.022, z + 0.022, neonCore), beh); item(segBox3D(new THREE.Group(), sd, i / np, (i + 1) / np, d - 0.11, d + 0.11, z - 0.11, z + 0.11, neonHalo), beh); } }
     function panelAt(d, z0, hgt) {
       if (sd.type === 'arc') {   /* versie 137: in een bocht één doorlopend bord, zodat het logo niet platgedrukt wordt */
-        var bl = segLen(sd, d), bk = E.bord || ['#0d1528', '#070b16'], hb = 144, wb = Math.round(hb * bl / hgt), tb = canvasTex('bocht' + wb + bk + SL_V + lxKlaar() + si % 2, wb, hb, function (c2, w, hh) { var gr = c2.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, bk[0]); gr.addColorStop(1, bk[1]); c2.fillStyle = gr; c2.fillRect(0, 0, w, hh); var ah = hh * 0.6, aw = slAdWidth(c2, ah), lb = lxBreed(hh * 0.85); if (duoBreed(c2, ah) < w * 0.92) drawDuo(c2, w, hh, ah); else if (si % 2 && lb < w * 0.94) drawLX(c2, (w - lb) / 2, hh / 2, hh * 0.85); else if (aw < w * 0.9) drawSLAd(c2, (w - aw) / 2, hh * 0.8, ah); });
+        var bl = segLen(sd, d), bk = E.bord || ['#0d1528', '#070b16'], hb = 144, wb = Math.round(hb * bl / hgt), tb = canvasTex('bocht' + wb + bk + SL_V + lxKlaar() + si % 2, wb, hb, function (c2, w, hh) { var gr = c2.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, bk[0]); gr.addColorStop(1, bk[1]); c2.fillStyle = gr; c2.fillRect(0, 0, w, hh); var ah = hh * 0.6, aw = slAdWidth(c2, ah), lb = lxBreed(hh * 0.85); if (duoBreed(c2, ah) < w * 0.92) drawDuo(c2, w, hh, ah); else if (si % 2 && lb < w * 0.94) { c2.fillStyle = LX_WIT; c2.fillRect(0, 0, w, hh); lxTeken(c2, w / 2, hh / 2, hh * 0.78); } else if (aw < w * 0.9) drawSLAd(c2, (w - aw) / 2, hh * 0.8, ah); });
         for (var bi = 0; bi < np; bi++) { var tt = tb.clone(); tt.needsUpdate = true; tt.repeat.set(1 / np, 1); tt.offset.set((np - 1 - bi) / np, 0); tt.anisotropy = 8; item(segBox3D(new THREE.Group(), sd, bi / np, (bi + 1) / np, d - 0.03, d + 0.03, z0, z0 + hgt, new THREE.MeshBasicMaterial({ map: tt })), beh); }
         return;
       }
@@ -5986,7 +5994,7 @@ document.addEventListener('keydown', function (e) {
 setCamera();
 init3D();
 requestAnimationFrame(frame);
-try { logoImg('wit'); logoImg('kleur'); } catch (e) {}
+try { logoImg('kleur'); } catch (e) {}
 var SOLO = START.solo;   // de telefoon toont hier jouw speler in 3D (geen koppeling, geen code)
 if (SOLO) startSolo();
 START.spel = {

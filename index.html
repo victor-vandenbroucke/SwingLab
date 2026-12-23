@@ -2183,6 +2183,24 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
 .meld.uit{z-index:401}
 /* versie 176: altijd een transform, anders tekent Safari het stuk boven de bovenrand niet */
 .meld{transform:translateY(0) rotate(0deg)}
+/* ===== VERSIE 177: potloodje in de spelerskaart, en geen lege scrollruimte meer onder de laatste kaart ===== */
+.pf-kaart{position:relative}
+.pf-pen{position:absolute;right:12px;top:12px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.pf-pen .li{width:19px;height:19px}
+.pf-kaart:not(.bewerk) .pf-cam,.pf-kaart.bewerk>.pf-pen,.pf-kaart.bewerk>.pf-name,.pf-kaart.bewerk>#pfDivision,.pf-kaart.bewerk>.pf-codes{display:none}
+.pf-kaart:not(.bewerk) .pf-foto{pointer-events:none}
+.pf-bewerk[hidden]{display:none}
+.pf-bewerk{width:100%;margin-top:18px;text-align:left;animation:viewIn .28s cubic-bezier(.2,.8,.2,1)}
+.pf-bewerk .me-naam input{box-sizing:border-box}
+.pf-knop{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.pf-knop .vk-b{padding:14px;font-size:15px}
+.pf-voet{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 22px;margin-top:4px}
+#view-profile .pf-voet>a,#view-profile .pf-voet>#meDelete{display:flex;align-items:center;width:auto;min-height:44px;margin:0;padding:0 4px;font-size:15px}
+/* de balk is 76 px hoog (met de bol 89): 104 px laat 15 px lucht */
+.view{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+.view>:last-child,#pfLoggedIn>:last-child{margin-bottom:0}
+#view-stats:has(>#vgTot[hidden]){padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+@media (prefers-reduced-motion:reduce){.pf-bewerk{animation:none}}
 .meld .md-oud,.meld.half .md-oud{position:absolute;min-height:0;padding:0;pointer-events:none}
 </style>
 </head>
@@ -2294,7 +2312,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 176</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 177</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2332,7 +2350,8 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <div id="pfLoggedIn" hidden>
     <input id="mePhoto" type="file" accept="image/*" hidden>
     <div id="pfInvites" class="invites"></div>
-    <div class="pf-kaart">
+    <div class="pf-kaart" id="pfKaart">
+      <button type="button" class="pf-pen" id="pfPen" aria-label="Profiel bewerken"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.200 6.800a2.800 2.800 0 0 0-4-4L3.800 16.200a2 2 0 0 0-.5.8L2 21.400a.5.5 0 0 0 .6.6l4.400-1.300a2 2 0 0 0 .8-.5z"/><path d="m15 5 4 4"/></svg></button>
       <label class="pf-foto" id="pfRing" for="mePhoto" aria-label="Profielfoto kiezen">
         <span class="avatar big" id="pfAvatar"></span>
         <span class="pf-cam"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
@@ -2341,6 +2360,10 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
       <div id="pfDivision"></div>
       <div class="pf-codes"><button type="button" class="pf-code" id="pfCode" aria-label="Vriendcode kopiëren"></button><button type="button" class="vk-b" id="pfDeel"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>Deel</button></div>
       <div class="pf-sync" id="pfSync"></div>
+      <form class="pf-bewerk" id="pfBewerk" novalidate hidden>
+        <div class="me-naam"><label><span>Voornaam</span><input id="meFirst" type="text" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-noac="1"></label><label><span>Achternaam</span><input id="meLast" type="text" maxlength="30" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-noac="1"></label></div>
+        <div class="pf-knop"><button type="button" class="vk-b stil" id="meNee">Annuleer</button><button type="submit" class="vk-b" id="meSave">Opslaan</button></div>
+      </form>
     </div>
 
     <details id="dBoard" open>
@@ -2397,22 +2420,12 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
       </div>
     </details>
 
-    <details id="dMe">
-      <summary><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.200 6.800a2.800 2.800 0 0 0-4-4L3.800 16.200a2 2 0 0 0-.5.8L2 21.400a.5.5 0 0 0 .6.6l4.400-1.300a2 2 0 0 0 .8-.5z"/><path d="m15 5 4 4"/></svg></span><span class="sm-t">Mijn gegevens<small>Naam, foto en account</small></span></summary>
-      <div class="dbody">
-        <div class="me-naam"><label><span>Voornaam</span><input id="meFirst" type="text" maxlength="20" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label><label><span>Achternaam</span><input id="meLast" type="text" maxlength="30" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"></label></div>
-        <input id="meName" type="hidden"><button type="button" class="vk-b breed" id="meSave" disabled>Opslaan</button>
-        <label class="vk-b stil breed" for="mePhoto">Andere profielfoto</label>
-        <button type="button" class="vk-b stil breed" id="meSpeler">Kleding en racket</button>
-        <p class="pf-small" id="meEmail"></p>
-        <button type="button" id="meDelete">Account verwijderen</button>
-      </div>
-    </details>
     <section class="pf-actions">
       <button type="button" class="pf-act admin" id="btnAdmin" hidden>Beheer: alle accounts</button>
       <button type="button" class="pf-act" id="meLogout">Uitloggen</button>
     </section>
-    <a class="textbtn pf-center pv-link" href="privacy.html">Privacyverklaring</a>
+    <p class="pf-small" id="meEmail"></p>
+    <div class="pf-voet"><a class="textbtn pv-link" href="privacy.html">Privacyverklaring</a><button type="button" id="meDelete">Account verwijderen</button></div>
   </div>
 </main>
 </div>
@@ -3560,9 +3573,9 @@ var HP = { cat: '', lijst: [
   ['account', 'Account', [
     ['Waarom een account?', ['Je slagen, punten en speler blijven bewaard, ook op een andere telefoon.']],
     ['Ik ben mijn wachtwoord vergeten', ['Tik bij het inloggen op <b>Wachtwoord vergeten?</b>', 'Je krijgt een mail met een link. Kijk ook bij spam.']],
-    ['Hoe verander ik mijn naam of foto?', ['Ga naar <b>Profiel</b>, dan <b>Mijn gegevens</b>.']],
+    ['Hoe verander ik mijn naam of foto?', ['Ga naar <b>Profiel</b> en tik bovenaan op het potloodje.']],
     ['Hoe wis ik mijn slagen?', ['Onderaan <b>Instellingen</b>, bij <b>Slagen en records wissen</b>.']],
-    ['Hoe verwijder ik mijn account?', ['Ga naar <b>Profiel</b>, dan <b>Mijn gegevens</b>, dan <b>Account verwijderen</b>.', 'Alles wordt voorgoed gewist.']]
+    ['Hoe verwijder ik mijn account?', ['Ga naar <b>Profiel</b> en tik helemaal onderaan op <b>Account verwijderen</b>.', 'Alles wordt voorgoed gewist.']]
   ]],
   ['fout', 'Het werkt niet', [
     ['Mijn code werkt niet', ['Kijk of telefoon en laptop allebei internet hebben.', 'Herlaad de pagina op je laptop en gebruik de nieuwe code.']],
@@ -6661,7 +6674,7 @@ function renderProfile() {
     $('fldOud').hidden = AUTH_MODE !== 'register'; if (AUTH_MODE !== 'register') $('authOud').checked = false;
     $('authSubmit').textContent = AUTH_MODE === 'register' ? 'Account maken' : 'Inloggen';
     $('authPass').setAttribute('autocomplete', AUTH_MODE === 'register' ? 'new-password' : 'current-password');
-    return;
+    pfWijzig(false); return;
   }
   var p = ME.profile || {};
   var pfa = $('pfAvatar'); if (pfa) { var tmp = document.createElement('div'); tmp.innerHTML = avatarHTML(p, true); var nv = tmp.firstChild; nv.id = 'pfAvatar'; pfa.replaceWith(nv); }   // de foto houdt altijd zijn vaste plaats
@@ -6670,10 +6683,7 @@ function renderProfile() {
   $('pfSync').textContent = CLOUD.busy ? 'Bezig met synchroniseren…' : CLOUD.syncErr ? 'Synchroniseren lukt niet bij ' + CLOUD.syncErr + '. Tik om opnieuw te proberen.' : '';
   $('pfSync').classList.toggle('err', !!CLOUD.syncErr && !CLOUD.busy);
   $('meEmail').textContent = 'Ingelogd als ' + (ME.email || '');
-  if (document.activeElement !== $('meFirst')) $('meFirst').value = p.first_name || String(p.display_name || '').split(/\s+/)[0] || '';
-  if (document.activeElement !== $('meLast')) $('meLast').value = p.last_name || String(p.display_name || '').split(/\s+/).slice(1).join(' ');
   var dpx = $('pfDivision'); if (dpx) dpx.innerHTML = pfDivHTML();
-  meGewijzigd();
   $('chBadge').hidden = !openCh; $('chBadge').textContent = openCh;
   $('frBadge').hidden = !CLOUD.incoming.length; $('frBadge').textContent = CLOUD.incoming.length;
   renderFriends(); renderGroups(); renderChallenges(); renderBoardControls(); loadBoard();
@@ -7171,14 +7181,19 @@ function bindDuels() {
     else if (play) duSpeel(play);
   });
 }
-function meGewijzigd() {
-  var p = (ME && ME.profile) || {}, f = p.first_name || String(p.display_name || '').split(/\s+/)[0] || '', l = p.last_name || String(p.display_name || '').split(/\s+/).slice(1).join(' ');
-  $('meSave').disabled = !$('meFirst').value.trim() || ($('meFirst').value.trim() === f && $('meLast').value.trim() === l);
+/* versie 177: het potloodje bovenaan Profiel (vraag van Victor). Naam en foto wijzig je in de spelerskaart zelf; "Mijn gegevens" bestaat niet meer */
+function meNamen() { var p = (ME && ME.profile) || {}, d = String(p.display_name || '').split(/\s+/); return [p.first_name || d[0] || '', p.last_name || d.slice(1).join(' ')]; }
+function meKan() { $('meSave').disabled = !$('meFirst').value.trim(); }
+function pfWijzig(aan) {
+  if (aan) { var n = meNamen(); $('meFirst').value = n[0]; $('meLast').value = n[1]; meKan(); }
+  else if ($('pfBewerk').contains(document.activeElement)) document.activeElement.blur();
+  $('pfKaart').classList.toggle('bewerk', !!aan); $('pfBewerk').hidden = !aan;
 }
 function bindVrienden() {
   $('pfDeel').addEventListener('click', deelMijnCode); $('frDeel').addEventListener('click', deelMijnCode);
-  $('meSpeler').addEventListener('click', openAvatar);
-  $('meFirst').addEventListener('input', meGewijzigd); $('meLast').addEventListener('input', meGewijzigd);
+  $('pfPen').addEventListener('click', function () { pfWijzig(true); $('rol').scrollTop = 0; });
+  $('meNee').addEventListener('click', function () { pfWijzig(false); });
+  $('meFirst').addEventListener('input', meKan);
   ['dChal', 'dFriends', 'dGroups'].forEach(function (id) { $(id).querySelector('.dl').addEventListener('click', function (e) { var b = e.target.closest('[data-dl]'); if (b) dlKies(id, b.getAttribute('data-dl')); }); });
 }
 
@@ -7483,14 +7498,17 @@ function bindProfile() {
       .then(null, function (e) { meldFout(e); });
   });
   $('mePhoto').addEventListener('change', function (e) { var f = e.target.files && e.target.files[0]; if (f) uploadPhoto(f); e.target.value = ''; });
-  $('meSave').addEventListener('click', function () {
+  $('pfBewerk').addEventListener('submit', function (e) {
+    e.preventDefault(); if ($('meSave').disabled) return;
     var fn = $('meFirst').value.trim().slice(0, 20), ln = $('meLast').value.trim().slice(0, 30), n = (fn + ' ' + ln).trim();
     if (!fn) { meld('mens', 'Vul je voornaam in'); return; }
+    var oud = meNamen(); if (fn === oud[0] && ln === oud[1]) { pfWijzig(false); return; }
+    $('meSave').disabled = true;
     q(SB.from('profiles').update({ display_name: n.slice(0, 40), first_name: fn, last_name: ln }).eq('id', ME.id)).then(function () {
       ME.profile.first_name = fn; ME.profile.last_name = ln;
       ME.profile.display_name = n.slice(0, 40); if (CLOUD.profiles[ME.id]) CLOUD.profiles[ME.id].display_name = n.slice(0, 40);
-      meld('goed', 'Naam bewaard'); renderProfile();
-    }, function (e) { meldFout(e); });
+      pfWijzig(false); meld('goed', 'Naam bewaard'); renderProfile();
+    }, function (e) { meKan(); meldFout(e); });
   });
   $('meLogout').addEventListener('click', function () {
     vraag('uit', 'Uitloggen?', 'Je gegevens blijven bewaard.', 'Log uit').then(function (ja) { if (ja) SB.auth.signOut().then(function () { meld('uit', 'Uitgelogd', 'Tot op de baan!'); gateShow(true); gatePage(false); }); });
@@ -7683,7 +7701,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 176, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 177, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

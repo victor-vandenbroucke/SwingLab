@@ -1765,40 +1765,13 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 @media (prefers-reduced-motion:reduce){.spl-bar,.spl-dobbel.rol .li{animation:none}.spl button>em{transition:none}}
 
 /* =================== VERSIE 145: MELDINGEN =================== */
-.meld{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + var(--mb,0px) + 10px);z-index:400;margin:0 auto;max-width:460px;min-height:64px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:9px;border-radius:28px;background:#141b27;color:#fff;box-shadow:0 16px 36px -10px rgba(6,14,30,.6);animation:mdNeer .55s cubic-bezier(.2,1.1,.3,1);touch-action:none;text-align:left}
 .meld[hidden]{display:none}
 .meld.uit{transform:translateY(calc(-100% - env(safe-area-inset-top,0px) - 40px))!important;transition:transform .32s cubic-bezier(.5,0,.8,.4);pointer-events:none}
-@keyframes mdNeer{from{transform:translateY(calc(-100% - env(safe-area-inset-top,0px) - 40px))}}
-.meld button{border:0;margin:0;font:inherit;cursor:pointer}
-.md-x{flex:none;display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff}
-.md-x .li{width:20px;height:20px}
-.md-t{flex:1 1 auto;min-width:0}
-.md-t b{display:block;font-size:16px;line-height:1.25;font-weight:700;color:#fff;overflow-wrap:anywhere}
-.md-t small{display:block;margin-top:2px;font-size:13.5px;line-height:1.3;color:#b9c3d3}
-.md-ic{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin-right:5px;border-radius:14px;color:#fff;animation:mdPlop .5s .12s cubic-bezier(.2,1.7,.4,1) backwards}
-.md-ic .li{width:23px;height:23px;stroke-width:2.2}
-.md-emb,.md-munt{background:none;border-radius:0}
-.md-emb svg{width:42px;height:42px}
-.md-munt i{width:34px;height:34px;border-radius:50%;background:#f2b632;box-shadow:inset 0 0 0 4px #d08f12}
-@keyframes mdPlop{from{opacity:0;transform:scale(.4)}}
-.meld .md-knop{flex:none;min-height:46px;padding:0 18px;border-radius:23px;background:var(--lime);color:var(--lime-ink);font-size:15px;font-weight:700}
-.meld .md-knop.rood{background:#e0483e;color:#fff}
-@media (prefers-color-scheme:dark){.meld{background:#05080d;box-shadow:0 16px 34px -8px rgba(0,0,0,.9)}}
-@media (max-width:350px){.meld{gap:9px}.md-t b{font-size:15px}.md-t small{font-size:12.5px}.meld .md-knop{padding:0 13px;font-size:14px}}
-@media (prefers-reduced-motion:reduce){.meld,.md-ic{animation:none}}
 /* ===== VERSIE 147: de bovenkant houdt haar kleur bij een melding =====
    Safari prikt in het midden, 4 px onder de bovenrand, en neemt de kleur van het vaste element daar (nagelezen in de code van WebKit, versie 148). De melding schoof daar voorbij,
    en zolang er een venster openstaat houdt Safari die kleur vast. Daarom ligt er tijdens een melding een strook boven (.md-top) in de gewone kleur, die precies dat punt afdekt.
    Ze moet dikker zijn dan 10 px om mee te tellen (het meeste valt boven het scherm) en een echte background-color hebben. */
-.meld{--md:#141b27;background:linear-gradient(var(--md),var(--md))}
-.md-x{background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1))}
-.md-ic{background:linear-gradient(var(--ic,transparent),var(--ic,transparent))}
-.md-emb,.md-munt{background:none}
-.md-munt i{background:linear-gradient(#f2b632,#f2b632)}
-.meld .md-knop{background:linear-gradient(var(--lime),var(--lime))}
-.meld .md-knop.rood{background:linear-gradient(#e0483e,#e0483e)}
 .md-top{display:none;position:fixed;left:0;right:0;top:-24px;height:30px;z-index:401;pointer-events:none;background-color:var(--topband,var(--topc))}
-@media (prefers-color-scheme:dark){.meld{--md:#05080d}}
 .meld:not([hidden])+.md-top{display:block}
 /* versie 149: ook bij elk open venster, anders houdt Safari de kleur vast die er voor het venster stond */
 body:has(>.backdrop:not([hidden])) .md-top,.md-top.even{display:block}
@@ -1902,14 +1875,6 @@ body.modal-open #rol{overflow-y:hidden}
 }
 @media (max-width:359px){.ad-divs small{display:none}.ad-veld .sm-ic{display:none}.ad-veld input{width:118px}.ad-rij{gap:10px;padding:10px 12px}}
 /* melding met puntjes: kort in beeld, openklappen voor de volledige lijst */
-.meld.lijst{flex-wrap:wrap;border-radius:28px}
-.md-lijst{flex:1 1 100%;margin:0;padding:2px 6px 4px;list-style:none;display:flex;flex-direction:column;gap:9px}
-.md-lijst li{display:flex;align-items:flex-start;gap:9px;font-size:14.5px;line-height:1.35;color:#eef2f8;overflow-wrap:anywhere}
-.md-lijst li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:#7fb0ff}
-.md-lijst .plus::before{background:#3ccf74}.md-lijst .min::before{background:#ff6b62}
-.md-lijst:not(.open) li:nth-child(n+4){display:none}
-.md-lijst.open{touch-action:pan-y;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.meld .md-meer{flex:1 1 100%;min-height:42px;border-radius:21px;font-size:14.5px;font-weight:700;color:#fff;background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1))}
 /* ---------- VERSIE 155: vrienden online, en een pagina per vriend ---------- */
 .vk-naar{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:11px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .vk-naar>.li{flex:none;width:18px;height:18px;margin-left:-3px;color:var(--ink2);opacity:.7}
@@ -2064,36 +2029,74 @@ body[data-sport="tennis"] .vp-rij p i+i:not(.nul){background:#2f7bff}
 @media (max-width:359px){.cl-schild{width:68px}.cl-naam b{font-size:18px}.cl-kop{gap:11px}#seTabs button{font-size:12.5px}.se-tegels.vier{grid-template-columns:repeat(3,minmax(0,1fr))}.se-kleuren button{width:38px;height:38px}}
 @media (max-height:480px){#seNaam{display:none}.se-podium{padding:8px;margin:8px 0}#schildSheet .sheet{display:block!important;height:auto;overflow-y:auto!important}#schildSheet .sheet-scroll{overflow:visible}#seSchild{width:84px}#seBewaar{position:sticky;bottom:0}.se-tegels,.se-tegels.vier{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){#seSchild.pop{animation:none}}
-/* versie 157: trekken om te verversen. Je houdt een balletje hoog op je racket (vraag van Victor: mooier en leuker) */
-.ptr{width:88px;height:88px;border:0;background-color:color-mix(in srgb,var(--bg) 88%,transparent)}
-.ptr.ready{box-shadow:var(--lg2-rim),0 12px 26px -12px rgba(0,0,0,.4)}
-.ptr-ball{width:88px;height:88px}.ptr-ball svg{overflow:visible}
-.ptr .pt-ring{fill:none;stroke:var(--lime);stroke-width:4;stroke-linecap:round}
-.ptr .pt-baan{fill:none;stroke:color-mix(in srgb,var(--ink) 9%,transparent);stroke-width:4}
-.ptr .pt-frame{fill:color-mix(in srgb,var(--lime) 24%,var(--bg));stroke:var(--lime);stroke-width:3.4;stroke-linejoin:round}
-.ptr .pt-net{fill:none;stroke:color-mix(in srgb,var(--lime) 60%,var(--ink));stroke-width:1.1;opacity:.65}
-.ptr .pt-greep{fill:none;stroke:var(--ink);stroke-width:6;stroke-linecap:round}
-.ptr .pt-vonk{fill:none;stroke:var(--lime);stroke-width:2.6;stroke-linecap:round;opacity:0}
-.ptr .pt-schaduw{fill:rgba(10,15,28,.28)}
-.ptr g,.ptr circle,.ptr ellipse{transform-box:view-box}
-.ptr.ready:not(.spin) .pt-ring{animation:ptKlaar .3s ease-out}
-.ptr.spin{transform:translate(-50%,52px)!important}
-.ptr.spin .ptr-ball{animation:none}
-.ptr.spin .pt-bal{animation:ptBal .42s cubic-bezier(.2,.65,.45,1) infinite alternate}
-.ptr.spin .pt-tol{transform-origin:40px 44px;animation:ptTol .84s linear infinite}
-.ptr.spin .pt-racket{transform-origin:72px 68px;animation:ptRacket .84s ease-in-out infinite}
-.ptr.spin .pt-schaduw{transform-origin:40px 56px;animation:ptSchaduw .42s cubic-bezier(.2,.65,.45,1) infinite alternate}
-.ptr.spin .pt-vonk{animation:ptVonk .84s ease-out infinite}
-.ptr.spin .pt-ring{stroke-dasharray:26 74!important;transform-origin:44px 44px;animation:ptRing 1s linear infinite}
-@keyframes ptKlaar{50%{stroke-width:7}}
-@keyframes ptBal{0%{transform:translateY(0) scale(1.1,.86)}14%{transform:translateY(-3px) scale(.96,1.05)}100%{transform:translateY(-25px) scale(1)}}
-@keyframes ptTol{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-@keyframes ptRing{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
-@keyframes ptRacket{0%,100%{transform:translateY(3px) rotate(-2deg)}12%{transform:translateY(-3px) rotate(3deg)}45%{transform:none}}
-@keyframes ptSchaduw{to{transform:scale(.45);opacity:.35}}
-@keyframes ptVonk{0%{opacity:1;stroke-dasharray:0 9}18%{opacity:1;stroke-dasharray:6 9}34%,100%{opacity:0;stroke-dasharray:0 9;stroke-dashoffset:-7}}
-@media (prefers-color-scheme:dark){.ptr{background-color:#1a2234;box-shadow:0 12px 24px -8px rgba(0,0,0,.7)}.ptr .pt-frame{fill:color-mix(in srgb,var(--lime) 34%,#1a2234)}}
-@media (prefers-reduced-motion:reduce){.ptr.spin .ptr-ball *{animation:none!important}}
+/* versie 158: trekken om te verversen. Alleen de bal: hoe harder je trekt, hoe sneller hij draait (vraag van Victor). Getekend in ptrTeken() */
+.ptr{width:64px;height:64px;background:none;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ptr-ball{width:64px;height:64px;filter:drop-shadow(0 8px 7px rgba(8,18,44,.34))}.ptr-ball canvas{display:block;width:64px;height:64px;transition:scale .28s cubic-bezier(.3,1.9,.5,1)}
+.ptr.ready canvas,.ptr.spin canvas{scale:1.14}
+.ptr.spin{transform:translate(-50%,56px)!important}.ptr.spin .ptr-ball{animation:none}
+@media (prefers-color-scheme:dark){.ptr-ball{filter:drop-shadow(0 8px 8px rgba(0,0,0,.6))}}
+/* ---------- VERSIE 158: het podium als echt ereschavot (vraag van Victor). Goud, zilver en brons, krans voor de winnaar ---------- */
+.pd{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr) minmax(0,1fr);align-items:end;padding:22px 12px 0;border-radius:22px 22px 0 0;color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--lime) 70%,#0a1230),color-mix(in srgb,var(--lime) 34%,#0a1230))}
+.pd:empty{display:none}
+.pd::before{content:"";position:absolute;z-index:-1;left:50%;top:92px;width:760px;height:760px;margin:-380px 0 0 -380px;background:repeating-conic-gradient(from 7.5deg,rgba(255,255,255,.09) 0 15deg,transparent 15deg 30deg)}
+.pd-tr{--m1:#e9eef4;--m2:#aebbc8;--mt:#fbfdff;--mi:#212b38;display:flex;flex-direction:column;align-items:center;min-width:0;padding:0;border:0;background:none;color:#fff;text-align:center;font:inherit}
+.pd-tr.p1{--m1:#ffd85f;--m2:#e09c17;--mt:#ffeeb0;--mi:#3a2500;position:relative;z-index:2}.pd-tr.p3{--m1:#e6a877;--m2:#b06731;--mt:#f7d0b0;--mi:#301704}
+.pd-foto{position:relative;flex:none;display:block;padding:3px;border-radius:50%;background:linear-gradient(160deg,var(--mt),var(--m2));animation:pdVal .5s calc(var(--d) + .3s) cubic-bezier(.3,1.5,.5,1) both}
+.pd-foto .avatar,.pd-gat{display:flex;align-items:center;justify-content:center;width:58px;height:58px;margin:0;border-radius:50%;font-size:18px;color:#141b27;background-color:#eef3fb;box-shadow:none!important}
+.t1 .pd-foto .avatar,.t1 .pd-gat{width:78px;height:78px;font-size:25px}
+.pd-foto>i{position:absolute;left:50%;bottom:-9px;width:24px;height:24px;margin-left:-12px;border-radius:50%;font:800 13.5px/24px var(--num);color:var(--mi);background:linear-gradient(160deg,var(--mt),var(--m1));box-shadow:0 0 0 2.5px color-mix(in srgb,var(--lime) 52%,#0a1230)}
+.pd-krans{position:absolute;left:50%;top:50%;width:140%;margin:-70% 0 0 -70%;fill:#ffd85f;animation:pdKrans .5s calc(var(--d) + .7s) cubic-bezier(.3,1.5,.5,1) both}
+.pd-kroon{position:relative;z-index:1;width:36px;height:27px;margin:0 0 -5px;fill:#ffd85f;stroke:#a86c06;stroke-width:1.2;stroke-linejoin:round;animation:pdVal .5s calc(var(--d) + .8s) cubic-bezier(.3,1.7,.5,1) both}
+.pd-tr>b{display:block;max-width:100%;margin:15px 0 9px;padding:0 4px;font-size:15px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t1.pd-tr>b{font-size:17px;font-weight:800}
+.pd-tr.me>b{padding:1px 12px;border-radius:99px;color:#141b27;background:#fff}
+.pd-blok{position:relative;display:block;width:100%;padding-top:11px;color:var(--mi);background:linear-gradient(180deg,var(--m1),var(--m2));transform-origin:50% 100%;animation:pdOp .5s var(--d) cubic-bezier(.2,.9,.3,1.08) both}
+.pd-blok::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - .5px);height:11px;background:var(--mt);clip-path:polygon(7% 0,93% 0,100% 100%,0 100%)}
+.pd-tr.p1 .pd-blok{height:112px;padding-top:16px;box-shadow:0 0 16px 3px rgba(5,10,26,.4)}.pd-tr.p2 .pd-blok{height:80px}.pd-tr.p3 .pd-blok{height:60px}
+.pd-tr>b{position:relative;z-index:1}.pd-tr .pd-blok{margin-top:11px}
+.pd-blok strong{display:block;font-family:var(--num);font-variation-settings:"wdth" 112;font-size:20px;font-weight:800;line-height:1}.p1 .pd-blok strong{font-size:29px}
+.pd-blok small{display:block;margin-top:4px;font-size:12.5px;font-weight:600;line-height:1}
+.pd-tr.leeg{--m1:rgba(255,255,255,.2);--m2:rgba(255,255,255,.08);--mt:rgba(255,255,255,.34);--mi:#fff}.pd-tr.leeg .pd-foto{background:none}.pd-tr.leeg .pd-blok{box-shadow:none}
+.pd-gat{color:#fff;background:rgba(255,255,255,.1);border:2px dashed rgba(255,255,255,.55);font-weight:700}.pd-gat .li{width:24px;height:24px}
+.pd-tr.leeg .pd-blok strong{opacity:.75}
+@keyframes pdOp{from{transform:translateY(100%)}}@keyframes pdVal{from{opacity:0;transform:translateY(-46px)}}@keyframes pdKrans{from{opacity:0;transform:scale(.6)}}
+@media (max-width:359px){.pd{padding-inline:6px}.pd-foto .avatar,.pd-gat{width:50px;height:50px}.t1 .pd-foto .avatar,.t1 .pd-gat{width:66px;height:66px}.pd-tr>b{font-size:14px}.pd-blok strong{font-size:17px}.p1 .pd-blok strong{font-size:24px}}
+@media (prefers-color-scheme:dark){.pd{background:linear-gradient(180deg,color-mix(in srgb,var(--lime) 38%,#080e20),color-mix(in srgb,var(--lime) 18%,#080e20))}.pd::before{background:repeating-conic-gradient(from 7.5deg,rgba(0,0,0,.2) 0 15deg,transparent 15deg 30deg)}
+  .pd-tr{--m1:#cdd6df;--m2:#8796a5;--mt:#e2e8ee}.pd-tr.p1{--m1:#eec04a;--m2:#b97c10;--mt:#f7da8c}.pd-tr.p3{--m1:#cf9160;--m2:#8e5024;--mt:#e3b48f}.pd-krans,.pd-kroon{fill:#eec04a}
+  .pd-tr.leeg{--m1:rgba(255,255,255,.13);--m2:rgba(255,255,255,.05);--mt:rgba(255,255,255,.2)}.pd-foto .avatar{color:#fff;background-color:#26406f}.pd-foto>i{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--lime) 28%,#080e20)}}
+@media (prefers-reduced-motion:reduce){.pd *{animation:none!important}}
+/* ---------- VERSIE 158: meldingen als kleurkaart (keuze van Victor uit vier voorbeelden). De achtergrond is een gradient en geen background-color, zie versie 147 ---------- */
+.meld{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + var(--mb,0px) + 10px);z-index:400;margin:0 auto;max-width:460px;box-sizing:border-box;overflow:hidden;padding:17px 18px;border-radius:26px;text-align:left;color:#fff;background:linear-gradient(155deg,var(--m1),var(--m2));box-shadow:0 18px 30px -12px rgba(6,14,30,.55);animation:mdIn .6s cubic-bezier(.2,1.35,.4,1) backwards;touch-action:none;cursor:pointer}
+.meld button{border:0;margin:0;font:inherit;cursor:pointer}
+.md-t{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;min-height:50px;padding-right:86px}
+.md-t b{font-family:var(--num);font-variation-settings:"wdth" 112;font-size:20px;font-weight:800;line-height:1.12;overflow-wrap:break-word}
+.md-t small{margin-top:4px;font-size:14.5px;line-height:1.32;overflow-wrap:anywhere}
+.md-ic{position:absolute;right:-13px;top:-13px;width:112px;height:112px;opacity:.3;animation:mdIc .8s .15s cubic-bezier(.2,1.6,.4,1) backwards;transform:rotate(-12deg)}
+.md-ic svg{display:block;width:100%;height:100%}
+.md-vol{opacity:1;right:13px;top:9px;width:68px;height:68px;transform:rotate(-8deg)}
+.md-k{position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:9px;margin-top:14px}
+.meld .md-knop{min-height:48px;padding:0 12px;border-radius:24px;font-size:15.5px;font-weight:700;color:#fff;background:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.22))}
+.meld .md-knop.ja{color:var(--m1);background:linear-gradient(#fff,#fff)}
+.md-dicht{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.md-lijst{position:relative;z-index:1;margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.md-lijst li{display:flex;align-items:flex-start;gap:9px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.md-lijst li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:#a9c8ff}
+.md-lijst .plus::before{background:#5be491}.md-lijst .min::before{background:#ff9d97}
+.md-lijst:not(.open) li:nth-child(n+4){display:none}
+.md-lijst.open{touch-action:pan-y;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.meld.licht{color:#141b27}.meld.licht .md-ic:not(.md-vol){opacity:.2}.meld.licht .md-knop{color:#141b27;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5))}.meld.licht .md-knop.ja{color:#fff;background:linear-gradient(#141b27,#141b27)}
+@keyframes mdIn{from{transform:translateY(calc(-100% - env(safe-area-inset-top,0px) - 40px)) rotate(-3deg)}}
+@keyframes mdIc{from{transform:rotate(50deg) scale(.3)}}
+@media (prefers-color-scheme:dark){.meld{box-shadow:0 18px 32px -8px rgba(0,0,0,.85)}}
+@media (max-width:350px){.md-t{padding-right:70px}.md-t b{font-size:18px}.md-t small{font-size:14px}.md-ic:not(.md-vol){width:96px;height:96px}}
+@media (prefers-reduced-motion:reduce){.meld,.md-ic{animation:none}}
+/* de clubkaart: alles op dezelfde lijn, vaste hoogte voor elk schild (Safari rekent die anders soms verkeerd uit) */
+.cs{aspect-ratio:10/11}.sm-ic.schild .cs{width:38px;height:42px}
+.cl-kaart{padding:16px}.cl-kop{gap:14px}.cl-schild{width:80px;height:88px}.cl-schild .cs{width:80px;height:88px}
+.cl-kaart .vk-ic{margin:0}.cl-samen{margin:14px 0}.cl-top{margin:0 0 14px;padding:3px 14px}
+.cl-kaart .vk-knoppen,.cl-kaart .vk-extra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cl-kaart .vk-extra{padding:8px 0 0}
+.cl-kaart .vk-b{min-height:46px;padding:0 8px}
+@media (max-width:359px){.cl-schild,.cl-schild .cs{width:66px;height:73px}.cl-kaart{padding:14px}.cl-kaart .vk-b{font-size:13px}}
 </style>
 </head>
 <body>
@@ -2204,7 +2207,7 @@ body[data-sport="tennis"] .vp-rij p i+i:not(.nul){background:#2f7bff}
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 157</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 158</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2257,7 +2260,7 @@ body[data-sport="tennis"] .vp-rij p i+i:not(.nul){background:#2f7bff}
         <div class="seg" id="bdKind" role="group" aria-label="Wat wil je zien?"><button type="button" data-bdkind="week" aria-pressed="true">Meeste slagen</button><button type="button" data-bdkind="tv" aria-pressed="false">Beste score</button></div>
         <div class="bd-info"><p class="bd-uitleg" id="bdUitleg"></p><span class="bd-tijd" id="bdTijd"></span></div>
         <div class="bd-wie" id="bdScope" role="group" aria-label="Met wie vergelijk je?" hidden></div>
-        <div class="bd-podium" id="bdPodium"></div>
+        <div class="pd" id="bdPodium"></div>
         <div id="bdIk"></div>
         <div class="bd-lijst" id="bdList"></div>
         <div id="bdTvOpts" hidden>
@@ -3501,11 +3504,12 @@ var MELD_IC = {
   slot: ['#7a4be0', '<rect x="5.500" y="11" width="13" height="9" rx="2.500"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>'], uit: ['#6b7687', '<path d="M10 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3M14.500 8.500 18 12l-3.500 3.500M18 12H9.500"/>']
 };
 var MELD = { rij: [], nu: null, t: 0 };
+/* [kleur van de kaart, groot beeld rechts] */
 function meldBeeld(s) {
-  if (s === 'punten') return '<span class="md-ic md-munt"><i></i></span>';
-  if (s.indexOf('div:') === 0) return '<span class="md-ic md-emb">' + divEmblemSVG(DIV_COL[s.slice(4)] || '#b0703a') + '</span>';
-  var x = MELD_IC[s] || MELD_IC.goed;
-  return '<span class="md-ic" style="--ic:' + (x[0] === 'sport' ? 'var(--lime);color:var(--lime-ink)' : x[0]) + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true">' + x[1] + '</svg></span>';
+  if (s === 'punten') return ['#ffc93c', '<span class="md-ic md-vol"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10.500" fill="#e79f12"/><circle cx="12" cy="12" r="8" fill="#ffd765"/><path d="M14.700 9.200c-.5-1-1.500-1.500-2.700-1.500-1.500 0-2.700.8-2.700 2.100 0 2.900 5.500 1.400 5.500 4.300 0 1.400-1.300 2.200-2.800 2.200-1.300 0-2.400-.6-2.900-1.600" stroke="#a86a00" stroke-width="2.200"/></svg></span>'];
+  if (s.indexOf('div:') === 0) { var k = DIV_COL[s.slice(4)] || '#b0703a'; return [k, '<span class="md-ic md-vol">' + divEmblemSVG(k) + '</span>']; }
+  var x = MELD_IC[s] || MELD_IC.goed, c = x[0] === 'sport' ? getComputedStyle($('toast')).getPropertyValue('--lime').trim() : x[0];
+  return [/^#[0-9a-f]{6}$/i.test(c) ? c : '#2f7bff', '<span class="md-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true">' + x[1] + '</svg></span>'];
 }
 function meld(soort, kop, tekst, ms) { meldRij({ s: soort, k: kop, r: tekst || '', ms: ms || Math.min(7000, 3200 + 45 * (kop + (tekst || '')).length) }); }
 function vraag(soort, kop, tekst, knop) { return new Promise(function (ok) { meldRij({ s: soort, k: kop, r: tekst || '', knop: knop, ok: ok }); }); }
@@ -3521,10 +3525,14 @@ function meldKlok(ms) { clearTimeout(MELD.t); if (ms) MELD.t = setTimeout(meldVo
 function meldVolgende() {
   var el = $('toast'), m = MELD.nu = MELD.rij.shift() || null; clearTimeout(MELD.t);
   if (!m) { el.classList.add('uit'); MELD.t = setTimeout(function () { if (!MELD.nu) el.hidden = true; }, 340); return; }
-  el.innerHTML = '<button type="button" class="md-x" data-md="nee" aria-label="' + (m.knop ? 'Niet doen' : 'Sluiten') + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span class="md-t"><b>' + esc(m.k) + '</b>' + (m.r ? '<small>' + esc(m.r) + '</small>' : '') + '</span>' +
-    (m.knop ? '<button type="button" class="md-knop' + (m.s === 'weg' ? ' rood' : '') + '" data-md="ja">' + esc(m.knop) + '</button>' : meldBeeld(m.s)) +
+  var b = meldBeeld(m.s), kl = kaartKleur(b[0]), meer = m.lijst && m.lijst.length > 3;
+  el.style.setProperty('--m1', kl[0]); el.style.setProperty('--m2', kl[1]); el.classList.toggle('licht', !!kl[2]);
+  el.innerHTML = b[1] + '<span class="md-t"><b>' + esc(m.k) + '</b>' + (m.r ? '<small>' + esc(m.r) + '</small>' : '') + '</span>' +
     /* versie 154: puntjes eronder. Zo'n melding blijft staan tot je ze sluit */
-    (m.lijst ? '<ul class="md-lijst">' + m.lijst.map(function (x) { return '<li class="' + x[0] + '">' + esc(x[1]) + '</li>'; }).join('') + '</ul>' + (m.lijst.length > 3 ? '<button type="button" class="md-meer" data-md="meer">Toon alle ' + m.lijst.length + '</button>' : '') : '');
+    (m.lijst ? '<ul class="md-lijst">' + m.lijst.map(function (x) { return '<li class="' + x[0] + '">' + esc(x[1]) + '</li>'; }).join('') + '</ul>' : '') +
+    (m.knop ? '<span class="md-k"><button type="button" class="md-knop" data-md="nee">Annuleer</button><button type="button" class="md-knop ja" data-md="ja">' + esc(m.knop) + '</button></span>'
+      : m.lijst ? '<span class="md-k">' + (meer ? '<button type="button" class="md-knop md-meer" data-md="meer">Toon alle ' + m.lijst.length + '</button>' : '') + '<button type="button" class="md-knop ja" data-md="nee">Oké</button></span>'
+      : '<button type="button" class="md-dicht" data-md="nee">Sluiten</button>');
   el.classList.toggle('vraag', !!m.knop); el.classList.toggle('lijst', !!m.lijst); el.setAttribute('role', m.knop ? 'alertdialog' : 'status');
   meldPlek(); el.classList.remove('uit'); el.hidden = false; el.style.transform = ''; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
   if (!m.knop && !m.lijst) meldKlok(MELD.rij.length ? 1500 : m.ms);
@@ -3539,10 +3547,10 @@ function meldPlek() {
   document.addEventListener('DOMContentLoaded', zet); if (document.readyState !== 'loading') zet();
   function zet() {
     var el = $('toast'), y0 = null, dy = 0; if (!el || el._md) return; el._md = true;
-    el.addEventListener('click', function (e) { var b = e.target.closest('[data-md]'); if (b) { e.stopPropagation(); if (b.getAttribute('data-md') === 'meer') { var ul = el.querySelector('.md-lijst'), op = ul.classList.toggle('open'); b.textContent = op ? 'Toon minder' : 'Toon alle ' + ul.children.length; return; } meldDicht(b.getAttribute('data-md') === 'ja'); } });
-    el.addEventListener('touchstart', function (e) { y0 = e.target.closest('.md-lijst.open') ? null : e.touches[0].clientY; dy = 0; }, { passive: true });
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-md]'); if (b) { e.stopPropagation(); if (b.getAttribute('data-md') === 'meer') { var ul = el.querySelector('.md-lijst'), op = ul.classList.toggle('open'); b.textContent = op ? 'Toon minder' : 'Toon alle ' + ul.children.length; return; } meldDicht(b.getAttribute('data-md') === 'ja'); } else if (MELD.nu && !MELD.nu.knop && !MELD.nu.lijst) meldDicht(false); });   /* een gewone melding: tik ergens op de kaart */
+    el.addEventListener('touchstart', function (e) { y0 = e.target.closest('.md-lijst.open') ? null : e.touches[0].clientY; dy = 0; clearTimeout(MELD.t); }, { passive: true });   /* vinger erop: ze blijft staan */
     el.addEventListener('touchmove', function (e) { if (y0 == null) return; dy = e.touches[0].clientY - y0; dy = dy > 0 ? Math.sqrt(dy) * 1.6 : dy; el.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
-    el.addEventListener('touchend', function () { if (dy < -26) meldDicht(false); else el.style.transform = ''; y0 = null; });
+    el.addEventListener('touchend', function () { if (dy < -26) meldDicht(false); else { el.style.transform = ''; if (MELD.nu && !MELD.nu.knop && !MELD.nu.lijst) meldKlok(2000); } y0 = null; });
     if (window.visualViewport) ['resize', 'scroll'].forEach(function (n) { window.visualViewport.addEventListener(n, function () { if (MELD.nu) meldPlek(); }); });
   }
 })();
@@ -5327,21 +5335,37 @@ function sendFocus(doel) {
 }
 function sendAvToFrame() { var fr = $('avFrame'); try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'swinglab-av', av: $('avatarSheet').hidden ? myAv() : splAv(), sport: data.settings.sport, name: myName() }, location.origin); } catch (e) {} }
 /* ---------- naar beneden trekken om te herladen, met een bal van je sport ---------- */
-function ptrBallSVG(sport) {
-  var bal = sport === 'pickleball' ? '<circle cx="40" cy="44" r="10" fill="#f2d43a"/><g fill="#8a7410"><circle cx="40" cy="44" r="1.500"/><circle cx="35" cy="40" r="1.400"/><circle cx="45" cy="40" r="1.400"/><circle cx="35" cy="48" r="1.400"/><circle cx="45" cy="48" r="1.400"/></g>'
-    : '<circle cx="40" cy="44" r="10" fill="#d8f04a"/><path d="M32.500 37.500C36.500 40.500 36.500 47.500 32.500 50.500M47.500 37.500C43.500 40.500 43.500 47.500 47.500 50.500" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/>';
-  return '<svg viewBox="0 0 88 88"><circle class="pt-baan" cx="44" cy="44" r="40"/><circle class="pt-ring" cx="44" cy="44" r="40" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 44 44)"/>' +
-    '<g class="pt-racket"><path class="pt-greep" d="M62 62L73 67"/><path class="pt-frame"/><path class="pt-net"/><ellipse class="pt-schaduw" cx="40" cy="56" rx="8" ry="2.200"/></g>' +
-    '<path class="pt-vonk" d="M23 48L15 42M57 48L65 42M20 57H11"/><g class="pt-bal"><g class="pt-tol">' + bal + '</g></g></svg>';
+/* de bal bij het trekken: een echte bol, met een naad (padel, tennis) of gaatjes (pickleball) die meedraaien. a = hoek, w = snelheid in graden per seconde, doel = gevraagde snelheid */
+var PTR = { a: 20, w: 0, doel: 0, t: 0, aan: false, sport: '', doek: null };
+var PTR_NAAD = (function () { var l = [], i, t; for (i = 0; i <= 90; i++) { t = i / 90 * Math.PI * 2; l.push([.75 * Math.cos(t) + .25 * Math.cos(3 * t), .75 * Math.sin(t) - .25 * Math.sin(3 * t), .866 * Math.sin(2 * t)]); } return l; })();
+var PTR_GAAT = (function () { var l = [], i, y, r, h; for (i = 0; i < 26; i++) { y = 1 - (i + .5) / 13; r = Math.sqrt(1 - y * y); h = i * 2.39996; l.push([r * Math.cos(h), y, r * Math.sin(h)]); } return l; })();
+/* een punt op de bol draaien: naar je toe rollen, om een as die een beetje schuin staat */
+function ptrDraai(p, a) { var c = Math.cos(a), s = Math.sin(a), y = p[1] * c + p[2] * s, z = p[2] * c - p[1] * s; return [p[0] * .94 - y * .34, p[0] * .34 + y * .94, z]; }
+function ptrTeken() {
+  var pb = PTR.sport === 'pickleball', d = PTR.doek, g = d.getContext('2d'), m = d.width / 2, R = m * .82, donker = matchMedia('(prefers-color-scheme: dark)').matches, i, n, v;
+  var kl = pb ? ['#ffe862', '#f7cf2c', '#c8920c'] : ['#eaff70', '#d2ec42', '#93b41a']; if (donker) kl[0] = kl[1];
+  g.clearRect(0, 0, d.width, d.width); g.save(); g.beginPath(); g.arc(m, m, R, 0, 7); g.clip();
+  v = g.createRadialGradient(m - R * .3, m - R * .38, R * .1, m, m, R * 1.12); v.addColorStop(0, kl[0]); v.addColorStop(.5, kl[1]); v.addColorStop(1, kl[2]); g.fillStyle = v; g.fillRect(0, 0, d.width, d.width);
+  /* snel draaien = vervagen: dezelfde naad een paar keer, telkens iets terug in de tijd */
+  n = 1 + Math.min(7, Math.floor(PTR.w / 260));
+  for (i = 0; i < n; i++) {
+    var a = (PTR.a - PTR.w * .02 * i / n) * Math.PI / 180; g.globalAlpha = n === 1 ? 1 : Math.min(1, 1.7 / n);
+    if (pb) { g.fillStyle = '#7d5c04'; PTR_GAAT.forEach(function (p) { var q = ptrDraai(p, a); if (q[2] < .1) return; g.beginPath(); g.ellipse(m + q[0] * R, m + q[1] * R, R * .115 * q[2], R * .115, Math.atan2(q[1], q[0]), 0, 7); g.fill(); }); }
+    else { g.strokeStyle = '#fff'; g.lineWidth = R * .13; g.lineCap = g.lineJoin = 'round'; g.beginPath(); var pen = false; PTR_NAAD.forEach(function (p) { var q = ptrDraai(p, a); if (q[2] < 0) { pen = false; return; } g[pen ? 'lineTo' : 'moveTo'](m + q[0] * R, m + q[1] * R); pen = true; }); g.stroke(); }
+  }
+  g.globalAlpha = 1; v = g.createRadialGradient(m - R * .25, m - R * .35, R * .55, m, m, R * 1.05); v.addColorStop(0, 'rgba(40,55,0,0)'); v.addColorStop(1, 'rgba(40,55,0,.3)'); g.fillStyle = v; g.fillRect(0, 0, d.width, d.width); g.restore();
 }
-/* het blad zakt door onder de bal, zoals een elastiek dat je spant */
-function ptrBuig(p) {
-  var s = p * 9, b = $('ptrBall'), f = b.querySelector('.pt-frame'); if (!f) return;
-  f.setAttribute('d', 'M16 56C16 49 28 ' + (48 + s) + ' 40 ' + (48 + s) + 'S64 49 64 56S52 ' + (64 + s) + ' 40 ' + (64 + s) + 'S16 63 16 56Z');
-  b.querySelector('.pt-net').setAttribute('d', 'M20 56Q40 ' + (56 + s * 2) + ' 60 56M27 51V61.500M33.500 ' + (49.5 + s * .6) + 'V' + (63 + s * .6) + 'M46.500 ' + (49.5 + s * .6) + 'V' + (63 + s * .6) + 'M53 51V61.500');
-  b.querySelector('.pt-bal').setAttribute('transform', 'translate(0 ' + (s + 1) + ')'); b.querySelector('.pt-schaduw').setAttribute('transform', 'translate(0 ' + s + ')');
-  b.querySelector('.pt-tol').setAttribute('transform', 'rotate(' + Math.round(p * 150) + ' 40 44)'); b.querySelector('.pt-ring').setAttribute('stroke-dasharray', Math.round(p * 100) + ' 100');
+function ptrLus(t) {
+  if ($('ptr').classList.contains('off')) { PTR.aan = false; PTR.w = PTR.doel = 0; return; }
+  var dt = Math.min(.05, (t - PTR.t) / 1000 || .016); PTR.t = t; PTR.w += (PTR.doel - PTR.w) * Math.min(1, dt * 8); PTR.a = (PTR.a + PTR.w * dt) % 360; ptrTeken(); requestAnimationFrame(ptrLus);
 }
+function ptrStart(sport) {
+  if (!PTR.doek) { PTR.doek = document.createElement('canvas'); PTR.doek.width = PTR.doek.height = 64 * Math.min(3, window.devicePixelRatio || 2); $('ptrBall').appendChild(PTR.doek); }
+  PTR.sport = sport; PTR.doel = 0; if (!PTR.aan) { PTR.aan = true; PTR.t = performance.now(); requestAnimationFrame(ptrLus); }
+}
+/* halverwege ongeveer 1 keer per seconde, bij loslaten bijna 4 keer, heel ver trekken 7 keer */
+function ptrTempo(dist) { return matchMedia('(prefers-reduced-motion: reduce)').matches ? 90 : Math.min(2600, 30 + dist * 4 + dist * dist * .16); }
+
 (function () {
   var PULL = 80, y0 = null, d = 0, busy = false;
   function blocked() {
@@ -5351,21 +5375,21 @@ function ptrBuig(p) {
   function show(dist) {
     var el = $('ptr'), b = $('ptrBall'), p = Math.min(1, dist / PULL);
     el.style.transform = 'translate(-50%,' + Math.min(dist * 0.6, PULL * 0.9) + 'px)'; el.style.opacity = String(Math.min(1, p * 1.4));
-    b.style.transform = 'scale(' + (0.6 + 0.4 * p) + ')'; ptrBuig(p);
+    b.style.transform = 'scale(' + (0.6 + 0.4 * p) + ')'; PTR.doel = ptrTempo(dist);
     if (dist >= PULL && !el.classList.contains('ready')) buzz(8);
     el.classList.toggle('ready', dist >= PULL);
   }
-  addEventListener('touchstart', function (e) { if (blocked() || e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; d = 0; $('ptrBall').innerHTML = ptrBallSVG(data.settings.sport); $('ptr').classList.remove('back'); $('ptr').classList.remove('off'); }, { passive: true });
+  addEventListener('touchstart', function (e) { if (blocked() || e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; d = 0; $('ptr').classList.remove('back'); $('ptr').classList.remove('off'); ptrStart(data.settings.sport); }, { passive: true });
   addEventListener('touchmove', function (e) { if (y0 == null) return; d = e.touches[0].clientY - y0; if (d <= 0 || $('rol').scrollTop > 0) { d = 0; return; } show(d); }, { passive: true });
   addEventListener('touchend', function () {
     if (y0 == null) return; y0 = null;
     var el = $('ptr');
     if (d >= PULL) {
-      busy = true; ptrBuig(0); el.classList.add('spin'); buzz(12);
+      busy = true; PTR.doel = Math.max(1500, PTR.doel); el.classList.add('spin'); buzz(12);
       var done = function () { location.reload(); };
       try { if (loggedIn() && typeof cloudRefresh === 'function') { CLOUD.syncedAt = 0; cloudRefresh(); } } catch (er) {}
-      setTimeout(done, 1250);   /* drie keer hooghouden */
-    } else { el.classList.add('back'); el.style.transform = 'translate(-50%,-10px)'; el.style.opacity = '0'; setTimeout(function () { if (!busy) el.classList.add('off'); }, 320); }
+      setTimeout(done, 1000);
+    } else { PTR.doel = 0; el.classList.add('back'); el.style.transform = 'translate(-50%,-10px)'; el.style.opacity = '0'; setTimeout(function () { if (!busy) el.classList.add('off'); }, 320); }
     d = 0;
   });
 })();
@@ -6713,7 +6737,9 @@ function clubIds(g) { return CLOUD.members.filter(function (m) { return m.group_
 /* het schild aanpassen mag wie de club maakte, of iedereen als die persoon weg is (de database controleert dat ook) */
 function clubMag(g) { return !CLOUD.geenSchild && (g.created_by === ME.id || clubIds(g).indexOf(g.created_by) < 0); }
 function clubLicht(k) { return [1, 3, 5].reduce(function (s, i, n) { var c = parseInt(k.substr(i, 2), 16) / 255; c = c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); return s + c * [.2126, .7152, .0722][n]; }, 0); }
-function clubGrond(g) { var k = csVind(CS_KLEUR, csVoor(g).split('.')[2])[1], p = .1, d; if (clubLicht(k) > .33) return [k, csMeng(k, '#0a0f1c', .16), ' licht'];   /* gele club: gele kaart met donkere tekst, anders wordt het bruin */
+function clubGrond(g) { return kaartKleur(csVind(CS_KLEUR, csVoor(g).split('.')[2])[1]); }
+/* achtergrond in een kleur waar tekst goed leesbaar op is: donker met witte tekst, of (' licht') de kleur zelf met donkere tekst */
+function kaartKleur(k) { var p = .1, d; if (clubLicht(k) > .33) return [k, csMeng(k, '#0a0f1c', .16), ' licht'];   /* gele club: gele kaart met donkere tekst, anders wordt het bruin */
   d = csMeng(k, '#0a0f1c', p); while (clubLicht(d) > .15 && p < .9) { p += .06; d = csMeng(k, '#0a0f1c', p); } return [d, csMeng(k, '#0a0f1c', Math.min(.92, p + .3)), '']; }
 /* wat elk lid deze week sloeg: pas ophalen als het deel open is, hooguit een keer per minuut */
 function clubWeek() {
@@ -6906,6 +6932,12 @@ var BD_IC = {
   start: '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>',
   plus: '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
 };
+var BD_KROON = '<svg class="pd-kroon" viewBox="0 0 36 27" aria-hidden="true"><path d="M3 8l8 6.500L18 3l7 11.500L33 8l-3.500 16h-23z"/></svg>';
+/* lauwerkrans: aan elke kant acht paar blaadjes langs een cirkel */
+var BD_KRANS = (function () {
+  var s = '', i, k, h; for (k = -1; k < 2; k += 2) for (i = 0; i < 8; i++) { h = 90 - k * (16 + i * 17); [[46, 34], [41.5, -26]].forEach(function (x) { s += '<path d="M0 0C3 -4 9 -4.500 12.500 0C9 3.500 3 3.500 0 0Z" transform="rotate(' + h + ' 50 50) translate(' + (50 + x[0]) + ' 50) rotate(' + (-k * (90 - x[1] * .8)) + ') scale(' + (1 - i * .035) + ')"/>'; }); }
+  return '<svg class="pd-krans" viewBox="0 0 100 100" aria-hidden="true">' + s + '</svg>';
+})();
 function bdKnop(actie, tekst) { return '<button type="button" class="pill bd-doe" data-bddoe="' + actie + '">' + tekst + '</button>'; }
 function bdZet(id, html) { var el = $(id); if (el.bdHtml !== html) { el.bdHtml = html; el.innerHTML = html; } }
 function drawBoard(rows) {
@@ -6925,15 +6957,16 @@ function drawBoard(rows) {
   doet.forEach(function (r, i) { if (r.v !== vorig) { plaats = i + 1; vorig = r.v; } r.pl = plaats; });
   var ik = doet.filter(function (r) { return r.id === ME.id; })[0], alleen = rows.length < 2;
 
+  /* p1, p2, p3 = de plaats (metaal en hoogte, ook gelijk bij gelijke stand), t1 = het midden. Eerst rijst brons, dan zilver, dan goud */
   bdZet('bdPodium', [1, 0, 2].map(function (i) {
-    var r = doet[i], k = 'bd-tr tr' + (i + 1), blok = '<span class="bd-blok">' + (r ? r.pl : i + 1) + '</span>';
+    var r = doet[i], pl = r ? Math.min(r.pl, 3) : i + 1, k = 'pd-tr t' + (i + 1) + ' p' + pl, d = '" style="--d:' + (3 - pl) * .16 + 's"';
     if (!r) {
-      var nodig = eigen && rows.length < 3;
-      return nodig ? '<button type="button" class="' + k + ' leeg" data-bddoe="vriend" aria-label="Vriend toevoegen"><span class="bd-foto"><span class="bd-gat">' + BD_IC.plus + '</span></span><b>Nog vrij</b>' + blok + '</button>'
-        : '<div class="' + k + ' leeg"><span class="bd-foto"><span class="bd-gat">?</span></span><b>Nog vrij</b>' + blok + '</div>';
+      var nodig = eigen && rows.length < 3, blok = '<span class="pd-blok"><strong>' + pl + '</strong></span>';
+      return nodig ? '<button type="button" class="' + k + ' leeg' + d + ' data-bddoe="vriend" aria-label="Vriend toevoegen"><span class="pd-foto"><span class="pd-gat">' + BD_IC.plus + '</span></span><b>Nog vrij</b>' + blok + '</button>'
+        : '<div class="' + k + ' leeg' + d + '><span class="pd-foto"><span class="pd-gat">?</span></span><b>Nog vrij</b>' + blok + '</div>';
     }
-    return '<div class="' + k + ' m' + Math.min(r.pl, 3) + (r.id === ME.id ? ' me' : '') + '">' + (r.pl === 1 ? BD_IC.kroon : '') + '<span class="bd-foto">' + foto(r.id) + '</span>' +
-      '<b>' + esc(kort(r.id)) + '</b><small><strong>' + fmtPts(r.v) + '</strong><span> ' + (r.v === 1 ? een : meer) + '</span></small>' + blok + '</div>';
+    return '<div class="' + k + (r.id === ME.id ? ' me' : '') + d + '>' + (pl === 1 ? BD_KROON : '') + '<span class="pd-foto">' + (pl === 1 ? BD_KRANS : '') + foto(r.id) + '<i>' + r.pl + '</i></span>' +
+      '<b>' + esc(kort(r.id)) + '</b><span class="pd-blok"><strong>' + fmtPts(r.v) + '</strong><small>' + (r.v === 1 ? een : meer) + '</small></span></div>';
   }).join(''));
 
   var ic, kop, sub, balk = '';
@@ -7359,7 +7392,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 157, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 158, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

@@ -749,7 +749,7 @@ function raakbaarVanaf(b, mir, t0, w) {
   var L = court().L, nY = L / 2, t1 = w && S.sport === 'pickleball' && b.baan && b.baan.bounceTimes.length ? b.t0 + b.baan.bounceTimes[0] * 1000 : 0;
   for (var t = t0; t < b.tContact; t += 15) {
     var p = ballPos(b, t); if ((mir ? L - p[1] : p[1]) > nY - (t < t1 ? 1.9 : 0.8) || p[2] > (w ? 2.7 : 3) || (w && p[2] < 0.3)) continue;
-    if (w && dist2([w.x, w.y], p) - 1.1 > 7 * (t - t0) / 1000) continue;
+    if (w && loopNog(w, p) > 0.4 + 6.5 * (t - t0) / 1000) continue;   /* versie 195: gerekend tot de plek waar je speler moet staan, niet tot de bal */
     return t;
   }
   return Math.max(t0, b.tContact);
@@ -2434,7 +2434,7 @@ function startMatch() {
 /* vlot bewegen zoals een mens: versnellen, afremmen bij aankomst, en op tijd bij de bal zijn */
 function moveRunner(w, tx, ty, dt, now) {
   /* versie 194: wat nog ontbrak tot de bal op het raakmoment, glijdt in een paar beelden bij in plaats van te springen */
-  if (w.gl) { var gk = 1 - Math.exp(-dt * 9), gx = w.gl[0] * gk, gy = w.gl[1] * gk; w.x += gx; w.y += gy; w.gl[0] -= gx; w.gl[1] -= gy; if (Math.abs(w.gl[0]) + Math.abs(w.gl[1]) < 0.02) w.gl = null; }
+  if (w.gl) { var gk = 1 - Math.exp(-dt * 7), gx = w.gl[0] * gk, gy = w.gl[1] * gk; w.x += gx; w.y += gy; w.gl[0] -= gx; w.gl[1] -= gy; if (Math.abs(w.gl[0]) + Math.abs(w.gl[1]) < 0.02) w.gl = null; }
   var dx = tx - w.x, dy = ty - w.y, d = Math.sqrt(dx * dx + dy * dy);
   var vmax = MS && MS.state === 'wait' ? 3.4 : 6.2, want = Math.min(vmax, d * 3.2), haast = w.cT && w.cT > now;
   if (haast) want = Math.min(8.5, Math.max(want, d / Math.max(0.12, (w.cT - now) / 1000 - 0.25)));
@@ -2684,7 +2684,7 @@ function serverNow() {
 }
 function botLvl(w) { return w && w.lvl != null ? w.lvl : ({ makkelijk: 0.15, normaal: 0.5, moeilijk: 0.85 })[S.botLevel] || 0.5; }
 /* versie 194: waar het midden van het blad is op het raakmoment, gezien vanaf de speler: [opzij, vooruit] in meter */
-function slagPlek(sk) { var d = BLAD[S.sport] || 0.3; return sk === 'over' ? [0.21 + 0.05 * d, 0.21 + 0.24 * d] : sk === 'bh' ? [-(0.38 + 0.94 * d), 0.46 + 0.3 * d] : [0.54 + 0.94 * d, 0.41 + 0.3 * d]; }
+function slagPlek(sk) { var d = BLAD[S.sport] || 0.3; return sk === 'over' ? [0.21 + 0.05 * d, 0.21 + 0.24 * d] : sk === 'bh' ? [-(0.29 + 0.94 * d), 0.4 + 0.3 * d] : [0.49 + 0.94 * d, 0.39 + 0.3 * d]; }
 var BLAD = { padel: 0.3, tennis: 0.52, pickleball: 0.25 };   /* van de hand tot het midden van het blad */
 /* versie 194: iedereen naar zijn plek voor de volgende opslag. Dat gebeurt lopend, tijdens de pauze na een punt; vroeger sprongen de spelers er in een beeld naartoe */
 function opstelling() {
@@ -2964,6 +2964,11 @@ function showOutBall(sim, mir, now) {
   var bt = { kind: 'out', sim: { wallHits: (sim.wallHits || []).map(function (w) { return { t: w.t, glass: w.glass, p: mir ? [-w.p[0], L - w.p[1], w.p[2]] : w.p }; }), pts: pts, dt: sim.dt, bounceTimes: sim.bounceTimes, outcome: sim.outcome, tEvent: sim.tEvent, apex: sim.apex, land: sim.land, el: sim.el }, tr: now, trail: [], bounceIdx: 0, dr: { type: 'ground' } };
   balls.push(bt);
 }
+/* hoever moet je speler nog lopen om deze bal te raken (forehand of backhand, wat het dichtst is) */
+function loopNog(w, p, kant) {
+  var f = w.team === 0 ? 1 : -1, hs = w.hand === 'left' ? -1 : 1;
+  return Math.min.apply(null, (p[2] > 1.9 ? ['over'] : kant ? [kant] : ['fh', 'bh']).map(function (sk) { var q = slagPlek(sk); return dist2([w.x, w.y], [inCageXT(p[0] - q[0] * hs * f), inCageY(p[1] - q[1] * f)]); }));
+}
 /* naast het raakpunt gaan staan */
 function naarBal(w, p, sk, t) {
   var f = w.team === 0 ? 1 : -1, hs = w.hand === 'left' ? -1 : 1, q = slagPlek(p[2] > 1.9 ? 'over' : sk === 'bh' ? 'bh' : 'fh');
@@ -2995,7 +3000,8 @@ function onMatchSwing(pl, m) {
   var kan = m.block || m.uitgesteld ? now : raakbaarVanaf(b, w.team === 1, now, w);   /* versie 194: wie gewacht heeft, slaat nu; niet nog eens zoeken */
   if (b.moetStuiten && !m.block && !m.uitgesteld) kan = Math.max(kan, Math.min(b.tContact, b.t0 + (b.baan.bounceTimes[0] || 0) * 1000 + 70));   /* versie 181: een opslag (en bij pickleball ook de return en de derde bal) mag je pas na de stuit slaan */
   if (kan > now0 + 20 && !m.uitgesteld) {   /* de bal is nog bij de tegenstander: even wachten en dan slaan */
-    b.volley = wasVolley; b.wacht = true; naarBal(w, ballPos(b, kan), m.dir, kan); var m2 = Object.assign({}, m, { uitgesteld: true, dd: d, lag: 0 });
+    b.volley = wasVolley; b.wacht = true; var pk = ballPos(b, kan), kz = m.dir === 'bh' ? 'bh' : 'fh'; if (loopNog(w, pk, kz) > 0.4 + 6.5 * (kan - now0) / 1000) kz = kz === 'bh' ? 'fh' : 'bh';   /* te ver om naar jouw kant te lopen: dan de andere kant */
+    naarBal(w, pk, kz, kan); var m2 = Object.assign({}, m, { uitgesteld: true, dd: d, lag: 0 });
     later(function () { if (MS.ball === b && !b.judged) { S.swingAt = performance.now(); onMatchSwing(pl, m2); S.swingAt = null; } }, kan - now0);
     return;
   }
@@ -3999,7 +4005,7 @@ function raakRij(K, w, len, hs, fs) {
   var x = (w.raak[0] - w.x) * fs * hs / len, y = (w.raak[1] - w.y) * fs / len, z = w.raak[2] / len, mee = clamp((1.9 - Math.hypot(x, y)) / 0.5, 0, 1); if (!mee) return K;
   var U = K[0].slice(), A = K[1].slice(), d = (BLAD[S.sport] || 0.3) / len; if (w.sk !== 'over') A[5] += clamp((z - 1.03) * 0.8, -0.5, 0.7);
   var n = v3norm([A[3], A[4], A[5]]), dx = clamp(x - A[0] - n[0] * d, -0.4, 0.4) * mee, dy = clamp(y - A[1] - n[1] * d, -0.4, 0.4) * mee, dz = clamp(z - A[2] - n[2] * d, -0.6, 0.7) * mee;
-  A[0] += dx; A[1] += dy; A[2] += dz; U[2] += dz * 0.45; if (dz < 0) { A[15] -= dz * 0.3; A[10] -= dz * 0.45; U[15] -= dz * 0.2; }
+  A[0] += dx; A[1] += dy; A[2] += dz; U[2] += dz * 0.45; if (dz < 0) { A[15] -= dz * 0.5; A[10] -= dz * 0.6; U[15] -= dz * 0.3; }
   return [U, A, K[2]];
 }
 /* hoe een voet plat op de grond staat: één keer afgelezen van het model in zijn beginhouding */
@@ -4062,6 +4068,8 @@ function neemHouding(H3, w, now, dt, live, spd) {
   if (H3.act.walk) H3.act.walk.timeScale = rev * clamp(spd / 1.4, 0.7, 1.7);
   if (H3.act.run) H3.act.run.timeScale = rev * clamp(spd / 4.8, 0.7, 1.4);
   var jj = 0; if (w.cheer) { var jt = now / 1000 * 1.25 + h.zw; jj = Math.pow(Math.max(0, Math.sin(jt * 2 * Math.PI)), 0.8) * 0.13; }
+  /* versie 195: een smash net boven je bereik: een klein sprongetje */
+  else if (p > 0.2 && p < 0.7 && w.sk === 'over' && w.raak && !live && !STUDIO) jj = clamp(w.raak[2] - (2.07 + (BLAD[S.sport] || 0.3)) * len, 0, 0.35) * smooth01(1 - Math.abs(p - 0.45) / 0.25);
   var wieg = Math.sin(now / 1000 * 0.8 + h.zw) * (0.012 + 0.012 * h.klaar), veer = h.klaar * (S.phase === 'play' && !STUDIO ? Math.pow(Math.sin(now / 1000 * Math.PI * 1.55 + h.zw), 2) * 0.016 : 0);
   var inzak = w.cheer ? Math.max(0, -Math.sin((now / 1000 * 1.25 + h.zw) * 2 * Math.PI)) * 0.07 : 0;
   var tw = r[9] * hs, buig = r[10], st = h.stil;
@@ -4115,6 +4123,12 @@ function neemHouding(H3, w, now, dt, live, spd) {
     var fa = function () { return dom[1] && dom[2] ? wpos(dom[2]).sub(wpos(dom[1])).normalize() : null; };   // richting van de onderarm
     fr = orientHand(Fg, Yr, fa());
     if (fr) { grip = gripPoint(fr, fr.Y, hl); ikArm(dom[0], dom[1], dom[2], doelW.clone().sub(grip.clone().sub(fr.W)), poleD); fr = orientHand(Fg, Yr, fa()); }
+    /* versie 195: de pols kan niet elke stand aan. Rond het raakmoment schuift de arm daarom bij tot het blad echt op de bal zit */
+    var bij = fr && w.raak && !live && !STUDIO && p > 0.25 && p < 0.65 && Math.hypot(w.raak[0] - w.x, w.raak[1] - w.y) < 1.9 ? smooth01(1 - Math.abs(p - 0.45) / 0.2) : 0;
+    if (bij > 0.01) {
+      var rkP = T3(w.raak), hoe = doelW.clone().sub(gripPoint(fr, fr.Y, hl).sub(fr.W)), mis = new V();
+      for (var bi = 0; bi < 3 && fr; bi++) { mis.add(rkP.clone().sub(gripPoint(fr, fr.s, hl).addScaledVector(fr.s, BLAD[S.sport] || 0.3))).clampLength(0, 0.45); ikArm(dom[0], dom[1], dom[2], hoe.clone().addScaledVector(mis, bij), poleD); fr = orientHand(Fg, Yr, fa()); }
+    }
     if (fr) {
       // het racket ligt in de hand zoals die werkelijk staat (na de begrenzing van de pols)
       Yr = fr.s.clone(); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr = fr.n.clone(); Zr.normalize();

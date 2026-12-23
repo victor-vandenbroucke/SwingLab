@@ -2028,7 +2028,7 @@ function renderStudio(now) {
   var st = G3.studio, dt = Math.min(0.05, Math.max(0, (now - (st.last || now)) / 1000)); st.last = now;
   var px = Math.min(DPR, 1.5); if (G3.w !== W || G3.h !== H || G3.px !== px) { G3.r.setPixelRatio(px); G3.r.setSize(W, H, false); G3.w = W; G3.h = H; G3.px = px; }
   st.ring.material.color.set(SPORT_HEX[S.sport]);
-  if (STUDIO.solo) { st.scene.background = null; var dk = PLAYERS3D[modelFor(STUDIO.chars[0].av)].dark; st.hemi.intensity = dk ? 2.2 : 0.8;   /* anders zie je het gezicht van een donkere speler amper */ st.floor.material.color.set(donker ? (dk ? '#0f141d' : '#1b2433') : dk ? '#31343a' : '#565a63'); }
+  if (STUDIO.solo) { st.scene.background = null; var dk = PLAYERS3D[modelFor(STUDIO.chars[0].av)].dark; st.hemi.intensity = dk ? 1.05 : 0.8;   /* anders zie je het gezicht van een donkere speler amper */ st.floor.material.color.set(donker ? (dk ? '#0f141d' : '#1b2433') : dk ? '#31343a' : '#565a63'); }
   STUDIO.chars.forEach(function (c, i) {
     var w = st.w[i], a = STUDIO.anim, thc = (STUDIO.rot || 0) * Math.PI / 180, sg = i === 0 ? 1 : -1; w.av = c.av; w.name = c.name != null ? c.name : c.label;
     var off = STUDIO.chars.length === 1 ? 0 : 0.75;
@@ -2045,6 +2045,7 @@ function renderStudio(now) {
     // vloeiend inzoomen: hoofd (haar, haarkleur, baard, extra), schoenen, of de hele speler
     var Rb = W < H ? 5.6 : 4.4, tR = Rb, tT = 0.93, tY = 1.05, H0 = st.chars[0];
     if (STUDIO.focus === 'head' && H0 && H0.B.head) { var hp0 = wpos(H0.B.head); tR = W < H ? 1.7 : 1.35; tT = hp0.y + 0.05; tY = hp0.y + 0.08; }
+    else if (STUDIO.focus === 'arm') { tR = W < H ? 2.2 : 1.8; tT = 1.02; tY = 1.12; }
     else if (STUDIO.focus === 'feet') { tR = W < H ? 2.1 : 1.7; tT = 0.14; tY = 0.42; }
     var nowT = performance.now(), dtc = Math.min(0.1, (nowT - (STUDIO.camT || nowT)) / 1000); STUDIO.camT = nowT;
     var kk = STUDIO.camR == null ? 1 : 1 - Math.exp(-dtc * 4.5);
@@ -2199,7 +2200,7 @@ function escTv(t) { return String(t || '').replace(/[&<>"']/g, function (c) { re
 /* ---------- jouw speler in 3D op de telefoon (in een venster van de app) ---------- */
 function soloAv(a) {
   a = a || {}; var g = a.gender === 'v' ? 'v' : 'm';
-  return { racket: a.racket || null, beard: a.beard || 'geen', gender: g, skin: a.skin || 's0', hair: a.hair || 'eigen', hairCol: a.hairCol || 'zwart', shirt: a.shirt || 'sport', shorts: a.shorts || 'zwart', shoes: a.shoes || 'wit', extra: a.extra || 'geen', rok: false, body: JSON.parse(JSON.stringify(BODY[g])) };
+  return { racket: a.racket || null, beard: a.beard || 'geen', gender: g, skin: a.skin || 's0', hair: a.hair || 'eigen', hairCol: a.hairCol || 'zwart', shirt: a.shirt || 'sport', shorts: a.shorts || 'zwart', shoes: a.shoes || 'wit', extra: a.extra || 'geen', bril: a.bril || 'geen', sieraad: a.sieraad || 'geen', pols: a.pols || 'geen', sokken: a.sokken || 'laag', rok: false, body: JSON.parse(JSON.stringify(BODY[g])) };
 }
 function startSolo() {
   document.body.classList.add('solo');
@@ -2672,8 +2673,8 @@ function serve(now) {
     // jouw opslag: de tv wacht tot je zwaait
     MS.state = 'serveWait'; MS.srvInfo = { w: srv, from: from, recv: recv, t0: now };
     srv.cT = 0; srv.sk = S.sport === 'tennis' ? 'over' : 'fh';
-    var hx = sx + (st === 0 ? 1 : -1) * 0.25 * (srv.hand === 'left' ? -1 : 1);
-    MS.heldBall = { kind: 'out', held: true, sim: { pts: [[hx, from[1], S.sport === 'tennis' ? 1.25 : 0.95]], dt: 1, bounceTimes: [], wallHits: [], outcome: 'in', tEvent: 99, apex: 1 }, tr: now, trail: [], bounceIdx: 0, dr: { type: 'ground' } };
+    var hx = sx + (st === 0 ? 1 : -1) * 0.06 * (srv.hand === 'left' ? -1 : 1), hy = from[1] + (st === 0 ? 1 : -1) * 0.4;   /* in de vrije hand, voor het lichaam */
+    MS.heldBall = { kind: 'out', held: true, sim: { pts: [[hx, hy, S.sport === 'tennis' ? 1.25 : 0.95]], dt: 1, bounceTimes: [], wallHits: [], outcome: 'in', tEvent: 99, apex: 1 }, tr: now, trail: [], bounceIdx: 0, dr: { type: 'ground' } };
     balls.push(MS.heldBall); if (R) R.inc = null;
     showShot(srv.name + (MS.srvFault ? ': tweede opslag' : ': jouw opslag') + (S.sport === 'tennis' ? '. Zwaai wanneer je klaar bent' : '. Beweeg je telefoon kort omlaag en sla als de bal opkomt'));
     sendTo(srv.p, { type: 'serveTurn', second: !!MS.srvFault });
@@ -3121,8 +3122,8 @@ function applyAvatar3D(H3, av, sport) {
   var P = H3.P, hair = av.hair;
   P.hairCap.visible = hair !== 'kaal'; P.tail.visible = hair === 'staart' || hair === 'lang'; P.knot.visible = hair === 'knot';
   P.curls.forEach(function (c) { c.visible = hair === 'krullen'; }); P.mohawk.visible = hair === 'hanenkam';
-  P.cap.visible = av.extra === 'pet'; P.visor.visible = av.extra === 'pet'; P.band.visible = av.extra === 'zweetband';
-  P.glasses.visible = av.extra === 'zonnebril'; P.crown.visible = av.extra === 'kroon';
+  P.cap.visible = P.visor.visible = /^(pet|muts|kerstmuts|vissershoedje)/.test(av.extra); P.band.visible = /^(zweetband|haarband)/.test(av.extra);
+  P.glasses.visible = /^(zonnebril|piloot|sportbril)$/.test(av.bril || av.extra); P.crown.visible = av.extra === 'kroon';
   if (P.skirt) { P.skirt.visible = false; P.earring.forEach(function (m) { m.visible = false; }); }   // alleen op het 3D-model (zie tintRig)
 }
 /* het skelet in 3D: dezelfde bewegingen als voorheen (lopen, wachthouding, slag), nu als gewrichten */
@@ -3243,6 +3244,7 @@ function loadModel(id) {
   var onGltf = function (g) {
     M.gltf = g; g.animations.forEach(function (a) { M.clips[a.name.toLowerCase()] = a; });
     g.scene.updateMatrixWorld(true);
+    try { SwingKleding.meet(M); } catch (e) { M.kl = null; if (window.console) console.warn('SwingLab kleding', e); }
     var top = findBone(g.scene, 'HeadTop_End'), head = findBone(g.scene, 'Head'), feet = ['LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot'].map(function (n) { return findBone(g.scene, n); }).filter(Boolean);
     if (feet.length && (top || head)) {
       var fy = Math.min.apply(null, feet.map(function (f) { return wpos(f).y; }));
@@ -3270,8 +3272,7 @@ function loadModel(id) {
           M.logo = { pos: best.clone().addScaledVector(nrm, 0.004).applyMatrix4(inv), n: nrm.clone().transformDirection(inv), up: new THREE.Vector3(0, 1, 0).transformDirection(inv) }; }
       }
     } catch (e) {}
-    try { measureHead(M, g.scene); } catch (e) { if (window.console) console.warn('SwingLab hoofd', e); }
-    try { measureShirtUV(M, g.scene); } catch (e) { if (window.console) console.warn('SwingLab shirt', e); }
+    try { measureShirtUV(M); } catch (e) { if (window.console) console.warn('SwingLab shirt', e); }
     M.ready = true; CHAR.ready = true; modelKlaar();
   };
   var onFail = function (e) { M.failed = true; M.loading = false; modelKlaar(); CHAR.failed = Object.keys(PLAYERS3D).every(function (k) { return PLAYERS3D[k].failed; }); if (window.console) console.warn('SwingLab: speler ' + id + ' niet geladen', e); };
@@ -3287,121 +3288,20 @@ function loadModel(id) {
     } catch (e) { onFail(e); }
   } else new THREE.GLTFLoader().load(src, onGltf, undefined, onFail);
 }
-/* het hoofd opmeten (in de rusthouding): schedel en haar per hoogte, de ogen en de oren, zodat de extra's mooi aansluiten */
-/* waar zitten de linkerborst en de bovenrug in de shirttextuur, en hoe loopt de stof daar (meters -> textuur) */
-/* twee stukjes van het shirt zelf (linkerborst en bovenrug), met eigen textuurcoördinaten voor logo en naam */
-function measureShirtUV(M, scene) {
-  var sp2 = findBone(scene, 'Spine2'); if (!sp2) return;
-  scene.updateMatrixWorld(true);
-  var sy = wpos(sp2).y, fem = M.g === 'v', v = new THREE.Vector3(), out = [];
-  // man: Linkworx boven de borstkas, SwingLab aan de andere kant, voornaam op de bovenrug
-  // vrouw: Linkworx groot op de buik, SwingLab op de borst, voornaam midden op de rug
-  var PL = fem ? [[{ x: 0, y: sy - 0.045 }, true, 0.115, 0.05, 'linkworx'], [{ x: 0.072, y: sy + 0.125 }, true, 0.042, 0.042, 'swinglab'], [{ x: 0, y: sy + 0.06 }, false, 0.15, 0.055, 'naam']]
-                 : [[{ x: 0.075, y: sy + 0.12 }, true, 0.1, 0.05, 'linkworx'], [{ x: -0.085, y: sy + 0.125 }, true, 0.045, 0.045, 'swinglab'], [{ x: 0, y: sy + 0.15 }, false, 0.16, 0.05, 'naam']];
-  scene.traverse(function (o) {
-    if (!o.isSkinnedMesh || !o.geometry.index) return; var nm = o.material.name || '';
-    if (!/football shirt$|tee$|tank top$|shirt$|jersey|singlet|top$/i.test(nm) || /collar|cuff|rib|number/i.test(nm)) return;
-    var pa = o.geometry.attributes.position, n = pa.count, P = new Float32Array(n * 3); o.skeleton.update();
-    for (var i = 0; i < n; i++) { v.fromBufferAttribute(pa, i); o.boneTransform(i, v); v.applyMatrix4(o.matrixWorld); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; }
-    var idx = o.geometry.index.array;
-    function patch(Cc, front, hw, hh, kind) {
-      // het voorste (of achterste) punt rond het midden van het stukje
-      var zc = front ? -9 : 9;
-      for (var i = 0; i < n; i++) { var x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (Math.abs(x - Cc.x) < 0.03 && Math.abs(y - Cc.y) < 0.03) zc = front ? Math.max(zc, z) : Math.min(zc, z); }
-      if (Math.abs(zc) > 5) return;
-      var uv = new Float32Array(n * 2).fill(-1), sel = new Uint8Array(n);
-      for (var k = 0; k < n; k++) {
-        var x2 = P[k * 3], y2 = P[k * 3 + 1], z2 = P[k * 3 + 2], dx = x2 - Cc.x, dy = y2 - Cc.y;
-        if (Math.abs(dx) <= hw && Math.abs(dy) <= hh && (front ? z2 > zc - 0.05 : z2 < zc + 0.05)) {
-          sel[k] = 1; uv[k * 2] = 0.5 + (front ? dx : -dx) / (2 * hw); uv[k * 2 + 1] = 0.5 - dy / (2 * hh);   // achteraan gespiegeld: leesbaar van achteren
-        }
-      }
-      var tri = [];
-      for (var t = 0; t < idx.length; t += 3) if (sel[idx[t]] && sel[idx[t + 1]] && sel[idx[t + 2]]) tri.push(idx[t], idx[t + 1], idx[t + 2]);
-      if (tri.length > 6) out.push({ mesh: nm, kind: kind, uv: uv, index: new Uint32Array(tri), hw: hw, hh: hh });
-    }
-    PL.forEach(function (q) { patch(q[0], q[1], q[2], q[3], q[4]); });
-  });
-  if (out.length) M.decals = out;
-}
-function measureHead(M, scene) {
-  var hb = findBone(scene, 'Head'); if (!hb) return;
-  scene.updateMatrixWorld(true);
-  var hy = wpos(hb).y, pts = [], v = new THREE.Vector3();
-  scene.traverse(function (o) {
-    if (!o.isMesh) return; var nm = o.material.name || '', sk = /^skin$/i.test(nm), hr = /hair|buzz|braid|afro|cornrow|mohawk/i.test(nm);
-    if (!sk && !hr) return;
-    var pa = o.geometry.attributes.position; if (o.isSkinnedMesh && o.skeleton) o.skeleton.update();
-    for (var i = 0; i < pa.count; i += 2) {
-      v.fromBufferAttribute(pa, i); if (o.isSkinnedMesh && o.boneTransform) o.boneTransform(i, v); v.applyMatrix4(o.matrixWorld);
-      if (v.y > hy - 0.03 && Math.abs(v.x) < 0.2) pts.push([v.x, v.y, v.z, sk ? 1 : 0]);
-    }
-  });
-  if (pts.length < 50) return;
-  var top = -9; pts.forEach(function (p) { if (p[1] > top) top = p[1]; });
-  var lE = findBone(scene, 'LeftEye'), rE = findBone(scene, 'RightEye');
-  var eyeL = lE ? wpos(lE) : null, eyeR = rE ? wpos(rE) : null, eyeY = eyeL ? (eyeL.y + eyeR.y) / 2 : hy + 0.09;
-  // doorsnede op een hoogte: middelpunt en straal (breedte en diepte), met of zonder haar
-  function ring(y, withHair, tol) {
-    var x0 = 9, x1 = -9, z0 = 9, z1 = -9, n = 0; tol = tol || 0.012;
-    pts.forEach(function (p) { if (Math.abs(p[1] - y) < tol && (withHair || p[3])) { n++; if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[2] < z0) z0 = p[2]; if (p[2] > z1) z1 = p[2]; } });
-    return n < 6 ? null : { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, rx: (x1 - x0) / 2, rz: (z1 - z0) / 2, y: y };
-  }
-  // middelpunt van de schedel; het haar maakt de ring maar beperkt groter (een paardenstaart telt niet mee)
-  function fitRing(y, tol) {
-    var s = ring(y, false, tol), w = ring(y, true, tol); if (!s) return w; if (!w) return s;
-    return { cx: s.cx, cz: s.cz, y: y, rx: clamp(w.rx, s.rx + 0.006, s.rx + 0.022), rz: clamp(Math.max(w.rz, s.rz), s.rz + 0.006, s.rz + 0.022) };
-  }
-  var inv = new THREE.Matrix4().copy(hb.matrixWorld).invert(), wq = new THREE.Quaternion(), ws = new THREE.Vector3(); hb.getWorldQuaternion(wq); hb.getWorldScale(ws);
-  var earY = eyeY - 0.035, ears = ring(earY, false, 0.01);
-  M.head = { inv: inv, iq: wq.clone().invert(), is: 1 / (ws.x || 1), top: top, eyeY: eyeY, eyeL: eyeL, eyeR: eyeR,
-    band: fitRing(eyeY + 0.05), cap: fitRing(eyeY + 0.035), crown: fitRing(top - 0.035, 0.02), ears: ears };
-}
-/* de extra's op het echte hoofd, vast aan het hoofdbot (ze bewegen mee als het hoofd draait) */
-function makeHeadAcc(M, headBone, sport) {
-  var Hd = M.head; if (!Hd || !headBone) return null;
-  var acc = {}, col = new THREE.Color(SPORT_HEX[sport] || '#2f7bff');
-  function holder() { var g = new THREE.Group(); g.matrixAutoUpdate = true; g.position.set(0, 0, 0).applyMatrix4(Hd.inv); g.quaternion.copy(Hd.iq); g.scale.setScalar(Hd.is); headBone.add(g); return g; }
-  // in de houder werken we in meters, met de assen van de wereld in rusthouding (x rechts, y omhoog, z vooruit), gemeten vanaf de wereldoorsprong
-  var cloth = new THREE.MeshStandardMaterial({ color: col, roughness: 0.95 }), fabric = new THREE.MeshStandardMaterial({ color: col, roughness: 0.8 });
-  if (Hd.band) {
-    var b = Hd.band, g1 = holder(), band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 40, 1, true), cloth);
-    band.material.side = THREE.DoubleSide; band.scale.set(b.rx * 1.06 + 0.004, 0.034, b.rz * 1.06 + 0.004); band.position.set(b.cx, b.y, b.cz); band.castShadow = true; g1.add(band); acc.band = g1;
-  }
-  if (Hd.cap) {
-    var c = Hd.cap, g2 = holder(), hgt = Math.max(0.07, Hd.top - c.y + 0.012);
-    var dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), fabric); dome.material.side = THREE.DoubleSide;
-    dome.scale.set(c.rx * 1.07 + 0.006, hgt, c.rz * 1.07 + 0.006); dome.position.set(c.cx, c.y, c.cz); dome.castShadow = true; g2.add(dome);
-    var brim = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.008, 32, 1, false, -Math.PI / 2, Math.PI), fabric);
-    brim.scale.set(c.rx * 0.95, 1, 0.085); brim.position.set(c.cx, c.y + 0.004, c.cz + c.rz * 0.92); brim.rotation.x = -0.12; brim.castShadow = true; g2.add(brim);
-    acc.cap = g2;
-  }
-  if (Hd.eyeL && Hd.eyeR) {
-    var g3 = holder(), dark = new THREE.MeshStandardMaterial({ color: 0x0c0f14, roughness: 0.15, metalness: 0.4 }), frame = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.5 });
-    var zF = Math.max(Hd.eyeL.z, Hd.eyeR.z) + 0.022, ey = Hd.eyeY;
-    [Hd.eyeL, Hd.eyeR].forEach(function (e) { var l = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.004, 24), dark.clone()); l.userData.lens = true; l.rotation.x = Math.PI / 2; l.scale.set(1.15, 1, 0.85); l.position.set(e.x, ey, zF); g3.add(l); });
-    var bridge = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(Hd.eyeL.x - Hd.eyeR.x) * 0.45, 0.004, 0.004), frame); bridge.position.set((Hd.eyeL.x + Hd.eyeR.x) / 2, ey + 0.006, zF); g3.add(bridge);
-    var er = Hd.ears || { rx: 0.075, cx: 0, cz: zF - 0.09 };
-    [-1, 1].forEach(function (sd) {
-      var x = er.cx + sd * (er.rx + 0.002), z0 = zF, z1 = er.cz - 0.005, arm = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.004, Math.abs(z0 - z1)), frame);
-      arm.position.set(x, ey + 0.004, (z0 + z1) / 2); g3.add(arm);
+/* versie 146: drie stukjes van het shirt zelf (Linkworx, SwingLab en de naam), recht afgesneden, met eigen textuurcoördinaten.
+   man: Linkworx op de borst, SwingLab ernaast, voornaam op de bovenrug; vrouw: Linkworx op de buik, SwingLab op de borst, voornaam op de rug */
+function measureShirtUV(M) {
+  var k = M.kl; if (!k) return; var K = SwingKleding._, sy = k.bot.Spine2.y, fem = M.g === 'v', uit = [];
+  var PL = fem ? [[0, sy - 0.045, true, 0.1, 0.04, 'linkworx'], [0.074, sy + 0.112, true, 0.026, 0.026, 'swinglab'], [0, sy + 0.05, false, 0.12, 0.034, 'naam']]
+                 : [[0.078, sy + 0.12, true, 0.078, 0.034, 'linkworx'], [-0.092, sy + 0.122, true, 0.03, 0.03, 'swinglab'], [0, sy + 0.185, false, 0.13, 0.036, 'naam']];
+  k.shirt.forEach(function (D) {
+    PL.forEach(function (q) {
+      var x0 = q[0], y0 = q[1], voor = q[2], hw = q[3], hh = q[4], q2 = K.snijd(k, D, [function (x) { return x - x0 + hw; }, function (x) { return hw - x + x0; }, function (x, y) { return y - y0 + hh; }, function (x, y) { return hh - y + y0; }], function () { return 0.0007; }, function (i) { return voor ? D.N[i * 3 + 2] > 0.05 : D.N[i * 3 + 2] < -0.05; });
+      if (q2.I.length < 6) return; var uv = []; for (var i = 0; i < q2.P.length; i += 3) uv.push(0.5 + (voor ? 1 : -1) * (q2.P[i] - x0) / (2 * hw), 0.5 - (q2.P[i + 1] - y0) / (2 * hh));
+      uit.push({ kind: q[5], geo: K.velGeo(q2, uv), hw: hw, hh: hh });
     });
-    acc.glasses = g3;
-  }
-  if (Hd.ears) {
-    var g4 = holder(), gold = new THREE.MeshStandardMaterial({ color: 0xe6b53a, metalness: 0.9, roughness: 0.25 }), e2 = Hd.ears;
-    [-1, 1].forEach(function (sd) { var r = new THREE.Mesh(new THREE.TorusGeometry(0.007, 0.0018, 8, 16), gold); r.position.set(e2.cx + sd * (e2.rx + 0.001), e2.y - 0.012, e2.cz - 0.004); r.rotation.y = Math.PI / 2; g4.add(r); });
-    acc.earrings = g4;
-  }
-  if (Hd.crown) {
-    var k = Hd.crown, g5 = holder(), gold2 = new THREE.MeshStandardMaterial({ color: 0xf2c94c, metalness: 0.9, roughness: 0.25, side: THREE.DoubleSide });
-    var cr = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.94, 1, 12, 1, true), gold2); cr.scale.set(k.rx * 0.9, 0.06, k.rz * 0.9); cr.position.set(k.cx, Hd.top + 0.01, k.cz); g5.add(cr);
-    for (var t = 0; t < 8; t++) { var a = t / 8 * Math.PI * 2, sp = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.028, 6), gold2); sp.position.set(k.cx + Math.cos(a) * k.rx * 0.9, Hd.top + 0.054, k.cz + Math.sin(a) * k.rz * 0.9); g5.add(sp); }
-    acc.crown = g5;
-  }
-  Object.keys(acc).forEach(function (k) { acc[k].visible = false; });
-  acc.mats = [cloth, fabric];
-  return acc;
+  });
+  if (uit.length) M.decals = uit;
 }
 /* versie 120: alleen de spelersmodellen laden die je echt ziet (elk ongeveer 2 MB), in plaats van alle vier.
    Eerst die van de spelers zelf; bots en coaches delen er samen nog een. Na elke wedstrijd mag er een nieuw model bij, voor de afwisseling. */
@@ -3438,15 +3338,17 @@ function makeRigged(av) {
   var id = modelFor(av), M = PLAYERS3D[id]; if (!M || !M.ready) return null;
   if (!M.gedeeld) { M.gedeeld = true; M.gltf.scene.traverse(function (o) { if (o.geometry) o.geometry.userData.gedeeld = true; }); }
   var model = THREE.SkeletonUtils.clone(M.gltf.scene), root = new THREE.Group();
-  var sc = 1.84 / M.height; model.scale.setScalar(sc); model.position.y = -(M.footY || 0) * sc + 0.02; root.add(model);
-  var mats = [], cat = { shirt: [], bottom: [], shoes: [], hair: [], hairMesh: [], skin: [] };
+  var sc = 1.84 / M.height; model.scale.setScalar(sc); model.position.y = -(M.footY || 0) * sc + 0.05; root.add(model);
+  var mats = [], cat = { shirt: [], boord: [], bottom: [], band: [], shoes: [], zool: [], hair: [], hairMesh: [], skin: [] };
   model.traverse(function (o) {
     if (!o.isMesh) return;
     o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
     var list = [].concat(o.material).map(function (m0) {
       var m = m0.clone(), n = m.name || ''; m.userData.map0 = m.map; m.userData.r0 = m.roughness; mats.push(m);
       if (/jersey number/i.test(n) || (id === 'm_donker' && /^skin details$/i.test(n))) { o.visible = false; o.userData.hideAlways = true; }   /* versie 144: dat laagje maakte het haar van de donkere man wit */
-      else if (/collar|cuffs/i.test(n)) cat.shirt.push(m);
+      else if (/collar|cuffs/i.test(n)) cat.boord.push(m);
+      else if (/waistband|gathered/i.test(n)) cat.band.push(m);
+      else if (/midsole|outsole|laces/i.test(n)) cat.zool.push(m);
       else if (/^skin$/i.test(n)) cat.skin.push(m);
       else if (/hair|buzz|braid|afro|cornrow|mohawk/i.test(n)) { cat.hair.push(m); cat.hairMesh.push(o); }
       else if (/sneaker leather/i.test(n)) cat.shoes.push(m);
@@ -3456,6 +3358,7 @@ function makeRigged(av) {
     });
     o.material = Array.isArray(o.material) ? list : list[0];
   });
+  if (M.kl) { cat.shirt.forEach(function (m) { SwingKleding.stof(m, M.kl, 'shirt'); }); cat.bottom.forEach(function (m) { SwingKleding.stof(m, M.kl, 'broek'); }); cat.shoes.forEach(function (m) { SwingKleding.stof(m, M.kl, 'schoen'); }); cat.hair.forEach(function (m) { SwingKleding.haar(m); }); if (M.kl.g === 'v') cat.skin.forEach(function (m) { SwingKleding.broekje(m, M.kl); }); }
   var B = {}; Object.keys(BONE).forEach(function (k) { B[k] = findBone(model, BONE[k]); });
   var base = {}; ['lArm', 'rArm', 'lUp', 'rUp'].forEach(function (k) { if (B[k]) base[k] = B[k].position.clone(); });
   // vingers per hand, met hun rusthouding (om elk beeld opnieuw te kunnen sluiten)
@@ -3480,22 +3383,16 @@ function makeRigged(av) {
     var bsc = new THREE.Vector3(); B.spine2.getWorldScale(bsc); logo.scale.setScalar(1 / Math.max(1e-6, bsc.x / sc));   // ware grootte ongeveer 6 cm
     B.spine2.add(logo);
   }
-  var headAcc = makeHeadAcc(M, B.head, S.sport), decals = [];
-  if (M.decals) model.traverse(function (o) {
-    if (!o.isSkinnedMesh) return; var mn = [].concat(o.material)[0].name || '';
-    M.decals.forEach(function (d) {
-      if (d.mesh !== mn || o.userData.decalDone === d.kind) return;
-      var g2 = new THREE.BufferGeometry(); ['position', 'normal', 'skinIndex', 'skinWeight'].forEach(function (a) { if (o.geometry.attributes[a]) g2.setAttribute(a, o.geometry.attributes[a]); });
-      g2.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g2.setIndex(new THREE.BufferAttribute(d.index, 1)); g2.boundingSphere = o.geometry.boundingSphere; g2.userData.leent = true;
-      var cv = document.createElement('canvas'); cv.width = d.kind === 'naam' ? 512 : 384; cv.height = Math.round(cv.width * d.hh / d.hw);
-      var tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.encoding = THREE.sRGBEncoding; tx.anisotropy = 4; tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
-      var mt = new THREE.MeshStandardMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.28, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false });
-      var dm = new THREE.SkinnedMesh(g2, mt); dm.bind(o.skeleton, o.bindMatrix); dm.frustumCulled = false; dm.renderOrder = 3; dm.castShadow = false;
-      dm.position.copy(o.position); dm.quaternion.copy(o.quaternion); dm.scale.copy(o.scale); o.parent.add(dm);
-      decals.push({ kind: d.kind, mesh: dm, cv: cv, tex: tx, hw: d.hw, hh: d.hh });
-    });
+  var decals = [];
+  var skel = null, thuis = null; model.traverse(function (o) { if (o.isSkinnedMesh && !skel) { skel = o.skeleton; thuis = o.parent; } });
+  if (M.decals && skel) M.decals.forEach(function (d) {
+    var cv = document.createElement('canvas'); cv.width = d.kind === 'naam' ? 512 : 384; cv.height = Math.round(cv.width * d.hh / d.hw);
+    var tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.encoding = THREE.sRGBEncoding; tx.anisotropy = 8; tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
+    var mt = new THREE.MeshStandardMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.12, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false });
+    var dm = new THREE.SkinnedMesh(d.geo, mt); thuis.add(dm); dm.bind(skel, new THREE.Matrix4()); dm.frustumCulled = false; dm.renderOrder = 3; dm.castShadow = false; dm.receiveShadow = true;
+    decals.push({ kind: d.kind, mesh: dm, cv: cv, tex: tx, hw: d.hw, hh: d.hh });
   });
-  return { decals: decals, headAcc: headAcc, logo: logo, rig: true, real: true, modelId: id, g: root, model: model, B: B, base: base, fing: fing, fingRest: rest, sc0: sc, py0: -(M.footY || 0) * sc, mixer: mixer, act: act, mats: mats, cat: cat, cloth: cloth, paint: null, wi: 1, ww: 0, wr: 0, racket: null, racketSport: null, avKey: '' };
+  return { decals: decals, logo: logo, skel: skel, thuis: thuis, kl: M.kl, rig: true, real: true, modelId: id, g: root, model: model, B: B, base: base, fing: fing, fingRest: rest, sc0: sc, py0: -(M.footY || 0) * sc, mixer: mixer, act: act, mats: mats, cat: cat, cloth: cloth, paint: null, wi: 1, ww: 0, wr: 0, racket: null, racketSport: null, avKey: '' };
 }
 /* kleuren op het echte model: shirt, broek of rokje, schoenen, haar en huid */
 function shirtLogoTex() {
@@ -3533,7 +3430,7 @@ function shirtDecalMap(H3, m, base, col, av, name) {
 function paintDecals(H3, av, shirtCol) {
   if (!H3.decals) return;
   // wit logo op zwart, camouflage, goud, regenboog en andere donkere shirts; anders het gekleurde logo
-  var whiteLogo = ['zwart', 'camo', 'goud', 'regenboog', 'div_pro', 'div_legende', 'navy'].indexOf(av.shirt) >= 0 || (av.shirt !== 'streep' && av.shirt !== 'hoepels' && av.shirt !== 'ruit' && lumOf(shirtCol) < 0.42);
+  var whiteLogo = lumOf(shirtCol) < 0.42;
   var darkText = !whiteLogo;
   H3.decals.forEach(function (d) {
     var c = d.cv.getContext('2d'), W = d.cv.width, Hh = d.cv.height; c.clearRect(0, 0, W, Hh);
@@ -3541,7 +3438,7 @@ function paintDecals(H3, av, shirtCol) {
       var li = logoImg(whiteLogo ? 'wit' : 'kleur');
       if (li.ok) { var lw = W * 0.78, lh = lw * li.height / li.width; if (lh > Hh * 0.78) { lh = Hh * 0.78; lw = lh * li.width / li.height; } c.drawImage(li, (W - lw) / 2, (Hh - lh) / 2, lw, lh); }
     } else if (d.kind === 'swinglab') {
-      if (typeof drawSL === 'function') { var s = Math.min(W, Hh) * 0.92; drawSL(c, (W - s) / 2, (Hh - s) / 2, s); }
+      var tk = slTeken(whiteLogo); if (tk) c.drawImage(tk, 0, 0, W, Hh);
     } else if (H3.shirtName) {
       var txt = String(H3.shirtName).toUpperCase().slice(0, 12), fs = Hh * 0.72;
       c.font = '800 ' + fs + 'px "Barlow Condensed", system-ui, Arial, sans-serif'; var tw = c.measureText(txt).width, sx = Math.min(1, W * 0.9 / tw);
@@ -3555,7 +3452,7 @@ var BEARD_EXTRA = { sik: 'goatee', kort: 'short_beard', vol: 'full_beard' };
 var EXTRA_GLB = {};
 function extraGLB(file) {
   var e = EXTRA_GLB[file]; if (e) return e;
-  e = EXTRA_GLB[file] = { ready: false, failed: false, scene: null };
+  e = EXTRA_GLB[file] = { ready: false, failed: false, scene: null, naam: file };
   try {
     var ld = new THREE.GLTFLoader(), done = function (g) { e.scene = g.scene; e.ready = true; }, fail = function () { e.failed = true; };
     var uri = window.SWINGLAB_EXTRA && window.SWINGLAB_EXTRA[file];
@@ -3583,9 +3480,13 @@ function syncHairExtras(H3, av) {
       if (!o.isSkinnedMesh) return;
       var bs = o.skeleton.bones.map(function (b) { return bones[b.name]; }); if (bs.some(function (b) { return !b; })) return;
       var sk = new THREE.Skeleton(bs, o.skeleton.boneInverses.map(function (m) { return m.clone(); }));
+      /* donkere vrouw: haar haar op haar hoofd zelf stak door een los kapsel. Dat kapsel daarom een tikje ruimer */
+      if (H3.kl && H3.kl.donker && g === 'v') bs.forEach(function (b, j) { if (b !== H3.B.head) return; var c = new THREE.Vector3(0, H3.kl.kop.oy, H3.kl.kop.oog.z - 0.07).applyMatrix4(H3.kl.inv.Head), s = 1.065; sk.boneInverses[j].premultiply(new THREE.Matrix4().makeTranslation(c.x, c.y, c.z).scale(new THREE.Vector3(s, s, s)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z))); });
       var mat = o.material.clone(); tintHair(mat, hc);
       var m = new THREE.SkinnedMesh(o.geometry, mat); m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale);
-      m.bind(sk, o.bindMatrix.clone()); m.frustumCulled = false; m.castShadow = true;
+      m.bind(sk, o.bindMatrix.clone()); m.frustumCulled = false; m.castShadow = true; m.userData.baard = /beard|goatee/i.test(e.naam || '');
+      /* van de maten van dit bestand naar die van het lichaam (nodig om haar onder een hoed weg te laten) */
+      if (H3.kl) bs.forEach(function (b, j) { if (b === H3.B.head) m.userData.rust = H3.kl.inv.Head.clone().invert().multiply(o.skeleton.boneInverses[j]).multiply(o.bindMatrix); });
       (parent || H3.model).add(m); H3.extraMeshes.push(m);
     });
   });
@@ -3610,30 +3511,53 @@ function tintHair(m, col) {
   if (m.userData.hairMap0) { var lt = lightHairMap(m.userData.hairMap0); if (m.map !== lt) { m.map = lt; m.needsUpdate = true; } }
   m.color.set(col);
 }
+/* het SwingLab-teken zonder wit vlak: de S in wit of zwart, het balletje in zijn eigen kleur */
+var SL_TK = {};
+function slTeken(wit) {
+  var s = (wit ? 'w' : 'z') + SL_V; if (SL_TK[s]) return SL_TK[s]; if (!SL_V) return null;
+  var c = document.createElement('canvas'); c.width = c.height = 384; var x = c.getContext('2d'); x.drawImage(SL_LOGO, 0, 0, 384, 384); var d = x.getImageData(0, 0, 384, 384), p = d.data;
+  for (var i = 0; i < p.length; i += 4) {
+    var hi = Math.max(p[i], p[i + 1], p[i + 2]), lo = Math.min(p[i], p[i + 1], p[i + 2]), bal = clamp((hi - lo - 50) / 50, 0, 1), a = clamp((165 - (p[i] + p[i + 1] + p[i + 2]) / 3) / 60, 0, 1), k = wit ? 255 : 18;
+    p[i + 3] = 255 * Math.max(bal, a); if (bal < 1) { p[i] = p[i] * bal + k * (1 - bal); p[i + 1] = p[i + 1] * bal + k * (1 - bal); p[i + 2] = p[i + 2] * bal + (wit ? 255 : 24) * (1 - bal); }
+  }
+  x.putImageData(d, 0, 0); return (SL_TK[s] = c);
+}
+/* versie 146: alle kleding op één plek. p = patroon, k = kleuren, logo = kleur die telt voor een wit of donker logo */
+function kledij(av, sport) {
+  var sc = SPORT_HEX[sport], w = '#f4f4f4', z = '#16181d', donker = '#' + new THREE.Color(sc).multiplyScalar(0.42).getHexString();
+  var EF = { sport: sc, wit: w, zwart: '#1d1f24', navy: '#1d2a4a', rood: '#c43b3b', groen: '#2f7d4a', oranje: '#e07a2a', roze: '#ff5fa2', paars: '#6a3fc8', lichtblauw: '#8ec5f2', geel: '#f3cf3c', bordeaux: '#6d1f33', mint: '#9fdcc2' };
+  var SH = {
+    streep: { p: 'streep', k: [w, sc] }, hoepels: { p: 'hoepels', k: [sc, w], logo: w }, ruit: { p: 'ruit', k: [w, sc, z] }, stippen: { p: 'stippen', k: [sc, w] }, diagonaal: { p: 'diagonaal', k: [sc, w] },
+    pro: { p: 'pro', k: [sc, donker], logo: '#222222', boord: donker }, camo: { p: 'camo', k: ['#5b6b3d', '#38452a', '#8a8a5c'], logo: z, boord: '#38452a' }, regenboog: { p: 'regenboog', k: [w], logo: z, boord: w }, raglan: { p: 'raglan', k: [w, sc, z], boord: sc },
+    borstband: { p: 'borstband', k: ['#1d2a4a', w, '#c43b3b'], boord: '#c43b3b' }, krijtstreep: { p: 'krijtstreep', k: ['#1d2a4a', '#dfe5f0'], boord: w }, sjerp: { p: 'sjerp', k: [w, sc, z], boord: sc }, helft: { p: 'helft', k: [sc, z, w], logo: z, boord: w },
+    verloop: { p: 'verloop', k: [sc, z], logo: z }, bliksem: { p: 'bliksem', k: [z, sc, w], boord: sc }, golven: { p: 'golven', k: ['#0f3b57', '#2f9fbf', '#e8f6f8'], logo: z, boord: '#0f3b57' }, retro: { p: 'retro', k: ['#f3e6cc', '#d9572b', '#e9a92f'], boord: '#7a3a1c' },
+    mozaiek: { p: 'mozaiek', k: [z, sc], logo: z, boord: z }, galaxy: { p: 'galaxy', k: ['#1a1036'], logo: z, boord: '#1a1036' }, neon: { p: 'neon', k: ['#121419', '#c6ff3a'], boord: '#c6ff3a' },
+    goud: { p: 'goud', k: ['#e2ab2c', '#8f6412'], metaal: 0.55, logo: z, boord: '#8f6412' },
+    div_brons: { p: 'divisie', k: ['#b5713a', '#6d3d1c', '#e2ab7c'], metaal: 0.45, logo: z, boord: '#6d3d1c' }, div_zilver: { p: 'divisie', k: ['#a3abb5', '#59616c', '#eef2f6'], metaal: 0.5, boord: '#6d757f' }, div_goud: { p: 'divisie', k: ['#dfa62a', '#8a5f10', '#ffe6a0'], metaal: 0.5, boord: '#8a5f10' },
+    div_platina: { p: 'divisie', k: ['#bcd0dd', '#5f87a3', '#ffffff'], metaal: 0.35, boord: '#7d9bb3' }, div_diamant: { p: 'divisie', k: ['#7ad4fb', '#1f7fb5', '#effaff'], metaal: 0.35, boord: '#1f7fb5' }, div_pro: { p: 'divisie', k: ['#191c22', '#d9a521', '#f0cf6a'], logo: z, boord: '#d9a521' }, div_legende: { p: 'divisie', k: ['#5a22b5', '#e2b33a', '#fff0b8'], logo: z, boord: '#e2b33a' }
+  };
+  var BR = { sport: { k: [sc] }, camo: { p: 'camo', k: ['#5b6b3d', '#38452a', '#8a8a5c'] }, zijstreep: { p: 'zijstreep', k: [z, sc, w] }, wit_streep: { p: 'zijstreep', k: [w, sc, z] }, zoom: { p: 'zoom', k: ['#1d2a4a', '#c43b3b', w] }, verloop: { p: 'verloop', k: [z, sc] }, galaxy: { p: 'galaxy', k: ['#1a1036'] } };
+  var SC = { wit: { k: ['#f4f4f4'], onder: '#b9b4aa', veter: '#ffffff', zool: '#dfe2e6' }, zwart: { k: ['#17181b'], veter: '#e9e9e9' }, neon: { k: ['#c6ff3a'], veter: '#16181d', onder: '#16181d' }, goud: { k: ['#e2ab2c'], metaal: 0.55, veter: '#8f6412' }, zilver: { k: ['#c3cad2'], metaal: 0.55, veter: '#6d757f' },
+    sport: { k: [sc], veter: '#ffffff' }, tweekleur: { p: 'tweekleur', k: [w, sc], veter: sc, onder: sc }, retro: { p: 'retroschoen', k: ['#f5efdf', '#d9572b', '#2f7d4a'], veter: '#f5efdf', zool: '#efe3c6', onder: '#a9713a' }, galaxy: { p: 'galaxy', k: ['#1a1036'], veter: '#e9b8ff', onder: '#5a22b5' } };
+  return { shirt: SH[av.shirt] || { k: [EF[av.shirt] || sc] }, broek: BR[av.shorts] || { k: [AVC.shorts[av.shorts] || '#16181c'] }, schoen: SC[av.shoes] || { k: [AVC.shoes[av.shoes] || '#f4f4f4'], veter: '#ffffff' } };
+}
 function realLook(H3, av, sport) {
   if (H3.logo) H3.logo.visible = false;
   var C = H3.cat, sc = SPORT_HEX[sport];
-  var DIV = { div_brons: '#b0703a', div_zilver: '#c4cad0', div_goud: '#e6b53a', div_platina: '#dfe9f2', div_diamant: '#7fd8ff', div_pro: '#15171c', div_legende: '#6a2cc8' };
-  var patterned = ['streep', 'camo', 'regenboog', 'hoepels', 'ruit', 'stippen', 'diagonaal'].indexOf(av.shirt) >= 0;
-  var shirtCol = DIV[av.shirt] || (av.shirt === 'sport' || av.shirt === 'pro' ? sc : patterned ? '#ffffff' : ({ wit: '#f4f4f4', zwart: '#1d1f24', goud: '#e6b53a', navy: '#1d2a4a', rood: '#c43b3b', groen: '#2f7d4a', oranje: '#e07a2a', roze: '#ff5fa2', paars: '#6a3fc8' })[av.shirt] || sc);
-  var pat = patterned ? shirtTex(av.shirt, sport) : null, metal = av.shirt === 'goud' || /^div_(brons|zilver|goud|platina|diamant)$/.test(av.shirt);
-  var su = null;
-  paintDecals(H3, av, shirtCol);
-  C.shirt.forEach(function (m) {
-    if (false) {
-      if (m.userData.decal) m.userData.decal.dispose();
-      m.userData.decal = shirtDecalMap(H3, m, pat || m.userData.map0, shirtCol, av, H3.shirtName || '');
-      m.map = m.userData.decal; m.color.set('#ffffff'); m.metalness = metal ? 0.6 : 0; m.roughness = av.shirt === 'goud' ? 0.35 : m.userData.r0; m.needsUpdate = true; return;
-    }
-    m.map = pat || m.userData.map0; m.color.set(shirtCol); if (metal) { m.metalness = 0.55; m.roughness = 0.35; } m.metalness = av.shirt === 'goud' ? 0.6 : 0; m.roughness = av.shirt === 'goud' ? 0.35 : m.userData.r0; m.needsUpdate = true; });
-  var bc = av.shorts === 'camo' ? '#ffffff' : (AVC.shorts[av.shorts] || '#16181c');
-  C.bottom.forEach(function (m) { m.map = av.shorts === 'camo' ? shirtTex('camo', sport) : m.userData.map0; m.color.set(bc); m.needsUpdate = true; });
-  C.shoes.forEach(function (m) { m.color.set(AVC.shoes[av.shoes] || '#f4f4f4'); });
+  var o = kledij(av, sport), glans = SwingKleding.glans();
+  paintDecals(H3, av, o.shirt.logo || o.shirt.k[0]);
+  function verf(l, x) { l.forEach(function (m) { if (!m.userData.kl) { m.color.set(x.k[0]); return; } SwingKleding.patroon(m, x.p, x.k[0], x.k[1], x.k[2]); m.map = m.userData.map0; m.color.set('#ffffff'); m.metalness = x.metaal || 0; m.roughness = x.metaal ? 0.34 : m.userData.r0; m.envMap = x.metaal ? glans : null; m.envMapIntensity = 0.65; m.needsUpdate = true; }); }
+  verf(C.shirt, o.shirt); verf(C.bottom, o.broek); verf(C.shoes, o.schoen);
+  C.boord.forEach(function (m) { m.color.set(o.shirt.boord || o.shirt.k[0]); m.metalness = o.shirt.metaal || 0; m.roughness = o.shirt.metaal ? 0.34 : 0.8; m.envMap = o.shirt.metaal ? glans : null; m.needsUpdate = true; });
+  C.skin.forEach(function (m) { if (m.userData.broekje) m.userData.broekje.value.set(o.broek.k[0]).multiplyScalar(0.8); });
+  C.band.forEach(function (m) { m.color.set(o.broek.k[0]); m.roughness = 0.9; });
+  C.zool.forEach(function (m) { m.color.set(/midsole/i.test(m.name) ? o.schoen.zool || '#f3f3ef' : /laces/i.test(m.name) ? o.schoen.veter || '#f0f0ee' : o.schoen.onder || '#8d8a84'); });
   C.hair.forEach(function (m) { tintHair(m, AVC.hairCol[av.hairCol] || '#5a3a22'); });   // haarkleur werkt nu ook op donker haar
   C.hairMesh.forEach(function (o) { o.visible = av.hair === 'eigen'; });
   var tint = SKIN_TINT[PLAYERS3D[H3.modelId].dark ? 'donker' : 'licht'][av.skin] || '#ffffff';
   var kaal = av.hair === 'kaal' && PLAYERS3D[H3.modelId].dark;
-  C.skin.forEach(function (m) { m.color.set(tint); if (PLAYERS3D[H3.modelId].dark) { var hm = kaal ? kaleHuid(m.userData.map0) : m.userData.map0; if (m.map !== hm) { m.map = hm; m.needsUpdate = true; } } });
+  var helder = STUDIO && STUDIO.solo && PLAYERS3D[H3.modelId].dark ? 1.9 : 1;   /* in Jouw speler: enkel de huid lichter, niet de kleren en het haar */
+  C.skin.forEach(function (m) { m.color.set(tint).multiplyScalar(helder); if (PLAYERS3D[H3.modelId].dark) { var hm = kaal ? kaleHuid(m.userData.map0) : m.userData.map0; if (m.map !== hm) { m.map = hm; m.needsUpdate = true; } } });
 }
 /* versie 144: bij een donkere huid is kort haar op de hoofdhuid getekend. Voor "Kaal" wordt dat deel van de textuur huidkleur */
 function kaleHuid(tex) {
@@ -3659,7 +3583,7 @@ function kaleHuid(tex) {
 function applyBody(H3, b) {
   var B = H3.B, base = H3.base; if (!base) return;
   var hs = b.h / 184, s = b.sh / 100, hp = b.hip / 100, ar = b.arm / 100, lg = b.leg / 100, wa = b.waist / 100, bu = b.bust / 100;
-  H3.model.scale.setScalar(H3.sc0 * hs); H3.model.position.y = H3.py0 * hs + 0.02;
+  H3.model.scale.setScalar(H3.sc0 * hs); H3.model.position.y = H3.py0 * hs + 0.05 * hs;
   ['lArm', 'rArm'].forEach(function (k) { if (B[k] && base[k]) { B[k].position.copy(base[k]).multiplyScalar(s); B[k].scale.set(ar, 1, ar); } });          // schouderbreedte en armen
   ['lUp', 'rUp'].forEach(function (k) { if (B[k] && base[k]) { B[k].position.copy(base[k]); B[k].position.x *= hp; B[k].scale.set(lg, 1, lg); } });     // heupbreedte en benen
   if (B.spine0 && B.spine1) { B.spine0.scale.set(wa, 1, wa); B.spine1.scale.set(1 / wa, 1, 1 / wa); }                                                // taille
@@ -3781,28 +3705,21 @@ function placeClothing(H3, fs) {
 function dressFor(av) {
   var E = env(); if (!av || !E || E.dress !== 'white') return av;
   var o = {}; for (var k in av) o[k] = av[k];
-  o.shirt = 'wit'; o.shorts = 'wit'; o.shoes = 'wit'; if (o.extra === 'kroon') o.extra = 'geen';
+  o = SwingKleding.nieuw(o); o.shirt = 'wit'; o.shorts = 'wit'; o.shoes = 'wit'; o.sokken = /^(hoog|sport|strepen|retro|knie)/.test(o.sokken) ? 'hoog' : 'laag';
+  o.extra = /^pet/.test(o.extra) ? 'petwit' : /^(zweetband|haarband)/.test(o.extra) ? 'zweetbandwit' : o.extra === 'zonneklep' ? 'zonneklep' : 'geen'; if (/^polsband/.test(o.pols)) o.pols = 'polsbandwit'; if (o.pols === 'armsleeve') o.pols = 'geen';
   return o;
 }
 function tintRig(H3, av, sport) {
   if (!STUDIO) av = dressFor(av);
   applyAvatar3D(H3.cloth, av, sport);                                 // kapsel en accessoires
   var P = H3.cloth.P; P.hairCap.visible = false;
-  if (P.skirt) { P.skirt.visible = !!av.rok && !H3.real; P.earring.forEach(function (m) { m.visible = av.extra === 'oorbellen'; }); }
+  if (P.skirt) { P.skirt.visible = !!av.rok && !H3.real; P.earring.forEach(function (m) { m.visible = av.sieraad === 'oorbellen' || av.extra === 'oorbellen'; }); }
   if (H3.real) {
     [P.torso, P.trap, P.pelvis, P.tail, P.knot, P.mohawk, P.cap, P.visor, P.band, P.glasses, P.crown].forEach(function (m) { if (m) m.visible = false; }); P.curls.forEach(function (c) { c.visible = false; });
     if (P.earring) P.earring.forEach(function (m) { m.visible = false; });
-    var A = H3.headAcc;
-    if (A) {
-      if (A.band) A.band.visible = av.extra === 'zweetband';
-      if (A.cap) A.cap.visible = av.extra === 'pet';
-      if (A.glasses) { A.glasses.visible = av.extra === 'zonnebril' || av.extra === 'bril'; A.glasses.children.forEach(function (ch) { if (ch.userData.lens) { ch.material.opacity = av.extra === 'bril' ? 0.18 : 1; ch.material.transparent = av.extra === 'bril'; ch.material.color.set(av.extra === 'bril' ? '#dfe9f2' : '#0c0f14'); } }); }
-      if (A.earrings) A.earrings.visible = av.extra === 'oorbellen';
-      if (A.crown) A.crown.visible = av.extra === 'kroon';
-      A.mats.forEach(function (m) { m.color.set(av.shirt === 'wit' ? '#f2f2f2' : SPORT_HEX[sport]); });
-    }
     var rk = JSON.stringify(av) + sport + SL_V + '|' + (H3.shirtName || '') + '|' + (LOGO_IMG.v || 0); if (H3.avKey !== rk) { H3.avKey = rk; realLook(H3, av, sport); }
-    syncHairExtras(H3, av);
+    syncHairExtras(H3, av); SwingKleding.kleed(H3, av, SPORT_HEX[sport], slTeken);
+    if (H3.zoolKey !== H3.avKey) { H3.zoolKey = H3.avKey; var sn = kledij(av, sport).schoen; SwingKleding.zool(H3, sn.zool || '#f3f3ef', sn.onder || '#8d8a84'); }
     return;
   }
   [P.torso, P.trap, P.pelvis].forEach(function (m) { m.visible = false; });
@@ -3900,24 +3817,7 @@ function organic(H3, w, now, dt, spd) {
   if (B.lSh) rotBoneWorld(B.lSh, new THREE.Quaternion().setFromAxisAngle(Fw, b * amp * 0.18));
   if (B.rSh) rotBoneWorld(B.rSh, new THREE.Quaternion().setFromAxisAngle(Fw, -b * amp * 0.18));
   if (B.neck) rotBoneWorld(B.neck, new THREE.Quaternion().setFromAxisAngle(Sd, b * amp * 0.5));
-  // sportieve klaarhouding (ready position) als de speler niet loopt
-  var rdy = clamp(1 - spd / 1.4, 0, 1);
-  if (rdy > 0.01 && B.lUp && B.rUp && B.lLeg && B.rLeg) {
-    var bounce = (S.phase === 'play' && !STUDIO) ? Math.max(0, Math.sin(now / 1000 * 2 * Math.PI * 1.7 + H3.ph)) : 0;
-    var kb = (0.2 + 0.05 * bounce) * rdy;
-    [[B.lUp, B.lLeg, B.lFoot], [B.rUp, B.rLeg, B.rFoot]].forEach(function (k) {
-      if (k[1]) bendToward(k[0], k[1], Sd, kb, Fw);                               // dij iets naar voren
-      if (k[2]) bendToward(k[1], k[2], Sd, kb * 2, Fw.clone().negate());          // knie buigt
-      if (k[2] && B.lFoot) bendToward(k[2], k[2].children[0] || null, Sd, kb, Fw); // voet blijft plat
-    });
-    H3.g.position.y -= (0.035 + 0.012 * bounce) * rdy;
-    if (B.spine1) rotBoneWorld(B.spine1, new THREE.Quaternion().setFromAxisAngle(Sd, 0.09 * rdy));   // licht voorover
-    if (B.lSh) rotBoneWorld(B.lSh, new THREE.Quaternion().setFromAxisAngle(Fw, -0.06 * rdy));        // schouders ontspannen
-    if (B.rSh) rotBoneWorld(B.rSh, new THREE.Quaternion().setFromAxisAngle(Fw, 0.06 * rdy));
-    H3.g.updateMatrixWorld(true);
-  }
-  var calm = 1 - Math.min(1, spd / 2), sway = Math.sin(now / 1000 * 0.85 * H3.rate + H3.ph) * 0.025 * calm;
-  if (B.spine0) rotBoneWorld(B.spine0, new THREE.Quaternion().setFromAxisAngle(Fw, sway));  // gewicht verplaatsen
+  /* de houding zelf (staan, klaar, lopen, slaan) zit sinds versie 146 in neemHouding */
 }
 /* het hoofd volgt de bal, binnen wat een nek kan */
 function lookAtBall(H3, w, now) {
@@ -3936,59 +3836,204 @@ function restPose(H3) {
   if (!H3.restQ) { H3.restQ = []; H3.model.traverse(function (o) { if (o.isBone) H3.restQ.push([o, o.quaternion.clone()]); }); return; }
   for (var i = 0; i < H3.restQ.length; i++) H3.restQ[i][0].quaternion.copy(H3.restQ[i][1]);
 }
-function updateRigged(H3, w, now, live, dt) {
-  var q = computePose(w, now, live), B = H3.B, spd = w.spd || 0;
-  tintRig(H3, w.av || botAvatar(w), S.sport);
-  H3.g.position.copy(T3([w.x, w.y, 0])); H3.g.rotation.set(0, w.team === 0 ? Math.PI : 0, 0);
-  // staan, wandelen of lopen, vloeiend gemengd volgens de snelheid
-  var tr = clamp((spd - 1.6) / 1.8, 0, 1), tw2 = clamp(spd / 1.6, 0, 1) * (1 - tr), ti = 1 - Math.max(tr, tw2), k = 1 - Math.exp(-dt * 8);
-  H3.wi += (ti - H3.wi) * k; H3.ww += (tw2 - H3.ww) * k; H3.wr += (tr - H3.wr) * k;
-  if (H3.act.idle) H3.act.idle.setEffectiveWeight(H3.wi);
-  if (H3.act.walk) H3.act.walk.setEffectiveWeight(H3.ww);
-  if (H3.act.run) { H3.act.run.setEffectiveWeight(H3.wr); H3.act.run.timeScale = clamp(spd / 4.8, 0.7, 1.4); }
-  var fn = w.first || (w.p && w.p.first) || String(w.name || '').trim().split(/\s+/)[0] || '';
-  H3.shirtName = w.name === 'Trainer' ? 'COACH' : fn;
-  restPose(H3); H3.mixer.update(dt);
-  applyBody(H3, bodyOf(w.av || botAvatar(w)));
-  organic(H3, w, now, dt, spd);
-  if (w.cheer) {
-    // juichen: armen omhoog, racket in de lucht, kleine sprongetjes
-    var jj = Math.max(0, Math.sin(now / 1000 * 7 + (w.x || 0))) * 0.12;
-    q.wrD = [w.x + 0.28 * q.hs * q.fs, w.y + 0.06 * q.fs, 2.1 + jj]; q.wrO = [w.x - 0.28 * q.hs * q.fs, w.y + 0.06 * q.fs, 2.1 + jj];
-    q.ry = [0.15 * q.hs * q.fs, 0.1 * q.fs, 1]; q.rz = [0, q.fs, 0]; H3.g.position.y += jj;
-  }
+/* ---------- VERSIE 146: natuurlijke houdingen ----------
+   Eén houding is een rij getallen (HK). Alles is plaatselijk: x = kant van je racket, y = vooruit, z = omhoog, in meter voor iemand
+   van 1,84 m. Een slag glijdt langs drie houdingen (uithalen, raken, uitzwaaien), vertrekkend van de houding waarin je stond.
+   De voeten staan altijd plat op de grond (benen met IK), de heupen en de rug draaien mee, de vrije arm doet iets zinnigs. */
+function HK(o) {
+  var r = [];
+  [o.pols, o.rkY, o.rkZ, [o.draai || 0, o.buig || 0, o.zij || 0], o.vrij, [o.zak || 0, o.naar || 0, o.steun || 0, o.stap || 0], o.elb || [0.55, -0.3, -0.8], o.elbV || [0.55, -0.3, -0.8]].forEach(function (a) { r.push.apply(r, a); });
+  return r;   /* 0 pols, 3 as van het racket, 6 blad, 9 draai, 10 buig, 11 zij, 12 vrije pols, 15 zak, 16 naar voren, 17 steun, 18 stap, 19 elleboog, 22 vrije elleboog */
+}
+var HOUD = {
+  rust: HK({ pols: [0.285, 0.13, 0.95], rkY: [0.16, 0.72, -0.66], rkZ: [0.94, -0.1, 0.12], buig: 0.015, vrij: [-0.265, 0.075, 0.94], zak: 0.008, elb: [0.35, -0.8, -0.3], elbV: [0.35, -0.8, -0.3] }),
+  klaar: HK({ pols: [0.11, 0.35, 1.02], rkY: [-0.34, 0.62, 0.7], rkZ: [0.85, 0.5, 0], buig: 0.3, vrij: [-0.2, 0.36, 1.08], zak: 0.085, naar: -0.03, steun: 1, elb: [0.75, -0.2, -0.65], elbV: [0.75, -0.2, -0.65] }),
+  juich0: HK({ pols: [0.36, 0.12, 1.9], rkY: [0.2, 0.05, 0.97], rkZ: [0, 1, 0], buig: -0.1, vrij: [-0.36, 0.14, 1.84], elb: [0.9, 0.1, -0.3], elbV: [0.9, 0.1, -0.3] }),
+  juich1: HK({ pols: [0.3, 0.16, 1.86], rkY: [0.1, 0.15, 0.97], rkZ: [0, 1, 0], draai: 0.25, buig: 0.05, vrij: [-0.25, 0.3, 1.33], zak: 0.03, elb: [0.9, 0.1, -0.3], elbV: [0.6, -0.3, -0.7] }),
+  fh: [HK({ pols: [0.6, -0.42, 1.12], rkY: [0.35, -0.5, 0.78], rkZ: [0.6, 0.75, 0.2], draai: -0.95, buig: 0.14, vrij: [0.16, 0.66, 1.2], zak: 0.1, naar: -0.07, stap: 0.6, elb: [0.5, -0.6, -0.5] }),
+    HK({ pols: [0.54, 0.42, 0.99], rkY: [0.9, 0.3, 0.12], rkZ: [0, 1, 0.05], draai: 0.15, buig: 0.17, vrij: [-0.4, 0.3, 1.24], zak: 0.085, naar: 0.07, stap: 1, elbV: [0.5, -0.4, -0.75] }),
+    HK({ pols: [-0.2, 0.3, 1.45], rkY: [-0.45, -0.5, 0.74], rkZ: [-0.8, 0.5, 0], draai: 0.8, buig: 0.08, vrij: [-0.46, -0.1, 1.1], zak: 0.045, naar: 0.11, stap: 1, elb: [0.5, 0.6, -0.5], elbV: [0.3, -0.8, -0.5] })],
+  bh: [HK({ pols: [-0.36, -0.06, 1.16], rkY: [-0.3, -0.5, 0.81], rkZ: [-0.6, 0.75, 0.2], draai: 0.95, buig: 0.14, vrij: [-0.45, -0.1, 1.2], zak: 0.1, naar: -0.06, steun: 1, stap: -0.6, elb: [0.4, 0.6, -0.65] }),
+    HK({ pols: [-0.38, 0.47, 1.0], rkY: [-0.9, 0.3, 0.12], rkZ: [0, 1, 0.05], draai: 0.3, buig: 0.17, vrij: [-0.4, -0.16, 1.12], zak: 0.085, naar: 0.07, stap: -1, elb: [0.3, 0.3, -0.85] }),
+    HK({ pols: [0.42, 0.34, 1.42], rkY: [0.5, 0.05, 0.86], rkZ: [0.35, 0.9, 0], draai: -0.4, buig: 0.06, vrij: [-0.4, -0.24, 1.06], zak: 0.045, naar: 0.1, stap: -1 })],
+  /* tennis: de backhand met twee handen */
+  bh2: [HK({ pols: [-0.34, 0.0, 1.05], rkY: [-0.35, -0.6, 0.72], rkZ: [-0.6, 0.75, 0.2], draai: 1, buig: 0.16, vrij: [-0.45, -0.05, 1.1], zak: 0.11, naar: -0.06, steun: 1, stap: -0.6, elb: [0.4, 0.6, -0.65] }),
+    HK({ pols: [-0.28, 0.48, 0.99], rkY: [-0.9, 0.3, 0.1], rkZ: [0, 1, 0.05], draai: 0.3, buig: 0.19, vrij: [-0.35, 0.4, 1.0], zak: 0.09, naar: 0.07, steun: 1, stap: -1, elb: [0.3, 0.3, -0.85] }),
+    HK({ pols: [0.2, 0.33, 1.44], rkY: [0.5, -0.5, 0.7], rkZ: [0.8, 0.5, 0], draai: -0.7, buig: 0.06, vrij: [0.1, 0.34, 1.5], zak: 0.045, naar: 0.1, steun: 1, stap: -1 })],
+  over: [HK({ pols: [0.44, -0.12, 1.6], rkY: [-0.25, -0.5, 0.83], rkZ: [0.5, 0.8, 0.2], draai: -0.9, buig: -0.14, zij: 0.1, vrij: [-0.02, 0.36, 1.92], zak: 0.08, naar: -0.07, stap: 0.7, elb: [0.75, -0.6, -0.1], elbV: [0.7, 0.2, -0.4] }),
+    HK({ pols: [0.2, 0.2, 2.07], rkY: [0.05, 0.24, 0.97], rkZ: [0, 0.97, -0.24], draai: 0.2, buig: 0.1, zij: -0.16, vrij: [-0.26, 0.3, 1.2], zak: 0, naar: 0.08, stap: 1, elb: [0.95, 0.1, -0.2] }),
+    HK({ pols: [-0.24, 0.32, 0.92], rkY: [-0.35, 0.4, -0.85], rkZ: [-0.6, 0.75, 0], draai: 0.75, buig: 0.36, vrij: [-0.46, -0.06, 1.06], zak: 0.06, naar: 0.14, stap: 1, elb: [0.5, 0.6, -0.5], elbV: [0.3, -0.8, -0.5] })]
+};
+function mengRij(a, b, t) { var r = new Array(a.length); for (var i = 0; i < a.length; i++) r[i] = a[i] + (b[i] - a[i]) * t; return r; }
+/* rustig uithalen, versnellen tot aan de bal, en uitbollen */
+function slagRij(K, van, p) {
+  if (p < 0.22) return mengRij(van, K[0], smooth01(p / 0.22));
+  if (p < 0.45) return mengRij(K[0], K[1], Math.pow((p - 0.22) / 0.23, 1.7));
+  return mengRij(K[1], K[2], 1 - Math.pow(1 - (p - 0.45) / 0.55, 2.2));
+}
+/* hoe een voet plat op de grond staat: één keer afgelezen van het model in zijn beginhouding */
+function voetRust(H3) {
+  var g = H3.g, gq = new THREE.Quaternion(); g.updateMatrixWorld(true); g.getWorldQuaternion(gq); gq.invert();
+  var y0 = g.getWorldPosition(new THREE.Vector3()).y;
+  var vooruit = new THREE.Vector3(0, 0, 1).applyQuaternion(gq.clone().invert());
+  H3.voet = ['lFoot', 'rFoot'].map(function (n) {
+    var b = H3.B[n], tn = H3.B[n.replace('Foot', 'Toe')], q = new THREE.Quaternion(); if (!b) return null; b.getWorldQuaternion(q);
+    /* hiel, bal van de voet en neus van de schoen: daarmee zien we of een voet door de grond zakt */
+    var pt = [[b, -0.075], [b, 0.1], [tn || b, 0.18]].map(function (p) { var v = wpos(b).addScaledVector(vooruit, p[1]); v.y = y0; return [p[0], p[0].worldToLocal(v)]; });
+    return { pt: pt, q: gq.clone().multiply(q), h: wpos(b).y - y0, teen: H3.B[n.replace('Foot', 'Toe')] ? H3.B[n.replace('Foot', 'Toe')].quaternion.clone() : null };
+  });
+}
+function zetHand(Fg, f, n) {
+  var fr = handFrame(Fg); if (!fr) return null;
+  n = n.clone().addScaledVector(f, -n.dot(f)).normalize(); var s = new THREE.Vector3().crossVectors(n, f).multiplyScalar(fr.chir);
+  rotBoneWorld(Fg.hand, new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f, s, n).multiply(new THREE.Matrix4().makeBasis(fr.f, fr.s, fr.n).transpose())));
+  return handFrame(Fg);
+}
+/* zet heel het lichaam: geeft terug waar het racket hoort */
+function neemHouding(H3, w, now, dt, live, spd) {
+  var B = H3.B, fs = w.team === 0 ? 1 : -1, hs = w.hand === 'left' ? -1 : 1, len = bodyOf(w.av).h / 184, V = THREE.Vector3, Up = new V(0, 1, 0), F = new V(0, 0, -fs), R = new V(fs, 0, 0), O = T3([w.x, w.y, 0]);
+  var naar = function (k) { return 1 - Math.exp(-dt * k); }, asDraai = function (b, as, h) { if (b && h) rotBoneWorld(b, new THREE.Quaternion().setFromAxisAngle(as, h)); };
+  var plek = function (a, i) { return O.clone().addScaledVector(R, a[i] * hs * len).addScaledVector(F, a[i + 1] * len).addScaledVector(Up, a[i + 2] * len); };
+  var kant = function (x, y, z) { return R.clone().multiplyScalar(x * hs).addScaledVector(F, y).addScaledVector(Up, z).normalize(); };
+  var h = H3.hz || (H3.hz = { klaar: 0, stil: 1, loop: 0, kijk: 0, vlug: 0, rev: 1, r: null, van: null, jui: Math.random() < 0.5 ? 0 : 1, zw: Math.random() * 6 });
+  /* klaar om te spelen, of ontspannen (tussen twee punten, en in Jouw speler) */
+  var spelen = STUDIO ? !!STUDIO.klaar : S.phase === 'play' && w.name !== 'Trainer' && !(MS && MS.state === 'wait' && now < (MS.nextAt || 0) - 700);
+  h.klaar += ((spelen ? 1 : 0) - h.klaar) * naar(4);
+  h.stil += ((1 - smooth01(spd / 1.5)) - h.stil) * naar(9); h.loop += (smooth01((spd - 0.5) / 1.3) - h.loop) * naar(9);
+  var rust = mengRij(HOUD.rust, HOUD.klaar, h.klaar), p = swingPhase(w, now), soort = w.sk === 'over' ? 'over' : w.sk === 'bh' ? (S.sport === 'tennis' ? 'bh2' : 'bh') : 'fh';
+  if (w.cheer) rust = HOUD['juich' + h.jui];
+  if (h.loop > 0.01) { var ls = h.loop * (1 - h.klaar * 0.35); rust = mengRij(rust, rust, 0); rust[17] *= 1 - h.loop; [0.02, 0.8, 0.6].forEach(function (q, i) { rust[3 + i] += ((h.klaar > 0.5 || spd > 2.5 ? [0.02, 0.75, 0.62][i] : rust[3 + i]) - rust[3 + i]) * ls; }); rust[10] += (0.06 + 0.12 * h.klaar - rust[10]) * h.loop; }
+  var K = HOUD[soort], r;
+  if (live) {
+    /* jouw echte racket: de arm volgt je telefoon, het lichaam draait mee */
+    var ly = [live.y[0] * fs * hs, live.y[1] * fs, live.y[2]], lz = [live.z[0] * fs * hs, live.z[1] * fs, live.z[2]];
+    var beweeg = h.ly ? Math.hypot(ly[0] - h.ly[0], ly[1] - h.ly[1], ly[2] - h.ly[2]) / Math.max(dt, 0.004) : 0; h.ly = ly; h.vlug += (clamp(beweeg / 3, 0, 1) - h.vlug) * naar(beweeg / 3 > h.vlug ? 14 : 3);
+    r = mengRij(HOUD.rust, HOUD.klaar, 1); if (w.cheer) r = rust;
+    var d = v3norm([ly[0], ly[1], ly[2] * 0.6 - 0.42 + 0.15 * h.vlug]), ver = 0.4 + 0.12 * h.vlug, az = Math.atan2(ly[0], ly[1]), plat = Math.hypot(ly[0], ly[1]);
+    if (!w.cheer) {
+      r[0] = 0.19 + d[0] * ver - 0.05 * (1 - h.vlug); r[1] = 0.03 + d[1] * ver; r[2] = 1.43 - 0.06 + d[2] * ver;
+      for (var i = 0; i < 3; i++) { r[3 + i] = ly[i]; r[6 + i] = lz[i]; }
+      r[9] = clamp(-az * 0.5 * plat, -0.95, 0.95); r[10] = 0.22; r[17] = clamp(1 - Math.abs(az) / 1.1, 0, 1) * (1 - h.vlug) * clamp((plat - 0.25) * 3, 0, 1); r[18] = -r[9] * 0.8;
+      if (d[2] > 0.3) { r[19] = 0.9; r[20] = 0; r[21] = -0.2; }
+    }
+    h.r = h.r ? mengRij(h.r, r, naar(11)) : r; for (i = 0; i < 9; i++) h.r[i] = r[i]; h.van = null; r = h.r;
+  } else if (p > 0 && !w.cheer) { if (!h.van) h.van = h.r || rust; r = h.r = slagRij(K, h.van, p); }
+  else { h.van = null; r = h.r = h.r ? mengRij(h.r, rust, naar(w.cheer ? 10 : 7)) : rust; }
+
+  /* de bal vasthouden voor de opslag */
+  var hb = MS && MS.state === 'serveWait' && MS.srvInfo && MS.srvInfo.w === w && MS.heldBall && !STUDIO ? MS.heldBall : null;
+  h.bal = hb && !hb.tossT0 ? hb.sim.pts[0] : null;
+
+  /* zijwaarts of achteruit lopen: heupen naar waar je heen gaat, borst naar het net */
+  var a = 0, rev = 1;
+  if (w.vx != null && spd > 0.4) { a = Math.atan2(w.vx * fs, w.vy * fs); if (Math.abs(a) > (h.rev < 0 ? 1.35 : 1.8)) { a -= Math.sign(a) * Math.PI; rev = -1; } a = clamp(a, -1.2, 1.2); h.rev = rev; }
+  h.kijk += (a * h.loop - h.kijk) * naar(8);
+  if (H3.act.walk) H3.act.walk.timeScale = rev * clamp(spd / 1.4, 0.7, 1.7);
+  if (H3.act.run) H3.act.run.timeScale = rev * clamp(spd / 4.8, 0.7, 1.4);
+  var jj = 0; if (w.cheer) { var jt = now / 1000 * 1.25 + h.zw; jj = Math.pow(Math.max(0, Math.sin(jt * 2 * Math.PI)), 0.8) * 0.13; }
+  var wieg = Math.sin(now / 1000 * 0.8 + h.zw) * (0.012 + 0.012 * h.klaar), veer = h.klaar * (S.phase === 'play' && !STUDIO ? Math.pow(Math.sin(now / 1000 * Math.PI * 1.55 + h.zw), 2) * 0.016 : 0);
+  var inzak = w.cheer ? Math.max(0, -Math.sin((now / 1000 * 1.25 + h.zw) * 2 * Math.PI)) * 0.07 : 0;
+  var tw = r[9] * hs, buig = r[10], st = h.stil;
+  H3.g.rotation.y -= h.kijk;
+  H3.g.position.addScaledVector(F, r[16] * len * st).addScaledVector(R, (wieg + (1 - h.klaar) * 0.022 * hs) * st).addScaledVector(Up, jj - (r[15] * len + veer + inzak) * st);
   H3.g.updateMatrixWorld(true);
-  // romp mee draaien bij een slag
-  if (q.tw && B.spine1 && B.spine2) { B.spine1.rotateY(q.tw * 0.45); B.spine2.rotateY(q.tw * 0.45); B.spine1.updateMatrixWorld(true); }
-  // slagarm naar het racket, de andere arm in balans of mee aan het racket
-  var dom = q.hs > 0 ? [B.rArm, B.rFore, B.rHand] : [B.lArm, B.lFore, B.lHand], off = q.hs > 0 ? [B.lArm, B.lFore, B.lHand] : [B.rArm, B.rFore, B.rHand];
-  var poleD = T3([q.hs * q.fs * 0.6, 0, -0.8]).normalize();
-  var Yr = T3(q.ry).normalize(), Zr = T3(q.rz); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr = new THREE.Vector3(0, 0, -1); Zr.normalize();
-  var hl = (S.sport === 'tennis' ? 0.19 : S.sport === 'pickleball' ? 0.13 : 0.122) * 1.15, Fg = H3.fing && H3.fing[q.hs > 0 ? 'R' : 'L'], target = T3(q.wrD), grip = null, fr = null;
-  if (H3.fingRest) H3.fingRest.forEach(function (r) { r[0].quaternion.copy(r[1]); });          // vingers eerst in rust, dan opnieuw sluiten
-  ikArm(dom[0], dom[1], dom[2], target, poleD);
+  asDraai(B.hips, R, -buig * 0.45 * st); asDraai(B.hips, Up, tw * 0.35 * st);
+  /* benen: voeten plat, op hun plek */
+  var been = [[B.lUp, B.lLeg, B.lFoot, -1], [B.rUp, B.rLeg, B.rFoot, 1]];
+  if (st > 0.01 && H3.voet && been.every(function (k) { return k[0] && k[1] && k[2]; })) {
+    var br = 0.105 + 0.1 * h.klaar + 0.03 * Math.abs(r[18]), gq = new THREE.Quaternion(), extra = 0;
+    var doel = been.map(function (k, i) {
+      var dom = k[3] * hs, voor = r[18] * dom < 0 ? 1 : -1, y = Math.abs(r[18]) * (voor > 0 ? 0.2 : -0.13) + (1 - h.klaar) * (dom > 0 ? -0.045 : 0.035), x = k[3] * (br - (voor > 0 ? 0.03 : 0) * Math.abs(r[18]));
+      var v = h['v' + i], n = [x, y]; if (!v) v = h['v' + i] = n; var vaart = Math.hypot(n[0] - v[0], n[1] - v[1]) / Math.max(dt, 0.004); h['v' + i] = n; h['l' + i] = (h['l' + i] || 0) + (Math.min(0.05, vaart * 0.05) - (h['l' + i] || 0)) * naar(18);
+      var clip = wpos(k[2]), t = O.clone().addScaledVector(R, x * len).addScaledVector(F, y * len); t.y = H3.voet[i].h + h['l' + i] + jj * 0.92;
+      return { clip: clip, t: clip.clone().lerp(t, st), uit: 0.13 + 0.12 * h.klaar + (voor < 0 ? 0.45 * Math.abs(r[18]) : 0) };
+    });
+    been.forEach(function (k, i) { var hp = wpos(k[0]), L = (hp.distanceTo(wpos(k[1])) + wpos(k[1]).distanceTo(wpos(k[2]))) * 0.994, dx = hp.x - doel[i].t.x, dz = hp.z - doel[i].t.z, mag = Math.sqrt(Math.max(0.01, L * L - dx * dx - dz * dz)); extra = Math.max(extra, hp.y - doel[i].t.y - mag); });
+    if (extra > 0) { H3.g.position.y -= extra; H3.g.updateMatrixWorld(true); }
+    been.forEach(function (k, i) {
+      var gz = k[3] * doel[i].uit, wq = new THREE.Quaternion(), rq = new THREE.Quaternion(); k[2].getWorldQuaternion(wq);
+      ikArm(k[0], k[1], k[2], doel[i].t, F.clone().addScaledVector(R, k[3] * (0.12 + doel[i].uit * 0.6)).normalize());
+      gq.setFromAxisAngle(Up, (fs > 0 ? Math.PI : 0) - gz); rq.copy(gq).multiply(H3.voet[i].q);
+      if (jj > 0) rq.premultiply(new THREE.Quaternion().setFromAxisAngle(R, -Math.min(0.6, jj * 5)));
+      wq.slerp(rq, st); var pq = new THREE.Quaternion(); k[2].parent.getWorldQuaternion(pq); k[2].quaternion.copy(pq.invert().multiply(wq));
+      var tn = k[3] < 0 ? B.lToe : B.rToe; if (tn && H3.voet[i].teen) tn.quaternion.slerp(H3.voet[i].teen, st); k[2].updateMatrixWorld(true);
+    });
+  }
+  /* nooit door de grond: bij het afzetten zakte de neus van de schoen erin */
+  if (H3.voet) been.forEach(function (k, i) {
+    if (!k[2] || !H3.voet[i]) return; var laag = 0; H3.voet[i].pt.forEach(function (p) { laag = Math.min(laag, p[0].localToWorld(p[1].clone()).y); });
+    if (laag < -0.004) { var q0 = new THREE.Quaternion(), p0 = new THREE.Quaternion(), d = wpos(k[2]); k[2].getWorldQuaternion(q0); d.y -= laag; ikArm(k[0], k[1], k[2], d, wpos(k[1]).sub(wpos(k[0]).add(wpos(k[2])).multiplyScalar(0.5)).addScaledVector(F, 0.05).normalize()); k[2].parent.getWorldQuaternion(p0); k[2].quaternion.copy(p0.invert().multiply(q0)); k[2].updateMatrixWorld(true); }
+  });
+
+  /* rug: buigen, opzij, draaien; het hoofd blijft naar voren kijken */
+  var rest = buig * (1 - 0.45 * st), dr = tw * (1 - 0.35 * st) + h.kijk * 0.85;
+  [[B.spine0, 0.42, 0.3], [B.spine1, 0.35, 0.35], [B.spine2, 0.23, 0.35]].forEach(function (q) { asDraai(q[0], R, -rest * q[1]); asDraai(q[0], F, r[11] * hs * q[1]); asDraai(q[0], Up, dr * q[2]); });
+  var omkijk = STUDIO ? Math.sin(now / 1000 * 0.45 + h.zw) * 0.07 : 0;
+  asDraai(B.neck, Up, -tw * 0.45 + h.kijk * 0.07 + omkijk * 0.5); asDraai(B.head, Up, -tw * 0.45 + h.kijk * 0.08 + omkijk * 0.5); asDraai(B.neck, R, buig * 0.4); asDraai(B.head, R, buig * 0.45); asDraai(B.neck, F, -r[11] * hs * 0.7);
+
+  /* armen: bij het lopen zwaaien ze mee met de benen */
+  var dom = hs > 0 ? [B.rArm, B.rFore, B.rHand] : [B.lArm, B.lFore, B.lHand], off = hs > 0 ? [B.lArm, B.lFore, B.lHand] : [B.rArm, B.rFore, B.rHand];
+  var los = p > 0 || live ? 0 : h.loop, doelW = plek(r, 0), Yr = kant(r[3], r[4], r[5]), Zr = kant(r[6], r[7], r[8]); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr.copy(F); Zr.normalize();
+  if (los && dom[2]) doelW.lerp(wpos(dom[2]).addScaledVector(F, 0.03).addScaledVector(R, 0.03 * hs), los * 0.8);
+  var hl = (S.sport === 'tennis' ? 0.19 : S.sport === 'pickleball' ? 0.13 : 0.122) * 1.15, Fg = H3.fing && H3.fing[hs > 0 ? 'R' : 'L'], Fo = H3.fing && H3.fing[hs > 0 ? 'L' : 'R'], grip = null, fr = null, poleD = kant(r[19], r[20], r[21]);
+  if (H3.fingRest) H3.fingRest.forEach(function (q) { q[0].quaternion.copy(q[1]); });          // vingers eerst in rust, dan opnieuw sluiten
+  var vrij0 = off[2] ? wpos(off[2]) : null;
+  ikArm(dom[0], dom[1], dom[2], doelW, poleD);
   if (Fg) {
     // twee keer: hand om het handvat draaien, dan de arm zo bijsturen dat het handvat op de plek van de slag zit
     var fa = function () { return dom[1] && dom[2] ? wpos(dom[2]).sub(wpos(dom[1])).normalize() : null; };   // richting van de onderarm
     fr = orientHand(Fg, Yr, fa());
-    if (fr) { grip = gripPoint(fr, fr.Y, hl); ikArm(dom[0], dom[1], dom[2], target.clone().sub(grip.clone().sub(fr.W)), poleD); fr = orientHand(Fg, Yr, fa()); }
+    if (fr) { grip = gripPoint(fr, fr.Y, hl); ikArm(dom[0], dom[1], dom[2], doelW.clone().sub(grip.clone().sub(fr.W)), poleD); fr = orientHand(Fg, Yr, fa()); }
     if (fr) {
       // het racket ligt in de hand zoals die werkelijk staat (na de begrenzing van de pols)
       Yr = fr.s.clone(); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr = fr.n.clone(); Zr.normalize();
       grip = gripPoint(fr, Yr, hl); curlFingers(Fg, fr, 1);
     }
   }
-  ikArm(off[0], off[1], off[2], T3(q.wrO), T3([-q.hs * q.fs * 0.6, 0, -0.8]).normalize());
+  var hand = grip || (dom[2] ? wpos(dom[2]).addScaledVector(Yr, 0.04) : doelW);
+  /* de vrije hand: aan de hals van het racket, de bal vast, of los in balans */
+  var vd = plek(r, 12), poleO = kant(-r[22], r[23], r[24]), krom = w.cheer && h.jui ? 0.95 : 0.3, steun = r[17];
+  if (h.bal) { vd = T3(h.bal).addScaledVector(Up, -0.055).addScaledVector(F, -0.075); steun = 0; }
+  else if (los && vrij0) vd.lerp(vrij0, los);
+  if (steun > 0.02 && Fo && off[0]) {
+    var f = kant(0.72, 0.3, 0.12); f.addScaledVector(Yr, -f.dot(Yr)).normalize(); var n = kant(0.35, 0.25, 0.9); n.addScaledVector(f, -n.dot(f)).normalize();
+    var fo = handFrame(Fo), hals = hand.clone().addScaledVector(Yr, soort === 'bh2' && p > 0 ? hl * 0.62 : hl / 2 + 0.05), t2 = hals.addScaledVector(f, -(fo ? fo.len : 0.09) * 0.75).addScaledVector(n, -0.03);
+    var bereik = (wpos(off[0]).distanceTo(wpos(off[1])) + wpos(off[1]).distanceTo(wpos(off[2]))); steun *= clamp((bereik * 1.04 - wpos(off[0]).distanceTo(t2)) / 0.05, 0, 1);
+    vd.lerp(t2, steun);
+  } else steun = 0;
+  ikArm(off[0], off[1], off[2], vd, poleO);
+  if (Fo) {
+    var fv = null, voor = new THREE.Quaternion();
+    if (steun > 0.02 || h.bal) { var oud = Fo.hand.quaternion.clone(); fv = h.bal ? zetHand(Fo, kant(0.2, 0.97, 0.05), Up) : zetHand(Fo, f, n); voor.copy(Fo.hand.quaternion); Fo.hand.quaternion.copy(oud).slerp(voor, h.bal ? 1 : steun); Fo.hand.updateMatrixWorld(true); krom = h.bal ? 0.35 : 0.3 + 0.3 * steun; }
+    try { curlFingers(Fo, handFrame(Fo), krom); } catch (e) {}
+  }
+  return { hand: hand, Yr: Yr, Zr: Zr, fs: fs };
+}
+function updateRigged(H3, w, now, live, dt) {
+  var spd = w.spd || 0, B = H3.B, av = w.av || botAvatar(w); w.av = av;
+  tintRig(H3, av, S.sport);
+  H3.g.position.copy(T3([w.x, w.y, 0])); H3.g.rotation.set(0, w.team === 0 ? Math.PI : 0, 0);
+  // staan, wandelen of lopen, vloeiend gemengd volgens de snelheid
+  var tr = clamp((spd - 1.6) / 1.8, 0, 1), tw2 = clamp(spd / 1.6, 0, 1) * (1 - tr), ti = 1 - Math.max(tr, tw2), k = 1 - Math.exp(-dt * 8);
+  H3.wi += (ti - H3.wi) * k; H3.ww += (tw2 - H3.ww) * k; H3.wr += (tr - H3.wr) * k;
+  if (H3.act.idle) H3.act.idle.setEffectiveWeight(H3.wi);
+  if (H3.act.walk) H3.act.walk.setEffectiveWeight(H3.ww);
+  if (H3.act.run) H3.act.run.setEffectiveWeight(H3.wr);
+  var fn = w.first || (w.p && w.p.first) || String(w.name || '').trim().split(/\s+/)[0] || '';
+  H3.shirtName = w.name === 'Trainer' ? 'COACH' : fn;
+  restPose(H3); applyBody(H3, bodyOf(av)); if (!H3.voet) voetRust(H3);
+  H3.mixer.update(dt); applyBody(H3, bodyOf(av));
+  organic(H3, w, now, dt, spd);
+  var q = neemHouding(H3, w, now, dt, live, spd);
   // racket in de hand
-  var rDes = racketDesign(w.av || null, S.sport), rKey = S.sport + JSON.stringify(rDes);
+  var rDes = racketDesign(av, S.sport), rKey = S.sport + JSON.stringify(rDes);
   if (H3.racketSport !== rKey) { var par = H3.racket && H3.racket.parent; if (par) par.remove(H3.racket); H3.racket = makeRacket3D(S.sport, rDes); (par || G3.scene).add(H3.racket); H3.racketSport = rKey; }   // jouw racketontwerp   // het oude racket weg, waar het ook hing
-  var hand = grip || (dom[2] ? wpos(dom[2]).addScaledVector(Yr, 0.04) : T3(q.wrD));
-  setBasis(H3.racket, hand, new THREE.Vector3().crossVectors(Yr, Zr), Yr, Zr, 1.15, 1.15, 1.15);
+  setBasis(H3.racket, q.hand, new THREE.Vector3().crossVectors(q.Yr, q.Zr), q.Yr, q.Zr, 1.15, 1.15, 1.15);
   H3.racket.visible = true;
   H3.g.visible = true;
   lookAtBall(H3, w, now);
   placeClothing(H3, q.fs);
-  var hd = B.head ? wpos(B.head) : T3(q.head);
+  var hd = B.head ? wpos(B.head) : T3([w.x, w.y, 1.7]);
   H3.head2d = proj(hd.x, -hd.z, hd.y + 0.36);
 }
 
@@ -4546,7 +4591,7 @@ function mensDelen(M) {
       [a, b2, c].forEach(function (x) { if (pl[x] == null) { pl[x] = l.v.length; l.v.push(x); } l.i.push(pl[x]); });
     }
     D.stuk = L; uit.push(D);
-    if (M.decals) M.decals.forEach(function (d) { if (d.mesh === nm && d.kind === 'swinglab' && !D.logo) D.logo = { v: Array.prototype.slice.call(new Uint32Array(N).map(function (_, j) { return j; })), i: d.index, u: d.uv }; });
+    if (soort === 'shirt' && M.decals) M.decals.forEach(function (d) { if (d.kind !== 'swinglab') return; var a = d.geo.attributes, m = a.position.count, v2 = []; for (i = 0; i < m; i++) v2.push(i); D.logo = { geo: geo, naam: 'logo', p: a.position.array, n: a.normal.array, u: a.uv.array, si: a.skinIndex.array, sw: a.skinWeight.array, h: new Float32Array(m), st: { v: v2, i: Array.prototype.slice.call(d.geo.index.array) } }; });
   });
   return (M.delen = uit);
 }
@@ -4554,7 +4599,7 @@ function mensDelen(M) {
 function randMat(id, D) {
   var sl = D ? id + D.naam : id, m = RAND.mat[sl]; if (m) return m;
   if (id === 'effen') m = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
-  else if (id === 'logo') { var cv = document.createElement('canvas'); cv.width = cv.height = 128; drawSL(cv.getContext('2d'), 4, 4, 120); var t = new THREE.CanvasTexture(cv); t.flipY = false; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; m = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false }); }
+  else if (id === 'logo') { var cv = document.createElement('canvas'); cv.width = cv.height = 128; var tk = slTeken(false); if (tk) cv.getContext('2d').drawImage(tk, 4, 4, 120, 120); else drawSL(cv.getContext('2d'), 4, 4, 120); var t = new THREE.CanvasTexture(cv); t.flipY = false; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; m = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false }); }
   else { m = D.mat.clone(); if (D.soort === 'haar' || D.soort === 'wenk') m.map = lightHairMap(m.map); m.metalness = 0; }
   m.color.set('#ffffff'); m.vertexColors = true; m.needsUpdate = true; return (RAND.mat[sl] = m);
 }
@@ -4621,13 +4666,14 @@ function randMens(o, emmers) {
       if (o.lange) bij('effen', d, s[2], o.shirt, function () { return 0.009; }); else bij('', d, s[2], tint);
       if (o.pijp) bij('effen', d, s[3], o.broek, function (h) { return 0.012 + 0.014 * clamp((0.6 - h) / 0.5, 0, 1); }); else bij('', d, s[3], tint);
     } else if (d.soort === 'haar' || d.soort === 'wenk') bij('', d, s[0], haar); else if (d.soort === 'ogen') bij('', d, s[0], '#ffffff');
-    else if (d.soort === 'shirt') { bij('effen', d, s[0], o.shirt); if (o.logo && d.logo) bij('logo', d, d.logo, '#ffffff', null, d.logo.u); }
+    else if (d.soort === 'shirt') { bij('effen', d, s[0], o.shirt); if (o.logo && d.logo) bij('logo', d.logo, d.logo.st, '#ffffff'); }
     else if (d.soort === 'broek') bij('effen', d, s[0], o.broek, null, null, o.pijp);
     else if (d.soort === 'schoen') bij('', d, s[0], o.schoen); else bij('effen', d, s[0], d.soort === 'boord' ? o.boord : d.soort === 'band' ? o.broek : '#e9e9e6', null, null, !!d.pl);
   });
   Object.keys(meshes).forEach(function (k) { meshes[k].verver = false; });
-  if (o.pet && H.headAcc && H.headAcc.cap) H.headAcc.cap.traverse(function (q) {
-    if (!q.isMesh) return; var g = q.geometry.clone().applyMatrix4(q.matrixWorld), n = g.attributes.position.count;
+  var hp = o.pet && H.kl ? SwingKleding.haal(H.kl, 'extra', 'pet', '#ffffff') : null;
+  if (hp) [hp.d[0]].forEach(function (q) {
+    var g = q[0].clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(H.B.head.matrixWorld, H.kl.inv.Head)), n = g.attributes.position.count;
     stukken.push(['effen', randMat('effen'), { P: g.attributes.position.array, N: g.attributes.normal.array, U: new Float32Array(n * 2), I: g.index.array, k: new THREE.Color(o.pet) }]);
   });
   /* de voeten (of de knie) staan precies op de grond */
@@ -5298,23 +5344,27 @@ function poseSeated(H3, o, ang, cheer, now, dt) {
   var B = H3.B, w = { x: o[0], y: o[1], team: 0, faceW: new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang)) };
   H3.g.position.copy(T3([o[0], o[1], o[2] || 0])); H3.g.rotation.set(0, ang, 0);
   if (H3.act.idle) H3.act.idle.setEffectiveWeight(1); if (H3.act.walk) H3.act.walk.setEffectiveWeight(0); if (H3.act.run) H3.act.run.setEffectiveWeight(0);
-  restPose(H3); H3.mixer.update(dt); applyBody(H3, bodyOf(H3.av)); H3.g.updateMatrixWorld(true);
+  restPose(H3); applyBody(H3, bodyOf(H3.av)); if (!H3.voet) voetRust(H3); H3.mixer.update(dt); applyBody(H3, bodyOf(H3.av)); H3.g.updateMatrixWorld(true);
   organic(H3, w, now, dt, 0);
   var F = w.faceW, Up = new THREE.Vector3(0, 1, 0), Sd = new THREE.Vector3().crossVectors(F, Up).normalize();
   if (!cheer) {
     var hipY = B.hips ? wpos(B.hips).y : 0.95; H3.g.position.y += 0.57 + (o[2] || 0) - hipY; H3.g.updateMatrixWorld(true);
-    [['lUp', 'lLeg', 'lFoot'], ['rUp', 'rLeg', 'rFoot']].forEach(function (k) {
+    /* knieën wat open, licht voorover, handen losjes op de dijen */
+    var z = function (b, h) { if (b) rotBoneWorld(b, new THREE.Quaternion().setFromAxisAngle(Sd, -h)); }, diep = (o[2] || 0) > 0.3 ? 0.04 : 0.2; z(B.spine0, diep * 0.4); z(B.spine1, diep * 0.35); z(B.spine2, diep * 0.25); z(B.neck, -diep * 0.35); z(B.head, -diep * 0.35);
+    [['lUp', 'lLeg', 'lFoot', -1, 0], ['rUp', 'rLeg', 'rFoot', 1, 1]].forEach(function (k) {
       var up = B[k[0]], kn = B[k[1]], ft = B[k[2]]; if (!up || !kn || !ft) return;
-      var d1 = wpos(kn).sub(wpos(up)).normalize(); rotBoneWorld(up, new THREE.Quaternion().setFromUnitVectors(d1, F.clone().multiplyScalar(0.96).add(new THREE.Vector3(0, -0.08, 0)).normalize()));
-      var d2 = wpos(ft).sub(wpos(kn)).normalize(); rotBoneWorld(kn, new THREE.Quaternion().setFromUnitVectors(d2, new THREE.Vector3(0, -1, 0).addScaledVector(F, 0.12).normalize()));
+      var d1 = wpos(kn).sub(wpos(up)).normalize(); rotBoneWorld(up, new THREE.Quaternion().setFromUnitVectors(d1, F.clone().multiplyScalar(0.96).addScaledVector(Sd, k[3] * 0.2).add(new THREE.Vector3(0, -0.08, 0)).normalize()));
+      var d2 = wpos(ft).sub(wpos(kn)).normalize(); rotBoneWorld(kn, new THREE.Quaternion().setFromUnitVectors(d2, new THREE.Vector3(0, -1, 0).addScaledVector(F, k[4] ? 0.12 : -0.02).normalize()));
+      if (H3.voet[k[4]]) { var fq = new THREE.Quaternion().setFromAxisAngle(Up, ang - k[3] * 0.22).multiply(H3.voet[k[4]].q), pq = new THREE.Quaternion(); ft.parent.getWorldQuaternion(pq); ft.quaternion.copy(pq.invert().multiply(fq)); ft.updateMatrixWorld(true); }
     });
-    [['lArm', 'lFore', 'lHand', 'lLeg', 1], ['rArm', 'rFore', 'rHand', 'rLeg', -1]].forEach(function (k) {
-      if (!B[k[0]] || !B[k[3]]) return; var knee = wpos(B[k[3]]); ikArm(B[k[0]], B[k[1]], B[k[2]], knee.clone().addScaledVector(F, -0.12).add(new THREE.Vector3(0, 0.07, 0)), Sd.clone().multiplyScalar(k[4]).add(new THREE.Vector3(0, -0.3, 0)).normalize());
+    [['lArm', 'lFore', 'lHand', 'lLeg', -1, 'lUp', 'L'], ['rArm', 'rFore', 'rHand', 'rLeg', 1, 'rUp', 'R']].forEach(function (k) {
+      if (!B[k[0]] || !B[k[3]]) return; var knee = wpos(B[k[3]]); ikArm(B[k[0]], B[k[1]], B[k[2]], knee.clone().lerp(wpos(B[k[5]]), diep > 0.1 ? 0.36 : 0.5).add(new THREE.Vector3(0, 0.1, 0)).addScaledVector(Sd, k[4] * 0.02), Sd.clone().multiplyScalar(k[4]).addScaledVector(F, -0.5).add(new THREE.Vector3(0, -0.2, 0)).normalize());
+      var Fh = H3.fing && H3.fing[k[6]]; if (Fh) { zetHand(Fh, F.clone().addScaledVector(Sd, -k[4] * 0.35).add(new THREE.Vector3(0, -0.12, 0)).normalize(), new THREE.Vector3(0, -1, 0)); try { curlFingers(Fh, handFrame(Fh), 0.22); } catch (e) {} }
     });
   } else {
-    var jj = Math.max(0, Math.sin(now / 1000 * 8 + o[1])) * 0.15; H3.g.position.y += jj; H3.g.updateMatrixWorld(true);
+    var jj = Math.max(0, Math.sin(now / 1000 * 8 + o[1])) * 0.13; H3.g.position.y += jj; H3.g.position.addScaledVector(F, 0.5); H3.g.updateMatrixWorld(true);   /* recht voor zijn stoel */
     [['lArm', 'lFore', 'lHand', 1], ['rArm', 'rFore', 'rHand', -1]].forEach(function (k) {
-      if (!B[k[0]]) return; var sh = wpos(B[k[0]]); ikArm(B[k[0]], B[k[1]], B[k[2]], sh.clone().add(new THREE.Vector3(0, 0.55, 0)).addScaledVector(Sd, -k[3] * 0.12), Sd.clone().multiplyScalar(k[3]).normalize());
+      if (!B[k[0]]) return; var sh = wpos(B[k[0]]); ikArm(B[k[0]], B[k[1]], B[k[2]], sh.clone().add(new THREE.Vector3(0, 0.55, 0)).addScaledVector(Sd, -k[3] * 0.16).addScaledVector(F, 0.06), Sd.clone().multiplyScalar(-k[3]).normalize());
     });
   }
   H3.g.visible = true; if (H3.racket) H3.racket.visible = false; if (H3.cloth) H3.cloth.g.visible = true;
@@ -5339,7 +5389,7 @@ function trainerSpot() {
   var C = court(), nY = C.L / 2, d = S.sport === 'tennis' ? 5.6 : S.sport === 'padel' ? 3.6 : 3.0;
   return [0.7, nY + d];
 }
-function feedOrigin() { if (!TRAINER.on || !TRAINER.w || !TRAINER.arrived) return null; return [TRAINER.w.x + 0.42, TRAINER.w.y - 0.25, 1.0]; }
+function feedOrigin() { if (!TRAINER.on || !TRAINER.w || !TRAINER.arrived) return null; return [TRAINER.w.x - 0.82, TRAINER.w.y - 0.5, 1.0]; }
 function makeBasket() {
   var g = new THREE.Group(), steel = M3('#b9bec6', { metalness: 0.8, roughness: 0.35 }), black = M3('#16181c', { roughness: 0.85 }), rub = M3('#1b1d22', { roughness: 0.9 });
   var hgt = 0.95, s = 0.21;
@@ -5384,13 +5434,14 @@ function updateTrainer(now, dt) {
   var u = clamp((now - TRAINER.t0) / 1000 / dur, 0, 1), e = u * u * (3 - 2 * u), px = T.x, py = T.y;
   T.x = fr[0] + (sp[0] - fr[0]) * e; T.y = fr[1] + (sp[1] - fr[1]) * e;
   var mv = Math.hypot(T.x - px, T.y - py); T.spd = u < 1 ? Math.max(1.2, dist / dur * 1.4 * (1 - Math.abs(2 * u - 1) * 0.5)) : 0; T.runPh += mv * 3.3;
+  T.vx = (T.x - px) / Math.max(dt, 0.004); T.vy = (T.y - py) / Math.max(dt, 0.004);
   if (u >= 1) TRAINER.arrived = true;
   // aangeven: vlak voor elke nieuwe bal een slag
   if (S.phase === 'play' && R && R.nextLaunch && TRAINER.arrived) { if (R.nextLaunch - now < 650 && R.nextLaunch > now) { T.sk = 'fh'; T.cT = R.nextLaunch; } }
   updateRigged(TRAINER.H3, T, now, null, dt);
   // de mand: meegeduwd tijdens het opwandelen, daarna naast de trainer; er liggen nog zoveel ballen in als er overblijven
   var bk = TRAINER.basket; bk.visible = true;
-  var bx = TRAINER.arrived ? sp[0] - 0.75 : T.x - 0.55, by = TRAINER.arrived ? sp[1] + 0.35 : T.y + 0.2;
+  var bx = TRAINER.arrived ? sp[0] + 0.72 : T.x + 0.62, by = TRAINER.arrived ? sp[1] + 0.05 : T.y + 0.1;   /* aan zijn vrije hand, uit de weg van het racket */
   bk.position.copy(T3([bx, by, 0]));
   var left = Math.max(0, 20 - ((R && R.balls) || 0));
   bk.userData.balls.forEach(function (m, i) { m.visible = i < left; });
@@ -5707,7 +5758,7 @@ function teamCol(t, human) { return t === 0 ? (human ? ACC() : ACCA(0.7)) : (hum
 /* ---------- Spelers als 3D-mensen ----------
    Elk figuur is een skelet: heupen, knieën, enkels, schouders, ellebogen, polsen en hoofd, in 3D berekend en in perspectief
    getekend met ronde, belichte ledematen. Lopen, wachthouding en slagbeweging, met het racket in de hand. */
-var SHIRT_HEX = { wit: '#f2f2f2', streep: '#f2f2f2', zwart: '#1d1f24', camo: '#4a5a32', goud: '#e6b53a', regenboog: '#8a3ac8' };
+var SHIRT_HEX = { wit: '#f2f2f2', streep: '#f2f2f2', zwart: '#1d1f24', camo: '#4a5a32', goud: '#e6b53a', regenboog: '#8a3ac8', navy: '#1d2a4a', rood: '#c43b3b', groen: '#2f7d4a', oranje: '#e07a2a', roze: '#ff5fa2', paars: '#6a3fc8', lichtblauw: '#8ec5f2', geel: '#f3cf3c', bordeaux: '#6d1f33', mint: '#9fdcc2', borstband: '#1d2a4a', krijtstreep: '#1d2a4a', golven: '#2f9fbf', retro: '#f3e6cc', bliksem: '#16181d', mozaiek: '#16181d', neon: '#121419', galaxy: '#1a1036', raglan: '#f4f4f4', sjerp: '#f4f4f4' };
 function smooth01(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 function lerp3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 /* polspositie tijdens een slag (lokaal: x = sterke kant, y = vooruit, z = omhoog), op 4 momenten */
@@ -5740,10 +5791,11 @@ function botAvatar(w) {
   if (w.av) return w.av;
   // willekeurig per wedstrijd: geslacht, huid, haarkleur en kleding
   var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; }, fem = Math.random() < 0.5;
-  var shirt = pick(['sport', 'sport', 'wit', 'wit', 'zwart', 'streep', 'pro', 'camo', Math.random() < 0.15 ? 'goud' : 'sport', Math.random() < 0.1 ? 'regenboog' : 'wit']);
+  var kans = function (k, l) { return Math.random() < k ? pick(l) : 'geen'; };
+  var shirt = pick(['sport', 'sport', 'wit', 'wit', 'zwart', 'streep', 'pro', 'camo', 'navy', 'lichtblauw', 'mint', 'raglan', 'borstband', 'sjerp', 'verloop', 'golven', 'retro', 'bliksem', Math.random() < 0.15 ? 'goud' : 'sport', Math.random() < 0.1 ? 'regenboog' : 'wit']);
   w.av = { gender: fem ? 'v' : 'm', skin: pick(['s0', 's1', 's2', 's3', 's4', 's5']), hair: Math.random() < 0.08 && !fem ? 'kaal' : 'eigen', hairCol: pick(['zwart', 'bruin', 'bruin', 'blond', 'rood']),
-    shirt: shirt, shorts: pick(Object.keys(AVC.shorts)), shoes: pick(Object.keys(AVC.shoes)),
-    extra: pick(fem ? ['geen', 'geen', 'zweetband', 'oorbellen', 'zonnebril', 'pet'] : ['geen', 'geen', 'zweetband', 'pet', 'zonnebril']) };
+    shirt: shirt, shorts: pick(Object.keys(AVC.shorts).concat('zijstreep', 'wit_streep')), shoes: pick(Object.keys(AVC.shoes).concat('sport', 'tweekleur', 'retro')), sokken: pick(['laag', 'laag', 'laagzwart', 'hoog', 'sport', 'strepen']),
+    extra: kans(0.55, fem ? ['zweetband', 'zonneklep', 'petwit', 'haarband', 'pet'] : ['zweetband', 'petwit', 'pet', 'petachter', 'zweetbandwit']), bril: kans(0.18, ['zonnebril', 'sportbril', 'bril']), sieraad: kans(fem ? 0.5 : 0.08, fem ? ['oorstekers', 'oorbellen', 'ketting'] : ['ketting']), pols: kans(0.4, ['polsband', 'polsbandwit', 'horloge', 'polsbandzwart']) };
   if (USE3D) zuinigAv(w.av);
   return w.av;
 }
@@ -5845,9 +5897,9 @@ function drawHuman(w, now, alpha, live) {
         if (av.hair === 'krullen') for (var kq = 0; kq < 7; kq++) { var aa = Math.PI * (1 + kq / 6); ctx.beginPath(); ctx.arc(Hq.x + Math.cos(aa) * r * 0.9, Hq.y - r * 0.1 + Math.sin(aa) * r * 0.9, r * 0.32, 0, Math.PI * 2); ctx.fill(); }
       }
       if (facing && r > 4) { ctx.fillStyle = '#1d1a17'; ctx.beginPath(); ctx.arc(Hq.x - r * 0.33, Hq.y + r * 0.08, r * 0.09, 0, Math.PI * 2); ctx.arc(Hq.x + r * 0.33, Hq.y + r * 0.08, r * 0.09, 0, Math.PI * 2); ctx.fill(); }
-      if (av.extra === 'pet') { ctx.fillStyle = SPORT_HEX[S.sport]; ctx.beginPath(); ctx.arc(Hq.x, Hq.y - r * 0.15, r * 1.04, Math.PI, 0); ctx.fill(); }
-      if (av.extra === 'zweetband') { ctx.fillStyle = SPORT_HEX[S.sport]; ctx.fillRect(Hq.x - r, Hq.y - r * 0.45, r * 2, r * 0.28); }
-      if (av.extra === 'zonnebril' && facing) { ctx.fillStyle = '#111'; ctx.fillRect(Hq.x - r * 0.6, Hq.y, r * 1.2, r * 0.25); }
+      if (/^(pet|muts|kerstmuts|vissershoedje)/.test(av.extra)) { ctx.fillStyle = SPORT_HEX[S.sport]; ctx.beginPath(); ctx.arc(Hq.x, Hq.y - r * 0.15, r * 1.04, Math.PI, 0); ctx.fill(); }
+      if (/^(zweetband|haarband)/.test(av.extra)) { ctx.fillStyle = SPORT_HEX[S.sport]; ctx.fillRect(Hq.x - r, Hq.y - r * 0.45, r * 2, r * 0.28); }
+      if (/^(zonnebril|piloot|sportbril)$/.test(av.bril || av.extra) && facing) { ctx.fillStyle = '#111'; ctx.fillRect(Hq.x - r * 0.6, Hq.y, r * 1.2, r * 0.25); }
       if (av.extra === 'kroon') { ctx.fillStyle = '#f2c230'; ctx.fillRect(Hq.x - r * 0.7, Hq.y - r * 1.4, r * 1.4, r * 0.4); }
     } else if (it.k === 'racket') {
       var M = MODELS[S.sport] || MODELS.padel, gm = (M.grip.y0 + M.grip.y1) / 2, ks = 1.25;
@@ -5925,7 +5977,7 @@ window.__view = {
   studioDefaults: function () { return STUDIO_DEF(); },
   bodyDefaults: function () { return JSON.parse(JSON.stringify(BODY)); },
   models: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { o[k] = { g: PLAYERS3D[k].g, label: PLAYERS3D[k].label }; }); return o; },
-  avOptions: function () { return { skin: Object.keys(AVC.skin), hair: ['eigen', 'kaal'], hairCol: Object.keys(AVC.hairCol), shirt: ['sport', 'wit', 'zwart', 'streep', 'pro', 'camo', 'goud', 'regenboog'], shorts: Object.keys(AVC.shorts), shoes: Object.keys(AVC.shoes), extra: ['geen', 'zweetband', 'pet', 'zonnebril', 'oorbellen', 'kroon'] }; },
+  avOptions: function () { return { skin: Object.keys(AVC.skin), hair: ['eigen', 'kaal'], hairCol: Object.keys(AVC.hairCol), shirt: ['sport', 'wit', 'zwart', 'streep', 'pro', 'camo', 'goud', 'regenboog'], shorts: Object.keys(AVC.shorts), shoes: Object.keys(AVC.shoes), extra: ['geen', 'zweetband', 'pet', 'petachter', 'zonneklep', 'muts', 'kroon'], bril: ['geen', 'bril', 'zonnebril', 'sportbril'], sieraad: ['geen', 'oorbellen', 'ketting'], pols: ['geen', 'polsband', 'horloge'], sokken: ['laag', 'hoog', 'strepen'] }; },
   setCam: function (o) { camTarget = { x: o.x, y: o.y, z: o.z }; CAM = { x: o.x, y: o.y, z: o.z }; envCache.key = ''; },
   baseCam: function () { var c = camFor(1); return { x: 0, y: c.y, z: c.z }; },
   court: function () { return court(); },
@@ -5940,5 +5992,5 @@ window.__view = {
   unlock: function () { try { unlockAudio(); } catch (e) {} },
   tour: function () { if (USE3D && G3) S.tour = { t0: performance.now(), dur: TOUR_MS }; return !!S.tour; }
 };
-window.__tv = { g3: function () { return G3; }, rand: function () { return RAND; }, geheugen: function () { return G3 ? JSON.parse(JSON.stringify(G3.r.info.memory)) : null; }, lateHit: function (lateMs) { var b = R && R.inc; if (!b || b.judged) return null; var pl = { clockOff: 0, rtt: 5, host: true }; var now = performance.now(); var tSwing = b.tContact; var m = { type: 'swing', speed: 80, dir: 'fh', lag: 10, tp: tSwing }; /* de slag gebeurde precies op het raakmoment, maar het bericht komt lateMs later aan */ var realNow = performance.now; performance.now = function () { return tSwing + lateMs; }; try { S.swingAt = swingTvTime(pl, m, tSwing + lateMs); onSwing(1, 80, 10, 5, 0); } finally { performance.now = realNow; S.swingAt = null; } return { geraakt: b.judged, vertrek_t_opzichte_van_slag_ms: b.tr != null ? Math.round(b.tr - tSwing) : null, kind: b.kind }; }, R: function () { return R; }, frameProbe: function (ms) { return new Promise(function (res) { var t0 = performance.now(), last = t0, gaps = []; function f(t) { gaps.push(Math.round(t - last)); last = t; if (t - t0 < ms) requestAnimationFrame(f); else res(gaps); } requestAnimationFrame(f); }); }, hitNow: function () { var b=R&&R.inc; if(!b||b.judged) return null; var now=performance.now(); var t0=now; onSwing(1, 90, 0, 5, 0); return { verwerkt_ms: Math.round((performance.now()-t0)*100)/100, tr_na_slag_ms: b.tr ? Math.round((b.tr-now)*100)/100 : null, kind: b.kind, judged: b.judged }; }, swingTiming: function (speed) { var now=performance.now(); R.phase='play'; S.phase='play'; var c=court(); R.inc={ kind:'in', judged:false, tContact: now, side:1, dr:{type:'ground'}, wps:[{p:[0,c.L*0.2,0.9],t:0},{p:[0,c.L/2+1,0.9],t:0.5}], c:[0,c.L/2+1], trail:[], cand:null }; var t0=performance.now(); onSwing(1, speed, 0, 5, 0); var dt=performance.now()-t0; return { ms: Math.round(dt*100)/100, judged: R.inc.judged, kind: R.inc.kind }; }, assistOf: function (p, kmh, el, az) { var sp = ballSpeed(kmh, null) * 3.6, s = mik(p, az, court().L * 0.8, sp, {}); return s.outcome; }, ballSpeedOf: function (k) { return ballSpeed(k, null); }, trainerDebug: function () { return { t0: Math.round(TRAINER.t0 || 0), on: TRAINER.on, training: isTraining(), propsId: G3.props ? (G3.props.__id || (G3.props.__id = Math.random().toString(36).slice(2, 7))) : null, coSame: TRAINER.co === (G3.props && G3.props.coaches[1]), now: Math.round(performance.now()) }; }, decalDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.decals ? M.decals.map(function (d) { return d.kind + ':' + (d.index.length / 3) + ' driehoeken'; }) : (M.ready ? 'geen' : '-'); }); return o; }, soloDebug: function () { var H = G3 && G3.studio && G3.studio.chars[0]; if (!H) return 'geen'; return { av: STUDIO.chars[0].av.hair, beard: STUDIO.chars[0].av.beard, extraKey: H.extraKey, extras: (H.extraMeshes || []).length, hairMeshes: H.cat.hairMesh.length, vis: H.cat.hairMesh.map(function (o) { return o.visible; }), glb: Object.keys(EXTRA_GLB).map(function (k) { return k + ':' + EXTRA_GLB[k].ready + '/' + EXTRA_GLB[k].failed; }) }; }, shirtUVDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.shirtUV ? { front: M.shirtUV.front && { u: +M.shirtUV.front.u.toFixed(3), v: +M.shirtUV.front.v.toFixed(3), A: M.shirtUV.front.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.front.mat }, back: M.shirtUV.back && { u: +M.shirtUV.back.u.toFixed(3), v: +M.shirtUV.back.v.toFixed(3), A: M.shirtUV.back.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.back.mat } } : (M.ready ? 'geen' : 'niet geladen'); }); o.logos = { wit: !!(LOGO_IMG.wit && LOGO_IMG.wit.ok), kleur: !!(LOGO_IMG.kleur && LOGO_IMG.kleur.ok) }; return o; }, shotChoicesOf: function () { var b = MS && MS.ball; return b && b.cands ? b.cands.map(function (c) { return { kind: c.kind, inMs: Math.round(c.t - performance.now()) }; }) : null; }, coachDebug: function () { var P = G3.props; return { trainerOn: TRAINER.on, coaches: P ? P.coaches.map(function (co) { return { team: co.team, heeftModel: !!co.H3, zichtbaar: co.H3 ? co.H3.g.visible : null, inScene: co.H3 ? co.H3.g.parent === G3.scene : null, pos: co.H3 ? [+co.H3.g.position.x.toFixed(1), +(-co.H3.g.position.z).toFixed(1), +co.H3.g.position.y.toFixed(2)] : null, isTrainer: co.H3 === TRAINER.H3 }; }) : null, MS: !!MS, phase: S.phase }; }, people: function () { var vis = 0, all = 0; G3.scene.children.forEach(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); if (has) { all++; if (c.visible) vis++; } }); return { zichtbaar: vis, totaal: all, waar: G3.scene.children.filter(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); return has && c.visible; }).map(function (c) { return [+c.position.x.toFixed(1), +(-c.position.z).toFixed(1)]; }) }; }, serveSpeedOf: function (k) { return serveSpeed(k); }, trainer: function () { return { on: TRAINER.on, arrived: !!TRAINER.arrived, pos: TRAINER.w ? [+TRAINER.w.x.toFixed(2), +TRAINER.w.y.toFixed(2)] : null, left: TRAINER.basket ? TRAINER.basket.userData.balls.filter(function (m) { return m.visible; }).length : null }; }, shirtInfo: function (id) { var M = PLAYERS3D[id], g = M.gltf; g.scene.updateMatrixWorld(true); var sp = findBone(g.scene, 'Spine2'), out = { spine2: wpos(sp).toArray().map(function (x) { return +x.toFixed(3); }), meshes: [] }; g.scene.traverse(function (o) { if (!o.isMesh) return; var nm = o.material.name || '', pa = o.geometry.attributes.position, v = new THREE.Vector3(), mn = [9, 9, 9], mx = [-9, -9, -9]; if (!/shirt|tank/i.test(nm)) return; for (var i = 0; i < pa.count; i += 7) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)]; } out.meshes.push({ nm: nm, skinned: !!o.isSkinnedMesh, min: mn.map(function (x) { return +x.toFixed(3); }), max: mx.map(function (x) { return +x.toFixed(3); }), norm: pa.normalized, type: pa.array.constructor.name }); }); return out; }, logoDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.logo ? { pos: M.logo.pos.toArray().map(function (x) { return +x.toFixed(3); }) } : null; }); var st = G3 && G3.studio; if (st && st.chars[0] && st.chars[0].logo) { var l = st.chars[0].logo, wp = new THREE.Vector3(), ws = new THREE.Vector3(); l.getWorldPosition(wp); l.getWorldScale(ws); o.wereld = wp.toArray().map(function (x) { return +x.toFixed(3); }); o.schaal = +ws.x.toFixed(3); o.zicht = l.visible; } return o; }, serveDebug: function (ph, speed) { var box = serviceBoxFor(ph[0]), tx = (box.x0 + box.x1) / 2, ty = box.y0 + (box.y1 - box.y0) * serveDepth(), az = Math.atan2(tx - ph[0], ty - ph[1]) * 180 / Math.PI, el = serveElevation(ph, speed, az, ty), s = simulateShot(ph, speed, el, az, null); return { box: box, el: el, az: az, outcome: s.outcome, land: s.land, netClear: s.netClear }; }, serverNow: function () { return serverNow(); }, pkCall: function () { return pkCall(); }, matchFormat: matchFormat, tour: function () { return !!S.tour; }, startTour: startTour, shake: shake, charInfo: function () { var M = PLAYERS3D.m_licht; return { h: M.height, foot: M.footY, clips: Object.keys(M.clips) }; }, charReady: function () { return CHAR.ready; }, modelsReady: function () { return Object.keys(PLAYERS3D).filter(function (k) { return PLAYERS3D[k].ready; }); }, blockPose: function (pl, mir) { return blockPose(pl, mir, performance.now()); }, use3d: function () { return USE3D; }, sim: function (a, b, c, d) { return simulateShot(a, b, c, d, null); }, netPulse: netPulse, celebrate: celebrate, surfaceType: function () { return surfaceType(env()); }, players: function () { return players; }, MS: function () { return MS; }, startMatch: startMatch, pointTo: function (t, r) { pointTo(t, r); }, VENUES: VENUES, pickVenue: pickVenue, env: function () { return env(); }, DRILLS: DRILLS, makeIncoming: makeIncoming, ballPos: ballPos, S: S, R: function () { return R; }, onData: onData, onSwing: onSwing, startCountdown: startCountdown };
+window.__tv = { g3: function () { return G3; }, trainerObj: function () { return TRAINER; }, rand: function () { return RAND; }, geheugen: function () { return G3 ? JSON.parse(JSON.stringify(G3.r.info.memory)) : null; }, lateHit: function (lateMs) { var b = R && R.inc; if (!b || b.judged) return null; var pl = { clockOff: 0, rtt: 5, host: true }; var now = performance.now(); var tSwing = b.tContact; var m = { type: 'swing', speed: 80, dir: 'fh', lag: 10, tp: tSwing }; /* de slag gebeurde precies op het raakmoment, maar het bericht komt lateMs later aan */ var realNow = performance.now; performance.now = function () { return tSwing + lateMs; }; try { S.swingAt = swingTvTime(pl, m, tSwing + lateMs); onSwing(1, 80, 10, 5, 0); } finally { performance.now = realNow; S.swingAt = null; } return { geraakt: b.judged, vertrek_t_opzichte_van_slag_ms: b.tr != null ? Math.round(b.tr - tSwing) : null, kind: b.kind }; }, R: function () { return R; }, frameProbe: function (ms) { return new Promise(function (res) { var t0 = performance.now(), last = t0, gaps = []; function f(t) { gaps.push(Math.round(t - last)); last = t; if (t - t0 < ms) requestAnimationFrame(f); else res(gaps); } requestAnimationFrame(f); }); }, hitNow: function () { var b=R&&R.inc; if(!b||b.judged) return null; var now=performance.now(); var t0=now; onSwing(1, 90, 0, 5, 0); return { verwerkt_ms: Math.round((performance.now()-t0)*100)/100, tr_na_slag_ms: b.tr ? Math.round((b.tr-now)*100)/100 : null, kind: b.kind, judged: b.judged }; }, swingTiming: function (speed) { var now=performance.now(); R.phase='play'; S.phase='play'; var c=court(); R.inc={ kind:'in', judged:false, tContact: now, side:1, dr:{type:'ground'}, wps:[{p:[0,c.L*0.2,0.9],t:0},{p:[0,c.L/2+1,0.9],t:0.5}], c:[0,c.L/2+1], trail:[], cand:null }; var t0=performance.now(); onSwing(1, speed, 0, 5, 0); var dt=performance.now()-t0; return { ms: Math.round(dt*100)/100, judged: R.inc.judged, kind: R.inc.kind }; }, assistOf: function (p, kmh, el, az) { var sp = ballSpeed(kmh, null) * 3.6, s = mik(p, az, court().L * 0.8, sp, {}); return s.outcome; }, ballSpeedOf: function (k) { return ballSpeed(k, null); }, trainerDebug: function () { return { t0: Math.round(TRAINER.t0 || 0), on: TRAINER.on, training: isTraining(), propsId: G3.props ? (G3.props.__id || (G3.props.__id = Math.random().toString(36).slice(2, 7))) : null, coSame: TRAINER.co === (G3.props && G3.props.coaches[1]), now: Math.round(performance.now()) }; }, decalDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.decals ? M.decals.map(function (d) { return d.kind + ':' + (d.index.length / 3) + ' driehoeken'; }) : (M.ready ? 'geen' : '-'); }); return o; }, soloDebug: function () { var H = G3 && G3.studio && G3.studio.chars[0]; if (!H) return 'geen'; return { av: STUDIO.chars[0].av.hair, beard: STUDIO.chars[0].av.beard, extraKey: H.extraKey, extras: (H.extraMeshes || []).length, hairMeshes: H.cat.hairMesh.length, vis: H.cat.hairMesh.map(function (o) { return o.visible; }), glb: Object.keys(EXTRA_GLB).map(function (k) { return k + ':' + EXTRA_GLB[k].ready + '/' + EXTRA_GLB[k].failed; }) }; }, shirtUVDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.shirtUV ? { front: M.shirtUV.front && { u: +M.shirtUV.front.u.toFixed(3), v: +M.shirtUV.front.v.toFixed(3), A: M.shirtUV.front.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.front.mat }, back: M.shirtUV.back && { u: +M.shirtUV.back.u.toFixed(3), v: +M.shirtUV.back.v.toFixed(3), A: M.shirtUV.back.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.back.mat } } : (M.ready ? 'geen' : 'niet geladen'); }); o.logos = { wit: !!(LOGO_IMG.wit && LOGO_IMG.wit.ok), kleur: !!(LOGO_IMG.kleur && LOGO_IMG.kleur.ok) }; return o; }, shotChoicesOf: function () { var b = MS && MS.ball; return b && b.cands ? b.cands.map(function (c) { return { kind: c.kind, inMs: Math.round(c.t - performance.now()) }; }) : null; }, coachDebug: function () { var P = G3.props; return { trainerOn: TRAINER.on, coaches: P ? P.coaches.map(function (co) { return { team: co.team, heeftModel: !!co.H3, zichtbaar: co.H3 ? co.H3.g.visible : null, inScene: co.H3 ? co.H3.g.parent === G3.scene : null, pos: co.H3 ? [+co.H3.g.position.x.toFixed(1), +(-co.H3.g.position.z).toFixed(1), +co.H3.g.position.y.toFixed(2)] : null, isTrainer: co.H3 === TRAINER.H3 }; }) : null, MS: !!MS, phase: S.phase }; }, people: function () { var vis = 0, all = 0; G3.scene.children.forEach(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); if (has) { all++; if (c.visible) vis++; } }); return { zichtbaar: vis, totaal: all, waar: G3.scene.children.filter(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); return has && c.visible; }).map(function (c) { return [+c.position.x.toFixed(1), +(-c.position.z).toFixed(1)]; }) }; }, serveSpeedOf: function (k) { return serveSpeed(k); }, trainer: function () { return { on: TRAINER.on, arrived: !!TRAINER.arrived, pos: TRAINER.w ? [+TRAINER.w.x.toFixed(2), +TRAINER.w.y.toFixed(2)] : null, left: TRAINER.basket ? TRAINER.basket.userData.balls.filter(function (m) { return m.visible; }).length : null }; }, shirtInfo: function (id) { var M = PLAYERS3D[id], g = M.gltf; g.scene.updateMatrixWorld(true); var sp = findBone(g.scene, 'Spine2'), out = { spine2: wpos(sp).toArray().map(function (x) { return +x.toFixed(3); }), meshes: [] }; g.scene.traverse(function (o) { if (!o.isMesh) return; var nm = o.material.name || '', pa = o.geometry.attributes.position, v = new THREE.Vector3(), mn = [9, 9, 9], mx = [-9, -9, -9]; if (!/shirt|tank/i.test(nm)) return; for (var i = 0; i < pa.count; i += 7) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)]; } out.meshes.push({ nm: nm, skinned: !!o.isSkinnedMesh, min: mn.map(function (x) { return +x.toFixed(3); }), max: mx.map(function (x) { return +x.toFixed(3); }), norm: pa.normalized, type: pa.array.constructor.name }); }); return out; }, logoDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.logo ? { pos: M.logo.pos.toArray().map(function (x) { return +x.toFixed(3); }) } : null; }); var st = G3 && G3.studio; if (st && st.chars[0] && st.chars[0].logo) { var l = st.chars[0].logo, wp = new THREE.Vector3(), ws = new THREE.Vector3(); l.getWorldPosition(wp); l.getWorldScale(ws); o.wereld = wp.toArray().map(function (x) { return +x.toFixed(3); }); o.schaal = +ws.x.toFixed(3); o.zicht = l.visible; } return o; }, serveDebug: function (ph, speed) { var box = serviceBoxFor(ph[0]), tx = (box.x0 + box.x1) / 2, ty = box.y0 + (box.y1 - box.y0) * serveDepth(), az = Math.atan2(tx - ph[0], ty - ph[1]) * 180 / Math.PI, el = serveElevation(ph, speed, az, ty), s = simulateShot(ph, speed, el, az, null); return { box: box, el: el, az: az, outcome: s.outcome, land: s.land, netClear: s.netClear }; }, serverNow: function () { return serverNow(); }, pkCall: function () { return pkCall(); }, matchFormat: matchFormat, tour: function () { return !!S.tour; }, startTour: startTour, shake: shake, charInfo: function () { var M = PLAYERS3D.m_licht; return { h: M.height, foot: M.footY, clips: Object.keys(M.clips) }; }, charReady: function () { return CHAR.ready; }, modelsReady: function () { return Object.keys(PLAYERS3D).filter(function (k) { return PLAYERS3D[k].ready; }); }, blockPose: function (pl, mir) { return blockPose(pl, mir, performance.now()); }, use3d: function () { return USE3D; }, sim: function (a, b, c, d) { return simulateShot(a, b, c, d, null); }, netPulse: netPulse, celebrate: celebrate, surfaceType: function () { return surfaceType(env()); }, players: function () { return players; }, MS: function () { return MS; }, startMatch: startMatch, pointTo: function (t, r) { pointTo(t, r); }, VENUES: VENUES, pickVenue: pickVenue, env: function () { return env(); }, DRILLS: DRILLS, makeIncoming: makeIncoming, ballPos: ballPos, S: S, R: function () { return R; }, onData: onData, onSwing: onSwing, startCountdown: startCountdown };
 })();

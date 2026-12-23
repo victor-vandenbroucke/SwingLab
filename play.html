@@ -320,7 +320,7 @@ body.match .hud-top{display:none!important}
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '145';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '146';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek);
 function $(id) { return document.getElementById(id); }
@@ -337,7 +337,7 @@ var B = window.SwingStart = {
 };
 
 /* ---------- Laden op vraag ---------- */
-var KERN = ['three.min.js', 'three-extra.js', 'rackets3d.js'], SPEL = 'spel.js?v=' + VERSIE;
+var KERN = ['three.min.js', 'three-extra.js', 'rackets3d.js', 'kleding3d.js'], SPEL = 'spel.js?v=' + VERSIE;
 function sportBestand(sp) { return 'sport-' + sp + '.js?v=' + VERSIE; }
 var gehaald = {};
 function haal(src) {

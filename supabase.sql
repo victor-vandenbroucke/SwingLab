@@ -891,6 +891,68 @@ insert into public.shop_items (id, price) values
   ('hairCol:roze', 12000)
 on conflict (id) do update set price = excluded.price;
 
+-- =====================================================================
+--  VERSIE 146: NIEUWE KLEDING EN EXTRA'S IN DE WINKEL (55 stuks)
+--  Hoofd, bril, sieraad en pols heten hier allemaal extra:<id>, zodat oude aankopen blijven gelden.
+-- =====================================================================
+insert into public.shop_items (id, price) values
+  ('shirt:lichtblauw', 2000),
+  ('shirt:geel', 2000),
+  ('shirt:bordeaux', 2000),
+  ('shirt:mint', 3000),
+  ('shirt:raglan', 9000),
+  ('shirt:borstband', 9000),
+  ('shirt:krijtstreep', 9000),
+  ('shirt:sjerp', 11000),
+  ('shirt:helft', 11000),
+  ('shirt:golven', 14000),
+  ('shirt:verloop', 15000),
+  ('shirt:retro', 16000),
+  ('shirt:bliksem', 18000),
+  ('shirt:mozaiek', 18000),
+  ('shirt:neon', 25000),
+  ('shirt:galaxy', 70000),
+  ('shorts:sport', 2500),
+  ('shorts:zoom', 4000),
+  ('shorts:zijstreep', 5000),
+  ('shorts:wit_streep', 5000),
+  ('shorts:verloop', 8000),
+  ('shorts:galaxy', 30000),
+  ('shoes:sport', 5000),
+  ('shoes:tweekleur', 8000),
+  ('shoes:retro', 9000),
+  ('shoes:zilver', 35000),
+  ('shoes:galaxy', 40000),
+  ('sokken:hoog', 1500),
+  ('sokken:hoogzwart', 1500),
+  ('sokken:sport', 2000),
+  ('sokken:strepen', 3000),
+  ('sokken:retro', 4000),
+  ('sokken:knie', 5000),
+  ('extra:zweetbandwit', 6000),
+  ('extra:zweetbandzwart', 6000),
+  ('extra:haarband', 5000),
+  ('extra:zonneklep', 8000),
+  ('extra:muts', 9000),
+  ('extra:petwit', 10000),
+  ('extra:petzwart', 10000),
+  ('extra:petachter', 12000),
+  ('extra:kerstmuts', 12000),
+  ('extra:vissershoedje', 14000),
+  ('extra:lauwerkrans', 45000),
+  ('extra:rond', 6000),
+  ('extra:sportbril', 15000),
+  ('extra:piloot', 25000),
+  ('extra:oorstekers', 3000),
+  ('extra:ketting', 18000),
+  ('extra:polsband', 3000),
+  ('extra:polsbandwit', 3000),
+  ('extra:polsbandzwart', 3000),
+  ('extra:armsleeve', 8000),
+  ('extra:ondershirt', 9000),
+  ('extra:horloge', 22000)
+on conflict (id) do update set price = excluded.price;
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

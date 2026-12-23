@@ -1822,14 +1822,10 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 @media (prefers-reduced-motion:reduce){.spl-bar,.spl-dobbel.rol .li{animation:none}.spl button>em{transition:none}}
 
 /* =================== VERSIE 145: MELDINGEN =================== */
-.meld{position:fixed;left:12px;right:12px;bottom:calc(var(--mb,14px) + env(safe-area-inset-bottom,0px));z-index:400;margin:0 auto;max-width:460px;min-height:64px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:9px;border-radius:28px;background:#141b27;color:#fff;box-shadow:0 16px 36px -10px rgba(6,14,30,.6);animation:mdOp .36s cubic-bezier(.2,1.15,.35,1);touch-action:none;text-align:left}
+.meld{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + var(--mb,0px) + 10px);z-index:400;margin:0 auto;max-width:460px;min-height:64px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:9px;border-radius:28px;background:#141b27;color:#fff;box-shadow:0 16px 36px -10px rgba(6,14,30,.6);animation:mdNeer .55s cubic-bezier(.2,1.1,.3,1);touch-action:none;text-align:left}
 .meld[hidden]{display:none}
-.meld.vrij{bottom:var(--mb)}
-.meld.boven{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px);animation-name:mdNeer}
-.meld.uit{opacity:0;transform:translateY(14px);transition:opacity .2s,transform .2s;pointer-events:none}
-.meld.boven.uit{transform:translateY(-14px)}
-@keyframes mdOp{from{opacity:0;transform:translateY(26px) scale(.96)}}
-@keyframes mdNeer{from{opacity:0;transform:translateY(-26px) scale(.96)}}
+.meld.uit{transform:translateY(calc(-100% - env(safe-area-inset-top,0px) - 40px))!important;transition:transform .32s cubic-bezier(.5,0,.8,.4);pointer-events:none}
+@keyframes mdNeer{from{transform:translateY(calc(-100% - env(safe-area-inset-top,0px) - 40px))}}
 .meld button{border:0;margin:0;font:inherit;cursor:pointer}
 .md-x{flex:none;display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff}
 .md-x .li{width:20px;height:20px}
@@ -1971,7 +1967,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 145</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 146</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2482,7 +2478,7 @@ var DEFAULTS = {
 /* Bewaarde waarden winnen altijd; standaardwaarden vullen alleen aan wat ontbreekt. */
 function defaultAvatar() {
   // altijd de eerste keuze van elk onderdeel
-  return { gender: 'm', skin: 's0', hair: 'eigen', beard: 'geen', hairCol: 'zwart', shirt: 'sport', shorts: 'zwart', shoes: 'wit', extra: 'geen', racket: {} };
+  return { gender: 'm', skin: 's0', hair: 'eigen', beard: 'geen', hairCol: 'zwart', shirt: 'sport', shorts: 'zwart', shoes: 'wit', sokken: 'laag', extra: 'geen', bril: 'geen', sieraad: 'geen', pols: 'geen', racket: {} };
 }
 function mergeDefaults(def, saved) {
   if (!isObj(saved)) return clone(def);
@@ -3166,7 +3162,7 @@ function meldRij(m) {
 function meldKlok(ms) { clearTimeout(MELD.t); if (ms) MELD.t = setTimeout(meldVolgende, ms); }
 function meldVolgende() {
   var el = $('toast'), m = MELD.nu = MELD.rij.shift() || null; clearTimeout(MELD.t);
-  if (!m) { el.classList.add('uit'); MELD.t = setTimeout(function () { if (!MELD.nu) el.hidden = true; }, 220); return; }
+  if (!m) { el.classList.add('uit'); MELD.t = setTimeout(function () { if (!MELD.nu) el.hidden = true; }, 340); return; }
   el.innerHTML = '<button type="button" class="md-x" data-md="nee" aria-label="' + (m.knop ? 'Niet doen' : 'Sluiten') + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span class="md-t"><b>' + esc(m.k) + '</b>' + (m.r ? '<small>' + esc(m.r) + '</small>' : '') + '</span>' +
     (m.knop ? '<button type="button" class="md-knop' + (m.s === 'weg' ? ' rood' : '') + '" data-md="ja">' + esc(m.knop) + '</button>' : meldBeeld(m.s));
   el.classList.toggle('vraag', !!m.knop); el.setAttribute('role', m.knop ? 'alertdialog' : 'status');
@@ -3174,12 +3170,10 @@ function meldVolgende() {
   if (!m.knop) meldKlok(MELD.rij.length ? 1500 : m.ms);
 }
 function meldDicht(ja) { var m = MELD.nu; if (!m) return; meldVolgende(); if (m.knop) m.ok(!!ja); }
-/* boven de tabbalk, boven de koopbalk van Jouw speler en boven het toetsenbord; tijdens het spelen bovenaan, want onderaan zit daar de stopknop */
+/* versie 146: altijd bovenaan, onder de statusbalk (vraag van Victor): zo staat een melding nooit in de weg van de tabbalk, de koopbalk of het toetsenbord.
+   Schuift een iPhone het beeld op voor het toetsenbord, dan schuift de melding mee */
 function meldPlek() {
-  var el = $('toast'), vv = window.visualViewport, kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0, sb = $('splBar'), b = 14, tb;
-  var open = !!document.querySelector('.backdrop:not([hidden])'), spel = !$('train').hidden || !$('tvplay').hidden;
-  if (kb > 80) b = kb + 12; else if (sb && sb.offsetParent) b = window.innerHeight - sb.getBoundingClientRect().top + 10; else if (!open && (tb = $('tabbalk')) && !tb.classList.contains('weg') && tb.offsetHeight && !document.body.classList.contains('gated')) b = window.innerHeight - tb.getBoundingClientRect().top + 16;
-  el.classList.toggle('boven', spel && !open); el.style.setProperty('--mb', Math.round(b) + 'px'); el.classList.toggle('vrij', b > 14);
+  var vv = window.visualViewport; $('toast').style.setProperty('--mb', Math.round(vv ? Math.max(0, vv.offsetTop) : 0) + 'px');
 }
 (function () {
   document.addEventListener('DOMContentLoaded', zet); if (document.readyState !== 'loading') zet();
@@ -3187,9 +3181,9 @@ function meldPlek() {
     var el = $('toast'), y0 = null, dy = 0; if (!el || el._md) return; el._md = true;
     el.addEventListener('click', function (e) { var b = e.target.closest('[data-md]'); if (b) { e.stopPropagation(); meldDicht(b.getAttribute('data-md') === 'ja'); } });
     el.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
-    el.addEventListener('touchmove', function (e) { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (el.classList.contains('boven')) dy = Math.min(0, dy); else dy = Math.max(0, dy); el.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
-    el.addEventListener('touchend', function () { if (Math.abs(dy) > 34) meldDicht(false); else el.style.transform = ''; y0 = null; });
-    if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { if (MELD.nu) meldPlek(); });
+    el.addEventListener('touchmove', function (e) { if (y0 == null) return; dy = e.touches[0].clientY - y0; dy = dy > 0 ? Math.sqrt(dy) * 1.6 : dy; el.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
+    el.addEventListener('touchend', function () { if (dy < -26) meldDicht(false); else el.style.transform = ''; y0 = null; });
+    if (window.visualViewport) ['resize', 'scroll'].forEach(function (n) { window.visualViewport.addEventListener(n, function () { if (MELD.nu) meldPlek(); }); });
   }
 })();
 /* een losse zin als melding: twee zinnen worden titel en regel */
@@ -4848,11 +4842,20 @@ var AV = {
   beard: [['geen', 'Geen', 0], ['sik', 'Sik', 4000], ['kort', 'Korte baard', 6000], ['vol', 'Volle baard', 9000]],
   hairCol: [['zwart', 'Zwart', 0, '#1d1a17'], ['bruin', 'Bruin', 0, '#5a3a22'], ['blond', 'Blond', 0, '#d8b25a'], ['rood', 'Rood', 0, '#a8452a'], ['grijs', 'Grijs', 0, '#9a9a9a'], ['blauw', 'Blauw', 12000, '#2f7bff'], ['roze', 'Roze', 12000, '#ff5aa8']],
   shirt: [['sport', 'Sportkleur', 0], ['wit', 'Wit', 0, '#f4f4f4'], ['zwart', 'Zwart', 0, '#1b1d22'], ['navy', 'Marine', 2000, '#1d2a4a'], ['rood', 'Rood', 2000, '#c43b3b'], ['groen', 'Groen', 2000, '#2f7d4a'], ['oranje', 'Oranje', 2000, '#e07a2a'], ['roze', 'Roze', 3000, '#ff5fa2'], ['paars', 'Paars', 3000, '#6a3fc8'],
+    ['lichtblauw', 'Lichtblauw', 2000, '#8ec5f2'], ['geel', 'Geel', 2000, '#f3cf3c'], ['bordeaux', 'Bordeaux', 2000, '#6d1f33'], ['mint', 'Mint', 3000, '#9fdcc2'],
+    ['raglan', 'Raglan', 9000], ['borstband', 'Borstband', 9000], ['krijtstreep', 'Krijtstreep', 9000], ['sjerp', 'Sjerp', 11000], ['helft', 'Helften', 11000], ['golven', 'Golven', 14000], ['verloop', 'Verloop', 15000], ['retro', 'Retro', 16000], ['bliksem', 'Bliksem', 18000], ['mozaiek', 'Mozaïek', 18000], ['neon', 'Neon', 25000], ['galaxy', 'Galaxy', 70000],
     ['streep', 'Strepen', 8000], ['hoepels', 'Hoepels', 8000], ['ruit', 'Ruit', 10000], ['stippen', 'Stippen', 10000], ['diagonaal', 'Diagonaal', 12000], ['pro', 'Pro', 20000], ['camo', 'Camo', 30000], ['goud', 'Goud', 60000, '#e6b53a'], ['regenboog', 'Regenboog', 80000],
     ['div_brons', 'Brons', 0, '#b0703a', null, null, 'brons'], ['div_zilver', 'Zilver', 0, '#c4cad0', null, null, 'zilver'], ['div_goud', 'Goud (divisie)', 0, '#e6b53a', null, null, 'goud'], ['div_platina', 'Platina', 0, '#dfe9f2', null, null, 'platina'], ['div_diamant', 'Diamant', 0, '#7fd8ff', null, null, 'diamant'], ['div_pro', 'Pro (divisie)', 0, '#15171c', null, null, 'pro'], ['div_legende', 'Legende', 0, '#6a2cc8', null, null, 'legende']],
-  shorts: [['zwart', 'Zwart', 0, '#16181c'], ['wit', 'Wit', 0, '#f2f2f2'], ['navy', 'Marine', 0, '#1d2a4a'], ['grijs', 'Grijs', 1500, '#6b7078'], ['blauw', 'Blauw', 2000, '#2f6fd6'], ['groen', 'Groen', 2000, '#2f7d4a'], ['oranje', 'Oranje', 3000, '#e07a2a'], ['rood', 'Rood', 6000, '#c43b3b'], ['camo', 'Camo', 25000, '#4a5a32']],
-  shoes: [['wit', 'Wit', 0, '#f4f4f4'], ['zwart', 'Zwart', 0, '#111111'], ['rood', 'Rood', 4000, '#d63b3b'], ['blauw', 'Blauw', 4000, '#2f7bff'], ['neon', 'Neon', 15000, '#c6ff3a'], ['goud', 'Goud', 50000, '#e6b53a']],
-  extra: [['geen', 'Niets', 0], ['zweetband', 'Zweetband', 6000], ['pet', 'Pet', 10000], ['bril', 'Bril', 5000], ['zonnebril', 'Zonnebril', 20000], ['oorbellen', 'Oorbellen', 4000], ['kroon', 'Kroon', 0, null, null, null, 'legende']]
+  shorts: [['zwart', 'Zwart', 0, '#16181c'], ['wit', 'Wit', 0, '#f2f2f2'], ['navy', 'Marine', 0, '#1d2a4a'], ['grijs', 'Grijs', 1500, '#6b7078'], ['blauw', 'Blauw', 2000, '#2f6fd6'], ['groen', 'Groen', 2000, '#2f7d4a'], ['oranje', 'Oranje', 3000, '#e07a2a'], ['rood', 'Rood', 6000, '#c43b3b'], ['camo', 'Camo', 25000, '#4a5a32'],
+    ['sport', 'Sportkleur', 2500], ['zoom', 'Randje', 4000], ['zijstreep', 'Zijstreep', 5000], ['wit_streep', 'Wit met streep', 5000], ['verloop', 'Verloop', 8000], ['galaxy', 'Galaxy', 30000]],
+  shoes: [['wit', 'Wit', 0, '#f4f4f4'], ['zwart', 'Zwart', 0, '#111111'], ['rood', 'Rood', 4000, '#d63b3b'], ['blauw', 'Blauw', 4000, '#2f7bff'], ['neon', 'Neon', 15000, '#c6ff3a'], ['goud', 'Goud', 50000, '#e6b53a'],
+    ['sport', 'Sportkleur', 5000], ['tweekleur', 'Twee kleuren', 8000], ['retro', 'Retro', 9000], ['zilver', 'Zilver', 35000, '#c3cad2'], ['galaxy', 'Galaxy', 40000]],
+  sokken: [['laag', 'Kort wit', 0], ['laagzwart', 'Kort zwart', 0], ['hoog', 'Hoog wit', 1500], ['hoogzwart', 'Hoog zwart', 1500], ['sport', 'Sportkleur', 2000], ['strepen', 'Strepen', 3000], ['retro', 'Retro', 4000], ['knie', 'Kniekous', 5000]],
+  /* versie 146: hoofd, bril, sieraad en pols kun je samen dragen. In de winkel heten ze allemaal extra:<id>, zodat oude aankopen blijven gelden (avKlef) */
+  extra: [['geen', 'Niets', 0], ['zweetband', 'Zweetband', 6000], ['zweetbandwit', 'Zweetband wit', 6000], ['zweetbandzwart', 'Zweetband zwart', 6000], ['haarband', 'Haarband', 5000], ['zonneklep', 'Zonneklep', 8000], ['muts', 'Muts', 9000], ['pet', 'Pet', 10000], ['petwit', 'Pet wit', 10000], ['petzwart', 'Pet zwart', 10000], ['petachter', 'Pet achterom', 12000], ['kerstmuts', 'Kerstmuts', 12000], ['vissershoedje', 'Hoedje', 14000], ['lauwerkrans', 'Lauwerkrans', 45000], ['kroon', 'Kroon', 0, null, null, null, 'legende']],
+  bril: [['geen', 'Niets', 0], ['bril', 'Bril', 5000], ['rond', 'Ronde bril', 6000], ['sportbril', 'Sportbril', 15000], ['zonnebril', 'Zonnebril', 20000], ['piloot', 'Pilotenbril', 25000]],
+  sieraad: [['geen', 'Niets', 0], ['oorstekers', 'Oorstekers', 3000], ['oorbellen', 'Oorbellen', 4000], ['ketting', 'Ketting', 18000]],
+  pols: [['geen', 'Niets', 0], ['polsband', 'Polsband', 3000], ['polsbandwit', 'Polsband wit', 3000], ['polsbandzwart', 'Polsband zwart', 3000], ['armsleeve', 'Armsleeve', 8000], ['ondershirt', 'Ondershirt', 9000], ['horloge', 'Horloge', 22000]]
 };
 /* racketontwerp per sport: vorm en vier kleuren */
 var RK = {
@@ -4860,8 +4863,11 @@ var RK = {
   col: [['sport', 'Sport', 0], ['zwart', 'Zwart', 0, '#1b1d22'], ['wit', 'Wit', 0, '#f2f2f2'], ['rood', 'Rood', 0, '#d63b3b'], ['blauw', 'Blauw', 0, '#2f7bff'], ['groen', 'Groen', 0, '#2fbf5b'], ['oranje', 'Oranje', 0, '#ff8a2a'], ['geel', 'Geel', 0, '#f2d43a'], ['roze', 'Roze', 1500, '#ff5fa2'], ['paars', 'Paars', 1500, '#7a4be0'], ['navy', 'Marine', 1500, '#1d2a4a'], ['neon', 'Neon', 6000, '#c6ff3a'], ['zilver', 'Zilver', 0, '#b9bec6', 'zilver'], ['goud', 'Goud', 0, '#e6b53a', 'goud'], ['brons', 'Brons', 0, '#b0703a', 'brons'], ['platina', 'Platina', 0, '#dfe9f2', 'platina'], ['diamant', 'Diamant', 0, '#7fd8ff', 'diamant'], ['pro', 'Pro', 0, '#0d0f13', 'pro'], ['legende', 'Legende', 0, '#6a2cc8', 'legende']],
   parts: [['frame', 'Frame'], ['face', 'Blad'], ['grip', 'Grip'], ['strings', 'Snaren']]
 };
+function avKlef(cat) { return cat === 'bril' || cat === 'sieraad' || cat === 'pols' ? 'extra' : cat; }
 function myAv() {
   var a = data.settings.avatar || (data.settings.avatar = defaultAvatar());
+  /* tot versie 145 zaten bril en oorbellen in extra: verhuis ze naar hun eigen vak */
+  ['bril', 'sieraad'].forEach(function (cat) { if (a.extra !== 'geen' && AV[cat].some(function (it) { return it[0] === a.extra; })) { if (!a[cat] || a[cat] === 'geen') a[cat] = a.extra; a.extra = 'geen'; } });
   Object.keys(AV).forEach(function (cat) { if (!AV[cat].some(function (it) { return it[0] === a[cat]; })) a[cat] = AV[cat][0][0]; });
   var hi = avItem('hair', a.hair); if (hi[5] && hi[5] !== a.gender) a.hair = 'eigen';
   if (a.gender !== 'm') a.beard = 'geen';
@@ -4875,7 +4881,7 @@ function divReached(id) { var i = DIVS.map(function (d) { return d[0]; }).indexO
 function avOwned(cat, it) {
   if (it[6]) return divReached(it[6]);
   if (it[4]) { var c = data.settings.career[data.settings.sport]; return !!(c.best && c.best <= it[4]); }
-  return !it[2] || data.settings.owned.indexOf(cat + ':' + it[0]) >= 0;
+  return !it[2] || data.settings.owned.indexOf(avKlef(cat) + ':' + it[0]) >= 0;
 }
 /* tekent het figuurtje met racket van de sport (ook gebruikt op je laptop in een andere vorm) */
 function drawAvatar(cv, av, sp) {
@@ -4911,7 +4917,7 @@ function drawAvatar(cv, av, sp) {
   // armen; rechterarm houdt het racket
   c.strokeStyle = skin; c.lineWidth = u * 1.1;
   c.beginPath(); c.moveTo(cx - u * 3.3, u * 8); c.lineTo(cx - u * 4.2, u * 13); c.moveTo(cx + u * 3.3, u * 8); c.lineTo(cx + u * 5, u * 11.6); c.stroke();
-  if (av.extra === 'polsband' || av.extra === 'zweetband') { c.strokeStyle = sc; c.lineWidth = u * 1.3; c.beginPath(); c.moveTo(cx + u * 4.6, u * 10.9); c.lineTo(cx + u * 4.85, u * 11.4); c.moveTo(cx - u * 4, u * 12.3); c.lineTo(cx - u * 4.1, u * 12.8); c.stroke(); }
+  if (/^polsband/.test(av.pols || '')) { c.strokeStyle = sc; c.lineWidth = u * 1.3; c.beginPath(); c.moveTo(cx + u * 4.6, u * 10.9); c.lineTo(cx + u * 4.85, u * 11.4); c.moveTo(cx - u * 4, u * 12.3); c.lineTo(cx - u * 4.1, u * 12.8); c.stroke(); }
   // racket van de sport
   c.save(); c.translate(cx + u * 5.3, u * 11.6); c.rotate(-0.35);
   c.fillStyle = '#16181c'; c.fillRect(-u * 0.35, -u * 0.2, u * 0.7, u * 3);
@@ -4932,9 +4938,9 @@ function drawAvatar(cv, av, sp) {
   // ogen
   c.fillStyle = '#1d1a17'; c.beginPath(); c.arc(cx - u * 0.7, u * 4.8, u * 0.2, 0, Math.PI * 2); c.arc(cx + u * 0.7, u * 4.8, u * 0.2, 0, Math.PI * 2); c.fill();
   // extra's
-  if (av.extra === 'zweetband') { c.fillStyle = sc; c.fillRect(cx - u * 2.15, u * 3.3, u * 4.3, u * 0.6); }
-  if (av.extra === 'pet') { c.fillStyle = sc; c.beginPath(); c.arc(cx, u * 3.9, u * 2.2, Math.PI, 0); c.fill(); c.fillRect(cx, u * 3.6, u * 3, u * 0.55); }
-  if (av.extra === 'zonnebril') { c.fillStyle = '#111'; c.fillRect(cx - u * 1.6, u * 4.4, u * 1.3, u * 0.7); c.fillRect(cx + u * 0.3, u * 4.4, u * 1.3, u * 0.7); c.fillRect(cx - u * 0.3, u * 4.55, u * 0.6, u * 0.2); }
+  if (/^(zweetband|haarband)/.test(av.extra)) { c.fillStyle = sc; c.fillRect(cx - u * 2.15, u * 3.3, u * 4.3, u * 0.6); }
+  if (/^(pet|muts|kerstmuts|zonneklep|vissershoedje)/.test(av.extra)) { c.fillStyle = sc; c.beginPath(); c.arc(cx, u * 3.9, u * 2.2, Math.PI, 0); c.fill(); c.fillRect(cx, u * 3.6, u * 3, u * 0.55); }
+  if (/^(zonnebril|piloot|sportbril)$/.test(av.bril || '')) { c.fillStyle = '#111'; c.fillRect(cx - u * 1.6, u * 4.4, u * 1.3, u * 0.7); c.fillRect(cx + u * 0.3, u * 4.4, u * 1.3, u * 0.7); c.fillRect(cx - u * 0.3, u * 4.55, u * 0.6, u * 0.2); }
   if (av.extra === 'kroon') { c.fillStyle = '#f2c230'; c.beginPath(); c.moveTo(cx - u * 1.8, u * 2.6); c.lineTo(cx - u * 1.8, u * 1.2); c.lineTo(cx - u * 0.9, u * 2); c.lineTo(cx, u * 0.8); c.lineTo(cx + u * 0.9, u * 2); c.lineTo(cx + u * 1.8, u * 1.2); c.lineTo(cx + u * 1.8, u * 2.6); c.closePath(); c.fill(); }
   if (av.extra === 'medaille') { c.strokeStyle = sc; c.lineWidth = u * 0.3; c.beginPath(); c.moveTo(cx - u * 1.2, u * 7.4); c.lineTo(cx, u * 9.6); c.lineTo(cx + u * 1.2, u * 7.4); c.stroke(); c.fillStyle = '#e6b53a'; c.beginPath(); c.arc(cx, u * 10, u * 0.7, 0, Math.PI * 2); c.fill(); }
 }
@@ -4948,7 +4954,7 @@ function openAvatar() {
 }
 /* inzoomen: op het hoofd bij haar, haarkleur, baard en extra; op de schoenen bij schoenen; anders de hele speler */
 function sendFocus(doel) {
-  var f = doel || (avCat === 'racket' ? 'racket' : ['hair', 'hairCol', 'beard', 'extra'].indexOf(avCat) >= 0 ? 'head' : avCat === 'shoes' ? 'feet' : 'body'), fr = $('avFrame');
+  var f = doel || (avCat === 'racket' ? 'racket' : ['hair', 'hairCol', 'beard', 'extra', 'bril', 'sieraad'].indexOf(avCat) >= 0 ? 'head' : avCat === 'shoes' || avCat === 'sokken' ? 'feet' : avCat === 'pols' ? 'arm' : 'body'), fr = $('avFrame');
   try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'swinglab-focus', focus: f }, location.origin); } catch (e) {}
 }
 function sendAvToFrame() { var fr = $('avFrame'); try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'swinglab-av', av: $('avatarSheet').hidden ? myAv() : splAv(), sport: data.settings.sport, name: myName() }, location.origin); } catch (e) {} }
@@ -5297,9 +5303,9 @@ window.addEventListener('message', function (e) { if (e.origin === location.orig
 /* ---------- VERSIE 144: Jouw speler opnieuw ----------
    Vier duidelijke tabs met een naam, foto's van het echte 3D-model (speler/*.webp), eerst passen en dan pas kopen.
    SPL.pas = wat je past maar nog niet hebt { cat, id }; cat is een lijst uit AV, of rk:shape, rk:frame, rk:face, rk:grip, rk:strings. */
-var SPL = { part: 'karakter', tab: { karakter: 'lichaam', racket: 'rk:shape' }, sub: { hoofd: 'hair', kleding: 'shirt' }, pas: null, terug: [], bezig: false, hint: 0 };
+var SPL = { part: 'karakter', tab: { karakter: 'lichaam', racket: 'rk:shape' }, sub: { hoofd: 'hair', kleding: 'shirt', extra: 'extra' }, pas: null, terug: [], bezig: false, hint: 0 };
 var SPL_TABS = { karakter: [['lichaam', 'Lichaam'], ['hoofd', 'Hoofd'], ['kleding', 'Kleding'], ['extra', 'Extra']], racket: [['rk:shape', 'Vorm'], ['rk:frame', 'Frame'], ['rk:face', 'Blad'], ['rk:grip', 'Grip'], ['rk:strings', 'Snaren']] };
-var SPL_SUB = { hoofd: [['hair', 'Kapsel'], ['hairCol', 'Haarkleur'], ['beard', 'Baard']], kleding: [['shirt', 'Shirt'], ['shorts', 'Broek'], ['shoes', 'Schoenen']] };
+var SPL_SUB = { hoofd: [['hair', 'Kapsel'], ['hairCol', 'Haarkleur'], ['beard', 'Baard']], kleding: [['shirt', 'Shirt'], ['shorts', 'Broek'], ['shoes', 'Schoenen'], ['sokken', 'Sokken']], extra: [['extra', 'Hoofd'], ['bril', 'Bril'], ['sieraad', 'Sieraad'], ['pols', 'Pols']] };
 var SPL_IC = {
   lichaam: '<circle cx="12" cy="7.500" r="4"/><path d="M4.500 20.500c.8-4.300 3.700-6.700 7.500-6.700s6.700 2.400 7.500 6.700"/>',
   hoofd: '<path d="M6.300 12.500v1.200a5.700 5.700 0 0 0 11.400 0v-1.200"/><path d="M5.700 12.800C4.800 7.300 7.600 3.500 12 3.500s7.200 3.800 6.300 9.300c-1-2.200-2.300-3.400-4-4-2 1.500-5 2.200-8.600 4z" fill="currentColor"/>',
@@ -5314,7 +5320,8 @@ var SPL_IC = {
 var SPL_VORM = {   /* silhouetten voor de kledij */
   shirt: "<path d='M8.500 3.500 3 6l2 5 2.200-.8V20.500h9.600V10.200L19 11l2-5-5.500-2.500a3.600 3.600 0 0 1-7 0z' stroke-width='1.200'/>",
   shorts: "<path d='M5.500 5h13l1.700 13h-6.400L12 11l-1.800 7H3.800z' stroke-width='1.600'/>",
-  shoes: "<path d='M3 8.200c.9 1.200 2.700 1.300 4.300-1.200.5-.7 1.300-.8 2-.2l3.600 3.500c1.600 1.500 3.300 1.900 5.200 2.300 1.900.4 2.900 1.200 2.900 2.600H3z' stroke-width='1'/><path d='M3.300 17.700h17.400' stroke-width='1.900'/>"
+  shoes: "<path d='M3 8.200c.9 1.200 2.700 1.300 4.300-1.200.5-.7 1.300-.8 2-.2l3.600 3.500c1.600 1.500 3.300 1.900 5.200 2.300 1.900.4 2.900 1.200 2.900 2.600H3z' stroke-width='1'/><path d='M3.300 17.700h17.400' stroke-width='1.900'/>",
+  sokken: "<path d='M8.500 3h7v10.500l-6.200 6.200a3.200 3.200 0 0 1-4.600-4.500l3.800-3.900z' stroke-width='1.200'/>"
 };
 function splMasker(c) { return "url(\"data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='#000' stroke='#000' stroke-linejoin='round' stroke-linecap='round'>" + SPL_VORM[c] + "</svg>") + "\")"; }
 function splSvg(n) { return '<svg class="li" viewBox="0 0 24 24" aria-hidden="true">' + SPL_IC[n] + '</svg>'; }
@@ -5331,7 +5338,7 @@ function splLijst(cat) {
 function splItem(cat, id) {
   var it = splLijst(cat).filter(function (x) { return x[0] === id; })[0]; if (!it) return null;
   var rk = cat.indexOf('rk:') === 0, vorm = cat === 'rk:shape', div = rk ? (vorm ? null : it[4]) : it[6];
-  var key = vorm ? 'rkshape:' + data.settings.sport + ':' + id : rk ? 'rkcol:' + id : cat + ':' + id;
+  var key = vorm ? 'rkshape:' + data.settings.sport + ':' + id : rk ? 'rkcol:' + id : avKlef(cat) + ':' + id;
   return { cat: cat, id: id, naam: it[1].replace(' (divisie)', ''), prijs: it[2], kleur: id === 'sport' ? SPORT_COL[data.settings.sport] : it[3], div: div || null, key: key,
     own: rk ? (div ? divReached(div) : !it[2] || data.settings.owned.indexOf(key) >= 0) : avOwned(cat, it) };
 }
@@ -5342,7 +5349,18 @@ function splAv() { var av = JSON.parse(JSON.stringify(myAv())); return SPL.pas ?
 function splStof(cat, x) {
   var c = SPORT_COL[data.settings.sport], P = { streep: 'repeating-linear-gradient(90deg,' + c + ' 0 5px,#fff 5px 10px)', hoepels: 'repeating-linear-gradient(0deg,' + c + ' 0 6px,#fff 6px 12px)', ruit: 'conic-gradient(' + c + ' 25%,#fff 0 50%,' + c + ' 0 75%,#fff 0) 0 0/12px 12px', stippen: 'radial-gradient(#fff 30%,transparent 32%) 0 0/9px 9px,' + c, diagonaal: 'repeating-linear-gradient(45deg,' + c + ' 0 5px,#fff 5px 9px)', pro: 'linear-gradient(135deg,' + c + ' 50%,#111 50%)',
     camo: 'radial-gradient(circle at 30% 30%,#5d6b3a 25%,transparent 26%),radial-gradient(circle at 70% 65%,#2f3b22 22%,transparent 23%),#7a8a50', regenboog: 'linear-gradient(180deg,#e5484d 12%,#ff8a2a 28%,#f2d43a 44%,#2fbf5b 60%,#2f7bff 76%,#7a4be0 92%)', goud: 'linear-gradient(135deg,#f6d978,#e0a92c 60%,#b98118)' };
-  return P[x.id] || x.kleur || '#888';
+  /* versie 146: zelfde kleuren als in kledij() in spel.js */
+  var z = '#16181d', zij = function (a) { return 'linear-gradient(90deg,' + c + ' 24%,#fff 24% 27%,' + a + ' 27% 73%,#fff 73% 76%,' + c + ' 76%)'; }, hal = 'radial-gradient(circle at 30% 28%,#ff7ad9,transparent 38%),radial-gradient(circle at 72% 62%,#4aa8ff,transparent 42%),#1a1036';
+  var sok = function (v, k, b) { return (b ? 'linear-gradient(180deg,transparent 26%,' + b + ' 26% 34%,' + k + ' 34% 40%,' + (b === '#c43b3b' ? '#1d4fa8' : b) + ' 40% 48%,transparent 48%),' : '') + 'linear-gradient(180deg,transparent ' + v + '%,' + k + ' ' + v + '%)'; };
+  var X = {
+    shirt: { raglan: 'linear-gradient(90deg,' + c + ' 29%,#fff 29% 71%,' + c + ' 71%)', borstband: 'linear-gradient(180deg,#1d2a4a 40%,#fff 40% 45%,#c43b3b 45% 60%,#fff 60% 65%,#1d2a4a 65%)', krijtstreep: 'repeating-linear-gradient(90deg,#1d2a4a 0 5px,#dfe5f0 5px 6px)', sjerp: 'linear-gradient(125deg,#fff 41%,' + c + ' 41% 59%,#fff 59%)', helft: 'linear-gradient(90deg,' + c + ' 50%,' + z + ' 50%)',
+      golven: 'radial-gradient(circle at 50% 0,#2f9fbf 34%,#e8f6f8 36% 46%,transparent 48%) 0 0/15px 13px,#0f3b57', verloop: 'linear-gradient(180deg,' + c + ' 20%,' + z + ' 88%)', retro: 'linear-gradient(180deg,#f3e6cc 42%,#d9572b 42% 52%,#e9a92f 52% 62%,#7a3a1c 62% 68%,#f3e6cc 68%)', bliksem: 'linear-gradient(66deg,transparent 43%,' + c + ' 45% 57%,transparent 59%) 0 0/100% 50%,' + z,
+      mozaiek: 'conic-gradient(' + c + ' 25%,' + z + ' 0 50%,color-mix(in srgb,' + c + ' 55%,' + z + ') 0 75%,#2a2e36 0) 0 0/13px 13px', neon: 'linear-gradient(90deg,#c6ff3a 1.5px,transparent 2px) 0 0/10px 10px,linear-gradient(#c6ff3a 1.5px,transparent 2px) 0 0/10px 10px,#121419', galaxy: hal },
+    shorts: { zijstreep: zij(z), wit_streep: zij('#f4f4f4'), zoom: 'linear-gradient(180deg,#1d2a4a 64%,#fff 64% 67%,#c43b3b 67%)', verloop: 'linear-gradient(180deg,' + z + ' 25%,' + c + ' 78%)', galaxy: hal },
+    shoes: { tweekleur: 'linear-gradient(100deg,#f4f4f4 52%,' + c + ' 53%)', retro: 'linear-gradient(105deg,#f5efdf 38%,#d9572b 38% 46%,#f5efdf 46% 52%,#2f7d4a 52% 60%,#f5efdf 60%)', zilver: 'linear-gradient(135deg,#f0f3f6,#c3cad2 45%,#8d96a1)', galaxy: hal },
+    sokken: { laag: sok(50, '#f2f2f0'), laagzwart: sok(50, '#1b1c20'), hoog: sok(22, '#f2f2f0'), hoogzwart: sok(22, '#1b1c20'), sport: sok(22, c), strepen: sok(18, '#f2f2f0', c), retro: sok(18, '#f2f2f0', '#c43b3b'), knie: sok(0, '#1b1c20') }
+  };
+  return (X[cat] && X[cat][x.id]) || P[x.id] || x.kleur || '#888';
 }
 function splBeeld(x, av) {
   var c = x.cat;
@@ -5350,7 +5368,7 @@ function splBeeld(x, av) {
   if (c === 'rk:shape') { var r = JSON.parse(JSON.stringify(splAv().racket[data.settings.sport])); r.shape = x.id; return '<span class="spl-rk">' + racketFaceSVG(data.settings.sport, r) + '</span>'; }
   if (x.kleur) return '<span class="spl-kl" style="background:' + x.kleur + '"></span>';
   var g = c === 'gender' ? x.id : av.gender, h = av.skin === 's3' || av.skin === 's4' ? 'd' : 'l';
-  return '<img alt="" width="144" height="144" decoding="async" src="speler/' + (c === 'gender' ? 'extra' : c) + '-' + g + h + '-' + (c === 'gender' ? 'geen' : x.id) + '.webp">';
+  return '<img alt="" width="144" height="144" decoding="async" src="speler/' + (c === 'gender' ? 'extra' : c) + '-' + g + h + '-' + (c === 'gender' ? 'geen' : x.id) + '.webp?2">';
 }
 function splKnop(x, av) {
   var duur = !x.own && !x.div && (data.settings.points || 0) < x.prijs, onder = x.own ? '' : x.div ? '<small class="spl-div">' + divEmblemSVG(DIV_COL[x.div]) + splDiv(x.div) + '</small>' : '<small class="spl-pr">' + fmtPts(x.prijs) + '</small>';
@@ -5360,7 +5378,7 @@ function splKnop(x, av) {
 function splTekenItems(av) {
   var cats = splCats(), html = '', el = $('avItems');
   cats.forEach(function (cat) {
-    var xs = splLijst(cat).map(function (it) { return splItem(cat, it[0]); }), foto = ['gender', 'hair', 'beard', 'extra'].indexOf(cat) >= 0;
+    var xs = splLijst(cat).map(function (it) { return splItem(cat, it[0]); }), foto = ['gender', 'hair', 'beard', 'extra', 'bril', 'sieraad', 'pols'].indexOf(cat) >= 0;
     var gr = [['Van jou', xs.filter(function (x) { return x.own; })], ['Te koop', xs.filter(function (x) { return !x.own && !x.div; }).sort(function (a, b) { return a.prijs - b.prijs; })], ['Win je in de ranking', xs.filter(function (x) { return !x.own && x.div; })]].filter(function (g) { return g[1].length; });
     /* weinig vormen, of alleen "geen" van jou: gewoon alles naast elkaar, zonder kopjes */
     if (cat === 'rk:shape' || (gr.length > 1 && gr[0][0] === 'Van jou' && gr[0][1].length === 1)) gr = [['', gr.reduce(function (a, g) { return a.concat(g[1]); }, [])]];
@@ -5440,7 +5458,7 @@ function splTerug() { if (!SPL.terug.length || SPL.bezig) return; SPL.pas = null
 function splDobbel() {
   if (SPL.bezig) return; SPL.pas = null; splOnthoud();
   var av = myAv(), rk = SPL.part === 'racket', oud = JSON.stringify(av), n = 0;
-  var cats = rk ? ['rk:shape', 'rk:frame', 'rk:face', 'rk:grip'].concat(data.settings.sport === 'tennis' ? ['rk:strings'] : []) : ['hair', 'hairCol', 'shirt', 'shorts', 'shoes', 'extra'].concat(av.gender === 'm' ? ['beard'] : []);
+  var cats = rk ? ['rk:shape', 'rk:frame', 'rk:face', 'rk:grip'].concat(data.settings.sport === 'tennis' ? ['rk:strings'] : []) : ['hair', 'hairCol', 'shirt', 'shorts', 'shoes', 'sokken', 'extra', 'bril', 'sieraad', 'pols'].concat(av.gender === 'm' ? ['beard'] : []);
   do { cats.forEach(function (c) { var l = splLijst(c).filter(function (it) { return splItem(c, it[0]).own; }); splZet(av, c, l[Math.floor(Math.random() * l.length)][0]); }); } while (JSON.stringify(av) === oud && ++n < 8);
   lookChanged(); if (!rk) sendFocus('body');
   var d = $('splDobbel'); d.classList.remove('rol'); void d.offsetWidth; d.classList.add('rol');
@@ -6538,7 +6556,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 145, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 146, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

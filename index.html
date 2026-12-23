@@ -502,11 +502,6 @@ input,select,textarea{background-color:var(--lg2-tint);border:1px solid var(--lg
 .online-btn{width:100%;margin:6px 0 2px}
 .adsearch{width:100%;padding:10px 12px;margin:8px 0;box-sizing:border-box}
 .adlist{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;margin-bottom:10px}
-.adcard{border-radius:16px;padding:8px 10px}
-.adcard summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}
-.adcard summary span{margin-left:auto;font-size:12px;color:var(--ink2)}
-.adcard label{display:flex;flex-direction:column;font-size:12px;color:var(--ink2);margin:6px 0;gap:3px}
-.adcard input,.adcard select,.adcard textarea{padding:8px;font-size:14px}
 .adrow{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;background:none;color:inherit;text-align:left}
 .invites{margin-top:10px;display:flex;flex-direction:column;gap:8px}
 
@@ -731,37 +726,12 @@ button,.start,.pill,input,select,textarea{box-sizing:border-box;max-width:100%}
 #btnAdmin{background:var(--ink)!important;color:var(--bg)!important}
 #view-profile #meLogout,#view-profile #meDelete{display:block;width:100%;padding:15px;border-radius:16px;font-size:16px;font-weight:700;background-color:var(--lg2-tint)!important;background-image:var(--lg2-fill)!important;border:1px solid var(--lg2-rand)!important;box-shadow:var(--lg2-rim)!important}
 #view-profile #meLogout{color:var(--ink)!important}#view-profile #meDelete{color:#e5484d!important}
-#adminSheet .adlist{gap:10px}
-#adminSheet .adlist>*{flex-shrink:0}
-#adminSheet .adcard{padding:0!important;overflow:hidden}
-#adminSheet .adcard summary{display:grid!important;grid-template-columns:40px 1fr auto;align-items:center;gap:10px;padding:12px 14px!important}
-#adminSheet .adcard summary::after,#adminSheet .adcard summary::-webkit-details-marker{display:none!important}
-#adminSheet .adcard summary .avatar{width:40px!important;height:40px!important;font-size:14px}
-#adminSheet .adcard summary b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#adminSheet .adcard summary span{font-size:12px;color:var(--ink2);text-align:right;white-space:nowrap}
-#adminSheet .adcard label{display:flex;flex-direction:column;gap:4px;font-size:12px;margin:8px 14px}
-#adminSheet .adcard label input,#adminSheet .adcard label textarea{width:100%;padding:10px;font-size:15px}
-#adminSheet .adcard [data-save],#adminSheet .adcard [data-del]{margin:8px 0 14px 14px}
-#adminSheet .adcard [data-save]{background:var(--lime)!important;color:#fff!important}
-#adminSheet .adcard [data-del]{color:#e5484d!important}
-#adminSheet .adcard p{margin:6px 14px}
 .playing{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#2fbf5b}
 .playing i{width:9px;height:9px;border-radius:50%;background:#2fbf5b;animation:pulse 1.6s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,191,91,.55)}70%{box-shadow:0 0 0 9px rgba(47,191,91,0)}100%{box-shadow:0 0 0 0 rgba(47,191,91,0)}}
 .watchbtn{margin-left:auto;padding:8px 12px;border-radius:99px;font-size:13px;font-weight:700;background:#2fbf5b;color:#fff}
 
 /* versie 69: beheerpaneel als gewone lijst (op iPhone werd elke kaart samengedrukt) */
-#adminSheet .adlist{display:block!important;max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px}
-#adminSheet .adcard{display:block!important;height:auto!important;max-height:none!important;margin:0 0 10px!important;overflow:visible!important;border-radius:18px!important}
-#adminSheet .adcard summary{display:flex!important;align-items:center;gap:12px;padding:12px 14px!important;min-height:64px;list-style:none;cursor:pointer}
-#adminSheet .adcard summary::-webkit-details-marker{display:none}
-#adminSheet .adcard summary .avatar{flex:0 0 44px;width:44px!important;height:44px!important;font-size:15px;margin:0}
-#adminSheet .adwho{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left}
-#adminSheet .adwho b{font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#adminSheet .adwho span{font-size:12.5px;line-height:1.3;color:var(--ink2);white-space:normal;text-align:left}
-#adminSheet .adchev{flex:0 0 18px;width:10px;height:10px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .2s}
-#adminSheet .adcard[open] .adchev{transform:rotate(-135deg);margin-bottom:-4px}
-#adminSheet .adcard[open]{padding-bottom:6px!important}
 /* nooit zwart op zwart (en nooit wit op wit): knoppen in donker thema altijd met lichte tekst op donker glas */
 @media (prefers-color-scheme:dark){
   .pill.ghost,.pill.photo,.chips button,.items button,.rk-opts button,.rk-sw button,.seg button,.mainmodes button,.pf-act,.avcats button,.textbtn,.adrow{color:var(--ink)!important}
@@ -773,12 +743,7 @@ button,.start,.pill,input,select,textarea{box-sizing:border-box;max-width:100%}
   .start{background:#111!important;color:#fff!important}
 }
 
-#adminSheet .adcard summary .adwho span,#adminSheet .adcard summary .adwho b{text-align:left!important;white-space:normal}
-#adminSheet .adcard summary .adwho b{white-space:nowrap!important}
-#adminSheet .adcard summary::after{display:none!important}
 
-#adminSheet .adwho{align-items:flex-start!important;justify-content:center!important;text-align:left!important}
-#adminSheet .adwho>*{align-self:flex-start!important;margin:0!important}
 
 /* versie 70: in donker thema laat het glas de achtergrond meekleuren en gloeit de keuze in de sportkleur (geen grijze vlek op donkerblauw) */
 @media (prefers-color-scheme:dark){
@@ -805,24 +770,10 @@ button,.start,.pill,input,select,textarea{box-sizing:border-box;max-width:100%}
 #avatarSheet .avstage{top:56px!important}
 .avatar,.pfbadge{display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;text-align:center!important;line-height:1!important;overflow:hidden}
 .avatar>span,.pfbadge>span{display:block!important;margin:0!important;padding:0!important;line-height:1!important;text-align:center!important;font-size:inherit!important;color:var(--ink)!important;letter-spacing:.02em}
-#adminSheet .adcard summary .avatar{font-size:15px!important}
 .pf-act.admin{background:var(--ink)!important;color:var(--bg)!important;border-color:transparent!important}
 #adminSheet .sheet{padding-top:8px}
 .ad-top{position:sticky;top:-1px;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 8px;background:inherit}
 .ad-top h2{margin:0}.ad-count{font-size:13px;color:var(--ink2);font-weight:600}
-.ad-sort{margin:8px 0 12px}
-#adminSheet .adbody{padding:2px 14px 14px;display:flex;flex-direction:column;gap:10px}
-#adminSheet .adf{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--ink2);margin:0!important}
-#adminSheet .adf input,#adminSheet .adf textarea{width:100%;padding:11px 12px;font-size:15px;border-radius:12px}
-#adminSheet .adgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#adminSheet .adquick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
-#adminSheet .adquick span{margin-right:4px}
-#adminSheet .adquick button{padding:7px 12px;border-radius:99px;font-size:13px;font-weight:700;color:var(--ink);background-color:var(--lg2-tint);border:1px solid var(--lg2-rand)}
-#adminSheet .addraagt{margin:0!important;font-size:12px;color:var(--ink2)}
-#adminSheet .adacts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#adminSheet .adsave,#adminSheet .addel{padding:12px;border-radius:14px;font-size:15px;font-weight:700;margin:0!important}
-#adminSheet .adsave{background:var(--lime)!important;color:#fff!important}
-#adminSheet .addel{background-color:var(--lg2-tint)!important;color:#e5484d!important;border:1px solid var(--lg2-rand)}
 
 
 
@@ -938,7 +889,6 @@ select.dd-native,.dd-native{display:none!important}
 #avatarSheet .av-top,#adminSheet .ad-top{position:static!important;background:none!important;box-shadow:none!important;margin:0 0 10px!important;padding:0!important;flex:0 0 auto}
 #avatarSheet .avstage{top:0!important}
 #adminSheet #adSearch,#adminSheet #adSort{flex:0 0 auto}
-#adminSheet .sheet-scroll .adlist{max-height:none!important;overflow:visible!important}
 
 /* versie 83: de basiskleur van elke volledige laag = de kleur bovenaan (de iPhone leest die basiskleur voor de statusbalk) */
 .bgfx{background:linear-gradient(180deg, var(--topband,var(--topc)) 0%, var(--topband,var(--topc)) env(safe-area-inset-top,0px), var(--topc,var(--bg)) calc(env(safe-area-inset-top,0px) + 260px)) var(--topband,var(--topc))!important}
@@ -949,9 +899,6 @@ select.dd-native,.dd-native{display:none!important}
 .train,.tvp{isolation:isolate}
 html{background-color:var(--topband,var(--topc))!important}
 
-#adminSheet .adacts{grid-template-columns:1fr 1fr!important;gap:10px}
-#adminSheet .adacts .adsave{grid-column:1/-1}
-#adminSheet .adreset{padding:12px;border-radius:14px;font-size:15px;font-weight:700;background-color:var(--lg2-tint)!important;color:var(--ink)!important;border:1px solid var(--lg2-rand);margin:0!important}
 
 /* versie 86: de hele app staat altijd verticaal; draai de telefoon horizontaal, dan draait de inhoud terug */
 /* geen gedwongen verticale stand meer: het scherm volgt je telefoon */
@@ -1894,6 +1841,80 @@ body.modal-open #rol{overflow-y:hidden}
 .spl-sexe svg{display:block;width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-color-scheme:dark){.spl-sexe{--sx:#5c9bff}.spl-sexe.v{--sx:#ff74b3}}
 @media (max-width:350px){.spl-sexe{width:54px}.spl-sexe svg{width:32px;height:32px}}
+/* ---------- VERSIE 154: Beheer, een lijst en per speler een eigen pagina ---------- */
+#adminSheet .sheet{height:92vh;padding-top:20px}
+#adminSheet .ad-top{gap:12px;margin:0 0 14px!important}
+#adminSheet .ad-kop{flex:1 1 auto;min-width:0}
+#adZoek[hidden],#adBar[hidden],#adSpulIn[hidden],#adCount[hidden],#adTerug[hidden]{display:none!important}
+#adZoek{flex:0 0 auto;margin-bottom:12px}
+#adZoek .adsearch{margin:0 0 10px}
+#adminSheet .adsearch{padding:12px 14px;font-size:16px;border-radius:14px}
+.ad-kaart{--sch:0 6px 18px -12px rgba(20,30,60,.35);background:rgba(255,255,255,.8);border-radius:20px;box-shadow:var(--sch);margin:0 2px 12px;overflow:hidden}
+.ad-rij{border-radius:0!important;display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;text-align:left;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.ad-lijst .ad-rij+.ad-rij{border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
+.ad-rij:active{transform:none!important;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.ad-rij .avatar{flex:none;width:42px;height:42px;margin:0;font-size:14px}
+.ad-rij>.li{flex:none;width:18px;height:18px;color:var(--ink2);opacity:.7}
+.ad-wie{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ad-wie b{font-size:16px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad-wie small{font-size:13px;line-height:1.25;color:var(--ink2)}
+.ad-div{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink2)}
+.ad-div i{flex:none;width:16px;height:16px;display:block}.ad-div svg,.ad-divs svg,.ad-emb svg{display:block;width:100%;height:100%}
+.ad-div em{font-style:normal;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;margin-left:3px;background:color-mix(in srgb,var(--lime) 18%,transparent);color:var(--ink)}
+.ad-tal{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-variant-numeric:tabular-nums}
+.ad-tal b{font-size:16px;font-weight:700}.ad-tal small{font-size:12px;color:var(--ink2)}
+.ad-leeg{text-align:center;color:var(--ink2);padding:36px 0;margin:0}
+.ad-held{display:flex;align-items:center;gap:14px;margin:0 2px 16px}
+.ad-held .avatar{flex:none;width:64px!important;height:64px!important;margin:0!important;font-size:21px}
+.ad-held>div:last-child{min-width:0}
+.ad-held b{display:block;font-size:20px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.ad-held .ad-div{margin-top:5px;font-size:14px}
+.ad-blok{padding:14px}
+.ad-veld{display:flex;align-items:center;gap:12px}
+.ad-veld>span:nth-child(2){flex:1 1 auto;min-width:0}
+.ad-veld b{display:block;font-size:16px;font-weight:700}.ad-veld small{display:block;font-size:13px;line-height:1.25;color:var(--ink2);margin-top:2px}
+.ad-veld input{flex:0 1 auto;width:132px;min-width:0;padding:11px 12px;font-size:17px;font-weight:700;text-align:right;border-radius:13px;font-variant-numeric:tabular-nums}
+.ad-emb{padding:8px}
+.ad-plus{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.ad-plus button{min-height:42px;border-radius:13px;font-size:15px;font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.ad-divs{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:12px -6px 0}
+.ad-divs button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:7px 0 6px;border-radius:13px;background:none;color:var(--ink2)}
+.ad-divs i{display:block;width:28px;height:28px}
+.ad-divs small{font-size:10.5px;font-weight:600}
+.ad-divs button[aria-pressed="true"]{background:color-mix(in srgb,var(--lime) 18%,transparent);color:var(--ink)}
+.ad-namen{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ad-namen label{min-width:0}.ad-namen span{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 6px 2px}
+.ad-namen input{width:100%;box-sizing:border-box;padding:11px 12px;font-size:16px;border-radius:13px}
+#adSpul .ad-rij>.li{transition:transform .2s}#adSpul .ad-rij[aria-expanded="true"]>.li{transform:rotate(90deg)}
+#adSpulIn{padding:2px 14px 14px}
+#adSpulIn .adsearch{margin:0}
+.ad-tip{margin:12px 0 0 2px;font-size:13px;color:var(--ink2)}
+.ad-chips{display:flex;flex-wrap:wrap;gap:8px}.ad-chips:not(:empty){margin-top:10px}.ad-chips .ad-tip{margin-top:0}
+.ad-chips button{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 10px 0 12px;border-radius:99px;font-size:14px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.ad-chips small{font-size:12px;font-weight:500;color:var(--ink2)}
+.ad-chips .li{width:15px;height:15px;color:var(--ink2)}
+.ad-chips .erbij{background:color-mix(in srgb,var(--lime) 18%,transparent)}.ad-chips .erbij .li{color:var(--ink)}
+.ad-rij.rood b,.ad-rij.rood .sm-ic{color:#d63940}.ad-rij.rood .sm-ic{background:rgba(229,72,77,.14)}
+.ad-rij:disabled{opacity:.65}
+#adList input{background:color-mix(in srgb,var(--ink) 6%,transparent)!important;border-color:transparent!important;box-shadow:none!important}
+#adBar{flex:0 0 auto;display:flex;gap:10px;padding-top:12px}
+#adBar .vk-b{flex:1;min-height:50px;font-size:16px}
+#adBar .vk-b:disabled{opacity:.6}
+@media (prefers-color-scheme:dark){
+  #adList input{background:var(--kuil)!important;box-shadow:var(--in)!important}
+  .ad-kaart{--sch:var(--op);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .ad-rij.rood b,.ad-rij.rood .sm-ic{color:#ff7c80}
+}
+@media (max-width:359px){.ad-divs small{display:none}.ad-veld .sm-ic{display:none}.ad-veld input{width:118px}.ad-rij{gap:10px;padding:10px 12px}}
+/* melding met puntjes: kort in beeld, openklappen voor de volledige lijst */
+.meld.lijst{flex-wrap:wrap;border-radius:28px}
+.md-lijst{flex:1 1 100%;margin:0;padding:2px 6px 4px;list-style:none;display:flex;flex-direction:column;gap:9px}
+.md-lijst li{display:flex;align-items:flex-start;gap:9px;font-size:14.5px;line-height:1.35;color:#eef2f8;overflow-wrap:anywhere}
+.md-lijst li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:#7fb0ff}
+.md-lijst .plus::before{background:#3ccf74}.md-lijst .min::before{background:#ff6b62}
+.md-lijst:not(.open) li:nth-child(n+4){display:none}
+.md-lijst.open{touch-action:pan-y;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.meld .md-meer{flex:1 1 100%;min-height:42px;border-radius:21px;font-size:14.5px;font-weight:700;color:#fff;background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1))}
 </style>
 </head>
 <body>
@@ -2020,7 +2041,7 @@ body.modal-open #rol{overflow-y:hidden}
   </section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 153</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 154</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2345,11 +2366,11 @@ body.modal-open #rol{overflow-y:hidden}
 <!-- ============ BEHEER (alleen voor de eigenaar) ============ -->
 <div class="backdrop" id="adminSheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="adTitle">
-    <div class="ad-top"><div><h2 id="adTitle">Beheer</h2><span id="adCount" class="ad-count"></span></div><button type="button" class="rk-x" id="adX" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-    <input type="search" id="adSearch" placeholder="Zoek een speler" class="adsearch" aria-label="Zoek een speler" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1">
-    <div class="seg ad-sort" role="group" aria-label="Sorteren" id="adSort"><button type="button" data-sort="naam" aria-pressed="true">Naam</button><button type="button" data-sort="punten">Punten</button><button type="button" data-sort="sp">SwingPoints</button></div>
-    <div id="adList" class="adlist"></div>
-    <button type="button" id="adClose" hidden></button>
+    <div class="ad-top"><button type="button" class="rk-x" id="adTerug" aria-label="Terug naar alle spelers" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div class="ad-kop"><h2 id="adTitle">Beheer</h2><span id="adCount" class="ad-count"></span></div><button type="button" class="rk-x" id="adX" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div id="adZoek"><input type="search" id="adSearch" placeholder="Zoek een speler" class="adsearch" aria-label="Zoek een speler" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1">
+    <div class="seg" role="group" aria-label="Sorteren" id="adSort"><button type="button" data-sort="naam" aria-pressed="true">Naam</button><button type="button" data-sort="punten">Punten</button><button type="button" data-sort="sp">Ranking</button></div></div>
+    <div class="sheet-scroll"><div id="adList"></div></div>
+    <div id="adBar" hidden><button type="button" class="vk-b stil" data-ad="herstel">Terugzetten</button><button type="button" class="vk-b" data-ad="bewaar">Bewaar</button></div>
   </div>
 </div>
 <div class="backdrop" id="inviteSheet" hidden>
@@ -2787,6 +2808,7 @@ function buzz(pattern) {
 function todayRec() { return VS().days[dayKey()] || { s: 0, h: 0 }; }
 
 function renderHome() {
+  berHaal();
   setTopColor();
   var s = data.settings, rec = todayRec();
   $('todayHits').textContent = fmt(rec.h);
@@ -3214,19 +3236,21 @@ function meldRij(m) {
   if (m.knop) { MELD.rij = MELD.rij.filter(function (x) { return !x.knop; }); if (n && n.knop) n.ok(false); }      /* een nieuwe vraag gaat voor */
   if (m.knop) MELD.rij.unshift(m); else MELD.rij.push(m);
   if (MELD.rij.length > 4) MELD.rij.splice(1, 1);
-  if (!n || m.knop) meldVolgende(); else if (!n.knop) meldKlok(Math.min(1500, n.ms));
+  if (!n || m.knop) meldVolgende(); else if (!n.knop && !n.lijst) meldKlok(Math.min(1500, n.ms));
 }
 function meldKlok(ms) { clearTimeout(MELD.t); if (ms) MELD.t = setTimeout(meldVolgende, ms); }
 function meldVolgende() {
   var el = $('toast'), m = MELD.nu = MELD.rij.shift() || null; clearTimeout(MELD.t);
   if (!m) { el.classList.add('uit'); MELD.t = setTimeout(function () { if (!MELD.nu) el.hidden = true; }, 340); return; }
   el.innerHTML = '<button type="button" class="md-x" data-md="nee" aria-label="' + (m.knop ? 'Niet doen' : 'Sluiten') + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span class="md-t"><b>' + esc(m.k) + '</b>' + (m.r ? '<small>' + esc(m.r) + '</small>' : '') + '</span>' +
-    (m.knop ? '<button type="button" class="md-knop' + (m.s === 'weg' ? ' rood' : '') + '" data-md="ja">' + esc(m.knop) + '</button>' : meldBeeld(m.s));
-  el.classList.toggle('vraag', !!m.knop); el.setAttribute('role', m.knop ? 'alertdialog' : 'status');
+    (m.knop ? '<button type="button" class="md-knop' + (m.s === 'weg' ? ' rood' : '') + '" data-md="ja">' + esc(m.knop) + '</button>' : meldBeeld(m.s)) +
+    /* versie 154: puntjes eronder. Zo'n melding blijft staan tot je ze sluit */
+    (m.lijst ? '<ul class="md-lijst">' + m.lijst.map(function (x) { return '<li class="' + x[0] + '">' + esc(x[1]) + '</li>'; }).join('') + '</ul>' + (m.lijst.length > 3 ? '<button type="button" class="md-meer" data-md="meer">Toon alle ' + m.lijst.length + '</button>' : '') : '');
+  el.classList.toggle('vraag', !!m.knop); el.classList.toggle('lijst', !!m.lijst); el.setAttribute('role', m.knop ? 'alertdialog' : 'status');
   meldPlek(); el.classList.remove('uit'); el.hidden = false; el.style.transform = ''; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
-  if (!m.knop) meldKlok(MELD.rij.length ? 1500 : m.ms);
+  if (!m.knop && !m.lijst) meldKlok(MELD.rij.length ? 1500 : m.ms);
 }
-function meldDicht(ja) { var m = MELD.nu; if (!m) return; meldVolgende(); if (m.knop) m.ok(!!ja); }
+function meldDicht(ja) { var m = MELD.nu; if (!m) return; meldVolgende(); if (m.knop) m.ok(!!ja); if (m.na) m.na(); }
 /* versie 146: altijd bovenaan, onder de statusbalk (vraag van Victor): zo staat een melding nooit in de weg van de tabbalk, de koopbalk of het toetsenbord.
    Schuift een iPhone het beeld op voor het toetsenbord, dan schuift de melding mee */
 function meldPlek() {
@@ -3236,8 +3260,8 @@ function meldPlek() {
   document.addEventListener('DOMContentLoaded', zet); if (document.readyState !== 'loading') zet();
   function zet() {
     var el = $('toast'), y0 = null, dy = 0; if (!el || el._md) return; el._md = true;
-    el.addEventListener('click', function (e) { var b = e.target.closest('[data-md]'); if (b) { e.stopPropagation(); meldDicht(b.getAttribute('data-md') === 'ja'); } });
-    el.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-md]'); if (b) { e.stopPropagation(); if (b.getAttribute('data-md') === 'meer') { var ul = el.querySelector('.md-lijst'), op = ul.classList.toggle('open'); b.textContent = op ? 'Toon minder' : 'Toon alle ' + ul.children.length; return; } meldDicht(b.getAttribute('data-md') === 'ja'); } });
+    el.addEventListener('touchstart', function (e) { y0 = e.target.closest('.md-lijst.open') ? null : e.touches[0].clientY; dy = 0; }, { passive: true });
     el.addEventListener('touchmove', function (e) { if (y0 == null) return; dy = e.touches[0].clientY - y0; dy = dy > 0 ? Math.sqrt(dy) * 1.6 : dy; el.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
     el.addEventListener('touchend', function () { if (dy < -26) meldDicht(false); else el.style.transform = ''; y0 = null; });
     if (window.visualViewport) ['resize', 'scroll'].forEach(function (n) { window.visualViewport.addEventListener(n, function () { if (MELD.nu) meldPlek(); }); });
@@ -4684,6 +4708,7 @@ function serverMirror(prof) {
   if (!prof) return; if (typeof prof.coins === 'number') data.settings.points = prof.coins + belTegoed();
   if (Array.isArray(prof.unlocked_items)) data.settings.owned = prof.unlocked_items.slice();
   if (typeof prof.swing_points === 'number') data.settings.sp = prof.swing_points;
+  if (Array.isArray(prof.unlocked_items)) { var hoe = JSON.stringify(data.settings.avatar); legAf(); if (hoe !== JSON.stringify(data.settings.avatar) && !$('avatarSheet').hidden) renderAvatarSheet(); }
   if (prof.title) data.settings.title = prof.title; save(); countTo($('coinChip'), data.settings.points || 0);
 }
 /* versie 115: punten gaan via een wachtrij op je toestel. Geen internet, of te snel na elkaar? Dan proberen we het later opnieuw,
@@ -5188,7 +5213,7 @@ function liveRefresh(force) {
     kids.forEach(function (c) { sc.appendChild(c); });
     sh.appendChild(sc);
   }
-  function go() { split('#avatarSheet .sheet', '.av-top', '#avPart, .avstage, #avTabs, #avSub, #splBar'); split('#adminSheet .sheet', '.ad-top', '#adSearch, #adSort'); split('#rankSheet .sheet', '.rk-top'); }
+  function go() { split('#avatarSheet .sheet', '.av-top', '#avPart, .avstage, #avTabs, #avSub, #splBar'); split('#rankSheet .sheet', '.rk-top'); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 /* ---------- tijdens het spelen: alleen het vlak van je eigen racket ---------- */
@@ -5916,41 +5941,220 @@ function joinWithCode(code) {
   openTv(true);
 }
 function joinCode() { var c = ''; try { c = sessionStorage.getItem('swinglab.join') || ''; sessionStorage.removeItem('swinglab.join'); } catch (e) {} return /^\d{4}$/.test(c) ? c : ''; }
-/* ---------- beheer: alle accounts inzien en aanpassen (alleen voor is_admin) ---------- */
-var ADMIN_ROWS = [], ADMIN_VELDEN = 'id, username, display_name, coins, swing_points, division, is_admin, shirt, shorts, shoes, hair, extra, unlocked_items, title, avatar_version';
+/* ---------- VERSIE 154: aangepast door een beheerder ---------- */
+/* wat niet (meer) van jou is, gaat uit: terug naar de gratis keuze. Alleen na nieuws van de server */
+function legAf() {
+  var a = myAv(), van = function (l, id) { return l.filter(function (x) { return x[0] === id; })[0]; }, heb = function (k) { return data.settings.owned.indexOf(k) >= 0; };
+  Object.keys(AV).forEach(function (c) { if (c !== 'gender' && c !== 'skin' && !avOwned(c, avItem(c, a[c]))) a[c] = AV[c][0][0]; });
+  ['padel', 'tennis', 'pickleball'].forEach(function (sp) {
+    var r = a.racket[sp], x = van(RK.shape[sp], r.shape); if (x && x[2] && !heb('rkshape:' + sp + ':' + r.shape)) r.shape = 'standaard';
+    [['frame', 'sport'], ['face', 'zwart'], ['grip', 'zwart'], ['strings', 'wit']].forEach(function (d) { var k = van(RK.col, r[d[0]]); if (k && (k[4] ? !divReached(k[4]) : k[2] && !heb('rkcol:' + k[0]))) r[d[0]] = d[1]; });
+    x = van(RK.print[sp === 'tennis' ? 'tennis' : 'blad'], r.print); if (x && x[2] && !heb('rkprint:' + r.print)) r.print = 'strepen';
+    x = van(RK.wrap, r.wrap); if (x && x[2] && !heb('rkwrap:' + r.wrap)) r.wrap = 'standaard';
+  });
+}
+/* berichten van een beheerder: hooguit om de 3 minuten kijken, nooit tijdens het spelen. Pas weg als je de melding sluit */
+var BER = { at: 0, bezig: false };
+function berHaal(nu) {
+  if (!loggedIn() || BER.bezig || (!nu && Date.now() - BER.at < 180000) || !$('train').hidden || !$('tvplay').hidden || (MELD.nu && MELD.nu.ber)) return;
+  var id = ME.id; BER.at = Date.now(); BER.bezig = true;
+  q(SB.from('beheer_berichten').select('id, wat').eq('user_id', id).order('id').limit(50)).then(function (rijen) {
+    BER.bezig = false; if (!rijen || !rijen.length || !ME || ME.id !== id) return;
+    var l = berLijst(rijen), klaar = function () { SB.from('beheer_berichten').delete().in('id', rijen.map(function (r) { return r.id; })).then(function () {}, function () {}); };
+    if (!l.length) { klaar(); return; }
+    meldRij({ s: 'mens', k: 'Je account is aangepast', r: 'Door een beheerder', lijst: l, ber: true, na: klaar }); liveRefresh(true);
+  }, function () { BER.bezig = false; });
+}
+/* meerdere aanpassingen worden samen een lijst: alleen het verschil tussen vroeger en nu */
+function berLijst(rijen) {
+  var een = {}, stuk = {}, l = [], naam = function (k) { var x = adWinkel().filter(function (y) { return y.key === k; })[0]; return !x ? k : /^(Hoofd|Bril|Sieraad|Pols|Baard)$/.test(x.soort) ? x.naam : x.soort + ' ' + x.naam; };
+  rijen.forEach(function (r) {
+    var w = r.wat || {};
+    ['naam', 'coins', 'sp'].forEach(function (k) { if (Array.isArray(w[k])) een[k] = [een[k] ? een[k][0] : w[k][0], w[k][1]]; });
+    (w.erbij || []).forEach(function (k) { stuk[k] = (stuk[k] || 0) + 1; }); (w.weg || []).forEach(function (k) { stuk[k] = (stuk[k] || 0) - 1; });
+  });
+  var v = een.coins, d = v ? v[1] - v[0] : 0; if (d) l.push([d > 0 ? 'plus' : 'min', fmt(Math.abs(d)) + ' winkelpunten' + (d > 0 ? ' erbij' : ' minder') + ', nu ' + fmt(v[1])]);
+  v = een.sp; d = v ? v[1] - v[0] : 0; if (d) l.push([d > 0 ? 'plus' : 'min', fmt(Math.abs(d)) + ' SwingPoints' + (d > 0 ? ' erbij' : ' minder') + ', nu ' + DIVS[divIndexFor(v[1])][1]]);
+  v = een.naam; if (v && v[0] !== v[1]) l.push(['nu', 'Je naam is nu ' + v[1]]);
+  [1, -1].forEach(function (t) { Object.keys(stuk).forEach(function (k) { if (stuk[k] * t > 0) l.push([t > 0 ? 'plus' : 'min', naam(k) + (t > 0 ? ' gekregen' : ' weggenomen')]); }); });
+  return l;
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) berHaal(); });
+
+/* ---------- beheer: alle accounts inzien en aanpassen (alleen voor is_admin) ----------
+   versie 154: een rustige lijst, en per speler een eigen pagina. Je past eerst aan, pas bij Bewaar gaat het naar het account. */
+var ADMIN_ROWS = [], ADMIN_VELDEN = 'id, username, display_name, first_name, last_name, coins, swing_points, unlocked_items, is_admin, avatar_version';
+var AD = { sort: 'naam', id: null, w: null, was: '', top: 0, spullen: false, bezig: false, mail: {}, winkel: null };
+var AD_IC = {
+  pijl: '<path d="m9 5 7 7-7 7"/>', munt: '<circle cx="9" cy="9.500" r="5.500"/><path d="M16.600 8.900a5.500 5.500 0 1 1-7.200 7.600M8.300 8l1.200-.8v4.600"/>', tas: '<path d="M5 8h14l1 12.500H4z"/><path d="M8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="m4 7.500 8 6 8-6"/>', weg: '<path d="M4 7h16M9.500 7V4.500h5V7M6.500 7l.9 13h9.200l.9-13M10 11v5.500M14 11v5.500"/>', plus: '<path d="M12 6v12M6 12h12"/>', kruis: '<path d="M7 7l10 10M17 7 7 17"/>'
+};
+function adIc(n) { return '<svg class="li" viewBox="0 0 24 24" aria-hidden="true">' + AD_IC[n] + '</svg>'; }
+function adNaam(r) { return r.username || r.display_name || 'Speler'; }
+function adRij(id) { return ADMIN_ROWS.filter(function (r) { return r.id === id; })[0]; }
+function adGetal(v) { return Math.min(1e12, parseInt(String(v).replace(/\D/g, ''), 10) || 0); }
+function adDiv(sp) { var d = DIVS[divIndexFor(sp)]; return '<i>' + divEmblemSVG(DIV_COL[d[0]]) + '</i>' + d[1]; }
+/* alles wat je iemand kunt geven, met een gewone naam in plaats van een code */
+function adWinkel() {
+  if (AD.winkel) return AD.winkel;
+  var uit = [], gehad = {}, bij = function (key, soort, naam) { if (!gehad[key]) { gehad[key] = 1; uit.push({ key: key, soort: soort, naam: naam.replace(' (divisie)', '') }); } };
+  [['shirt', 'Shirt'], ['shorts', 'Broek'], ['shoes', 'Schoenen'], ['sokken', 'Sokken'], ['hair', 'Kapsel'], ['hairCol', 'Haarkleur'], ['beard', 'Baard'], ['extra', 'Hoofd'], ['bril', 'Bril'], ['sieraad', 'Sieraad'], ['pols', 'Pols']].forEach(function (c) { AV[c[0]].forEach(function (it) { if (it[2]) bij(avKlef(c[0]) + ':' + it[0], c[1], it[1]); }); });
+  [['padel', 'Padelracket'], ['tennis', 'Tennisracket'], ['pickleball', 'Pickleballracket']].forEach(function (s) { RK.shape[s[0]].forEach(function (it) { if (it[2]) bij('rkshape:' + s[0] + ':' + it[0], s[1], it[1]); }); });
+  RK.col.forEach(function (it) { if (it[2]) bij('rkcol:' + it[0], 'Racketkleur', it[1]); });
+  RK.print.blad.concat(RK.print.tennis).forEach(function (it) { if (it[2]) bij('rkprint:' + it[0], 'Racketpatroon', it[1]); });
+  RK.wrap.forEach(function (it) { if (it[2]) bij('rkwrap:' + it[0], 'Gripwikkeling', it[1]); });
+  DIVS.forEach(function (d) { bij('div:' + d[0], 'Divisie', d[1]); });
+  return (AD.winkel = uit);
+}
 function openAdmin() {
-  $('adminSheet').hidden = false; $('adList').innerHTML = '<p class="sheet-p">Laden…</p>';
-  q(SB.from('profiles').select(ADMIN_VELDEN).order('username')).then(function (rows) { ADMIN_ROWS = rows || []; renderAdmin(); }, function (e) { $('adList').innerHTML = '<p class="sheet-p">' + esc(cloudErr(e)) + '</p>'; });
+  AD.id = AD.w = null; AD.top = 0; $('adSearch').value = ''; ADMIN_ROWS = [];
+  $('adminSheet').hidden = false; renderAdmin(); $('adCount').textContent = ''; $('adList').innerHTML = '<p class="ad-leeg">Laden…</p>';
+  q(SB.from('profiles').select(ADMIN_VELDEN).order('username')).then(function (rows) { ADMIN_ROWS = rows || []; renderAdmin(); }, function (e) { $('adList').innerHTML = '<p class="ad-leeg">' + esc(cloudErr(e)) + '</p>'; });
 }
-var ADMIN_SORT = 'naam';
 function renderAdmin() {
-  var f = ($('adSearch').value || '').toLowerCase();
-  var open = Array.prototype.map.call(document.querySelectorAll('#adList details[open] [data-save]'), function (b) { return b.getAttribute('data-save'); });   /* wat openstaat, blijft open */
-  var rows = ADMIN_ROWS.filter(function (r) { return !f || String(r.username || r.display_name || '').toLowerCase().indexOf(f) >= 0; });
-  rows.sort(function (a, b) { return ADMIN_SORT === 'punten' ? (b.coins || 0) - (a.coins || 0) : ADMIN_SORT === 'sp' ? (b.swing_points || 0) - (a.swing_points || 0) : String(a.username || '').localeCompare(String(b.username || ''), 'nl'); });
-  $('adCount').textContent = ADMIN_ROWS.length + (ADMIN_ROWS.length === 1 ? ' speler' : ' spelers') + (f ? ' · ' + rows.length + ' gevonden' : '');
-  Array.prototype.forEach.call(document.querySelectorAll('#adSort button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-sort') === ADMIN_SORT)); });
-  $('adList').innerHTML = rows.map(function (r) {
-    return '<details class="adcard"' + (open.indexOf(r.id) >= 0 ? ' open' : '') + '><summary>' + avatarHTML(r) + '<div class="adwho"><b>' + esc(r.username || r.display_name || '?') + '</b><span>' + fmtPts(r.coins || 0) + ' punten · ' + fmt(r.swing_points || 0) + ' SP · ' + esc(r.division || '') + (r.is_admin ? ' · beheerder' : '') + '</span></div><i class="adchev" aria-hidden="true"></i></summary>' +
-      '<div class="adbody"><label class="adf">Naam<input data-f="display_name" value="' + esc(r.display_name || '') + '"></label>' +
-      '<div class="adgrid"><label class="adf">Winkelpunten<input type="number" inputmode="numeric" data-f="points" value="' + (r.coins || 0) + '"></label><label class="adf">SwingPoints<input type="number" inputmode="numeric" data-f="swing_points" value="' + (r.swing_points || 0) + '"></label></div>' +
-      '<div class="adquick"><span>Snel punten erbij</span><button type="button" data-add="1000">+1k</button><button type="button" data-add="10000">+10k</button><button type="button" data-add="100000">+100k</button></div>' +
-      '<label class="adf">Vrijgespeeld (gescheiden door komma\'s)<textarea data-f="unlocked" rows="2" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1">' + esc((r.unlocked_items || []).join(', ')) + '</textarea></label>' +
-      '<p class="addraagt">Draagt: ' + esc([r.shirt, r.shorts, r.shoes, r.hair, r.extra].filter(Boolean).join(', ') || 'standaard') + '</p>' +
-      '<div class="adacts"><button type="button" class="adsave" data-save="' + r.id + '">Opslaan</button><button type="button" class="adreset" data-reset="' + r.id + '">Herstelmail sturen</button><button type="button" class="addel" data-del="' + r.id + '">Account verwijderen</button></div><p class="addraagt">Herstelmail: voor wie zijn wachtwoord vergeten is.</p></div></details>';
-  }).join('') || '<p class="sheet-p">Geen spelers gevonden.</p>';
+  var r = AD.id && adRij(AD.id);
+  $('adTerug').hidden = !r; $('adZoek').hidden = !!r; $('adTitle').textContent = r ? 'Speler' : 'Beheer';
+  $('adCount').hidden = !!r;
+  if (r) { adSpeler(r); return; }
+  $('adBar').hidden = true;
+  var f = $('adSearch').value.trim().toLowerCase(), S = AD.sort;
+  var rows = ADMIN_ROWS.filter(function (x) { return !f || adNaam(x).toLowerCase().indexOf(f) >= 0; });
+  rows.sort(function (a, b) { return (S === 'punten' ? (b.coins || 0) - (a.coins || 0) : S === 'sp' ? (b.swing_points || 0) - (a.swing_points || 0) : 0) || adNaam(a).localeCompare(adNaam(b), 'nl'); });
+  $('adCount').textContent = f ? rows.length + ' van ' + ADMIN_ROWS.length + ' spelers' : ADMIN_ROWS.length + (ADMIN_ROWS.length === 1 ? ' speler' : ' spelers');
+  Array.prototype.forEach.call(document.querySelectorAll('#adSort button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-sort') === S)); });
+  $('adList').innerHTML = rows.length ? '<div class="ad-kaart ad-lijst">' + rows.map(function (x) {
+    return '<button type="button" class="ad-rij" data-ad="open" data-id="' + x.id + '">' + avatarHTML(x) + '<span class="ad-wie"><b>' + esc(adNaam(x)) + '</b><small class="ad-div">' + adDiv(x.swing_points || 0) + (ME && x.id === ME.id ? '<em>jij</em>' : x.is_admin ? '<em>beheerder</em>' : '') + '</small></span>' +
+      '<span class="ad-tal"><b>' + fmtPts((S === 'sp' ? x.swing_points : x.coins) || 0) + '</b><small>' + (S === 'sp' ? 'SP' : 'punten') + '</small></span>' + adIc('pijl') + '</button>';
+  }).join('') + '</div>' : '<p class="ad-leeg">Geen spelers gevonden.</p>';
 }
-function adminSave(id, card) {
-  var upd = {}; Array.prototype.forEach.call(card.querySelectorAll('[data-f]'), function (el) { var f = el.getAttribute('data-f'), v = el.value;
-    if (f === 'unlocked') v = v.split(',').map(function (x) { return x.trim(); }).filter(Boolean); else if (/^(points|swing_points)/.test(f)) v = parseInt(v, 10) || 0; upd[f] = v; });
-  var pay = { display_name: upd.display_name, coins: upd.points, swing_points: upd.swing_points, unlocked_items: upd.unlocked };
-  SB.rpc('admin_update_profile', { p_id: id, p: pay }).then(function (r) {
-    if (r.error) throw r.error; meld('goed', 'Opgeslagen');
-    return q(SB.from('profiles').select(ADMIN_VELDEN).eq('id', id).maybeSingle()).then(function (nw) {
-      if (nw) ADMIN_ROWS = ADMIN_ROWS.map(function (x) { return x.id === id ? nw : x; }); renderAdmin();
-      if (ME && ME.id === id) liveRefresh(true);
+/* ---------- de pagina van een speler ---------- */
+function adOpen(id) {
+  var r = adRij(id); if (!r) return;
+  var d = String(r.display_name || r.username || '').trim().split(/\s+/);
+  AD.top = $('adList').parentNode.scrollTop; AD.id = id; AD.spullen = false;
+  AD.w = { voor: r.first_name || d[0] || '', achter: r.first_name ? r.last_name || '' : r.last_name || d.slice(1).join(' '), coins: +r.coins || 0, sp: +r.swing_points || 0, items: (r.unlocked_items || []).slice() };
+  AD.was = JSON.stringify(AD.w); renderAdmin(); $('adList').parentNode.scrollTop = 0;
+}
+function adAnders() { return !!AD.w && JSON.stringify(AD.w) !== AD.was; }
+function adSpeler(r) {
+  var w = AD.w;
+  $('adList').innerHTML = '<div class="ad-held">' + avatarHTML(r, true) + '<div><b>' + esc(adNaam(r)) + '</b><small class="ad-div" id="adHeldDiv"></small></div></div>' +
+    '<div class="ad-kaart ad-blok"><label class="ad-veld"><span class="sm-ic">' + adIc('munt') + '</span><span><b>Winkelpunten</b><small>Voor de winkel</small></span><input type="text" inputmode="numeric" data-w="coins" value="' + fmt(w.coins) + '" aria-label="Winkelpunten"></label>' +
+      '<div class="ad-plus"><button type="button" data-ad="plus" data-n="1000">+1k</button><button type="button" data-ad="plus" data-n="10000">+10k</button><button type="button" data-ad="plus" data-n="100000">+100k</button></div></div>' +
+    '<div class="ad-kaart ad-blok"><label class="ad-veld"><span class="sm-ic ad-emb" id="adEmb"></span><span><b>SwingPoints</b><small>Voor de ranking</small></span><input type="text" inputmode="numeric" data-w="sp" value="' + fmt(w.sp) + '" aria-label="SwingPoints"></label>' +
+      '<div class="ad-divs" role="group" aria-label="Divisie">' + DIVS.map(function (d, i) { return '<button type="button" data-ad="div" data-n="' + i + '" aria-label="' + d[1] + '"><i>' + divEmblemSVG(DIV_COL[d[0]]) + '</i><small>' + d[1] + '</small></button>'; }).join('') + '</div></div>' +
+    '<div class="ad-kaart ad-blok"><div class="ad-namen"><label><span>Voornaam</span><input type="text" data-w="voor" value="' + esc(w.voor) + '" autocomplete="off" autocorrect="off" spellcheck="false" data-noac="1"></label><label><span>Achternaam</span><input type="text" data-w="achter" value="' + esc(w.achter) + '" autocomplete="off" autocorrect="off" spellcheck="false" data-noac="1"></label></div></div>' +
+    '<div class="ad-kaart" id="adSpul"><button type="button" class="ad-rij" data-ad="spullen" aria-expanded="false"><span class="sm-ic">' + adIc('tas') + '</span><span class="ad-wie"><b>Spullen</b><small id="adSpulN"></small></span>' + adIc('pijl') + '</button><div id="adSpulIn" hidden><input type="search" id="adGeef" class="adsearch" placeholder="Geef iets, bv. shirt goud" aria-label="Zoek iets om te geven" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"><div id="adVind" class="ad-chips"></div><p class="ad-tip" id="adHeeft"></p><div id="adChips" class="ad-chips"></div></div></div>' +
+    '<div class="ad-kaart ad-lijst" id="adActies"></div>';
+  adActies(); adSpullen(); adBij();
+}
+/* werkt bij wat van je aanpassing afhangt, zonder het veld waarin je typt opnieuw te maken */
+function adBij() {
+  var w = AD.w, i = divIndexFor(w.sp), a = adAnders();
+  $('adHeldDiv').innerHTML = adDiv(w.sp); $('adEmb').innerHTML = divEmblemSVG(DIV_COL[DIVS[i][0]]);
+  Array.prototype.forEach.call(document.querySelectorAll('#adList .ad-divs button'), function (b, k) { b.setAttribute('aria-pressed', String(k === i)); });
+  $('adBar').hidden = !a;
+  var kn = $('adBar').querySelector('[data-ad="bewaar"]'); kn.disabled = AD.bezig; kn.textContent = AD.bezig ? 'Bezig…' : 'Bewaar';
+}
+function adSpullen() {
+  var w = AD.w, alle = adWinkel(), n = w.items.length, zoek = $('adGeef').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  $('adSpulIn').hidden = !AD.spullen; $('adSpul').querySelector('.ad-rij').setAttribute('aria-expanded', String(AD.spullen));
+  $('adSpulN').textContent = n ? n + (n === 1 ? ' ding' : ' dingen') + ' van deze speler' : 'Nog niets';
+  $('adHeeft').textContent = n ? 'Heeft al. Tik om weg te nemen.' : 'Deze speler heeft nog niets.';
+  var chip = function (x, erbij) { return '<button type="button" data-ad="' + (erbij ? 'geef' : 'neem') + '" data-k="' + esc(x.key) + '" class="' + (erbij ? 'erbij' : '') + '" aria-label="' + esc((erbij ? 'Geef ' : 'Neem weg: ') + x.soort + ' ' + x.naam) + '"><small>' + esc(x.soort) + '</small>' + esc(x.naam) + adIc(erbij ? 'plus' : 'kruis') + '</button>'; };
+  $('adChips').innerHTML = w.items.map(function (k) { return chip(alle.filter(function (x) { return x.key === k; })[0] || { key: k, soort: 'Overig', naam: k }); }).join('');
+  var vind = zoek.length ? alle.filter(function (x) { var t = (x.soort + ' ' + x.naam).toLowerCase(); return w.items.indexOf(x.key) < 0 && zoek.every(function (z) { return t.indexOf(z) >= 0; }); }) : [];
+  $('adVind').innerHTML = vind.slice(0, 8).map(function (x) { return chip(x, true); }).join('') || (zoek.length ? '<p class="ad-tip">Niets gevonden, of de speler heeft het al.</p>' : '');
+}
+function adActies() {
+  var el = $('adActies'); if (!el || !AD.id) return;
+  var m = AD.mail[AD.id];
+  el.innerHTML = '<button type="button" class="ad-rij" data-ad="mail"' + (m ? ' disabled' : '') + '><span class="sm-ic">' + adIc('mail') + '</span><span class="ad-wie"><b>' + (m ? 'Herstelmail verstuurd' : 'Herstelmail sturen') + '</b><small>' + (m ? 'Naar ' + esc(m) : 'Voor wie zijn wachtwoord vergeten is') + '</small></span>' + (m ? '' : adIc('pijl')) + '</button>' +
+    (ME && AD.id === ME.id ? '' : '<button type="button" class="ad-rij rood" data-ad="verwijder"><span class="sm-ic">' + adIc('weg') + '</span><span class="ad-wie"><b>Account verwijderen</b><small>Voorgoed, met alle punten</small></span>' + adIc('pijl') + '</button>');
+}
+/* niet bewaard? Eerst vragen */
+function adWeg(dan) {
+  if (AD.bezig) return;
+  if (!adAnders()) { dan(); return; }
+  vraag('weg', 'Niet bewaard', 'Je aanpassingen gaan verloren.', 'Weggooien').then(function (ja) { if (ja) dan(); });
+}
+function adLijst() { AD.id = AD.w = null; renderAdmin(); $('adList').parentNode.scrollTop = AD.top; }
+function adSluit() { adWeg(function () { AD.id = AD.w = null; $('adminSheet').hidden = true; }); }
+function adBewaar() {
+  var id = AD.id, w = AD.w, was = JSON.parse(AD.was), pay = {};
+  if (AD.bezig || !id) return;
+  w.voor = w.voor.trim(); w.achter = w.achter.trim();
+  if (!w.voor) { meld('mens', 'Vul een voornaam in'); return; }
+  /* alleen sturen wat je aanpaste: de speler kan intussen punten gewonnen hebben */
+  if (w.voor !== was.voor || w.achter !== was.achter) { pay.first_name = w.voor; pay.last_name = w.achter; pay.display_name = (w.voor + ' ' + w.achter).trim(); }
+  if (w.coins !== was.coins) pay.coins = w.coins;
+  if (w.sp !== was.sp) pay.swing_points = w.sp;
+  AD.bezig = true; adBij();
+  /* spullen moeten altijd mee, anders maakt de server de lijst leeg: begin van wat de speler nu heeft */
+  q(SB.from('profiles').select('id, unlocked_items').eq('id', id).maybeSingle()).then(function (nu) {
+    if (!nu) throw new Error('Speler niet gevonden');
+    pay.unlocked_items = (nu.unlocked_items || []).filter(function (k) { return was.items.indexOf(k) < 0 || w.items.indexOf(k) >= 0; });
+    w.items.forEach(function (k) { if (was.items.indexOf(k) < 0 && pay.unlocked_items.indexOf(k) < 0) pay.unlocked_items.push(k); });
+    return q(SB.rpc('admin_update_profile', { p_id: id, p: pay }));
+  }).then(function () {
+    return q(SB.from('profiles').select(ADMIN_VELDEN).eq('id', id).maybeSingle());
+  }).then(function (nw) {
+    AD.bezig = false; if (nw) ADMIN_ROWS = ADMIN_ROWS.map(function (x) { return x.id === id ? nw : x; });
+    meld('goed', 'Bewaard', nw ? adNaam(nw) : '');
+    if (AD.id === id) adLijst();
+    if (ME && ME.id === id) { liveRefresh(true); berHaal(true); }
+  }).catch(function (e) { AD.bezig = false; if (AD.id === id) adBij(); meldFout(e); });
+}
+function adMail() {
+  var id = AD.id, adres = '';
+  q(SB.rpc('admin_email_of', { p_id: id })).then(function (m) {
+    if (!m) throw new Error('Geen e-mailadres gevonden');
+    adres = m; return vraag('mail', 'Herstelmail sturen?', 'Naar ' + m, 'Verstuur');
+  }).then(function (ja) {
+    if (!ja) return;
+    return q(SB.auth.resetPasswordForEmail(adres, { redirectTo: location.origin + location.pathname })).then(function () {
+      meld('mail', 'Herstelmail verstuurd', 'Naar ' + adres + '. Kijk ook bij spam.', 8000);
+      /* een tweede mail kan pas na een minuut: zolang blijft de knop uit */
+      AD.mail[id] = adres; adActies(); setTimeout(function () { delete AD.mail[id]; adActies(); }, 61000);
     });
   }).catch(function (e) { meldFout(e); });
+}
+function adVerwijder() {
+  var id = AD.id, r = adRij(id); if (!r) return;
+  vraag('weg', 'Account verwijderen?', 'Van ' + adNaam(r) + '. Dit kan niet ongedaan gemaakt worden.', 'Verwijder').then(function (ja) {
+    if (!ja) return;
+    SB.storage.from('avatars').remove([id + '/avatar.jpg']).catch(function () {}).then(function () { return q(SB.rpc('admin_delete_profile', { p_id: id })); }).then(function () {
+      meld('weg', 'Account verwijderd', adNaam(r)); ADMIN_ROWS = ADMIN_ROWS.filter(function (x) { return x.id !== id; }); if (AD.id === id) adLijst(); else renderAdmin();
+    }).catch(function (e) { meldFout(e); });
+  });
+}
+function bindBeheer() {
+  $('btnAdmin').addEventListener('click', openAdmin);
+  $('adSearch').addEventListener('input', renderAdmin);
+  $('adX').addEventListener('click', adSluit);
+  $('adTerug').addEventListener('click', function () { adWeg(adLijst); });
+  $('adSort').addEventListener('click', function (e) { var b = e.target.closest('[data-sort]'); if (b) { AD.sort = b.getAttribute('data-sort'); renderAdmin(); } });
+  $('adList').addEventListener('input', function (e) {
+    if (e.target.id === 'adGeef') { adSpullen(); return; }
+    var k = e.target.getAttribute('data-w'); if (!k) return;
+    AD.w[k] = k === 'coins' || k === 'sp' ? adGetal(e.target.value) : e.target.value; adBij();
+  });
+  $('adList').addEventListener('focusout', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-w'); if (AD.w && (k === 'coins' || k === 'sp')) e.target.value = fmt(AD.w[k]); });
+  $('adminSheet').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ad]'); if (!b || b.disabled || AD.bezig) return;
+    var a = b.getAttribute('data-ad'), n = +b.getAttribute('data-n'), k = b.getAttribute('data-k'), w = AD.w;
+    var zet = function (veld, v) { w[veld] = Math.min(1e12, v); $('adList').querySelector('[data-w="' + veld + '"]').value = fmt(w[veld]); adBij(); };
+    if (a === 'open') adOpen(b.getAttribute('data-id'));
+    else if (a === 'plus') zet('coins', w.coins + n);
+    else if (a === 'div') zet('sp', divIndexFor(JSON.parse(AD.was).sp) === n ? JSON.parse(AD.was).sp : DIVS[n][3]);
+    else if (a === 'spullen') { AD.spullen = !AD.spullen; adSpullen(); }
+    else if (a === 'geef') { w.items.push(k); adSpullen(); adBij(); }
+    else if (a === 'neem') { w.items = w.items.filter(function (x) { return x !== k; }); adSpullen(); adBij(); }
+    else if (a === 'mail') adMail();
+    else if (a === 'verwijder') adVerwijder();
+    else if (a === 'bewaar') adBewaar();
+    else if (a === 'herstel') { AD.w = JSON.parse(AD.was); var open = AD.spullen; renderAdmin(); AD.spullen = open; adSpullen(); }
+  });
 }
 function renderProfile() {
   try { $('btnAdmin').hidden = !(ME && ME.profile && ME.profile.is_admin); loadInvites(); } catch (e) {}
@@ -6479,30 +6683,9 @@ function bind() {
     var rij = w.closest('.vk-verzoek'); if (rij) rij.remove();
     SB.from('invites').delete().eq('id', w.getAttribute('data-inv-weg')).then(function () {}, function () {});
   });
-  $('btnAdmin').addEventListener('click', openAdmin);
-  $('adClose').addEventListener('click', function () { $('adminSheet').hidden = true; });
-  $('adSearch').addEventListener('input', renderAdmin);
-  $('adX').addEventListener('click', function () { $('adminSheet').hidden = true; });
+  bindBeheer();
   // klaar: alles bewaren (toestel en account) en sluiten
   $('avX').addEventListener('click', function () { SPL.pas = null; try { save(); if (typeof cloudPushSettings === 'function' && loggedIn()) cloudPushSettings(); } catch (e) {} $('avatarSheet').hidden = true; renderHome(); });
-  $('adSort').addEventListener('click', function (e) { var b = e.target.closest('[data-sort]'); if (b) { ADMIN_SORT = b.getAttribute('data-sort'); renderAdmin(); } });
-  $('adList').addEventListener('click', function (e) {
-    var qa = e.target.closest('[data-add]'); if (qa) { var inp = qa.closest('.adcard').querySelector('[data-f="points"]'); inp.value = (parseInt(inp.value, 10) || 0) + parseInt(qa.getAttribute('data-add'), 10); return; }
-    var b = e.target.closest('[data-save]'); if (b) adminSave(b.getAttribute('data-save'), b.closest('.adcard'));
-    var rs = e.target.closest('[data-reset]'); if (rs) {
-      var rid = rs.getAttribute('data-reset');
-      vraag('mail', 'Herstelmail sturen?', 'Met een link voor een nieuw wachtwoord.', 'Verstuur').then(function (ja) { if (!ja) return;
-      rs.disabled = true; var oud = rs.textContent, adres = '', klaar = false; rs.textContent = 'Bezig…';
-      SB.rpc('admin_email_of', { p_id: rid }).then(function (r) { if (r.error) throw r.error; if (!r.data) throw new Error('Geen e-mailadres gevonden'); adres = r.data; return SB.auth.resetPasswordForEmail(r.data, { redirectTo: location.origin + location.pathname }); })
-        .then(function (r) { if (r && r.error) throw r.error; klaar = true; meld('mail', 'Herstelmail verstuurd', 'Naar ' + adres + '. Kijk ook bij spam.', 8000); })
-        .catch(function (er) { meldFout(er); })
-        /* een tweede mail kan pas na een minuut: zolang blijft de knop uit */
-        .then(function () { var terug = function () { rs.disabled = false; rs.textContent = oud; }; if (klaar) { rs.textContent = 'Verstuurd'; setTimeout(terug, 61000); } else terug(); });
-      });
-      return;
-    }
-    var d = e.target.closest('[data-del]'); if (d) vraag('weg', 'Account verwijderen?', 'Dit kan niet ongedaan gemaakt worden.', 'Verwijder').then(function (ja) { if (!ja) return; var id = d.getAttribute('data-del'); SB.storage.from('avatars').remove([id + '/avatar.jpg']).catch(function () {}).then(function () { return SB.rpc('admin_delete_profile', { p_id: id }); }).then(function (r) { if (r && r.error) throw r.error; meld('weg', 'Account verwijderd'); openAdmin(); }).catch(function (er) { meldFout(er); }); });
-  });
   $('segMode').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     data.settings.mode = b.getAttribute('data-mode'); save(); renderHome();
@@ -6641,7 +6824,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 153, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 154, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

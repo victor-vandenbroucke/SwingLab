@@ -988,6 +988,52 @@ insert into public.shop_items (id, price) values
   ('rkwrap:leer', 7000)
 on conflict (id) do update set price = excluded.price;
 
+-- =====================================================================
+--  VERSIE 154: BERICHT ALS EEN BEHEERDER IETS AANPAST
+--  Elke aanpassing via Beheer laat een bericht na. De app toont het een keer en wist het daarna.
+-- =====================================================================
+create table if not exists public.beheer_berichten (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  wat jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists beheer_berichten_user_idx on public.beheer_berichten (user_id);
+alter table public.beheer_berichten enable row level security;
+revoke all on public.beheer_berichten from public, anon, authenticated;
+grant select, delete on public.beheer_berichten to authenticated;
+drop policy if exists beheer_berichten_read on public.beheer_berichten;
+drop policy if exists beheer_berichten_delete on public.beheer_berichten;
+create policy beheer_berichten_read   on public.beheer_berichten for select to authenticated using (user_id = (select auth.uid()));
+create policy beheer_berichten_delete on public.beheer_berichten for delete to authenticated using (user_id = (select auth.uid()));
+
+create or replace function public.admin_update_profile(p_id uuid, p jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare o public.profiles; n public.profiles; w jsonb := '{}'; bij text[]; weg text[];
+begin
+  if not public.is_admin() then raise exception 'Alleen voor de beheerder'; end if;
+  perform set_config('swinglab.rpc', '1', true);
+  select * into o from public.profiles where id = p_id for update;
+  if not found then raise exception 'Speler niet gevonden'; end if;
+  update public.profiles set
+    first_name = coalesce(p ->> 'first_name', first_name), last_name = coalesce(p ->> 'last_name', last_name), display_name = coalesce(p ->> 'display_name', display_name),
+    coins = coalesce((p ->> 'coins')::bigint, coins), swing_points = coalesce((p ->> 'swing_points')::bigint, swing_points),
+    unlocked_items = case when jsonb_typeof(p -> 'unlocked_items') = 'array' then array(select jsonb_array_elements_text(p -> 'unlocked_items')) else unlocked_items end,
+    is_admin = coalesce((p ->> 'is_admin')::boolean, is_admin)
+  where id = p_id
+  returning * into n;
+  if n.coins is distinct from o.coins then w := w || jsonb_build_object('coins', jsonb_build_array(coalesce(o.coins, 0), n.coins)); end if;
+  if n.swing_points is distinct from o.swing_points then w := w || jsonb_build_object('sp', jsonb_build_array(coalesce(o.swing_points, 0), n.swing_points)); end if;
+  if n.username is distinct from o.username then w := w || jsonb_build_object('naam', jsonb_build_array(o.username, n.username)); end if;
+  bij := array(select unnest(n.unlocked_items) except select unnest(o.unlocked_items));
+  weg := array(select unnest(o.unlocked_items) except select unnest(n.unlocked_items));
+  if cardinality(bij) > 0 then w := w || jsonb_build_object('erbij', to_jsonb(bij)); end if;
+  if cardinality(weg) > 0 then w := w || jsonb_build_object('weg', to_jsonb(weg)); end if;
+  if w <> '{}'::jsonb then insert into public.beheer_berichten (user_id, wat) values (p_id, w); end if;
+end $$;
+revoke all on function public.admin_update_profile(uuid, jsonb) from public, anon;
+grant execute on function public.admin_update_profile(uuid, jsonb) to authenticated;
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

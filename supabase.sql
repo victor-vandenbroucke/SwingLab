@@ -1125,6 +1125,52 @@ create trigger club_opvolger after delete on public.group_members for each row e
 revoke all on function public.club_van_mij(uuid), public.club_schild(uuid, text), public.club_naam(uuid, text), public.club_lid_weg(uuid, uuid), public.club_opvolger() from public, anon, authenticated;
 grant execute on function public.club_schild(uuid, text), public.club_naam(uuid, text), public.club_lid_weg(uuid, uuid) to authenticated;
 
+-- =====================================================================
+--  VERSIE 168: wie mag wat zien (goedgekeurd door Victor)
+-- =====================================================================
+-- Een open vriendverzoek geeft geen inzage meer in de ander. Wie het verzoek krijgt, mag wel zien wie het stuurt.
+create or replace function public.can_see(other uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select other = auth.uid()
+      or are_friends(auth.uid(), other)
+      or share_group(auth.uid(), other)
+      or exists (select 1 from friendships where requester = other and addressee = auth.uid());
+$$;
+
+-- Cijfers en scores: alleen van jezelf, van echte vrienden en van je clubgenoten.
+create or replace function public.can_see_stats(other uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select other = auth.uid() or are_friends(auth.uid(), other) or share_group(auth.uid(), other);
+$$;
+revoke all on function public.can_see_stats(uuid) from public, anon;
+grant execute on function public.can_see_stats(uuid) to authenticated;
+drop policy if exists stats_read on public.device_stats;
+create policy stats_read on public.device_stats for select to authenticated using (public.can_see_stats(user_id));
+drop policy if exists scores_read on public.scores;
+create policy scores_read on public.scores for select to authenticated using (public.can_see_stats(user_id));
+
+-- Naam en foto van wie jij een verzoek stuurde, meer niet: zo weet je nog aan wie.
+create or replace function public.mijn_verzoeken() returns table (id uuid, username text, display_name text, avatar_version integer)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.username, p.display_name, p.avatar_version
+  from friendships f join profiles p on p.id = f.addressee
+  where f.requester = auth.uid() and f.status = 'pending';
+$$;
+revoke all on function public.mijn_verzoeken() from public, anon;
+grant execute on function public.mijn_verzoeken() to authenticated;
+
+-- De lijst met profielfoto's is niet meer op te vragen. Een foto tonen blijft werken: dat gaat via haar eigen adres.
+drop policy if exists avatars_read on storage.objects;
+create policy avatars_read on storage.objects for select to authenticated
+  using (bucket_id = 'avatars' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+
+-- Kijk mee en Uitnodigen werkten niet: de rechten op deze twee tabellen ontbraken. Een spel is alleen zichtbaar voor vrienden.
+revoke all on public.rooms, public.invites from anon, authenticated;
+grant select, insert, update, delete on public.rooms to authenticated;
+grant select, insert, delete on public.invites to authenticated;
+drop policy if exists rooms_read on public.rooms;
+create policy rooms_read on public.rooms for select to authenticated using (host = auth.uid() or public.are_friends(auth.uid(), host));
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

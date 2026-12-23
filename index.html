@@ -2273,7 +2273,7 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 167</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 168</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2892,7 +2892,7 @@ function wisselEigenaar(uid) {
 }
 function sociaalLeeg() {
   CLOUD.others = []; CLOUD.profiles = {}; CLOUD.friends = []; CLOUD.incoming = []; CLOUD.outgoing = []; CLOUD.groups = []; CLOUD.members = []; CLOUD.challenges = []; CLOUD.syncedAt = 0;
-  PLAYING.map = {}; PLAYING.ids = null; PLAYING.at = 0; try { showLive(); $('pfInvites').innerHTML = ''; } catch (e) {}
+  PLAYING.map = {}; PLAYING.ids = null; PLAYING.at = 0; try { showLive(); UITN.rijen = []; UITN.at = 0; invTeken(); } catch (e) {}
 }
 var lastSettingsJson = JSON.stringify(data.settings);
 function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
@@ -6163,6 +6163,8 @@ function cloudLoadSocial() {
     CLOUD.incoming = fr.filter(function (f) { return f.status === 'pending' && f.addressee === me.id; }).map(function (f) { return f.requester; });
     CLOUD.outgoing = fr.filter(function (f) { return f.status === 'pending' && f.requester === me.id; }).map(function (f) { return f.addressee; });
     CLOUD.groups = r[2] || []; CLOUD.members = r[3] || []; CLOUD.challenges = r[4] || []; trDuels();
+    /* versie 168: van wie je verzoek nog moet aanvaarden, krijg je alleen naam en foto */
+    if (CLOUD.outgoing.length) return q(SB.rpc('mijn_verzoeken')).then(function (l) { if (ME === me) (l || []).forEach(function (p) { CLOUD.profiles[p.id] = CLOUD.profiles[p.id] || p; }); }, function () {});
   });
 }
 
@@ -6232,7 +6234,7 @@ function avatarHTML(p, big) {
   var ver = p && p.avatar_version, id = p && p.id, cfg = typeof sbConfig === 'function' ? sbConfig() : null;
   var sbUrl = cfg && cfg.url ? cfg.url.replace(/\/$/, '') : '';
   var url = ver > 0 && id && sbUrl ? sbUrl + '/storage/v1/object/public/avatars/' + id + '/avatar.jpg?v=' + ver : '';
-  return '<div class="avatar pfbadge' + (big ? ' big' : '') + '"' + (url ? ' style="background-image:url(&quot;' + esc(url) + '&quot;)"' : '') + '>' + (url ? '' : '<span>' + esc(initials(p && (p.username || p.display_name))) + '</span>') + '</div>';
+  return '<div class="avatar pfbadge' + (big ? ' big' : '') + '"' + (url ? ' style="background-image:url(&quot;' + esc(url) + '&quot;)"' : '') + '>' + (url ? '' : '<span>' + initials(p && (p.username || p.display_name)) + '</span>') + '</div>';
 }
 /* foto kiezen: in de browser verkleinen tot 150 x 150, als JPEG (kwaliteit 0,75), dan uploaden en het oude bestand overschrijven */
 function photoToBlob(file) {
@@ -6314,7 +6316,7 @@ function sendInvite(to) {
   if (!SB || !ME || !TVS || !TVS.code) return;
   q(SB.from('invites').insert({ from_user: ME.id, to_user: to, code: TVS.code, sport: data.settings.sport })).then(function () { meld('goed', 'Uitnodiging verstuurd'); }, function (e) { meldFout(e); });
 }
-var UITN = { at: 0 };
+var UITN = { at: 0, rijen: [] };
 function loadInvites(nu) {
   if (!SB || !ME || (!nu && Date.now() - UITN.at < 15000)) return; UITN.at = Date.now();
   q(SB.from('invites').select('id, from_user, code, sport, created_at').eq('to_user', ME.id).gte('created_at', new Date(Date.now() - 6 * 3600e3).toISOString()).order('created_at', { ascending: false })).then(function (rows) {
@@ -6324,10 +6326,12 @@ function loadInvites(nu) {
     return q(SB.from('rooms').select('code').in('code', rows.map(function (r) { return r.code; })).gte('created_at', new Date(Date.now() - 2 * 60000).toISOString())).then(function (km) {
       var open = {}; (km || []).forEach(function (k) { open[k.code] = 1; }); return rows.filter(function (r) { return open[r.code]; });
     });
-  }).then(function (rows) {
-    var box = $('pfInvites'); if (!box) return;
-    box.innerHTML = (rows || []).map(function (r) { return '<div class="vk-verzoek">' + avatarHTML(CLOUD.profiles[r.from_user]) + '<div class="vk-wie"><b>' + esc(nameOf(r.from_user)) + '</b><small>Speel je nu mee? ' + esc((SPORTS[r.sport] || {}).name || 'Een spel') + ' staat klaar.</small></div><div class="vk-knoppen"><button type="button" class="vk-b" data-join="' + esc(r.code) + '">Meedoen</button><button type="button" class="vk-b stil" data-inv-weg="' + esc(r.id) + '">Weigeren</button></div></div>'; }).join('');
-  }, function () {});
+  }).then(function (rows) { UITN.rijen = rows || []; invTeken(); }, function () {});
+}
+/* versie 168: apart tekenen, want de namen van je vrienden komen soms later binnen dan de uitnodiging */
+function invTeken() {
+  var box = $('pfInvites'); if (!box) return;
+  bdZet('pfInvites', (ME ? UITN.rijen : []).map(function (r) { return '<div class="vk-verzoek">' + avatarHTML(CLOUD.profiles[r.from_user]) + '<div class="vk-wie"><b>' + esc(nameOf(r.from_user)) + '</b><small>Speel je nu mee? ' + esc((SPORTS[r.sport] || {}).name || 'Een spel') + ' staat klaar.</small></div><div class="vk-knoppen"><button type="button" class="vk-b" data-join="' + esc(r.code) + '">Meedoen</button><button type="button" class="vk-b stil" data-inv-weg="' + esc(r.id) + '">Weigeren</button></div></div>'; }).join(''));
 }
 /* versie 115: de code blijft bewaard, ook als de app eerst even opnieuw laadt of uitleg toont. Verbinden gebeurt binnen je tik (nodig voor de bewegingssensor) */
 function joinWithCode(code) {
@@ -6551,7 +6555,7 @@ function bindBeheer() {
   });
 }
 function renderProfile() {
-  try { $('btnAdmin').hidden = !(ME && ME.profile && ME.profile.is_admin); loadInvites(); } catch (e) {}
+  try { $('btnAdmin').hidden = !(ME && ME.profile && ME.profile.is_admin); invTeken(); loadInvites(); } catch (e) {}
   var conf = !!sbConfig();
   $('pfNoConfig').hidden = conf;
   $('pfLoggedOut').hidden = !conf || !!ME || RECOVERING;
@@ -7435,8 +7439,8 @@ function bind() {
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-join]'); if (b) { joinWithCode(b.getAttribute('data-join')); return; }
     var w = e.target.closest && e.target.closest('[data-inv-weg]'); if (!w) return;
-    var rij = w.closest('.vk-verzoek'); if (rij) rij.remove();
-    SB.from('invites').delete().eq('id', w.getAttribute('data-inv-weg')).then(function () {}, function () {});
+    var iv = w.getAttribute('data-inv-weg'); UITN.rijen = UITN.rijen.filter(function (r) { return r.id !== iv; }); invTeken();
+    SB.from('invites').delete().eq('id', iv).then(function () {}, function () {});
   });
   bindBeheer();
   // klaar: alles bewaren (toestel en account) en sluiten
@@ -7579,7 +7583,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 167, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 168, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 renderHome();
 data.settings.onboarded = true;   // geen infoscherm meer bij de start
 

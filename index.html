@@ -2333,7 +2333,7 @@ html.vol,html.vol body{height:100vh;height:100lvh}
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 181</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 182</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2899,9 +2899,9 @@ function mergeDefaults(def, saved) {
   return out;
 }
 
-function load() {
+function load(leeg) {
   var raw = null;
-  try { raw = localStorage.getItem(KEY); } catch (e) {}
+  if (!leeg) try { raw = localStorage.getItem(KEY); } catch (e) {}
   var saved = null;
   if (raw) { try { saved = JSON.parse(raw); } catch (e) { saved = null; } }
   var d = mergeDefaults(DEFAULTS, saved);
@@ -2936,7 +2936,14 @@ var data = load();
 function wisselEigenaar(uid) {
   var oud = data.meta.owner;
   if (oud === uid) return;
-  if (!oud) { data.meta.owner = uid; saveLocal(); return; }
+  if (!oud) {
+    /* versie 182: stond hier al iets van dit account (de vorige speler verwijderde het zijne), neem dat dan terug; anders eerst ophalen, nooit met een lege lijst overschrijven */
+    var bew = null, los = data.stats;
+    try { bew = localStorage.getItem(KEY + '.' + uid); if (bew) localStorage.setItem(KEY, bew); } catch (e) { bew = null; }
+    if (bew) { data = load(); if (los.total) { delete los.wis; data.stats = combineStats([data.stats, los]); } data.settings.onboarded = true; lastSettingsJson = instJson(); instBasis(); }
+    else if (!data.stats.total) data.meta.haalRij = true;
+    data.meta.owner = uid; saveLocal(); return;
+  }
   clearTimeout(save._st); clearTimeout(cloudTimer); clearTimeout(PUSH.t); PUSH.last = '';
   var eigen = null;
   var gelukt = false;
@@ -2946,7 +2953,7 @@ function wisselEigenaar(uid) {
     if (eigen) localStorage.setItem(KEY, eigen); else localStorage.removeItem(KEY);
     gelukt = true;
   } catch (e) {}
-  data = gelukt ? load() : clone(DEFAULTS);   /* versie 180: opslag vol? Dan leeg beginnen, nooit met de slagen van de vorige speler */
+  data = load(!gelukt);   /* versie 180: opslag vol? Dan leeg beginnen, nooit met de slagen van de vorige speler */
   data.meta.owner = uid; data.settings.onboarded = true;
   if (!eigen) data.meta.haalRij = true;   /* eerst ophalen wat dit account hier al bewaarde, pas daarna zelf bewaren */
   lastSettingsJson = instJson(); instBasis(); saveLocal();
@@ -3293,9 +3300,9 @@ function vgMedailles(st, dagen, doelDagen, ander) {
     { id: 'trouw', rek: 10, ic: 'boom', naam: 'Trouwe speler', uit: 'Maanden waarin je minstens een keer speelde.', v: Object.keys(maanden).length, n: [1, 3, 6, 12, 24] }
   ];
   /* een trofee raak je nooit kwijt: het hoogste ooit blijft bewaard, ook als oude trainingen uit de lijst vallen of je SP zakt */
-  var hoog = ander ? ander.med : isObj(data.stats.med) ? data.stats.med : {}, nieuw = false;
+  var hoog = ander ? ander.med : isObj(data.stats.med) ? data.stats.med : {}, nieuw = false, wis = ander || !ME ? 0 : laatstGewist([data.stats].concat(CLOUD.others));
   lijst.forEach(function (m) {
-    var ooit = Math.max(+hoog[m.id] || 0, m.v); (ME && !ander ? CLOUD.others : []).forEach(function (o) { if (o && isObj(o.med)) ooit = Math.max(ooit, +o.med[m.id] || 0); });
+    var ooit = Math.max(+hoog[m.id] || 0, m.v); (ME && !ander ? CLOUD.others : []).forEach(function (o) { if (o && isObj(o.med) && (+o.wis || 0) >= wis) ooit = Math.max(ooit, +o.med[m.id] || 0); });
     if (/^(vroeg|laat|laptop|tref|beste|rang|doel|kast|winreeks|foutloos|vrienden|marathon)$/.test(m.id)) { if (ooit > (+hoog[m.id] || 0)) { hoog[m.id] = ooit; nieuw = true; } m.v = ooit; }
   });
   if (nieuw && !ander) { data.stats.med = hoog; saveLocal(); }
@@ -3368,7 +3375,7 @@ function trMaats() {
 }
 function trNiveaus(id, rijen) { var uit = {}; trLijst(id, rijen).forEach(function (m) { uit[m.id] = m.niv; }); return uit; }
 function trLijst(id, rijen) {
-  var med = {}; rijen.forEach(function (r) { if (isObj(r) && isObj(r.med)) Object.keys(r.med).forEach(function (k) { med[k] = Math.max(med[k] || 0, +r.med[k] || 0); }); });
+  var med = {}, wis = laatstGewist(rijen); rijen.forEach(function (r) { if (isObj(r) && isObj(r.med) && (+r.wis || 0) >= wis) Object.keys(r.med).forEach(function (k) { med[k] = Math.max(med[k] || 0, +r.med[k] || 0); }); });
   var s = combineStats(rijen), dagen = Object.keys(s.days).filter(function (k) { return s.days[k].s > 0; }).length;
   return vgMedailles(streaks(s.days), dagen, 0, { s: s, sp: +(CLOUD.profiles[id] || {}).swing_points || 0, med: med });
 }
@@ -4776,11 +4783,12 @@ function tvStartSession(code) {
     if (TVS === me && !(me.conn && me.conn.open)) tvFail('Verbinden lukt niet. Controleer de code en of je laptop en telefoon internet hebben.');
   }, 12000);
   peer.on('open', function () {
-    if (TVS !== me || me.conn) return;   /* versie 180: ook na opnieuw verbinden met de koppelserver komt 'open'. Je bent dan al verbonden met je laptop */
+    if (TVS !== me || (me.conn && me.conn.open)) return;   /* versie 180: ook na opnieuw verbinden met de koppelserver komt 'open'. Je bent dan al verbonden met je laptop */
+    if (me.conn) { var half = me.conn; me.conn = null; try { half.close(); } catch (e) {} }   /* versie 182: viel de koppelserver weg voor je laptop antwoordde, probeer het dan opnieuw */
     var c = peer.connect('swinglab-' + code.toLowerCase(), { serialization: 'json' });
     me.conn = c;
     c.on('open', function () {
-      if (TVS !== me) return;
+      if (TVS !== me || me.conn !== c) return;
       clearTimeout(me.timeout);
       tvSend(tvConfigMsg('hello'));
       window.addEventListener('devicemotion', tvOnMotion);
@@ -4796,7 +4804,7 @@ function tvStartSession(code) {
       setPlaying(TVS.code);   // vrienden zien dat je aan het spelen bent
     });
     c.on('data', tvOnData);
-    c.on('close', function () { if (TVS === me && (me.step !== 'busy' || me.open)) tvEnd('Verbinding weg. Je laptop is niet meer gekoppeld.'); });
+    c.on('close', function () { if (TVS === me && me.conn === c && (me.step !== 'busy' || me.open)) tvEnd('Verbinding weg. Je laptop is niet meer gekoppeld.'); });
   });
   peer.on('disconnected', function () { if (TVS === me && !peer.destroyed) setTimeout(function () { try { if (TVS === me && peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (e) {} }, 3000); });
   peer.on('error', function (err) {
@@ -6222,10 +6230,23 @@ function sessieOpnieuw() {
 window.addEventListener('online', function () { sessieOpnieuw(); if (ME && !ME.inst) cloudRefresh(); setTimeout(belRun, 1500); setTimeout(ronRun, 1500); });
 
 function laatstGewist(list) { return (list || []).reduce(function (m, r) { return Math.max(m, (isObj(r) && +r.wis) || 0); }, 0); }
+/* versie 182: wat je na het wissen nog sloeg op een ander toestel, blijft tellen: de dagen erna, en van die dag zelf de trainingen die later begonnen */
+function naWis(s, wis) {
+  if (!isObj(s) || (+s.wis || 0) >= wis) return s;
+  var uit = clone(DEFAULTS.stats), dag = dayKey(new Date(wis)); uit.wis = wis;
+  uit.sessions = (Array.isArray(s.sessions) ? s.sessions : []).filter(function (x) { return isObj(x) && x.t >= wis; });
+  Object.keys(isObj(s.days) ? s.days : {}).forEach(function (k) { if (k > dag && isObj(s.days[k])) uit.days[k] = { s: +s.days[k].s || 0, h: +s.days[k].h || 0 }; });
+  uit.sessions.forEach(function (x) {
+    if (dayKey(new Date(x.t)) === dag) { var d = uit.days[dag] || (uit.days[dag] = { s: 0, h: 0 }); d.s += +x.swings || 0; d.h += +x.hits || 0; }
+    uit.timeMs += +x.dur || 0; uit.perSport[x.sport] = (uit.perSport[x.sport] || 0) + (+x.swings || 0); uit.best[x.sport] = Math.max(uit.best[x.sport] || 0, +x.peak || 0);
+  });
+  Object.keys(uit.days).forEach(function (k) { uit.total += uit.days[k].s; uit.hits += uit.days[k].h; });
+  return uit;
+}
 /* Statistieken van alle toestellen samen (alleen voor weergave; schrijven gebeurt altijd in data.stats van dit toestel) */
 function combineStats(list) {
   var out = clone(DEFAULTS.stats), wis = laatstGewist(list);
-  if (wis) { out.wis = wis; list = list.filter(function (r) { return isObj(r) && (+r.wis || 0) >= wis; }); }   /* versie 180: gewist op een toestel is gewist op allemaal */
+  if (wis) { out.wis = wis; list = list.filter(isObj).map(function (r) { return naWis(r, wis); }); }   /* versie 180: gewist op een toestel is gewist op allemaal */
   list.forEach(function (raw) {
     var s = cleanStats(mergeDefaults(DEFAULTS.stats, JSON.parse(JSON.stringify(raw || {}))));
     out.total += s.total; out.hits += s.hits; out.timeMs += s.timeMs;
@@ -6281,21 +6302,29 @@ function cloudFail(e) {
   CLOUD.syncErr = (e && e.stage ? e.stage + ': ' : '') + msg;
   CLOUD.syncErr = 'je gegevens laden' + (/fetch|network|timeout|timed out|load failed|te lang/i.test(msg) ? ': geen verbinding. Controleer je internet' : ': log uit en opnieuw in');
 }
+/* versie 180: is het account sinds het openen van de app elders aangepast, neem dat dan over; alleen wat je hier intussen zelf koos blijft.
+   versie 182: ook vlak voor het bewaren, want de app kan dagen openstaan. Op een nieuw toestel wint je speler van het account altijd. */
+function instNeem(prof) {
+  var toen = Date.parse(prof.settings_updated_at || 0) || 0, rs = prof.settings;
+  if (!isObj(rs) || !Object.keys(rs).length || toen <= INST.at) return '';
+  var hier = instKaal(), nieuw = mergeDefaults(DEFAULTS.settings, rs), basis, zelf = false;
+  ['points', 'owned', 'sp', 'title'].forEach(function (k) { delete nieuw[k]; }); nieuw.onboarded = true; basis = clone(nieuw);
+  Object.keys(hier).forEach(function (k) {
+    if (JSON.stringify(hier[k]) === JSON.stringify(INST.basis[k]) || (k === 'avatar' && !INST.at && isObj(rs.avatar) && rs.avatar.gender)) return;
+    if (JSON.stringify(hier[k]) !== JSON.stringify(nieuw[k])) { nieuw[k] = hier[k]; zelf = true; }
+  });
+  ['points', 'owned', 'sp', 'title'].forEach(function (k) { if (data.settings[k] !== undefined) nieuw[k] = data.settings[k]; });
+  data.settings = nieuw; INST = { at: toen, basis: basis };
+  data.meta.settingsAt = zelf ? Math.max(Date.now(), toen + 1) : toen; lastSettingsJson = instJson(); saveLocal();
+  return zelf ? 'zelf' : 'account';
+}
 function cloudAfterLogin() {
   CLOUD.busy = true; CLOUD.syncErr = ''; renderProfile();
   cloudStep('profiel laden', q(SB.from('profiles').select('id, display_name, username, first_name, last_name, friend_code, settings, settings_updated_at, coins, swing_points, division, title, unlocked_items, avatar_version, is_admin').eq('id', ME.id).maybeSingle())).then(function (prof) {
     ME.profile = prof || { id: ME.id, display_name: 'Speler', settings: {}, settings_updated_at: new Date(0).toISOString() };
     // instellingen: de nieuwste versie wint
-    var remoteAt = Date.parse(ME.profile.settings_updated_at || 0) || 0, rs = ME.profile.settings || {};
-    /* versie 180: is het account sinds het openen van de app elders aangepast, neem dat dan over; alleen wat je hier intussen zelf koos blijft */
-    if (Object.keys(rs).length && remoteAt > INST.at) {
-      var hier = instKaal(), nieuw = mergeDefaults(DEFAULTS.settings, rs), zelf = false;
-      Object.keys(hier).forEach(function (k) { if (JSON.stringify(hier[k]) !== JSON.stringify(INST.basis[k])) { nieuw[k] = hier[k]; zelf = true; } });
-      data.settings = nieuw; data.settings.onboarded = true;
-      data.meta.settingsAt = zelf ? Date.now() : remoteAt; lastSettingsJson = instJson(); saveLocal();
-      ME.inst = true; if (zelf) cloudPushSettings();
-    } else { ME.inst = true; if ((data.meta.settingsAt || 0) > remoteAt) cloudPushSettings(); }
-    instBasis();
+    var hoe = instNeem(ME.profile); ME.inst = true;
+    if (hoe === 'zelf' || (!hoe && (data.meta.settingsAt || 0) > (Date.parse(ME.profile.settings_updated_at || 0) || 0))) cloudPushSettings();
     serverMirror(ME.profile);   // punten, SwingPoints en items komen van de server
     return cloudStep('statistieken', cloudSyncStats());
   }).then(function () { return cloudStep('vrienden en groepen', cloudLoadSocial()); })
@@ -6321,7 +6350,7 @@ function cloudSyncStats() {
   return eerst.then(function () { if (ME !== me) throw new Error('ander account'); return q(SB.from('device_stats').upsert({ user_id: me.id, device_id: DEVICE_ID, stats: data.stats, updated_at: new Date().toISOString() })); })
     .then(function () { return q(SB.from('device_stats').select('device_id, stats').eq('user_id', me.id).neq('device_id', DEVICE_ID)); })
     .then(function (rows) { if (ME === me) { CLOUD.others = (rows || []).map(function (r) { return r.stats; }); CLOUD.syncedAt = Date.now();
-      var w = laatstGewist(CLOUD.others); if (w > (+data.stats.wis || 0)) { data.stats = clone(DEFAULTS.stats); data.stats.wis = w; saveLocal(); cloudSoon(); } } });
+      var w = laatstGewist(CLOUD.others); if (w > (+data.stats.wis || 0) && !T && !TVS) { data.stats = naWis(data.stats, w); saveLocal(); cloudSoon(); } } });
 }
 function cloudPushStats() {
   if (!ME || !SB || data.meta.haalRij || data.meta.owner !== ME.id) return;
@@ -6334,9 +6363,15 @@ function cloudPushSettings() {
   if (!ME || !SB || !ME.inst) return;
   clearTimeout(PUSH.t);
   PUSH.t = setTimeout(function () {
-    var s = JSON.parse(JSON.stringify(data.settings)); delete s.points; delete s.owned; delete s.sp; delete s.title;
-    var js = JSON.stringify(s); if (js === PUSH.last) return; PUSH.last = js;
-    SB.from('profiles').update({ settings: s, settings_updated_at: new Date(data.meta.settingsAt || Date.now()).toISOString() }).eq('id', ME.id).then(function (r) { if (r && r.error) PUSH.last = ''; }, function () { PUSH.last = ''; });
+    var me = ME; if (!me || instJson() === PUSH.last) return;
+    q(SB.from('profiles').select('settings, settings_updated_at').eq('id', me.id).maybeSingle()).then(function (p) {
+      if (ME !== me) return;
+      var hoe = p ? instNeem(p) : '';
+      if (hoe) { renderHome(); if ($('view-settings').classList.contains('active')) renderSettings(); if (!$('avatarSheet').hidden) renderAvatarSheet(); }
+      if (hoe === 'account') { PUSH.last = instJson(); return; }
+      var s = instKaal(), at = Math.max(data.meta.settingsAt || Date.now(), INST.at + 1); PUSH.last = JSON.stringify(s); data.meta.settingsAt = at; saveLocal();   /* ook juist als de klok van een ander toestel voorloopt */
+      return q(SB.from('profiles').update({ settings: s, settings_updated_at: new Date(at).toISOString() }).eq('id', me.id)).then(function () { if (ME === me) INST = { at: at, basis: s }; });
+    }).then(null, function () { PUSH.last = ''; });
   }, 4000);
 }
 var cloudTimer = 0;
@@ -6384,14 +6419,20 @@ var RON = { bezig: false, t: 0, l: null, gemeld: false };
 function ronLijst() { if (!RON.l) { try { RON.l = JSON.parse(localStorage.getItem('swinglab.rondes') || '[]'); } catch (e) {} if (!Array.isArray(RON.l)) RON.l = []; } return RON.l.slice(); }
 function ronZet(l) { RON.l = l.slice(-40); try { if (l.length) localStorage.setItem('swinglab.rondes', JSON.stringify(RON.l)); else localStorage.removeItem('swinglab.rondes'); } catch (e) {} }
 function geenNet(e) { return navigator.onLine === false || /fetch|network|load failed|timeout|timed out|JWT/i.test(String((e && e.message) || '')); }
+/* versie 182: alleen een echt "nee" is meteen definitief (duel gesloten, foute score). Een storing blijft wachten, iets onbekends krijgt vijf kansen */
+function ronOp(e, it) {
+  if (geenNet(e) || !e || !e.code) return false;
+  if (/^23/.test(e.code) || (e.code === 'P0001' && !/logged_in|ingelogd/i.test(e.message || ''))) return true;
+  it.n = (it.n || 0) + 1; ronZet(ronLijst().map(function (x) { if (x.id === it.id) x.n = it.n; return x; })); return it.n >= 5;
+}
 function ronRun() {
   clearTimeout(RON.t); if (RON.bezig || !loggedIn()) return;
   var it = ronLijst().filter(function (x) { return x.uid === ME.id; })[0]; if (!it) return;
   RON.bezig = true;
   var bij = function (f) { ronZet(ronLijst().map(function (x) { if (x.id === it.id) f(x); return x; }).filter(function (x) { return x.row || x.ch; })); };
-  var stap = it.row ? q(SB.from('scores').insert(it.row)).then(function () { BD.cache = {}; }, function (e) { if (geenNet(e)) throw e; }).then(function () { bij(function (x) { x.row = null; }); }) : Promise.resolve();
-  stap.then(function () { return it.ch ? duelScore(it.ch, it.score).then(function () { bij(function (x) { x.ch = null; }); }, function (e) { if (geenNet(e)) throw e; bij(function (x) { x.ch = null; }); meldFout(e); }) : null; })
-    .then(function () { RON.bezig = false; RON.gemeld = false; ronRun(); }, function () { RON.bezig = false; if (it.ch && !RON.gemeld) { RON.gemeld = true; meld('duel', 'Geen internet', 'Je score wordt later verstuurd.'); } RON.t = setTimeout(ronRun, 30000); });
+  var stap = it.row ? q(SB.from('scores').insert(it.row)).then(function () { BD.cache = {}; }, function (e) { if (!ronOp(e, it)) throw e; }).then(function () { bij(function (x) { x.row = null; }); }) : Promise.resolve();
+  stap.then(function () { return it.ch ? duelScore(it.ch, it.score).then(function () { bij(function (x) { x.ch = null; }); }, function (e) { if (!ronOp(e, it)) throw e; bij(function (x) { x.ch = null; }); meldFout(e); }) : null; })
+    .then(function () { RON.bezig = false; RON.gemeld = false; ronRun(); }, function (e) { RON.bezig = false; if (it.ch && !RON.gemeld) { RON.gemeld = true; meld('duel', geenNet(e) ? 'Geen internet' : 'Nog niet verstuurd', 'Je score wordt later verstuurd.'); } RON.t = setTimeout(ronRun, 30000); });
 }
 function duelScore(ch, punten) {
   return q(SB.rpc('submit_challenge_score', { p_challenge: ch.id, p_score: punten })).then(function (c) {
@@ -7367,8 +7408,7 @@ function loadBoard() {
       var tot = {}, gewist = {}; ids.forEach(function (id) { tot[id] = 0; });
       (rows || []).forEach(function (r) { gewist[r.user_id] = Math.max(gewist[r.user_id] || 0, laatstGewist([r.stats])); });
       (rows || []).forEach(function (r) {
-        if (laatstGewist([r.stats]) < gewist[r.user_id]) return;
-        var days = (r.stats && r.stats.days) || {};
+        var days = (naWis(r.stats, gewist[r.user_id]) || {}).days || {};
         Object.keys(days).forEach(function (k) { if (keyToDate(k) >= ws) tot[r.user_id] = (tot[r.user_id] || 0) + ((days[k] && days[k].h) || 0); });
       });
       klaar(ids.map(function (id) { return { id: id, v: tot[id] || 0 }; }));
@@ -7854,7 +7894,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 181, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 182, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

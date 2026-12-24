@@ -1279,3 +1279,52 @@ returns void language sql security definer set search_path = public as $$
 $$;
 revoke all on function public.bericht_stand(uuid[], uuid[]) from public, anon;
 grant execute on function public.bericht_stand(uuid[], uuid[]) to authenticated;
+-- =====================================================================
+--  VERSIE 213: NIEUWS KOMT METEEN BINNEN (seintjes)
+-- =====================================================================
+-- De server geeft een seintje op het eigen kanaal van een speler (speler:<id>). Er staat alleen in welke soort nieuws het is, nooit de inhoud.
+create or replace function public.sein(p_wie uuid, p_wat text) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if p_wie is not null then perform realtime.send(jsonb_build_object('wat', p_wat), 'sein', 'speler:' || p_wie::text, true); end if;
+exception when others then null;   -- een seintje mag nooit een bericht of duel tegenhouden
+end $$;
+revoke all on function public.sein(uuid, text) from public, anon, authenticated;
+
+create or replace function public.sein_trigger() returns trigger language plpgsql security definer set search_path = '' as $$
+declare r record; w uuid;
+begin
+  if tg_op = 'DELETE' then r := old; else r := new; end if;
+  if tg_table_name = 'invites' then perform public.sein(r.to_user, 'bericht');
+  elsif tg_table_name = 'beheer_berichten' then
+    perform public.sein(r.user_id, 'beheer');
+    for w in select case when f.requester = r.user_id then f.addressee else f.requester end from public.friendships f where f.status = 'accepted' and r.user_id in (f.requester, f.addressee) loop perform public.sein(w, 'sociaal'); end loop;
+  elsif tg_table_name = 'friendships' then perform public.sein(r.requester, 'sociaal'); perform public.sein(r.addressee, 'sociaal');
+  elsif tg_table_name = 'challenges' then perform public.sein(r.challenger, 'sociaal'); perform public.sein(r.opponent, 'sociaal');
+  elsif tg_table_name = 'group_members' then
+    perform public.sein(r.user_id, 'sociaal');
+    for w in select m.user_id from public.group_members m where m.group_id = r.group_id and m.user_id <> r.user_id loop perform public.sein(w, 'sociaal'); end loop;
+  elsif tg_table_name = 'groups' then
+    for w in select m.user_id from public.group_members m where m.group_id = r.id loop perform public.sein(w, 'sociaal'); end loop;
+  end if;
+  return null;
+end $$;
+create or replace function public.sein_stand() returns trigger language plpgsql security definer set search_path = '' as $$
+declare w uuid;
+begin
+  for w in select distinct n.from_user from nieuw n loop perform public.sein(w, 'stand'); end loop;
+  return null;
+end $$;
+revoke all on function public.sein_trigger() from public, anon, authenticated;
+revoke all on function public.sein_stand() from public, anon, authenticated;
+
+drop trigger if exists sein_bericht on public.invites;           create trigger sein_bericht after insert on public.invites for each row execute function public.sein_trigger();
+drop trigger if exists sein_stand on public.invites;             create trigger sein_stand after update on public.invites referencing new table as nieuw for each statement execute function public.sein_stand();
+drop trigger if exists sein_beheer on public.beheer_berichten;   create trigger sein_beheer after insert on public.beheer_berichten for each row execute function public.sein_trigger();
+drop trigger if exists sein_vrienden on public.friendships;      create trigger sein_vrienden after insert or update or delete on public.friendships for each row execute function public.sein_trigger();
+drop trigger if exists sein_duels on public.challenges;          create trigger sein_duels after insert or update or delete on public.challenges for each row execute function public.sein_trigger();
+drop trigger if exists sein_leden on public.group_members;       create trigger sein_leden after insert or delete on public.group_members for each row execute function public.sein_trigger();
+drop trigger if exists sein_club on public.groups;               create trigger sein_club after update on public.groups for each row execute function public.sein_trigger();
+
+-- ieder luistert alleen op zijn eigen kanaal; er is geen regel om te sturen, dus dat kan alleen de server
+drop policy if exists sein_lezen on realtime.messages;
+create policy sein_lezen on realtime.messages for select to authenticated using (extension = 'broadcast' and (select realtime.topic()) = 'speler:' || (select auth.uid())::text);

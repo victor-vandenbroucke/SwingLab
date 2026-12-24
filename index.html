@@ -2421,7 +2421,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 202</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 203</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -5775,10 +5775,21 @@ function ptrTempo(dist) { return matchMedia('(prefers-reduced-motion: reduce)').
   var mo = new MutationObserver(sync);
   function watch() { Array.prototype.forEach.call(document.querySelectorAll('.backdrop'), function (el) { mo.observe(el, { attributes: true, attributeFilter: ['hidden'] }); }); sync(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
-  // aanraken buiten het venster (op de donkere laag) scrolt nooit het scherm eronder
+  /* aanraken buiten het venster (op de donkere laag) scrolt nooit het scherm eronder. Alles wat zelf kan scrollen mag wel, ook buiten een .sheet:
+     anders kun je op een iPhone niet vegen (zo ging het fout met het gesprek, versie 199 tot 202) */
+  var doel = null, mag = false;
+  function kanScrollen(el) {
+    if (el.closest && el.closest('.sheet')) return true;
+    for (; el && el !== document.body && el.nodeType === 1; el = el.parentNode) {
+      var s = getComputedStyle(el);
+      if ((/auto|scroll/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1) || (/auto|scroll/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 1)) return true;
+    }
+    return false;
+  }
+  document.addEventListener('touchstart', function () { doel = null; }, { passive: true });
   document.addEventListener('touchmove', function (e) {
-    if (!locked) return; var sh = e.target.closest && e.target.closest('.sheet');
-    if (!sh) e.preventDefault();
+    if (!locked) return; if (e.target !== doel) { doel = e.target; mag = kanScrollen(doel); }
+    if (!mag) e.preventDefault();
   }, { passive: false });
 })();
 /* ---------- niet inzoomen: geen dubbeltik-zoom en geen knijpzoom ---------- */
@@ -8231,7 +8242,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 202, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 203, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

@@ -1328,3 +1328,17 @@ drop trigger if exists sein_club on public.groups;               create trigger 
 -- ieder luistert alleen op zijn eigen kanaal; er is geen regel om te sturen, dus dat kan alleen de server
 drop policy if exists sein_lezen on realtime.messages;
 create policy sein_lezen on realtime.messages for select to authenticated using (extension = 'broadcast' and (select realtime.topic()) = 'speler:' || (select auth.uid())::text);
+
+-- =====================================================================
+--  VERSIE 216: METEEN ZIEN DAT IEMAND WEG IS (aanwezig op het kanaal zien:<id>)
+-- =====================================================================
+-- Wie iemands slagen mag zien (vrienden en clubgenoten), mag ook horen of die speler verbonden is. Aanwezig zijn kan alleen op je eigen kanaal.
+-- 'broadcast' staat erbij omdat Supabase dat eist om een kanaal te openen; sturen kan niemand, want daar is geen regel voor.
+drop policy if exists zien_lezen on realtime.messages;
+create policy zien_lezen on realtime.messages for select to authenticated using (
+  extension in ('broadcast', 'presence')
+  and case when (select realtime.topic()) ~ '^zien:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then public.can_see_stats(substr((select realtime.topic()), 6)::uuid) else false end);
+drop policy if exists zien_zetten on realtime.messages;
+create policy zien_zetten on realtime.messages for insert to authenticated with check (
+  extension = 'presence' and (select realtime.topic()) = 'zien:' || (select auth.uid())::text);

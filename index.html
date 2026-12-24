@@ -354,30 +354,75 @@ details[open] summary::after{transform:rotate(225deg)}
 .dots{display:flex;gap:16px;justify-content:center;margin-top:28px}
 .dots i{width:22px;height:22px;border-radius:50%;background:var(--track);transition:background .2s,transform .2s}
 .dots i.on{background:var(--lime);transform:scale(1.15)}
-.ana{margin:10px auto 0;width:100%;max-width:420px;text-align:center}
-.ana canvas{max-height:23vh;object-fit:contain}
-#train .t-stats{margin-top:6px}
-#train .ana-line{font-size:14px;margin-top:6px}
-#train .ana .textbtn{padding:4px 0;font-size:13px}
+
 #train{overflow-y:auto}
+/* ---------- VERSIE 208: meer te zien zonder laptop ---------- */
+#train>*{flex:none}#train>.t-staaf{flex:0 1 auto;min-height:0}   /* op een klein scherm geven de staven eerst plaats: scrollen kan hier niet */
+.t-soort{min-height:46px;margin-top:12px;text-align:center}
+.t-soort b{display:block;font-size:20px;font-weight:700;line-height:1.25}.t-soort small{display:block;margin-top:2px;font-size:14px;line-height:1.3;color:var(--ink2)}
+#train .t-stats{width:100%;max-width:420px;justify-content:space-between;gap:6px;margin:12px 0 14px}
+#train .t-stats div{flex:1 1 0;min-width:0}#train .t-stats b{font-size:26px}
+.t-stats .heet b{animation:t-hup .35s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes t-hup{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.t-kaart{box-sizing:border-box;width:100%;max-width:420px;margin:0 0 14px;padding:14px 16px 15px;text-align:left}
+.t-kk{display:flex;align-items:center;justify-content:space-between;min-height:24px;font-size:13px;font-weight:600;color:var(--ink2)}
+.t-kk button{margin:-8px -10px -8px 0;padding:10px;font-size:13px;font-weight:600;color:var(--ink2);background:none}
+.t-kaart>b{display:block;margin-top:3px;font-size:19px;font-weight:700;line-height:1.25}
+.t-kaart>small{display:block;margin-top:3px;font-size:14px;line-height:1.3;color:var(--ink2)}
+.t-stip{display:flex;gap:5px;margin-top:12px;height:8px}
+.t-stip i{flex:1 1 0;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.t-stip i.ok{background:var(--lime);transition:background .2s}
+.t-stip em{flex:1;border-radius:99px;background:var(--lime);transform-origin:left}
+.t-kaart.tijd .t-stip{background:color-mix(in srgb,var(--ink) 12%,transparent);border-radius:99px;overflow:hidden}
+.t-kaart.gehaald{animation:t-gehaald .5s cubic-bezier(.2,.9,.3,1.2)}.t-kaart.gehaald .t-kk{color:var(--ink)}
+@keyframes t-gehaald{0%{transform:scale(1)}40%{transform:scale(1.035)}100%{transform:scale(1)}}
+.t-staaf{position:relative;box-sizing:border-box;display:flex;align-items:flex-end;gap:4px;width:100%;max-width:420px;height:clamp(40px,9vh,86px);margin-bottom:14px}
+.t-staaf i{flex:1 1 0;min-width:2px;border-radius:5px;background:color-mix(in srgb,var(--ink) 20%,transparent)}
+.t-staaf i.ok{background:var(--lime)}
+#tStaaf i:last-child{animation:t-op .3s ease-out;transform-origin:bottom}
+@keyframes t-op{from{transform:scaleY(.2)}}
+.t-staaf span{position:absolute;left:0;right:0;border-top:2px dotted color-mix(in srgb,var(--ink) 32%,transparent)}
+#train.vrij .t-staaf{height:clamp(60px,20vh,180px)}
+@media (max-height:700px){#train{padding-bottom:calc(var(--sab) + 14px)}#train .t-soort{margin-top:8px}#train .t-stats{margin:8px 0 10px}.t-kaart{margin-bottom:10px;padding:11px 14px 12px}#train .hold{padding:15px}}
+@media (max-height:610px){#train .dial{width:min(50vw,27vh)!important}#train:not(.vrij) .t-staaf{display:none}#train .verdict{margin-top:4px;font-size:16px}#train .unit{margin-top:3px;font-size:14px}}
+/* gsm op zijn kant: meter links, de rest rechts */
+@media (orientation:landscape) and (max-height:500px){
+  #train:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;column-gap:26px;justify-items:center;align-items:center;align-content:start}
+  #train .t-head,#train .hold,#train .nosensor{grid-column:1/-1;max-width:none}#train .nosensor{grid-row:3;max-width:420px;z-index:5}
+  #train .dial{grid-column:1;grid-row:2/5;width:min(40vw,52vh)!important}
+  #train .t-soort{grid-column:2;grid-row:2;margin-top:2px;min-height:42px}#train .t-stats{grid-column:2;grid-row:3;margin:6px 0 8px}#train .t-kaart{grid-column:2;grid-row:4;margin:0}
+  #train .hold{grid-row:5;max-width:420px;padding:13px;margin-top:10px!important}
+  #train.vrij .t-staaf{grid-column:2;grid-row:4;height:70px;margin:0}
+}
+/* het venster vooraf, en het overzicht achteraf */
+#anaSheet .sheet{display:flex!important;flex-direction:column!important;overflow:hidden!important;max-height:92vh}
+#anaSheet .sheet-scroll{flex:0 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -4px;padding:4px 4px 2px}
+.tr-stem{margin:14px 0 0}.tr-stem small{margin-top:2px}
+#trainSheet h3{margin-top:16px}#trainSheet .hint{min-height:0}
+.kl-held{display:flex;flex-direction:column;align-items:center;gap:2px;margin:2px 0 16px;text-align:center}
+.kl-held b{font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:64px;line-height:1}
+.kl-held span{font-size:16px;font-weight:600}
+.kl-held em{margin-top:8px;padding:5px 12px;border-radius:99px;font-style:normal;font-size:13px;font-weight:600;color:var(--ink2);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.kl-held em.nieuw{background:var(--lime);color:var(--lime-ink)}
+.kl-vier{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 16px;text-align:center}
+.kl-vier b{display:block;font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:24px;line-height:1.1}
+.kl-vier span{display:block;margin-top:3px;font-size:12px;line-height:1.25;color:var(--ink2)}
+.kl-blok{padding:14px 16px}
+.kl-blok h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 12px!important;font-size:16px;font-weight:700;color:var(--ink)}
+.kl-blok h3 span{font-size:13px;font-weight:500;color:var(--ink2)}
+.kl-staaf{height:86px!important;max-width:none;gap:3px;margin:0}
+.kl-rij{display:grid;grid-template-columns:82px minmax(0,1fr) auto 62px;align-items:center;gap:10px;min-height:32px;font-size:15px}
+.kl-rij b{font-weight:700}.kl-rij span{text-align:right;font-size:14px;color:var(--ink2);white-space:nowrap}
+.kl-rij p{height:8px;margin:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}.kl-rij i{display:block;height:100%;border-radius:99px;background:var(--lime)}
+.kl-ef{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 0;padding-top:11px;border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent);font-size:14px;color:var(--ink2)}.kl-ef b{color:var(--ink)}
+.kl-weet{padding:4px 16px}
+.kl-weet div{display:flex;align-items:center;gap:12px;min-height:50px;padding:7px 0;font-size:15px;line-height:1.3}
+.kl-weet div+div{border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
+.kl-weet i{flex:none;display:flex;color:var(--ink2)}.kl-weet .li{width:22px;height:22px}
+.kl-knop{flex:0 0 auto;display:flex;gap:10px;padding-top:12px}.kl-knop .vk-b{flex:1;min-height:50px;font-size:16px}
+@media (max-width:359px){.kl-vier b{font-size:20px}.kl-rij{grid-template-columns:74px minmax(0,1fr) auto 58px;gap:8px;font-size:14px}#train .t-stats b{font-size:23px}#train .t-stats span{font-size:11px;white-space:nowrap}.t-kaart>b{font-size:17px}#train .hold{font-size:15px}}
+@media (max-height:640px){#trainSheet .sheet{padding-top:16px}#trainSheet .sheet-p{display:none}#trainSheet h3{margin-top:12px}#trainSheet .hint{font-size:13px;margin-top:6px;min-height:0!important}.tr-stem{margin-top:10px;padding:10px 16px}}
 #train #btnStop{position:sticky;bottom:0;margin-top:auto;z-index:6}
-.ana canvas,#anaCourt{display:block;width:100%;height:auto;border-radius:16px;background:#20242c}
-.ana-line{margin-top:10px;font-weight:700;font-size:15px}
-.ana-tip{margin-top:4px;font-size:14px;color:var(--ink2);min-height:1.2em}
-.ana-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
-.ana-grid div{padding:10px 6px;border-radius:14px;background:var(--surface);box-shadow:0 0 0 1px var(--line);text-align:center}
-.ana-grid b{display:block;font-family:var(--num);font-variation-settings:"wdth" 115;font-size:24px;font-weight:800}
-.ana-grid span{font-size:12px;color:var(--ink2)}
-.ana-grid small{font-size:14px;color:var(--ink2);font-weight:700}
-.ana-line{font-size:18px!important}
-.ana-tip b{display:inline-block;margin-bottom:2px;font-size:15px}
-.ana-tip .ana-in{color:#2fbf5b}.ana-tip .ana-out{color:#e5484d}.ana-tip .ana-net{color:#f08a33}
-.ana-legend{display:flex;gap:14px;justify-content:center;align-items:center;font-size:13px;color:var(--ink2);margin:8px 0 0}
-.ana-legend .lg{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
-.ana-legend .lg.in{background:#35e07a}.ana-legend .lg.net{background:#ffa22e}.ana-legend .lg.out{width:auto;height:auto;border-radius:0;color:#ff5050;font-weight:900;font-size:16px;line-height:1}
-.ana-row{margin:6px 0;font-size:14px;color:var(--ink2)}.ana-row b{color:var(--ink)}
-.ana-advice{color:var(--ink);font-weight:600}
-.ana-saved{margin-top:10px;font-size:13px;color:var(--ink2)}
 .lobbylist{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0 4px}
 .lobbylist span{padding:8px 12px;border-radius:12px;background:var(--track);font-size:14px;font-weight:600}
 .lobbylist span.host{box-shadow:inset 0 0 0 2px var(--lime)}
@@ -465,7 +510,7 @@ body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none
   background:radial-gradient(60% 40% at 90% 0%, color-mix(in srgb, var(--lime) 34%, transparent) 0%, transparent 70%),
              radial-gradient(70% 45% at 0% 35%, color-mix(in srgb, var(--lime) 18%, transparent) 0%, transparent 72%),
              radial-gradient(70% 40% at 100% 85%, rgba(120,200,255,.20) 0%, transparent 72%), var(--bg)}
-.card,.today,details,.sheet,.facts,.items button,.rk-opts button,.rk-sw button,.chips button,.lobbylist span,.brow,.adcard,.mainmodes button,.urlbox,.keypad button,.codeboxes span,.ana-grid div,.tv-step,.iostip{
+.card,.today,details,.sheet,.facts,.items button,.rk-opts button,.rk-sw button,.chips button,.lobbylist span,.brow,.adcard,.mainmodes button,.urlbox,.keypad button,.codeboxes span,.tv-step,.iostip{
   background-color:var(--lg2-tint)!important;background-image:var(--lg2-fill)!important;
   border:1px solid var(--lg2-rand)!important;box-shadow:var(--lg2-rim),0 10px 28px -16px rgba(0,14,44,.35)!important;
   -webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%)}
@@ -547,7 +592,6 @@ img,canvas,video,iframe{border-radius:inherit}
 .sumgrid b{display:block;font-family:var(--num);font-variation-settings:"wdth" 115;font-size:28px;font-weight:800;line-height:1.1}
 .sumgrid span{font-size:13px;color:var(--ink2)}
 
-#train .ana,#tCourt,#tAnaLine,#tAnaTip,#tRecal{display:none!important}
 
 /* ===== versie 53: strakker glas (minder aanwezig), ruimte binnenin, sportieve letters, game feel ===== */
 :root{--ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;--num:"Archivo","Arial Narrow",system-ui,sans-serif;
@@ -555,8 +599,8 @@ img,canvas,video,iframe{border-radius:inherit}
   --lg2-rand:rgba(255,255,255,.75);--lg2-rim:inset 1px 1px 0 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.25)}
 @media (prefers-color-scheme:dark){:root{--lg2-tint:rgba(28,30,36,.78);--lg2-fill:linear-gradient(160deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.03) 50%,rgba(255,255,255,.02) 100%);--lg2-rand:rgba(255,255,255,.09);--lg2-rim:inset 1px 1px 0 0 rgba(255,255,255,.14)}}
 body{font-family:var(--ui)}
-.num,.sumgrid b,.ana-grid b,#todayHits,.facts b,#coinChip,.brow .val,.rank b,#rankBig,.tv-speed,.bigspeed{font-family:var(--num)!important;font-weight:800!important;letter-spacing:.01em}
-.card,.today,details,.facts,.items button,.rk-opts button,.rk-sw button,.chips button,.brow,.adcard,.mainmodes button,.ana-grid div,.tv-step,.sumgrid div,.gcard{
+.num,.sumgrid b,#todayHits,.facts b,#coinChip,.brow .val,.rank b,#rankBig,.tv-speed,.bigspeed{font-family:var(--num)!important;font-weight:800!important;letter-spacing:.01em}
+.card,.today,details,.facts,.items button,.rk-opts button,.rk-sw button,.chips button,.brow,.adcard,.mainmodes button,.tv-step,.sumgrid div,.gcard{
   -webkit-backdrop-filter:blur(14px) saturate(150%)!important;backdrop-filter:blur(14px) saturate(150%)!important;box-shadow:var(--lg2-rim),0 6px 18px -12px rgba(0,14,44,.28)!important}
 /* ruimte binnen elk glazen blok */
 .sumgrid div{padding:16px 18px!important}.facts>div,.facts>*{padding:12px 16px}.card{padding:16px 18px}.today{padding:18px}
@@ -1110,7 +1154,6 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
 @media (max-height:640px){#avatarSheet .avstage{height:26vh!important;min-height:0!important}}
 /* training zonder laptop: de meter groter en in het midden */
 #train .dial{width:min(66vw,32vh,300px)}
-#train .t-stats{margin:14px 0}
 /* rankingkeuze */
 #rankOptsTxt{display:flex;flex-direction:column;align-items:center;gap:4px;margin:14px 0 4px!important;padding:18px 16px;border-radius:20px;background:color-mix(in srgb,var(--lime) 12%,transparent);text-align:center;color:var(--ink)}
 #rankOptsTxt b{font-size:18px}#rankOptsTxt small{font-size:13px;color:var(--ink2);line-height:1.4}
@@ -1153,7 +1196,7 @@ body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto
     --kuil:rgba(0,0,0,.24);
   }
   /* bovenop */
-  .card,.today,.facts,.sumgrid div,.gcard,.adcard,.ana-grid div,.divprog,.gate-in,.update,.manual,#rankSheet .rk-kop{box-shadow:var(--lg2-rim),var(--op)!important}
+  .card,.today,.facts,.sumgrid div,.gcard,.adcard,.divprog,.gate-in,.update,.manual,#rankSheet .rk-kop{box-shadow:var(--lg2-rim),var(--op)!important}
   .items button,.rk-opts button,.rk-sw button,.chips button,.mainmodes button,.avcats button,.pill,.pf-act,.xbtn,.dd,.av-coins,.brow,#view-profile .pf-code,#view-profile #meLogout,#view-profile #meDelete,.pfbadge{box-shadow:0 5px 11px -5px rgba(0,0,0,.6)!important}
   .coins,.sportbar button{border:0;box-shadow:inset 0 0 0 1.5px var(--c,transparent),0 5px 11px -5px rgba(0,0,0,.6)}
   /* knoppen: effen kleur met een schaduw eronder, geen glans en geen gekleurde gloed */
@@ -2476,7 +2519,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 207</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 208</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2628,17 +2671,22 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
     </div>
   </div>
 
+  <div class="t-soort" id="tSoort"></div>
+
   <div class="t-stats">
     <div><b id="tSwings">0</b><span>slagen</span></div>
     <div><b id="tHits">0</b><span>goed</span></div>
+    <div id="tReeksVak"><b id="tReeks">0</b><span>na elkaar</span></div>
     <div><b id="tBest">0</b><span>record km/u</span></div>
   </div>
 
-  <div class="ana" id="tAna">
-    <canvas id="tCourt" width="680" height="560" aria-label="Terrein met waar je ballen landen"></canvas>
-    <div class="ana-line" id="tAnaLine">Maak een slag</div>
-    <div class="ana-tip" id="tAnaTip"></div>
+  <div class="ad-kaart t-kaart" id="tKaart" aria-live="polite">
+    <div class="t-kk"><span id="tKaartNr"></span><button type="button" id="tAnders">Andere</button></div>
+    <b id="tKaartWat"></b><small id="tKaartTip"></small>
+    <div class="t-stip" id="tKaartN" role="img"></div>
   </div>
+
+  <div class="t-staaf" id="tStaaf" aria-hidden="true"></div>
 
   <div class="nosensor" id="noSensor" hidden>
     Geen bewegingssensor gevonden. Open SwingLab op je telefoon om echt te trainen.
@@ -2860,13 +2908,8 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
 <div class="backdrop" id="anaSheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="anaTitle">
     <div class="rk-top"><h2 id="anaTitle">Je training</h2><button type="button" class="rk-x" id="anaClose" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-    <div class="sportbadge" id="anaSport">Padel</div>
-    <p class="sheet-p">Zo zouden je ballen geland zijn, berekend uit de stand van je racket bij elke slag.</p>
-    <canvas id="anaCourt" width="680" height="620" aria-label="Al je slagen op het terrein"></canvas>
-    <p class="ana-legend"><span class="lg in"></span>binnen <span class="lg out">×</span>uit <span class="lg net"></span>in het net</p>
-    <div class="ana-grid" id="anaStats"></div>
-    <p class="sheet-p" id="anaTip"></p>
-
+    <div class="sheet-scroll"><div id="klIn"></div></div>
+    <div class="kl-knop"><button type="button" class="vk-b stil" id="klDicht">Klaar</button><button type="button" class="vk-b" id="klNog">Nog eens</button></div>
   </div>
 </div>
 
@@ -2897,12 +2940,20 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="trTitle">
     <div class="rk-top"><h2 id="trTitle">Train zonder laptop</h2><button type="button" class="rk-x" id="trClose" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
     <p class="sheet-p">Alleen je telefoon: je hoort elke goede slag.</p>
-    <h3 id="lblMode">Modus</h3>
+    <h3 id="lblVorm">Wat wil je doen?</h3>
+    <div class="seg" role="group" aria-labelledby="lblVorm" id="segVorm">
+      <button type="button" data-vorm="opdracht">Opdrachten</button>
+      <button type="button" data-vorm="minuut">1 minuut</button>
+      <button type="button" data-vorm="vrij">Vrij</button>
+    </div>
+    <p class="hint" id="vormHint"></p>
+    <h3 id="lblMode">Hoe wil je slaan?</h3>
     <div class="seg" role="group" aria-labelledby="lblMode" id="segMode">
       <button type="button" data-mode="power">Kracht</button>
       <button type="button" data-mode="control">Controle</button>
     </div>
     <p class="hint" id="modeHint"></p>
+    <label class="toggle tr-stem" id="stemRij"><span>Stem<small>Zegt je snelheid en je opdracht</small></span><span class="sw"><input type="checkbox" id="setStem"><span></span></span></label>
     <button type="button" class="start" id="btnStart">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
       Start training
@@ -3017,7 +3068,7 @@ function clone(o) { return JSON.parse(JSON.stringify(o)); }
 function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
 
 var DEFAULTS = {
-  settings: { points: 0, owned: [], avatars: {}, career: {}, sport: 'padel', mode: 'power', goal: 100, sound: true, vibrate: true, onboarded: false, hand: 'right', level: 'normaal', drills: { padel: 'basis', tennis: 'basis', pickleball: 'basis' }, match: { mode: 'train', team: 'samen', bots: 'normaal', length: 'kort', tennis: 'enkel', deuce: 'golden' }, thresholds: clone(DEFAULT_THRESHOLDS) },
+  settings: { points: 0, owned: [], avatars: {}, career: {}, sport: 'padel', mode: 'power', goal: 100, sound: true, vibrate: true, onboarded: false, hand: 'right', level: 'normaal', drills: { padel: 'basis', tennis: 'basis', pickleball: 'basis' }, match: { mode: 'train', team: 'samen', bots: 'normaal', length: 'kort', tennis: 'enkel', deuce: 'golden' }, solo: { vorm: 'opdracht', stem: true }, thresholds: clone(DEFAULT_THRESHOLDS) },
   meta: { settingsAt: 0 },
   stats: { total: 0, hits: 0, timeMs: 0, perSport: { padel: 0, tennis: 0, pickleball: 0 }, best: { padel: 0, tennis: 0, pickleball: 0 }, days: {}, sessions: [] }
 };
@@ -3321,6 +3372,8 @@ function renderHome() {
     b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === s.mode));
   });
   $('modeHint').textContent = MODE_HINTS[s.mode][s.sport];
+  var vorm = SOLO_VORM[s.solo.vorm] ? s.solo.vorm : 'opdracht'; $('vormHint').textContent = SOLO_VORM[vorm][1]; $('setStem').checked = s.solo.stem; $('stemRij').hidden = !stemKan();
+  Array.prototype.forEach.call(document.querySelectorAll('#segVorm button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-vorm') === vorm)); });
 }
 
 /* ---------- Weergave: Voortgang ---------- */
@@ -3640,7 +3693,7 @@ function renderStats() {
   $('vgSes').hidden = !ses.length;
   $('sessionList').innerHTML = toon.map(function (x) {
     var p = x.swings ? Math.min(100, Math.round(x.hits / x.swings * 100)) : 0, rec = x.peak > 0 && x.peak === s.best[x.sport];
-    return '<div class="vg-ses" style="--sc:' + (SPORT_COL[x.sport] || 'var(--lime)') + '"><i class="vg-ring" style="--pct:' + p + '%"><u>' + p + '%</u></i><div class="vk-wie"><b>' + esc((SPORTS[x.sport] || {}).name || 'Training') + (x.mode === 'tv' ? ' met laptop' : x.mode === 'control' ? ', controle' : ', kracht') + '</b><small>' + vgWanneer(x.t) + '</small><small>' + fmt(x.hits) + ' van ' + fmt(x.swings) + ' goed</small></div><div class="vg-top"><b>' + fmt(x.peak || 0) + '</b><small>' + (rec ? 'record' : 'km/u') + '</small></div></div>';
+    return '<div class="vg-ses" style="--sc:' + (SPORT_COL[x.sport] || 'var(--lime)') + '"><i class="vg-ring" style="--pct:' + p + '%"><u>' + p + '%</u></i><div class="vk-wie"><b>' + esc((SPORTS[x.sport] || {}).name || 'Training') + (x.mode === 'tv' ? ' met laptop' : x.vorm === 'minuut' ? ', 1 minuut' : x.vorm === 'opdracht' ? ', opdrachten' : x.mode === 'control' ? ', controle' : ', kracht') + '</b><small>' + vgWanneer(x.t) + '</small><small>' + fmt(x.hits) + ' van ' + fmt(x.swings) + ' goed</small></div><div class="vg-top"><b>' + fmt(x.peak || 0) + '</b><small>' + (rec ? 'record' : 'km/u') + '</small></div></div>';
   }).join('') + (!VG.alles && ses.length > 3 ? '<button type="button" class="bd-alles" data-vgalles="1">Toon meer trainingen</button>' : '');
 
   $('vgTot').hidden = !s.total;
@@ -3710,7 +3763,7 @@ var HP = { cat: '', lijst: [
   ['app', 'De app', [
     ['Hoe begin ik?', ['Kies je sport op <b>Vandaag</b>.', 'Tik op <b>Train zonder laptop</b> of <b>Speel met laptop/computer</b>.', 'Geef toestemming voor de bewegingssensoren.']],
     ['Hoe zet ik SwingLab op mijn beginscherm?', ['<b>iPhone</b>: open SwingLab in Safari, tik op <b>Delen</b> en dan op <b>Zet op beginscherm</b>.', '<b>Android</b>: open het menu van Chrome en kies <b>Toevoegen aan startscherm</b>.']],
-    ['Hoe train ik zonder laptop?', ['Tik op <b>Train zonder laptop</b> en houd je telefoon vast als een racket.', '<b>Kracht</b>: elke slag boven je drempel telt.', '<b>Controle</b>: blijf tussen twee snelheden.']],
+    ['Hoe train ik zonder laptop?', ['Tik op <b>Train zonder laptop</b> en houd je telefoon vast als een racket.', 'Kies <b>Opdrachten</b>, <b>1 minuut</b> of <b>Vrij</b>.', '<b>Kracht</b>: elke slag boven je drempel telt.', '<b>Controle</b>: blijf tussen twee snelheden.', 'Met <b>Stem</b> aan hoor je je snelheid en je opdracht, zo hoef je niet te kijken.']],
     ['Wat is mijn dagdoel?', ['Het aantal goede slagen dat je per dag wilt halen.', 'Je kiest het zelf bovenaan bij <b>Instellingen</b>.']],
     ['Hoe krijg ik een nieuwe versie?', ['Er verschijnt vanzelf een kaartje. Tik op <b>Activeren</b>.', 'Niets te zien? Sluit de app helemaal en open ze opnieuw.']]
   ]],
@@ -4342,7 +4395,7 @@ function showInstall(next) { afterInstall = next; $('installSheet').hidden = fal
 function startTraining() {
   if (needsInstall()) { showInstall(startTraining); return; }
   if (needsCleanReload()) { cleanReload('train'); return; }
-  unlockAudio(); // moet binnen de tik gebeuren
+  unlockAudio(); stemOpen(); // moet binnen de tik gebeuren
   requestMotion().then(function (res) {
     if (res === 'denied') {
       meld('gsm', 'Beweging staat uit', 'Sluit SwingLab af, open opnieuw en kies Sta toe.', 7000);
@@ -4356,19 +4409,22 @@ function beginSession(hasMotionApi) {
   var s = data.settings;
   T = { sport: s.sport, mode: s.mode, th: s.thresholds[s.sport], radius: SPORTS[s.sport].radius,
         start: Date.now(), pending: null, swings: 0, hits: 0, peak: 0, sumPeak: 0, live: 0, gotSensor: false, raf: 0, wake: null, timer: 0, noSensorTimer: 0,
-        shots: [], R: null, Rhist: [], yaw: null };
+        vorm: SOLO_VORM[s.solo.vorm] ? s.solo.vorm : 'opdracht', log: [], oriHist: [], oriLag: null, kent: false, hitAt: -1e9, reeks: 0, topReeks: 0, rec: false, af: [],
+        od: null, odT: 0, gehad: {}, gehaald: 0, m0: 0, m1: 0, nog: 60, over: false, recMin: 0 };
   detector.reset();
   window.addEventListener('deviceorientation', soloOrient);
-  drawCourtTop($('tCourt'), T.sport, [], null, false);
-  $('tAnaLine').textContent = 'Maak een slag'; $('tAnaTip').textContent = 'Hier zie je waar je bal zou landen, berekend uit de stand van je racket.';
+  T.recMin = soloRecord('min_' + T.sport, 0);
+  $('tSoort').innerHTML = ''; $('tReeks').textContent = '0'; $('tReeksVak').className = ''; $('tKaart').hidden = T.vorm === 'vrij'; $('tKaart').classList.remove('gehaald'); $('tKaart').classList.toggle('tijd', T.vorm === 'minuut'); soloGrafiek();
+  $('train').classList.toggle('vrij', T.vorm === 'vrij');
+  if (T.vorm === 'opdracht') { odZet(odKies()); zeg(T.od.wat); } else if (T.vorm === 'minuut') T.minT = setInterval(minTik, 100);
 
   $('tLabel').innerHTML = '<b>' + SPORTS[T.sport].name + '</b>, ' + (T.mode === 'control' ? 'controle' : 'kracht');
   $('tSpeed').textContent = '–';
-  $('tUnit').textContent = 'km/u, laatste slag';
+  $('tUnit').textContent = 'km/u';
   $('tVerdict').textContent = 'Maak een slag';
   $('tSwings').textContent = '0'; $('tHits').textContent = '0';
   $('tBest').textContent = fmt(data.stats.best[T.sport] || 0);
-  $('tTime').textContent = '0:00';
+  $('tTime').textContent = '0:00'; if (T.vorm === 'minuut') minTeken();
   $('noSensor').hidden = true;
   setDialMark();
   $('train').hidden = false;
@@ -4401,7 +4457,7 @@ function drawLive() {
 }
 
 function updateClock() {
-  if (!T) return;
+  if (!T) return; if (T.vorm === 'minuut') return; odTijd(performance.now());
   var sec = Math.floor((Date.now() - T.start) / 1000);
   $('tTime').textContent = Math.floor(sec / 60) + ':' + pad2(sec % 60);
 }
@@ -4432,6 +4488,7 @@ function feed(v, t, dTurn) {
    en laten we vallen als er binnen die tijd een snellere slag volgt. */
 var BACKSWING_MS = 700;
 function onSwing(ev) {
+  if (T.over) return;
   ev.peak = Math.round(ev.peak);
   ev.at = performance.now();
   if (T.pending) {
@@ -4450,11 +4507,12 @@ function onSwing(ev) {
 
 function showSwing(ev) {
   var peak = ev.peak, st = data.stats;
-  var isRecord = peak > (st.best[T.sport] || 0);
+  if (soloTerug(ev)) return;   /* de info van je goede slag blijft staan */
+  var isRecord = ev.rec = peak > (st.best[T.sport] || 0);
   var dial = $('dial');
   dial.classList.remove('hit', 'fast'); void dial.offsetWidth;
   if (ev.result === 'hit') {
-    playHit(T.sport, T.mode === 'power' ? peak / T.th.power : 1);
+    playHit(T.sport, T.mode === 'power' ? peak / T.th.power : 1); playReeks(T.reeks + 1);
     buzz(25);
     dial.classList.add('hit');
     $('tVerdict').textContent = isRecord ? 'Nieuw record' : 'Goed';
@@ -4469,6 +4527,7 @@ function showSwing(ev) {
 }
 
 function commitSwing(ev) {
+  if (soloTerug(ev)) return;   /* versie 208: teruggaan naar de wachthouding telt niet als slag */
   var peak = ev.peak, k = dayKey(), st = data.stats;
   T.swings++; T.sumPeak += peak; if (peak > T.peak) T.peak = peak;
   st.total++; st.perSport[T.sport] = (st.perSport[T.sport] || 0) + 1;
@@ -4476,195 +4535,232 @@ function commitSwing(ev) {
   st.days[k].s++;
   if (peak > (st.best[T.sport] || 0)) st.best[T.sport] = peak;
   if (ev.result === 'hit') { T.hits++; st.hits++; st.days[k].h++; if (!metAccount() || T.hits <= 300) data.settings.points = (data.settings.points || 0) + 10; }
-  try { var an = analyzeShot(ev); T.shots.push(an); renderShotLine(an); drawCourtTop($('tCourt'), T.sport, T.shots, an, false); } catch (e) {}
+  var sw = { p: peak, r: ev.result, rec: !!ev.rec, s: '', e: '', reeks: 0 };
+  if (ev.result === 'hit') {
+    T.hitAt = ev.at; sw.reeks = ++T.reeks; T.topReeks = Math.max(T.topReeks, T.reeks); if (sw.rec) T.rec = true;
+    if (T.vorm === 'minuut' && !T.m1) T.m1 = performance.now() + 6e4;
+  } else T.reeks = 0;
+  T.log.push(sw); soloGrafiek();
+  /* de stand van je gsm komt iets later binnen dan de slag: even wachten, dan weten we of het een forehand of backhand was */
+  if (ev.result === 'hit') { var S = T, taak = function () { clearTimeout(tt); if (T === S) soloAf(sw, ev); }, tt = setTimeout(taak, 140); T.af.push(taak); if (T.af.length > 4) T.af.shift(); } else soloAf(sw, ev);
+  if (T.vorm === 'minuut') minTeken();
+  var rv = $('tReeksVak'); $('tReeks').textContent = T.reeks; rv.className = ''; if (T.reeks > 2) { void rv.offsetWidth; rv.className = 'heet'; }
   $('tSwings').textContent = T.swings;
   $('tHits').textContent = T.hits;
   $('tBest').textContent = fmt(st.best[T.sport]);
   save();
 }
 
-/* ---------- Analyse van je slagen bij een training zonder tv ----------
-   Uit de stand van je gsm op het moment van de slag: forehand of backhand, de stand van het blad (richting en hoogte)
-   en de zwaairichting. Daarmee berekenen we de baan van de bal (zwaartekracht, luchtweerstand, het net) en waar hij landt. */
-var SOLO_COURT = {
-  padel:      { L: 20, W: 10, net: 0.88, post: 0.92, glass: true, P: 1.6, K: 1.0, court: '#1d56b2', out: '#2a2f38' },
-  tennis:     { L: 23.77, W: 10.97, Ws: 8.23, net: 0.914, post: 1.07, P: -0.5, K: 1.15, court: '#2356a2', out: '#4a87c9' },
-  pickleball: { L: 13.41, W: 6.1, net: 0.86, post: 0.914, P: 0.3, K: 0.65, kitchen: 2.13, court: '#2a5fae', out: '#2f6abb', kit: '#f08a33' }
+/* ---------- versie 208: meer te zien en te doen zonder laptop ----------
+   Je hebt je gsm vast als racket en kijkt dus niet de hele tijd: daarom hoor je ook wat er gebeurt (stem en tonen).
+   Forehand, backhand, smash en effect komen uit de stand van je gsm. Waar het net staat weten we hier niet, dus geen richting of landing. */
+var SOLO_VORM = {
+  opdracht: ['Opdrachten', 'Telkens een nieuwe opdracht, en ze worden stilaan moeilijker.'],
+  minuut: ['1 minuut', 'Zoveel mogelijk goede slagen in 60 seconden. De klok start bij je eerste goede slag.'],
+  vrij: ['Vrij', 'Gewoon slaan, zo lang je wil.']
 };
+var SOORT_TXT = { fh: 'Forehand', bh: 'Backhand', smash: 'Smash' }, EFFECT_TXT = { topspin: 'topspin', slice: 'slice', lob: 'hoge bal' };
 function soloOrient(e) {
-  if (!T || e.alpha == null) return;
-  var R = rotMat(e.alpha, e.beta, e.gamma), now = performance.now();
-  T.R = R; T.Rhist.push({ t: now, R: R }); if (T.Rhist.length > 60) T.Rhist.shift();
+  if (!T || e.beta == null) return;
+  T.oriHist.push({ t: performance.now(), R: rotMat(e.alpha, e.beta, e.gamma) }); if (T.oriHist.length > 90) T.oriHist.shift();
 }
-function soloRAt(t) { var hh = T.Rhist; for (var i = hh.length - 1; i >= 0; i--) if (hh[i].t <= t) return hh[i]; return hh[hh.length - 1] || null; }
-function soloV(sp, kmh) { return clampNum((kmh * sp.K + 11) / 3.6, 4, 42); }
-function soloNetTop(sp, x) { var hw = sp.W / 2 + 0.3, u = clampNum(x / hw, -1, 1); return sp.post - (sp.post - sp.net) * (1 - u * u); }
-function soloHeightAtNet(sp, p, kmh, el) {
-  var nY = sp.L / 2, v = soloV(sp, kmh), e = el * Math.PI / 180, vy = v * Math.cos(e), vz = v * Math.sin(e), y = p[1], z = p[2], dt = 1 / 120;
-  for (var t = 0; t < 4; t += dt) { var s = Math.sqrt(vy * vy + vz * vz); vy -= 0.022 * s * vy * dt; vz -= (9.81 + 0.022 * s * vz) * dt; y += vy * dt; z += vz * dt; if (y >= nY) return z; if (z <= 0) return -1; }
-  return -1;
+/* y = waar de racketkop wijst, v = waar hij naartoe beweegt. Samen geven ze de as waar je rond draait:
+   recht omhoog is een forehand (rechtshandig), recht omlaag een backhand, en plat met het racket omhoog een smash */
+function soloSoort(ev) {
+  var rk = T && T.oriHist.length > 3 ? tvRacketAt(ev.tPeak, T) : null; if (!rk || !rk.v) return null;
+  var R = rk.R, y = [R[1], R[4], R[7]], v = rk.v, draai = y[0] * v[1] - y[1] * v[0], uit = { s: '', e: '' };
+  if (y[2] > 0.35 && Math.abs(draai) < 0.5) { uit.s = 'smash'; return uit; }
+  if (Math.abs(draai) >= 0.2) uit.s = (draai > 0) === (data.settings.hand !== 'left') ? 'fh' : 'bh';
+  /* effect: zwaai je steiler omhoog dan je blad staat, dan is het topspin, omgekeerd slice. Blad open en omhoog: een hoge bal (zelfde grens als op het grote scherm) */
+  var z = [R[2], R[5], R[8]]; if (z[0] * v[0] + z[1] * v[1] < 0) z = [-z[0], -z[1], -z[2]];
+  var g = function (x) { return Math.asin(clampNum(x, -1, 1)) * 180 / Math.PI; }, blad = g(z[2]), pad = g(v[2]) - LIFT_NEUTRAL;
+  uit.e = 0.6 * blad + 0.4 * pad >= 28 ? 'lob' : pad - blad > 16 ? 'topspin' : pad - blad < -16 ? 'slice' : 'vlak'; return uit;
 }
-function soloNeutral(sp, p, kmh) { var lo = -30, hi = 45, need = sp.net + 0.8; for (var k = 0; k < 18; k++) { var mid = (lo + hi) / 2; if (soloHeightAtNet(sp, p, kmh, mid) < need) lo = mid; else hi = mid; } return hi; }
-function soloLaunch(el0, lift) {
-  var eff = lift > 0 ? Math.max(0, lift - 6) : Math.min(0, lift + 10);
-  if (eff >= 0) return clampNum(el0 + (55 - el0) * Math.min(eff, 60) / 35, el0, 66);
-  return clampNum(el0 + 0.9 * Math.max(eff, -60), -10, el0);
+function soloMin() { return T.mode === 'control' ? T.th.ctrlMin : T.th.power; }
+/* terug naar de wachthouding na een goede slag, of een kleine beweging: geen misser */
+function soloTerug(ev) { return ev.result === 'slow' && (ev.peak < soloMin() * 0.5 || ev.at - T.hitAt < 1300); }
+function soloGoed() { return T.log.filter(function (x) { return x.r === 'hit'; }); }
+function soloGem(l) { return l.length ? l.reduce(function (a, x) { return a + x.p; }, 0) / l.length : 0; }
+
+/* de stem: alleen als het toestel een Nederlandse stem heeft */
+function stemKan() { return typeof SpeechSynthesisUtterance !== 'undefined' && !!window.speechSynthesis; }
+function stemKeuze() { var l = []; try { l = speechSynthesis.getVoices() || []; } catch (e) {} return { alle: l.length, nl: l.filter(function (v) { return /^nl[-_]BE/i.test(v.lang); })[0] || l.filter(function (v) { return /^nl/i.test(v.lang); })[0] }; }
+function stemOpen() { if (!stemKan() || !data.settings.solo.stem || !data.settings.sound) return; try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }   /* iPhone: de eerste keer moet binnen een tik */
+/* voor = belangrijk, onderbreekt wat er nog gezegd wordt */
+function zeg(tekst, voor) {
+  if (!T || !stemKan() || !data.settings.solo.stem || !data.settings.sound) return;
+  try {
+    var k = stemKeuze(), s = speechSynthesis; if (k.alle && !k.nl) return;
+    if (s.speaking || s.pending) { if (!voor) return; s.cancel(); }
+    var u = new SpeechSynthesisUtterance(tekst); u.lang = 'nl-BE'; if (k.nl) u.voice = k.nl; u.rate = 1.1;
+    u.onend = function () { if (audio && audio.state !== 'running') audio.resume(); }; s.speak(u);   /* een iPhone kan het slaggeluid stilleggen terwijl hij praat */
+  } catch (e) {}
 }
-function soloFlight(sport, kmh, lift, az, dir, overhead, hs) {
-  var sp = SOLO_COURT[sport], L = sp.L, nY = L / 2, hw = (sp.Ws || sp.W) / 2;
-  var p = overhead ? [hs * 0.3, nY - (sport === 'pickleball' ? 2.6 : 3.2), 2.4] : [(dir === 'fh' ? hs : -hs) * 0.6, sp.P, 1.0];
-  var el0 = soloNeutral(sp, p, kmh), el = overhead ? Math.min(el0, -2 + lift * 0.3) : soloLaunch(el0, lift);
-  var v = soloV(sp, kmh), e = el * Math.PI / 180, a = az * Math.PI / 180;
-  var vx = v * Math.cos(e) * Math.sin(a), vy = v * Math.cos(e) * Math.cos(a), vz = v * Math.sin(e), x = p[0], y = p[1], z = p[2], apex = z, dt = 1 / 240, crossed = false, outcome = null, land = null;
-  for (var t = 0; t < 6; t += dt) {
-    var s = Math.sqrt(vx * vx + vy * vy + vz * vz);
-    vx -= 0.022 * s * vx * dt; vy -= 0.022 * s * vy * dt; vz -= (9.81 + 0.022 * s * vz) * dt;
-    var py = y; x += vx * dt; y += vy * dt; z += vz * dt; if (z > apex) apex = z;
-    if (!crossed && py < nY && y >= nY) { crossed = true; if (z < soloNetTop(sp, x) + 0.03) { outcome = 'net'; land = [x, nY]; break; } }
-    if (sp.glass && (y > L || Math.abs(x) > sp.W / 2) && z < 3) { outcome = 'out'; land = [clampNum(x, -sp.W / 2, sp.W / 2), y > L ? L + 0.01 : y]; break; }   // rechtstreeks tegen het glas (achter de lijn = te lang)
-    if (z <= 0) { land = [x, y]; outcome = (y < nY) ? 'net' : (Math.abs(x) <= hw && y <= L ? 'in' : 'out'); break; }
-  }
-  if (!land) { land = [x, y]; outcome = 'out'; }
-  var rel = (land[1] - nY) / (L - nY), depth = outcome === 'net' ? '' : (rel < 0.35 ? 'kort' : rel > 0.72 ? 'diep' : 'halflang');
-  if (sport === 'pickleball' && outcome === 'in' && land[1] - nY < sp.kitchen) depth = 'in de kitchen';
-  var side = land[0] < -hw * 0.33 ? 'links' : land[0] > hw * 0.33 ? 'rechts' : 'midden';
-  var kind = overhead ? 'smash' : (apex > (sport === 'pickleball' ? 3.2 : 4.6) ? 'lob' : apex > (sport === 'pickleball' ? 2.2 : 2.7) ? 'hoog' : (lift < -8 ? 'laag' : 'vlak'));
-  var tip = '';
-  if (outcome === 'net') tip = 'In het net: open je blad een beetje of zwaai meer van laag naar hoog.';
-  else if (outcome === 'out' && land[1] > L) tip = 'Te lang: sluit je blad wat meer of sla iets zachter.';
-  else if (outcome === 'out') tip = 'Naast: richt je blad iets meer naar het midden.';
-  else if (depth === 'diep') tip = 'Mooi diep, zo zet je je tegenstander onder druk.';
-  else if (depth === 'kort' || depth === 'in de kitchen') tip = kind === 'lob' ? 'Een korte lob: geef hem wat meer vaart.' : 'Kort: goed als stop of dink, anders iets harder.';
-  else tip = 'Goed binnen.';
-  return { outcome: outcome, land: land, from: [p[0], p[1]], apex: apex, ballKmh: Math.round(v * 3.6), depth: depth, side: side, kind: kind, tip: tip };
+function toon(hz, na, duur, hard) {
+  if (!audio || !data.settings.sound) return;
+  var t = audio.currentTime + na, o = audio.createOscillator(), g = audio.createGain(); o.type = 'triangle'; o.frequency.value = hz;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(hard || 0.2, t + 0.012); g.gain.exponentialRampToValueAtTime(0.001, t + duur);
+  o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + duur + 0.02);
 }
-function analyzeShot(ev) {
-  var hs = data.settings.hand === 'left' ? -1 : 1, dir = 'fh', lift = 0, az = 0, path = null, overhead = false;
-  var tp = ev.tPeak || ev.at || performance.now(), a = T.Rhist.length ? soloRAt(tp) : null, b0 = a ? soloRAt(tp - 70) : null;
-  if (a && T.yaw != null) {
-    var Rp = a.R, yc = toCourt([Rp[1], Rp[4], Rp[7]], T.yaw);
-    if (b0 && b0 !== a) { var y0 = toCourt([b0.R[1], b0.R[4], b0.R[7]], T.yaw); path = norm3([yc[0] - y0[0], yc[1] - y0[1], yc[2] - y0[2]]); }
-    var score = hs * yc[0]; if (path) score -= hs * path[0] * 0.5; dir = score >= 0 ? 'fh' : 'bh';
-    var nz = toCourt([Rp[2], Rp[5], Rp[8]], T.yaw); if (nz[1] < 0) nz = [-nz[0], -nz[1], -nz[2]];
-    var faceElev = Math.asin(clampNum(nz[2], -1, 1)) * 180 / Math.PI;
-    az = clampNum(Math.atan2(nz[0], nz[1]) * 180 / Math.PI, -35, 35);
-    var pathElev = path ? Math.asin(clampNum(path[2], -1, 1)) * 180 / Math.PI : null;
-    lift = Math.round(pathElev != null ? 0.6 * faceElev + 0.4 * (pathElev - LIFT_NEUTRAL) : 0.6 * faceElev);
-    overhead = !!(path && path[2] < -0.55 && yc[2] > 0.2);
-  }
-  var res = soloFlight(T.sport, ev.peak, lift, az, dir, overhead, hs);
-  res.dir = dir; res.speed = ev.peak; res.lift = lift; res.az = az; res.known = T.yaw != null;
-  return res;
+var TRAP = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+/* elke goede slag na elkaar klinkt een trapje hoger */
+function playReeks(n) { if (n > 1) toon(392 * Math.pow(2, TRAP[Math.min(n - 2, TRAP.length - 1)] / 12), 0.09, 0.22); }
+function playGehaald() { [0, 4, 7, 12].forEach(function (x, i) { toon(523 * Math.pow(2, x / 12), 0.12 + i * 0.09, 0.3, 0.24); }); }
+
+/* elke slag, zodra we weten wat voor slag het was */
+function soloAf(sw, ev) {
+  if (!T || sw.af) return; sw.af = true;
+  var q = sw.r === 'hit' ? soloSoort(ev) : null; if (q) { sw.s = q.s; sw.e = q.e; if (q.s) T.kent = true; }
+  soloToon(sw); var klaar = odTel(sw);
+  if (sw.r !== 'hit' || klaar || T.over) return;
+  if (T.vorm === 'minuut') { if (T.hits % 5 === 0) zeg(String(T.hits)); }
+  else if (sw.rec && T.hits > 1) zeg('Nieuw record, ' + sw.p, true);
+  else if (sw.reeks >= 5 && sw.reeks % 5 === 0) zeg(sw.reeks + ' na elkaar', true);
+  else zeg(String(sw.p));
 }
-var OUT_TXT = { in: 'binnen', out: 'uit', net: 'in het net' };
-var SIDE_TXT = { links: 'links', midden: 'in het midden', rechts: 'rechts' };
-function shotSentence(a) {
-  var sp = SOLO_COURT[T ? T.sport : data.settings.sport];
-  if (a.outcome === 'net') return 'Je bal zou in het net gaan.';
-  if (a.outcome === 'out') return a.land[1] > sp.L ? 'Je bal zou te lang gaan: uit.' : 'Je bal zou ' + (a.land[0] < 0 ? 'links' : 'rechts') + ' naast het terrein gaan: uit.';
-  var boog = a.kind === 'lob' ? ' met een hoge boog' : '';
-  return 'Je bal zou ' + (a.depth || 'halflang') + ' ' + (a.known ? SIDE_TXT[a.side] + ' ' : '') + 'landen' + boog + '. Binnen!';
+function soloToon(sw) {
+  var b = '', k = '', min = soloMin();
+  if (sw.r === 'hit') {
+    var g = soloGoed().filter(function (x) { return x !== sw; }), d = Math.round(sw.p - soloGem(g)), best = data.stats.best[T.sport] || 0;
+    b = sw.s ? SOORT_TXT[sw.s] + (EFFECT_TXT[sw.e] ? ', ' + EFFECT_TXT[sw.e] : '') : 'Goede slag';
+    k = sw.rec ? 'Je hardste slag ooit' : g.length < 2 ? (best > sw.p ? 'Nog ' + (best - sw.p) + ' km/u tot je record' : '') : Math.abs(d) < 3 ? 'Net je gemiddelde snelheid' : Math.abs(d) + ' km/u ' + (d > 0 ? 'sneller' : 'trager') + ' dan gemiddeld';
+  } else if (sw.r === 'fast') { b = 'Te hard'; k = (sw.p - T.th.ctrlMax) + ' km/u te snel'; }
+  else { b = 'Net niet'; k = 'Nog ' + Math.max(1, min - sw.p) + ' km/u sneller'; }
+  $('tSoort').innerHTML = '<b>' + b + '</b><small>' + k + '</small>';
 }
-function renderShotLine(a) {
-  var what = a.overhead || a.kind === 'smash' ? 'Smash' : !a.known ? 'Slag' : (a.dir === 'fh' ? 'Forehand' : 'Backhand');
-  $('tAnaLine').textContent = what + ' · ' + a.speed + ' km/u';
-  $('tAnaTip').innerHTML = '<b class="ana-' + a.outcome + '">' + esc(shotSentence(a)) + '</b><br>' + esc(a.tip);
+function soloStaven(l, max, min) {
+  var top = Math.max(min * 1.5, l.reduce(function (a, x) { return Math.max(a, x.p); }, 0) * 1.04), n = Math.max(max, l.length);
+  return { top: top, html: l.map(function (x) { return '<i class="' + (x.r === 'hit' ? 'ok' : '') + '" style="height:' + Math.max(6, x.p / top * 100).toFixed(1) + '%;max-width:' + (100 / n).toFixed(2) + '%"></i>'; }).join('') };
 }
-/* het terrein van bovenaf, in de stijl van je sport, met waar elke bal landde */
-function drawCourtTop(cv, sport, shots, last) {
-  var sp = SOLO_COURT[sport], c = cv.getContext('2d'), Wc = cv.width, Hc = cv.height, L = sp.L, nY = L / 2, hw = sp.W / 2;
-  var mx = sp.glass ? 0.35 : (sport === 'tennis' ? 1.6 : 1.0), y0 = nY - 0.9, y1 = L + (sp.glass ? 0.35 : 1.6), wspan = sp.W + 2 * mx, hspan = y1 - y0;
-  var pad = Hc * 0.07, s = Math.min(Wc / wspan, (Hc - 2 * pad) / hspan), ox = Wc / 2, oy = Hc - pad - ((Hc - 2 * pad) - hspan * s) / 2;
-  function X(x) { return ox + x * s; } function Y(y) { return oy - (y - y0) * s; }
-  c.clearRect(0, 0, Wc, Hc); c.fillStyle = '#20242c'; c.fillRect(0, 0, Wc, Hc);
-  c.fillStyle = sp.out; c.fillRect(X(-hw - mx), Y(y1), wspan * s, hspan * s);
-  c.fillStyle = sp.court; c.fillRect(X(-hw), Y(L), 2 * hw * s, (L - nY) * s);
-  if (sp.kitchen) { c.fillStyle = sp.kit; c.fillRect(X(-hw), Y(nY + sp.kitchen), 2 * hw * s, sp.kitchen * s); }
-  c.strokeStyle = '#fff'; c.lineWidth = Math.max(2, s * 0.06);
-  function ln(xa, ya, xb, yb) { c.beginPath(); c.moveTo(X(xa), Y(ya)); c.lineTo(X(xb), Y(yb)); c.stroke(); }
-  ln(-hw, nY, -hw, L); ln(hw, nY, hw, L); ln(-hw, L, hw, L);
-  if (sport === 'tennis') { var hs2 = sp.Ws / 2; ln(-hs2, nY, -hs2, L); ln(hs2, nY, hs2, L); ln(-hs2, nY + 6.4, hs2, nY + 6.4); ln(0, nY, 0, nY + 6.4); }
-  if (sport === 'padel') { ln(-hw, nY + 6.95, hw, nY + 6.95); ln(0, nY, 0, nY + 6.95); }
-  if (sport === 'pickleball') { ln(-hw, nY + sp.kitchen, hw, nY + sp.kitchen); ln(0, nY + sp.kitchen, 0, L); }
-  if (sp.glass) { c.strokeStyle = 'rgba(190,225,255,.9)'; c.lineWidth = Math.max(3, s * 0.12); c.beginPath(); c.moveTo(X(-hw), Y(nY)); c.lineTo(X(-hw), Y(L)); c.lineTo(X(hw), Y(L)); c.lineTo(X(hw), Y(nY)); c.stroke(); }
-  // net onderaan, met labels
-  c.strokeStyle = '#0d0f13'; c.lineWidth = Math.max(5, s * 0.16); ln(-hw - 0.3, nY, hw + 0.3, nY);
-  c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.5, s * 0.04); ln(-hw - 0.3, nY, hw + 0.3, nY);
-  var fs = Math.round(Math.max(11, Wc * 0.03)); c.font = '700 ' + fs + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,.8)';
-  c.fillText('NET', ox, Y(nY) + fs * 1.35); c.fillText('ACHTERLIJN', ox, Y(L) - fs * 0.6);
-  // ballen: binnen groen, uit rood kruis, net oranje
-  var col = { in: '#35e07a', out: '#ff5050', net: '#ffa22e' }, r0 = Math.max(5, s * 0.2);
-  function mark(a, big, num) {
-    var x = X(clampNum(a.land[0], -hw - mx, hw + mx)), y = Y(clampNum(a.outcome === 'net' ? nY : a.land[1], y0, y1)), r = big ? r0 * 1.7 : r0;
-    if (a.outcome === 'out') { c.strokeStyle = col.out; c.lineWidth = big ? 5 : 3.5; c.beginPath(); c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); c.stroke(); }
-    else { c.fillStyle = col[a.outcome]; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); if (big) { c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); } }
-    if (num) { c.fillStyle = a.outcome === 'out' ? '#fff' : '#0b1222'; c.font = '800 ' + Math.round(r * 1.1) + 'px system-ui, sans-serif'; c.textBaseline = 'middle'; c.fillText(num, x, y + (a.outcome === 'out' ? -r * 1.6 : 1)); c.textBaseline = 'alphabetic'; }
-  }
-  c.globalAlpha = 0.8; shots.forEach(function (a) { if (a !== last) mark(a, false); }); c.globalAlpha = 1;
-  if (last) {
-    var fx = X(clampNum(last.from[0], -hw, hw)), fy = Y(y0), lx = X(clampNum(last.land[0], -hw - mx, hw + mx)), ly = Y(clampNum(last.outcome === 'net' ? nY : last.land[1], y0, y1));
-    c.strokeStyle = 'rgba(255,255,255,.7)'; c.setLineDash([8, 7]); c.lineWidth = Math.max(2, s * 0.05);
-    c.beginPath(); c.moveTo(fx, fy); c.quadraticCurveTo((fx + lx) / 2, Math.min(fy, ly) - Math.min(last.apex, 6) * s * 0.4, lx, ly); c.stroke(); c.setLineDash([]);
-    mark(last, true, String(shots.indexOf(last) + 1));
-  }
-  c.textAlign = 'left';
+function soloGrafiek() {
+  var l = T.log.slice(-18), min = soloMin(), s = soloStaven(l, 18, min);
+  $('tStaaf').innerHTML = '<span style="bottom:' + (min / s.top * 100).toFixed(1) + '%"></span>' + s.html;
 }
 
-function showAnalysisSummary(sport, shots, saved) {
-  if (!shots.length) return false;
-  var n = shots.length, cnt = { in: 0, out: 0, net: 0 }, fh = 0, sumS = 0, top = 0, dep = { diep: 0, halflang: 0, kort: 0 }, sd = { links: 0, midden: 0, rechts: 0 }, long = 0, wide = 0, known = false;
-  shots.forEach(function (a) {
-    cnt[a.outcome]++; if (a.dir === 'fh') fh++; sumS += a.speed; if (a.speed > top) top = a.speed; if (a.known) known = true;
-    if (a.outcome === 'in') { var dk = a.depth === 'in de kitchen' ? 'kort' : (a.depth || 'halflang'); dep[dk] = (dep[dk] || 0) + 1; sd[a.side]++; }
-    if (a.outcome === 'out' && a.land[1] > SOLO_COURT[sport].L) long++; else if (a.outcome === 'out') wide++;
-  });
-  $('anaSport').textContent = SPORTS[sport].name;
-  drawCourtTop($('anaCourt'), sport, shots, null);
-  var pct = function (k) { return Math.round(k / n * 100) + '%'; };
-  $('anaStats').innerHTML =
-    '<div><b>' + n + '</b><span>slagen</span></div>' +
-    '<div><b style="color:#2fbf5b">' + pct(cnt.in) + '</b><span>binnen</span></div>' +
-    '<div><b>' + (cnt.out + cnt.net) + '</b><span>' + cnt.out + ' uit, ' + cnt.net + ' in het net</span></div>' +
-    '<div><b>' + fh + '</b><span>forehand</span></div>' +
-    '<div><b>' + (n - fh) + '</b><span>backhand</span></div>' +
-    '<div><b>' + Math.round(sumS / n) + '<small> / ' + top + '</small></b><span>km/u zwaai: gemiddeld / top</span></div>';
-  var nin = Math.max(1, cnt.in), rows = '<p class="ana-row"><b>Diepte</b> van je goede ballen: ' + dep.diep + ' diep, ' + dep.halflang + ' halflang, ' + dep.kort + ' kort.</p>';
-  if (known) rows += '<p class="ana-row"><b>Richting</b>: ' + sd.links + ' links, ' + sd.midden + ' in het midden, ' + sd.rechts + ' rechts.</p>';
-  var worst = Math.max(cnt.net, long, wide), tip;
-  if (cnt.in / n >= 0.8) tip = dep.diep / nin < 0.4 ? 'Sterk: ' + pct(cnt.in) + ' binnen. Probeer nu dieper te spelen, dichter bij de achterlijn.' : 'Sterk: ' + pct(cnt.in) + ' binnen en mooi diep. Wissel nu af tussen links en rechts.';
-  else if (worst === cnt.net) tip = 'De meeste missers gingen in het net: open je blad een beetje en zwaai van laag naar hoog.';
-  else if (worst === long) tip = 'De meeste missers waren te lang: sluit je blad wat meer of sla iets gecontroleerder.';
-  else tip = 'De meeste missers gingen naast: richt je blad meer naar het midden van het terrein.';
-  $('anaTip').innerHTML = rows + '<p class="ana-row ana-advice">' + esc(tip) + '</p>' + (saved ? '<p class="ana-saved">' + esc(saved) + '</p>' : '');
-  $('anaSheet').hidden = false;
-  return true;
+/* ---------- opdrachten ---------- */
+function odLijst() {
+  var ctrl = T.mode === 'control', th = T.th, k = Math.min(3, Math.floor(T.gehaald / 3)), l = [], best = data.stats.best[T.sport] || 0;
+  var g = soloGoed().slice(-12), gem = g.length ? soloGem(g) : ctrl ? (th.ctrlMin + th.ctrlMax) / 2 : th.power * 1.25;
+  var bij = function (t, wat, tip, doel, test) { l.push({ t: t, wat: wat, tip: tip, doel: doel, test: test, n: 0, stil: 0 }); };
+  var n = [3, 5, 7, 10][k]; bij('reeks', 'Sla ' + n + ' goede slagen na elkaar', 'Zonder misser', n, function () { return true; });
+  if (!ctrl) {
+    var x = Math.min(Math.max(Math.round(gem * 1.1 / 5) * 5, th.power + 5), Math.max(Math.floor(best / 5) * 5, th.power + 10)), h = k > 1 ? 2 : 1;
+    bij('hard', h > 1 ? 'Sla 2 keer harder dan ' + x + ' km/u' : 'Sla harder dan ' + x + ' km/u', 'Je gemiddelde is ' + Math.round(gem) + ' km/u', h, function (s) { return s.p > x; });
+  }
+  var half = [8, 7, 6, 5][k], a = Math.round(Math.max(soloMin(), gem - half)), b = a + 2 * half; if (ctrl && b > th.ctrlMax) { b = th.ctrlMax; a = Math.max(th.ctrlMin, b - 2 * half); }
+  n = [2, 3, 3, 4][k]; bij('band', 'Sla ' + n + ' keer tussen ' + a + ' en ' + b + ' km/u', 'Rustig en telkens gelijk', n, function (s) { return s.p >= a && s.p <= b; });
+  var tp = [[4, 15], [5, 15], [7, 20], [9, 25]][k]; bij('tempo', 'Sla ' + tp[0] + ' goede slagen in ' + tp[1] + ' seconden', 'Snel na elkaar', tp[0], function () { return true; }); l[l.length - 1].sec = tp[1];
+  if (T.kent) {
+    n = [3, 4, 5, 6][k]; ['fh', 'bh'].forEach(function (s) { bij(s, 'Sla ' + n + ' ' + SOORT_TXT[s].toLowerCase() + 's', s === 'fh' ? 'Aan je sterke kant' : 'Aan je andere kant', n, function (w) { return w.s === s; }); });
+    n = [4, 6, 8, 10][k]; bij('wissel', 'Wissel af: forehand, backhand', n + ' slagen, telkens de andere kant', n, function (w) { return w.s === 'fh' || w.s === 'bh'; });
+    n = [2, 3, 4, 5][k]; bij('topspin', 'Sla ' + n + ' keer met topspin', 'Zwaai van laag naar hoog', n, function (w) { return w.e === 'topspin'; });
+    n = [2, 2, 3, 4][k]; bij('slice', 'Sla ' + n + ' keer met slice', 'Zwaai van hoog naar laag', n, function (w) { return w.e === 'slice'; });
+    if (!ctrl) bij('smash', 'Sla ' + n + ' smashes', 'Met je racket boven je hoofd', n, function (w) { return w.s === 'smash'; });
+  }
+  return l;
+}
+/* de soort die je het minst had, nooit twee keer dezelfde na elkaar */
+function odKies() {
+  var was = T.od && T.od.t, l = odLijst(); if (!was) return l[0];
+  l = l.filter(function (o) { return o.t !== was; }).map(function (o) { return [(T.gehad[o.t] || 0) + Math.random() * 0.9, o]; }).sort(function (a, b) { return a[0] - b[0]; }); return l[0][1];
+}
+function odZet(o) { T.gehad[o.t] = (T.gehad[o.t] || 0) + 1; T.od = o; odTeken(); }
+function odTeken() {
+  if (T.vorm !== 'opdracht') return; var o = T.od, af = o.n >= o.doel, st = '';
+  for (var i = 0; i < o.doel; i++) st += '<i' + (i < o.n ? ' class="ok"' : '') + '></i>';
+  $('tKaart').classList.toggle('gehaald', af); $('tKaartNr').textContent = af ? 'Gehaald' : 'Opdracht ' + (T.gehaald + 1); $('tAnders').hidden = af;
+  $('tKaartWat').textContent = o.wat; $('tKaartTip').textContent = o.tip; $('tKaartN').innerHTML = st; $('tKaartN').setAttribute('aria-label', o.n + ' van ' + o.doel);
+}
+function odTel(sw) {
+  var o = T.od, nu = performance.now(); if (T.vorm !== 'opdracht' || !o || o.n >= o.doel) return false;
+  var ja = sw.r === 'hit' && o.test(sw), was = o.n;
+  if (o.t === 'reeks') o.n = ja ? o.n + 1 : 0;
+  else if (o.sec) { o.tijd = (o.tijd || []).concat(ja ? [nu] : []); odTijd(nu); }
+  else if (o.t === 'wissel') { if (ja) { o.n = o.vorig === sw.s ? 1 : o.n + 1; o.vorig = sw.s; } }
+  else if (ja) o.n++;
+  if (sw.r === 'hit') o.stil = o.n > was ? 0 : o.stil + 1;
+  if (o.n >= o.doel) { T.gehaald++; playGehaald(); odTeken(); var v = odKies(); zeg('Gehaald! ' + v.wat, true); odStraks(v, 1300); return true; }
+  if (o.stil >= 10) { var w = odKies(); zeg('Iets anders. ' + w.wat, true); odZet(w); return true; }   /* lukt het niet, dan niet blijven hangen */
+  odTeken(); return false;
+}
+function odStraks(o, ms) { clearTimeout(T.odT); T.odT = setTimeout(function () { if (T) odZet(o); }, ms); }
+function odTijd(nu) { var o = T.od; if (!o || !o.sec || o.n >= o.doel) return; o.tijd = (o.tijd || []).filter(function (t) { return nu - t < o.sec * 1000; }); if (o.tijd.length !== o.n) { o.n = o.tijd.length; odTeken(); } }
+
+/* ---------- 1 minuut ---------- */
+function minTeken() {
+  var nog = T.m1 ? Math.max(0, Math.ceil((T.m1 - performance.now()) / 1000)) : 60, was = T.recMin;
+  $('tKaartNr').textContent = T.m1 ? 'Nog ' + nog + (nog === 1 ? ' seconde' : ' seconden') : '1 minuut'; $('tAnders').hidden = true;
+  $('tKaartWat').textContent = T.over ? 'Tijd! ' + T.hits + (T.hits === 1 ? ' goede slag' : ' goede slagen') : T.m1 ? T.hits + (T.hits === 1 ? ' goede slag' : ' goede slagen') : 'Sla om te beginnen';
+  $('tKaartTip').textContent = !was ? 'Zet een eerste record neer' : T.hits > was ? 'Je oude record was ' + was : 'Je record is ' + was;
+  $('tKaartN').innerHTML = '<em style="transform:scaleX(' + (T.m1 ? clampNum((T.m1 - performance.now()) / 6e4, 0, 1) : 1).toFixed(3) + ')"></em>';
+  $('tTime').textContent = ''; return nog;   /* de tijd staat al op de kaart */
+}
+function minTik() {
+  if (!T || T.over || !T.m1) return; var nog = minTeken(); if (nog === T.nog) return; T.nog = nog;
+  if (nog === 30 || nog === 10) zeg('Nog ' + nog + ' seconden', true); else if (nog < 4 && nog > 0) toon(660, 0, 0.12);
+  if (nog > 0) return;
+  T.over = true; if (T.pending) { clearTimeout(T.pending.timer); T.pending = null; } minTeken(); toon(880, 0, 0.7, 0.3); buzz([200]); zeg('Tijd! ' + T.hits + ' goede slagen', true);
+  T.odT = setTimeout(stopTraining, 1900);
+}
+/* het beste ooit, ook van je andere toestellen. Geeft terug wat het was */
+function soloRecord(k, n) {
+  var r = isObj(data.stats.rij) ? data.stats.rij : (data.stats.rij = {}), v = VS().rij, was = Math.max(+r[k] || 0, (isObj(v) && +v[k]) || 0);
+  if (n > (+r[k] || 0)) r[k] = n; return was;
+}
+
+/* ---------- na je training: het overzicht ---------- */
+function soloKlaar(o) {
+  var goed = o.log.filter(function (x) { return x.r === 'hit'; }), gem = Math.round(soloGem(goed)), h = '', van = function (s) { return goed.filter(function (x) { return x.s === s; }); };
+  var veel = function (n, een, meer) { return n + ' ' + (n === 1 ? een : meer); };
+  var held = o.vorm === 'opdracht' ? [o.gehaald, o.gehaald === 1 ? 'opdracht gehaald' : 'opdrachten gehaald', o.wasOpd] : [o.hits, (o.hits === 1 ? 'goede slag' : 'goede slagen') + (o.vorm === 'minuut' ? (o.vol ? ' in 1 minuut' : ', niet uitgespeeld') : ''), o.vorm === 'minuut' && o.vol ? o.wasMin : 0];
+  var punten = metAccount() ? Math.min(300, o.hits) * 10 : o.hits * 10, extra = held[2] ? (held[0] > held[2] ? 'Nieuw record, het was ' + held[2] : 'Je record is ' + held[2]) : '';
+  $('anaTitle').textContent = SPORTS[o.sport].name;
+  h += '<div class="kl-held"><b>' + held[0] + '</b><span>' + held[1] + '</span>' + (extra ? '<em' + (held[0] > held[2] ? ' class="nieuw"' : '') + '>' + extra + '</em>' : '') + '</div>';
+  h += '<div class="kl-vier">' + [[o.vorm === 'opdracht' ? o.hits : o.topReeks, o.vorm === 'opdracht' ? (o.hits === 1 ? 'goede slag' : 'goede slagen') : 'na elkaar goed'], [o.vorm === 'opdracht' ? o.topReeks : fmtDur(Math.max(6e4, o.dur)).replace(' min', ''), o.vorm === 'opdracht' ? 'na elkaar goed' : 'min gespeeld'], [o.peak, o.rec ? 'km/u, record' : 'km/u hardste'], [gem || '–', 'km/u gemiddeld']].map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>';
+  if (o.log.length > 1) { var l = o.log.slice(-40), s = soloStaven(l, 12, o.min); h += '<section class="ad-kaart kl-blok"><h3>Snelheid per slag<span>doel ' + o.min + ' km/u</span></h3><div class="t-staaf kl-staaf" aria-hidden="true"><span style="bottom:' + (o.min / s.top * 100).toFixed(1) + '%"></span>' + s.html + '</div></section>'; }
+  var srt = ['fh', 'bh', 'smash'].map(function (k) { return [SOORT_TXT[k], van(k)]; }).filter(function (x) { return x[1].length; }), vol = srt.reduce(function (a, x) { return Math.max(a, x[1].length); }, 1);
+  if (srt.length) {
+    var ef = ['topspin', 'slice', 'lob', 'vlak'].map(function (k) { return [k === 'vlak' ? 'vlak' : EFFECT_TXT[k], goed.filter(function (x) { return x.e === k; }).length]; }).filter(function (x) { return x[1]; });
+    h += '<section class="ad-kaart kl-blok"><h3>Je slagen</h3>' + srt.map(function (x) { return '<div class="kl-rij"><b>' + x[0] + '</b><p><i style="width:' + Math.round(x[1].length / vol * 100) + '%"></i></p><b>' + x[1].length + '</b><span>' + Math.round(soloGem(x[1])) + ' km/u</span></div>'; }).join('') + (ef.length ? '<p class="kl-ef">' + ef.map(function (x) { return '<span><b>' + x[1] + '</b> ' + x[0] + '</span>'; }).join('') + '</p>' : '') + '</section>';
+  }
+  var w = [], f = van('fh'), b = van('bh'), d = f.length > 2 && b.length > 2 ? Math.round(soloGem(f) - soloGem(b)) : 0, vg = o.vorig && o.vorig.gem ? gem - o.vorig.gem : 0, dag = todayRec().h, doel = data.settings.goal;
+  if (Math.abs(d) > 4) w.push(['snel', 'Je ' + (d > 0 ? 'backhand' : 'forehand') + ' is ' + Math.abs(d) + ' km/u zachter dan je ' + (d > 0 ? 'forehand' : 'backhand') + '.']);
+  else if (f.length + b.length > 7 && !(f.length && b.length)) w.push(['doel', 'Je sloeg alleen ' + (f.length ? 'forehands. Probeer ook je backhand.' : 'backhands. Probeer ook je forehand.')]);
+  if (Math.abs(vg) > 2 && goed.length > 4) w.push(['piek', 'Gemiddeld ' + Math.abs(vg) + ' km/u ' + (vg > 0 ? 'harder' : 'zachter') + ' dan je vorige training.']);
+  else if (goed.length > 7 && Math.sqrt(goed.reduce(function (a, x) { return a + (x.p - gem) * (x.p - gem); }, 0) / goed.length) < 6) w.push(['kruis', 'Heel gelijkmatig: je slagen liggen dicht bij elkaar.']);
+  w.push(dag >= doel ? ['vink', 'Je dagdoel van ' + fmt(doel) + ' is gehaald.'] : ['vlam', 'Nog ' + veel(fmt(doel - dag), 'goede slag', 'goede slagen') + ' tot je dagdoel.']);
+  if (punten) w.push(['ster', fmt(punten) + ' winkelpunten verdiend.']);
+  h += '<section class="ad-kaart kl-weet">' + w.map(function (x) { return '<div><i>' + vgIc(x[0]) + '</i><span>' + x[1] + '</span></div>'; }).join('') + '</section>';
+  $('klIn').innerHTML = h; $('anaSheet').hidden = false; $('anaSheet').querySelector('.sheet-scroll').scrollTop = 0;
 }
 
 function stopTraining() {
   if (!T) return;
   if (T.pending) { clearTimeout(T.pending.timer); var pend = T.pending; T.pending = null; commitSwing(pend); }
+  T.af.forEach(function (f) { f(); }); clearTimeout(T.odT); clearInterval(T.minT); if (!T.over && stemKan()) try { speechSynthesis.cancel(); } catch (e) {}
   window.removeEventListener('devicemotion', onMotion);
   cancelAnimationFrame(T.raf); clearInterval(T.timer); clearTimeout(T.noSensorTimer);
   releaseWake();
-  var dur = Date.now() - T.start;
+  var dur = Date.now() - T.start, o = null;
   if (T.swings > 0) {
+    var goed = soloGoed(), hoeveel = function (k) { return goed.filter(function (x) { return x.s === k; }).length; };
+    o = { sport: T.sport, vorm: T.vorm, vol: T.over, log: T.log, hits: T.hits, peak: T.peak, dur: dur, topReeks: T.topReeks, gehaald: T.gehaald, rec: T.rec, min: soloMin(), wasMin: T.recMin,
+      wasOpd: T.vorm === 'opdracht' ? soloRecord('opd_' + T.sport, T.gehaald) : 0, vorig: VS().sessions.filter(function (x) { return x.sport === T.sport && x.mode === T.mode; }).pop() };
+    if (T.vorm === 'minuut' && T.over) soloRecord('min_' + T.sport, T.hits);
     data.stats.timeMs += dur;
     data.stats.sessions.push({ t: T.start, sport: T.sport, mode: T.mode, swings: T.swings, hits: T.hits, peak: T.peak,
-      avg: Math.round(T.sumPeak / T.swings), dur: dur });
+      avg: Math.round(T.sumPeak / T.swings), dur: dur, vorm: T.vorm, reeks: T.topReeks, gem: Math.round(soloGem(goed)), fh: hoeveel('fh'), bh: hoeveel('bh'), opd: T.gehaald });
     if (data.stats.sessions.length > 200) data.stats.sessions = data.stats.sessions.slice(-200);
     if (metAccount() && T.hits > 0) beloon('train', Math.min(300, T.hits), false, false, true);   /* versie 115: ook deze punten bij je account */
     save(); cloudPushStats();
   }
-  var summary = T.swings > 0 ? (T.hits + ' van ' + T.swings + ' slagen goed, top ' + T.peak + ' km/u') : '';
   window.removeEventListener('deviceorientation', soloOrient);
-  var shots = T.shots || [], sport = T.sport;
-  if (shots.length && data.stats.sessions.length) { var last = data.stats.sessions[data.stats.sessions.length - 1]; last.inn = shots.filter(function (a) { return a.outcome === 'in'; }).length; last.out = shots.filter(function (a) { return a.outcome === 'out'; }).length; last.net = shots.filter(function (a) { return a.outcome === 'net'; }).length; save(); }
   T = null;
   $('train').hidden = true;
   document.body.style.overflow = '';
   renderHome();
   // het overzicht toont zelf dat de training bewaard is (geen melding er bovenop)
-  if (summary) meld('slagen', 'Training bewaard', summary);
+  if (o) soloKlaar(o);
 }
 
 function requestWake() {
@@ -5242,8 +5338,8 @@ function tvFeed(v, t, vec, dTurn) {
    Beide uit dezelfde standgegevens, zodat een kleine vertraging van de sensor (zoals op iPhones) weinig uitmaakt. */
 /* De standgegevens lopen op sommige toestellen wat achter op de gyroscoop. We meten die vertraging bij elke slag:
    het moment waarop de stand het snelst verandert, vergeleken met de top van de gyroscoop. */
-function tvEstimateLag(tPeak) {
-  var hs = TVS.oriHist || [], bestT = null, bestW = 0;
+function tvEstimateLag(tPeak, S) {
+  S = S || TVS; var hs = S.oriHist || [], bestT = null, bestW = 0;
   for (var i = 1; i < hs.length; i++) {
     var a = hs[i - 1], b = hs[i], dt = (b.t - a.t) / 1000;
     if (dt <= 0 || b.t < tPeak - 80 || b.t > tPeak + 160) continue;
@@ -5252,12 +5348,12 @@ function tvEstimateLag(tPeak) {
   }
   if (bestT == null || bestW < 3) return;          // te trage slag om iets uit af te leiden
   var lag = clampNum(bestT - tPeak, 0, 120);
-  TVS.oriLag = TVS.oriLag == null ? lag : TVS.oriLag * 0.6 + lag * 0.4;
+  S.oriLag = S.oriLag == null ? lag : S.oriLag * 0.6 + lag * 0.4;
 }
-function tvRacketAt(tPeak) {
-  tvEstimateLag(tPeak);
-  tPeak += TVS.oriLag || 0;
-  var hs = TVS.oriHist || [], best = null, a = null, b = null;
+function tvRacketAt(tPeak, S) {   /* S = het spel met laptop, of een training zonder laptop */
+  S = S || TVS; tvEstimateLag(tPeak, S);
+  tPeak += S.oriLag || 0;
+  var hs = S.oriHist || [], best = null, a = null, b = null;
   for (var i = 0; i < hs.length; i++) {
     var dt = hs[i].t - tPeak;
     if (!best || Math.abs(dt) < Math.abs(best.t - tPeak)) best = hs[i];
@@ -8365,6 +8461,11 @@ function bind() {
     var b = e.target.closest('button'); if (!b) return;
     data.settings.mode = b.getAttribute('data-mode'); save(); renderHome();
   });
+  $('segVorm').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { data.settings.solo.vorm = b.getAttribute('data-vorm'); save(); renderHome(); } });
+  $('setStem').addEventListener('change', function () { data.settings.solo.stem = this.checked; save(); });
+  $('tAnders').addEventListener('click', function () { if (T && T.od && T.od.n < T.od.doel) { odZet(odKies()); zeg(T.od.wat, true); } });
+  $('klDicht').addEventListener('click', function () { $('anaSheet').hidden = true; });
+  $('klNog').addEventListener('click', function () { $('anaSheet').hidden = true; startTraining(); });
   $('btnStart').addEventListener('click', startTraining);
   /* versie 105: het venster "Train zonder laptop" */
   $('btnTrainOpen').addEventListener('click', function () { renderHome(); $('trainSheet').hidden = false; });
@@ -8511,7 +8612,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 207, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 208, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);
@@ -8601,7 +8702,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 /* alleen voor tests */
-window.__swinglab = { meld: meld, vraag: vraag, rankListHTML: rankListHTML, rankHeadHTML: rankHeadHTML, rkSVG: function () { return racketFaceSVG(data.settings.sport); }, sendTest: function (busy) { var sent = []; var old = TVS; TVS = { conn: { open: true, dataChannel: { bufferedAmount: busy }, send: function (m) { sent.push(m.type); } } }; tvSend({ type: 'o' }); tvSend({ type: 'o' }); tvSend({ type: 'swing', speed: 80 }); TVS = old; return sent; }, liveState: function () { return { friends: CLOUD.friends.length, map: JSON.stringify(PLAYING.map), at: PLAYING.at, busy: CLOUD.busy, logged: !!loggedIn() }; }, speedFor: function (wx, wy, wz, r, lin) { if (lin != null) { LIN.ok = true; LIN.vx = 0; LIN.vz = lin; LIN.r = 0; } return strokeSpeed(wx, wy, wz, r); }, data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, soloFlight: soloFlight, setR: function (R) { if (TVS) TVS.R = R; } };
+window.__swinglab = { meld: meld, vraag: vraag, rankListHTML: rankListHTML, rankHeadHTML: rankHeadHTML, rkSVG: function () { return racketFaceSVG(data.settings.sport); }, sendTest: function (busy) { var sent = []; var old = TVS; TVS = { conn: { open: true, dataChannel: { bufferedAmount: busy }, send: function (m) { sent.push(m.type); } } }; tvSend({ type: 'o' }); tvSend({ type: 'o' }); tvSend({ type: 'swing', speed: 80 }); TVS = old; return sent; }, liveState: function () { return { friends: CLOUD.friends.length, map: JSON.stringify(PLAYING.map), at: PLAYING.at, busy: CLOUD.busy, logged: !!loggedIn() }; }, speedFor: function (wx, wy, wz, r, lin) { if (lin != null) { LIN.ok = true; LIN.vx = 0; LIN.vz = lin; LIN.r = 0; } return strokeSpeed(wx, wy, wz, r); }, data: function () { return data; }, createDetector: createDetector, speedKmh: speedKmh, mergeDefaults: mergeDefaults, streaks: streaks, feed: function (v, t, d) { if (T) feed(v, t, d); }, tvFeed: function (v, t, vec, d) { if (TVS) tvFeed(v, t, vec, d); }, cloud: function () { return { ME: ME, CLOUD: CLOUD, ACTIVE_CH: ACTIVE_CH }; }, VS: function () { return VS(); }, tvRound: function (m) { cloudRound(m); }, tvState: function () { return TVS && { oriLag: TVS.oriLag, yaw: TVS.yaw, mode: TVS.mode, tvPhase: TVS.tvPhase, pos: TVS.pos, step: TVS.step, calib: TVS.calib.length, vec: TVS.vec, sigma: TVS.sigma, yaw: TVS.yaw, liftCal: TVS.liftCal, swings: TVS.swings, hits: TVS.hits }; }, rotMat: rotMat, swingLift: swingLift, soloState: function () { return T && { yaw: T.yaw, shots: T.shots, hasR: !!T.R }; }, setR: function (R) { if (TVS) TVS.R = R; } };
 })();
 </script>
 </body>

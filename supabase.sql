@@ -851,11 +851,11 @@ create trigger overzicht_sync_upd after update on public.profiles for each row
         or old.is_admin is distinct from new.is_admin)
   execute function public.overzicht_from_profile();
 
--- automatisch opruimen: oude speelmeldingen (na 10 minuten) en oude uitnodigingen (na 1 dag)
+-- automatisch opruimen: oude speelmeldingen (na 10 minuten) en oude uitnodigingen en antwoorden (na 30 dagen, sinds versie 201; daarvoor 1 dag)
 create or replace function public.cleanup_old() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   delete from public.rooms where created_at < now() - interval '10 minutes';
-  delete from public.invites where created_at < now() - interval '1 day';
+  delete from public.invites where created_at < now() - interval '30 days';
   return null;
 end $$;
 drop trigger if exists rooms_cleanup on public.rooms;
@@ -863,7 +863,7 @@ create trigger rooms_cleanup after insert on public.rooms for each statement exe
 drop trigger if exists invites_cleanup on public.invites;
 create trigger invites_cleanup after insert on public.invites for each statement execute function public.cleanup_old();
 delete from public.rooms where created_at < now() - interval '10 minutes';
-delete from public.invites where created_at < now() - interval '1 day';
+delete from public.invites where created_at < now() - interval '30 days';
 
 -- de ranglijst wordt rechtstreeks uit de spelers gelezen: de aparte weergave is niet meer nodig
 drop view if exists public.ranglijst;

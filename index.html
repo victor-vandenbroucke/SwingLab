@@ -2301,6 +2301,11 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
 @media (max-width:359px){.gp-sp button{font-size:13.5px;padding:0 3px}.gp-balk{padding-left:8px;padding-right:8px;gap:7px}.gp-b{max-width:88%}.gp-wie .avatar{width:42px;height:42px}}
 @media (max-height:480px){.gp-kop{padding-bottom:4px}.gp-keuze>span{display:none}}
 @media (prefers-reduced-motion:reduce){#chatSheet{animation:none}}
+/* ---------- VERSIE 200: uitnodigen voor een club, met het schild in de ballon ---------- */
+.gp-club{display:flex;align-items:center;gap:10px;margin-top:7px}.gp-club .cs{flex:none;width:44px;height:auto}.gp-club strong{min-width:0;font-size:17px;font-weight:800;line-height:1.2;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+@media (max-width:359px){.gp-club .cs{width:36px}.gp-club strong{font-size:14.5px}}
+.inv-lid{flex:none;padding:0 6px;font-size:14px;font-weight:600;color:var(--ink2)}
+.inv-lijst .vk-b:disabled{opacity:1;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink2);box-shadow:none}
 </style>
 </head>
 <body>
@@ -2416,7 +2421,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 199</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 200</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2789,7 +2794,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
 </div>
 <div class="backdrop" id="inviteSheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="invTitle">
-    <div class="rk-top"><h2 id="invTitle">Online uitnodigen</h2><button type="button" class="rk-x" id="invClose" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="rk-top"><h2 id="invTitle">Nodig uit</h2><button type="button" class="rk-x" id="invClose" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
     <div id="invFriends"></div>
     <h3 class="inv-kop" id="invKop">Heeft je vriend nog geen SwingLab? Stuur dit bericht</h3>
     <p class="inv-bel" id="invText"></p>
@@ -3042,7 +3047,7 @@ function wisselEigenaar(uid) {
 }
 function sociaalLeeg() {
   CLOUD.others = []; CLOUD.profiles = {}; CLOUD.friends = []; CLOUD.incoming = []; CLOUD.outgoing = []; CLOUD.groups = []; CLOUD.members = []; CLOUD.challenges = []; CLOUD.syncedAt = 0;
-  PLAYING.map = {}; PLAYING.ids = null; PLAYING.at = 0; try { showLive(); UITN.rijen = []; UITN.wacht = []; UITN.at = 0; UITN.ken = {}; gpSluit(); invTeken(); } catch (e) {}
+  PLAYING.map = {}; PLAYING.ids = null; PLAYING.at = 0; try { showLive(); UITN.rijen = []; UITN.wacht = []; UITN.at = 0; UITN.ken = {}; gpSluit(); if (INV.club) invSluit(); invTeken(); } catch (e) {}
 }
 /* versie 180: punten, spullen, SP en titel houdt de server bij. Die tellen niet als "instellingen gewijzigd", anders wint een oude look van een nieuwere op een ander toestel */
 var INST = { at: 0, basis: {} };
@@ -3681,7 +3686,8 @@ var HP = { cat: '', lijst: [
     ['Hoe daag ik iemand uit?', ['Ga naar <b>Profiel</b>, dan <b>Uitdagingen</b>, en tik op <b>Nieuw duel</b>.', 'Tik op je vriend en kies de sport.', 'Jullie spelen elk één ronde. De hoogste score wint.']],
     ['Kan ik een duel annuleren?', ['Ja, zolang het niet afgelopen is.', 'Ga naar <b>Profiel</b>, dan <b>Uitdagingen</b>, en tik op <b>Annuleer</b> of op het kruisje.']],
     ['Kan ik meekijken?', ['Ja. Speelt een vriend, dan staat er <b>Kijk mee</b> bij zijn of haar naam.']],
-    ['Wat is het verschil met een club?', ['<b>Vrienden</b>: één tegen één, met duels en meekijken.', '<b>Club</b>: samen in één team, met een eigen klassement.', 'Maak er een bij <b>Profiel</b>, <b>Mijn club</b>, <b>Nieuwe club</b>, en deel de code.']],
+    ['Wat is het verschil met een club?', ['<b>Vrienden</b>: één tegen één, met duels en meekijken.', '<b>Club</b>: samen in één team, met een eigen klassement.', 'Maak er een bij <b>Profiel</b>, <b>Mijn club</b>, <b>Nieuwe club</b>.']],
+    ['Hoe nodig ik iemand uit voor mijn club?', ['Open je club bij <b>Profiel</b>, <b>Mijn club</b> en tik op <b>Nodig uit</b>.', 'Kies een vriend. Die ziet de uitnodiging bij <b>Meldingen</b> en tikt op <b>Word lid</b>.', 'Heeft je vriend nog geen SwingLab? Verstuur dan het bericht eronder.']],
     ['Hoe maak ik een clubschild?', ['Ga naar <b>Profiel</b>, dan <b>Mijn club</b>, open je club en tik op het schild.', 'Alleen de maker van de club kan dat.']],
     ['Wie kan de club aanpassen?', ['Alleen wie de club maakte: naam, schild en leden, in de tab <b>Beheer</b>.', 'Gaat de maker weg, dan neemt wie het langst lid is de club over.']],
     ['Wat zien anderen van mij?', ['Vrienden en clubgenoten zien je scores, je trofeeën en wanneer je er was.', 'In de ranglijst staan alleen je naam, foto, divisie en SwingPoints.']]
@@ -6681,14 +6687,29 @@ function groepTekst(g) {
     stappen: ['Open de link hieronder en maak een account', 'Tik op Profiel, Mijn club en Nieuwe club', 'Vul de code in']
   });
 }
+/* hetzelfde venster voor een spel (de code van je laptop) en voor een club: eerst je vrienden, eronder het bericht voor wie nog geen SwingLab heeft */
+var INV = { club: '' };
 function openInvite() {
   var code = TVS && TVS.code; if (!code) { meld('gsm', 'Verbind eerst met je laptop', 'Dan kan je iemand uitnodigen.'); return; }
-  $('invText').textContent = inviteText(code);
+  INV.club = ''; $('invText').textContent = inviteText(code);
   var fl = (typeof CLOUD !== 'undefined' && ME) ? inVrienden() : [];
-  $('invFriends').innerHTML = fl.length ? '<h3 class="inv-kop">Vrienden krijgen een melding in de app</h3><div class="inv-lijst">' + fl.map(function (id) { return inRij(id, inStuk(id), '<button type="button" class="vk-b" data-inv="' + id + '"' + (UITN.naar[code + id] ? ' disabled>Verstuurd' : '>Nodig uit') + '</button>'); }).join('') + '</div>' : '';
-  $('invKop').hidden = !fl.length;
-  $('inviteSheet').hidden = false;
+  invVul(fl, fl.map(function (id) { return inRij(id, inStuk(id), '<button type="button" class="vk-b" data-inv="' + id + '"' + (UITN.naar[code + id] ? ' disabled>Verstuurd' : '>Nodig uit') + '</button>'); }));
 }
+function invVul(fl, rijen) {
+  $('invFriends').innerHTML = fl.length ? '<h3 class="inv-kop">Vrienden krijgen een melding in de app</h3><div class="inv-lijst">' + rijen.join('') + '</div>' : '';
+  $('invKop').hidden = !fl.length && !INV.club; $('inviteSheet').hidden = false;
+}
+function invClubOpen(g) { INV.club = g.id; $('invText').textContent = groepTekst(g); invClub(); loadInvites(); zienHaal(true); }
+function invSluit() { INV.club = ''; $('inviteSheet').hidden = true; }
+/* de vrienden bij een club: wie al lid is staat onderaan, wie al een uitnodiging kreeg kan er geen tweede krijgen tot er een antwoord is */
+function invClub() {
+  if (!INV.club) return; var g = ME && CLOUD.groups.filter(function (x) { return x.id === INV.club; })[0]; if (!g) { invSluit(); return; }
+  var leden = clubIds(g), lid = function (id) { return leden.indexOf(id) >= 0; }, l = inVrienden(), fl = l.filter(function (id) { return !lid(id); }).concat(l.filter(lid)), oud = $('invFriends').querySelector('.inv-lijst'), y = oud ? oud.scrollTop : 0;
+  invVul(fl, fl.map(function (id) { return inRij(id, inStuk(id), lid(id) ? '<span class="inv-lid">Al lid</span>' : '<button type="button" class="vk-b" data-inv="' + id + '"' + (clubGevraagd(id, g.code) ? ' disabled>Verstuurd' : '>Nodig uit') + '</button>'); }));
+  oud = $('invFriends').querySelector('.inv-lijst'); if (oud) oud.scrollTop = y;
+}
+function clubGevraagd(id, code) { var r = gpVan(id).filter(function (x) { var c = gpClub(x); return c && c.code === code.toUpperCase(); })[0]; return !!r && gpSoort(r) === 'vraag' && r.from_user === ME.id; }
+function clubStuur(id) { var g = CLOUD.groups.filter(function (x) { return x.id === INV.club; })[0]; if (g && !clubGevraagd(id, g.code)) gpZend(id, 'club', 'vraag:' + [g.code.toUpperCase(), csVoor(g), g.name].join(':')); }
 function sendInvite(to) {
   if (!SB || !ME || !TVS || !TVS.code) return;
   var k = TVS.code + to, knop = function (vast) { var b = $('invFriends').querySelector('[data-inv="' + to + '"]'); if (b) { b.disabled = vast; b.textContent = vast ? 'Verstuurd' : 'Nodig uit'; } };
@@ -6700,6 +6721,7 @@ function sendInvite(to) {
    'padel:vraag' (zin om te spelen?), 'padel:ja', 'padel:nee' (code 0000, er is nog geen spel) en gewoon 'padel' (het spel staat klaar, met de echte code).
    Je kunt dus uitnodigen voor je zelf verbindt. Tik je daarna op Start het spel, dan verbind je met je laptop en vertrekt de code vanzelf (sleutel 'nodig').
    Wie nog geen account heeft, krijgt een bericht met de link.
+   Versie 200: ook uitnodigingen voor een club, als 'club:vraag:CODE:schild:naam' (en 'club:ja:...', 'club:nee:...'). gpClub leest ze.
    rijen = alles van de laatste dag, het nieuwste eerst (open = dat spel is nog bezig), wacht = van jou, nog onderweg, ken = al gemeld ---------- */
 var UITN = { at: 0, nr: 0, rijen: [], wacht: [], ken: {}, naar: {}, alles: false }, GP = { id: '', sport: '' };
 var GP_LANG = 12 * 3600e3;   /* zo lang kun je op een vraag antwoorden */
@@ -6721,10 +6743,16 @@ function gpAnder(r) { return r.from_user === ME.id ? r.to_user : r.from_user; }
 function gpVan(id) { return UITN.rijen.filter(function (r) { return gpAnder(r) === id; }); }
 function gpSoort(r) { var s = String(r.sport || '').split(':')[1]; return s === 'vraag' || s === 'ja' || s === 'nee' ? s : 'code'; }
 function gpSp(r) { var s = String(r.sport || '').split(':')[0]; return SPORTS[s] ? s : ''; }
+function gpClub(r) { var d = String(r.sport || '').split(':'); return d[0] === 'club' && d.length > 4 && /^[0-9A-Z]{6}$/i.test(d[2]) ? { code: d[2].toUpperCase(), schild: d[3], naam: d.slice(4).join(':').trim().slice(0, 60) || 'Club' } : null; }
+function gpMijnClub(c) { return CLOUD.groups.filter(function (g) { return String(g.code).toUpperCase() === c.code; })[0]; }
 function gpNaamSp(r) { var s = gpSp(r); return s ? SPORTS[s].name.toLowerCase() : 'een spel'; }
 /* op welk bericht van deze vriend kun je nog iets doen? l = het gesprek, het nieuwste eerst */
 function gpOpenPunt(l, id, boek) {
-  var uit = { antwoord: null, meedoen: null, start: null }, i, r, s, ikZei = false;
+  var uit = { antwoord: null, meedoen: null, start: null, clubs: [] }, i, r, s, ikZei = false, had = {};
+  l = l.filter(function (r) {   /* clubs staan los van het spelen: per club telt alleen het nieuwste bericht */
+    var c = gpClub(r); if (!c) return true; if (had[c.code]) return false; had[c.code] = 1;
+    if (r.from_user === id && gpSoort(r) === 'vraag' && boek.doe[r.id] !== 'nee' && !gpMijnClub(c)) uit.clubs.push(r); return false;
+  });
   for (i = 0; i < l.length; i++) {   /* wat je vriend jou vroeg, en waar je nog niet op antwoordde */
     r = l[i]; s = gpSoort(r);
     if (r.from_user !== id) { if (s === 'ja' || s === 'nee') ikZei = s; continue; }
@@ -6744,7 +6772,7 @@ function gpNieuw(r, boek) { return r.from_user !== ME.id && !boek.doe[r.id] && g
 function gpLees(id) { var top = gpVan(id).reduce(function (m, r) { return r.from_user === id ? Math.max(m, gpTijd(r)) : m; }, 0); if (top > (gpBoek().gelezen[id] || 0)) gpBoek(function (b) { b.gelezen[id] = top; }); }
 function gpUur(t) { return new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }); }
 function gpDag(t) { return new Date(t).toDateString() === new Date().toDateString() ? 'Vandaag' : 'Gisteren'; }
-function gpZin(r) { var s = gpSoort(r); return s === 'vraag' ? 'Zin in ' + gpNaamSp(r) + '?' : s === 'ja' ? 'Ja, ik doe mee!' : s === 'nee' ? 'Nee, nu niet.' : 'Het spel staat klaar'; }
+function gpZin(r) { var s = gpSoort(r), c = gpClub(r); if (c) return s === 'vraag' ? 'Kom je bij ' + c.naam + '?' : s === 'ja' ? 'Ja, ik ben nu lid van ' + c.naam + '!' : 'Ik kom nu niet bij de club.'; return s === 'vraag' ? 'Zin in ' + gpNaamSp(r) + '?' : s === 'ja' ? 'Ja, ik doe mee!' : s === 'nee' ? 'Nee, nu niet.' : 'Het spel staat klaar'; }
 function inOpen() { UITN.alles = false; invTeken(); if (!ME) return; loadInvites(); zienHaal(true); cloudRefresh(); }
 /* je telefoon is verbonden met je laptop: nu bestaat de code, dus stuur wat klaarstond */
 function inVerbonden() {
@@ -6788,17 +6816,19 @@ function inRoep() {
   UITN.rijen.forEach(function (r) {
     var a = r.from_user; if (a === ME.id || had[a]) return; had[a] = 1;
     if (!CLOUD.profiles[a] || CLOUD.friends.indexOf(a) < 0 || UITN.ken[r.id]) return; UITN.ken[r.id] = 1;
+    var c = gpClub(r), g = c && gpMijnClub(c); if (g && gpSoort(r) === 'ja' && clubIds(g).indexOf(a) < 0) { CL.at = 0; cloudLoadSocial().then(renderProfile, function () {}); }   /* er is een lid bij */
     if (!gpNieuw(r, boek) || Date.now() - gpTijd(r) > 1800e3 || (GP.id ? GP.id === a : inActief())) return;
     var s = gpSoort(r); if (s === 'code' && !r.open) return;
+    if (c) { meld(s === 'nee' ? 'uit' : 'groep', nameOf(a), s === 'vraag' ? 'Nodigt je uit voor een club. Kijk bij Meldingen.' : s === 'ja' ? 'Is nu lid van je club!' : 'Komt nu niet bij je club.', 7000); return; }
     meld(s === 'nee' ? 'uit' : 'bel', nameOf(a), s === 'vraag' ? 'Zin in ' + gpNaamSp(r) + '? Antwoord bij Meldingen.' : s === 'ja' ? 'Doet mee! Start het spel bij Meldingen.' : s === 'nee' ? 'Kan nu niet spelen.' : 'Het spel staat klaar. Kijk bij Meldingen.', 7000);
   });
 }
 /* versie 168: apart tekenen, want de namen van je vrienden komen soms later binnen dan de uitnodiging */
 function invTeken() {
-  if (GP.id) gpTeken();
+  if (GP.id) gpTeken(); if (INV.club) invClub();
   var l = ME ? UITN.rijen.filter(function (r) { return CLOUD.friends.indexOf(gpAnder(r)) >= 0; }) : [], boek = gpBoek(), per = {}, nu = [];
   l.forEach(function (r) { var a = gpAnder(r); (per[a] = per[a] || []).push(r); });
-  Object.keys(per).forEach(function (a) { var p = gpOpenPunt(per[a], a, boek), r = p.antwoord || (p.meedoen && !boek.doe[p.meedoen.id] ? p.meedoen : null); if (r) nu.push(r); });
+  Object.keys(per).forEach(function (a) { var p = gpOpenPunt(per[a], a, boek), r = p.antwoord || (p.meedoen && !boek.doe[p.meedoen.id] ? p.meedoen : null); if (r) nu.push(r); nu = nu.concat(p.clubs); });
   $('inDot').hidden = !(nu.length || l.some(function (r) { return gpNieuw(r, boek); })); if (!inActief()) return;
   bdZet('inNu', nu.map(function (r) { return '<div class="vk-verzoek">' + pfFoto(r.from_user) + '<div class="vk-wie"><b>' + esc(nameOf(r.from_user)) + '</b><small>' + esc(gpZin(r)) + (gpSoort(r) === 'code' ? ', code ' + esc(r.code) : '') + '</small></div>' + gpKnoppen(r) + '</div>'; }).join(''));
   /* eerst de gesprekken met berichten, het nieuwste bovenaan; daarna de rest, wie online is eerst */
@@ -6815,17 +6845,32 @@ function invTeken() {
 function gpFoto(id) { var z = zienStand(id); return '<span class="gp-foto">' + pfFoto(id) + (z ? '<i class="' + z[0] + '" role="img" aria-label="' + z[1] + '"></i>' : '') + '</span>'; }
 /* de knoppen onder een vraag of een code */
 function gpKnoppen(r) {
+  if (gpClub(r)) return '<div class="vk-knoppen"><button type="button" class="vk-b" data-gplid="' + esc(r.id) + '">Word lid</button><button type="button" class="vk-b stil" data-gpnee="' + esc(r.id) + '">Nu niet</button></div>';
   if (gpSoort(r) === 'vraag') return '<div class="vk-knoppen"><button type="button" class="vk-b" data-gpja="' + esc(r.id) + '">Ik doe mee</button><button type="button" class="vk-b stil" data-gpnee="' + esc(r.id) + '">Nu niet</button></div>';
   return '<div class="vk-knoppen"><button type="button" class="vk-b" data-join="' + esc(r.code) + '" data-uitn="' + esc(r.id) + '">Meedoen</button><button type="button" class="vk-b stil" data-gpnee="' + esc(r.id) + '">Nu niet</button></div>';
 }
 /* tik op een knop in een bericht. Geeft true als het er een was */
 function gpTik(e) {
-  var b = e.target.closest && e.target.closest('[data-gpja],[data-gpnee],[data-gpstart]'); if (!b || !ME) return false;
+  var b = e.target.closest && e.target.closest('[data-gpja],[data-gpnee],[data-gpstart],[data-gplid],[data-gpclub]'); if (!b || !ME) return false;
+  if (b.hasAttribute('data-gpclub')) { gpSluit(); cpOpen(b.getAttribute('data-gpclub')); return true; }
+  if (b.hasAttribute('data-gplid')) { gpLid(b.getAttribute('data-gplid')); return true; }
   if (b.hasAttribute('data-gpstart')) { gpStart(GP.id, b.getAttribute('data-gpstart')); return true; }
   var nee = b.hasAttribute('data-gpnee'), id = b.getAttribute(nee ? 'data-gpnee' : 'data-gpja'), r = UITN.rijen.filter(function (x) { return x.id === id; })[0]; if (!r) return true;
-  if (nee) gpDoe(r.id, 'nee'); gpZend(r.from_user, gpSp(r) || 'padel', nee ? 'nee' : 'ja');
+  if (nee) gpDoe(r.id, 'nee'); if (gpClub(r)) { gpClubZeg(r, 'nee'); return true; } gpZend(r.from_user, gpSp(r) || 'padel', nee ? 'nee' : 'ja');
   if (!GP.id && !nee) gpOpen(r.from_user);
   return true;
+}
+function gpClubZeg(r, wat) { var c = gpClub(r); gpZend(r.from_user, 'club', wat + ':' + [c.code, c.schild, c.naam].join(':')); }
+/* Word lid: je wordt meteen lid, en je vriend ziet je antwoord in het gesprek */
+function gpLid(id) {
+  var r = UITN.rijen.filter(function (x) { return x.id === id; })[0], c = r && gpClub(r), me = ME; if (!c || GP.bezig) return; GP.bezig = true;
+  q(SB.rpc('join_group', { p_code: c.code })).then(function (naam) {
+    GP.bezig = false; if (ME !== me) return; meld('groep', naam || c.naam, 'Je bent nu lid'); gpClubZeg(r, 'ja'); CL.at = 0;
+    return cloudLoadSocial().then(function () { renderProfile(); invTeken(); });
+  }).then(null, function (e) {
+    GP.bezig = false; if (ME !== me) return; if (!/code_not_found/.test((e && e.message) || '')) { meldFout(e); return; }
+    gpDoe(r.id, 'nee'); invTeken(); meld('let', 'Uitnodiging is verlopen', 'Vraag ' + voornaam(r.from_user) + ' om een nieuwe.');   /* de club bestaat niet meer of kreeg een andere code */
+  });
 }
 /* het gesprek zelf: een volledig scherm */
 function gpOpen(id) {
@@ -6841,8 +6886,9 @@ function gpTeken() {
   Array.prototype.forEach.call($('gpSport').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-gpsp') === GP.sport)); });
   bdZet('gpIn', l.slice().reverse().map(function (r) {
     var t = gpTijd(r), ik = r.from_user === ME.id, s = gpSoort(r), dg = gpDag(t), nieuweDag = dg !== dag, punt = nieuweDag || wie !== r.from_user; dag = dg; wie = r.from_user;
-    var knop = r === p.antwoord || r === p.meedoen ? gpKnoppen(r) : r === p.start ? '<div class="vk-knoppen"><button type="button" class="vk-b' + (ik ? ' stil' : '') + '" data-gpstart="' + (gpSp(r) || 'padel') + '">Start het spel</button></div>' : '';
-    var tekst = s === 'code' ? '<b>' + (r.open ? 'Het spel staat klaar' : 'Dit spel is gestopt') + '</b><span class="gp-code">Code <strong>' + esc(r.code) + '</strong></span>' : esc(gpZin(r));
+    var c = gpClub(r), g = c && !ik && s === 'vraag' && gpMijnClub(c);
+    var knop = r === p.antwoord || r === p.meedoen || p.clubs.indexOf(r) >= 0 ? gpKnoppen(r) : g ? '<div class="vk-knoppen"><button type="button" class="vk-b stil" data-gpclub="' + esc(g.id) + '">Bekijk de club</button></div>' : r === p.start ? '<div class="vk-knoppen"><button type="button" class="vk-b' + (ik ? ' stil' : '') + '" data-gpstart="' + (gpSp(r) || 'padel') + '">Start het spel</button></div>' : '';
+    var tekst = c && s === 'vraag' ? 'Kom je bij onze club?<span class="gp-club">' + csSVG(c.schild, c.naam) + '<strong lang="nl">' + esc(c.naam) + '</strong></span>' : s === 'code' ? '<b>' + (r.open ? 'Het spel staat klaar' : 'Dit spel is gestopt') + '</b><span class="gp-code">Code <strong>' + esc(r.code) + '</strong></span>' : esc(gpZin(r));
     return (nieuweDag ? '<div class="gp-dag">' + dg + '</div>' : '') + '<div class="gp-b ' + (ik ? 'ik' : 'zij') + (punt ? ' punt' : '') + (s === 'code' && !r.open ? ' oud' : '') + '">' + tekst + '<span class="gp-u">' + gpUur(t) + '</span>' + knop + '</div>';
   }).join('') || '<div class="gp-leeg"><b>Nog geen berichten</b>Kies hieronder een sport en stuur je uitnodiging.</div>');
   if ($('gpIn').bdHtml !== was) $('gpRol').scrollTop = 1e6;
@@ -7492,7 +7538,7 @@ function bindClubPagina() {
     b = e.target.closest('[data-cp]'); if (!b) return; var wat = b.getAttribute('data-cp');
     if (wat === 'schild') seOpen(g.id);
     else if (wat === 'naam') clubNaam(g);
-    else if (wat === 'nodig') deel(groepTekst(g));
+    else if (wat === 'nodig') invClubOpen(g);
     else if (wat === 'code') { if (navigator.clipboard) navigator.clipboard.writeText(g.code).then(function () { meld('kopie', 'Clubcode gekopieerd', 'Plak hem in een bericht.'); }, function () {}); }
     else if (wat === 'alles') { CP.alles = true; cpTeken(); }
     else if (wat === 'weer') { clubWeek(); cpTeken(); }
@@ -8008,9 +8054,9 @@ function bind() {
   $('btnInvite').addEventListener('click', openInvite);
   $('pfSync').addEventListener('click', function () { if (CLOUD.syncErr && ME) { if (!ME.profile) cloudAfterLogin(); else { CLOUD.syncedAt = 0; cloudRefresh(); } } });
   $('tossBtn').addEventListener('click', doToss);
-  $('invClose').addEventListener('click', function () { $('inviteSheet').hidden = true; });
+  $('invClose').addEventListener('click', invSluit);
   $('invShare').addEventListener('click', function () { deel($('invText').textContent); });
-  $('invFriends').addEventListener('click', function (e) { var b = e.target.closest('[data-inv]'); if (b) sendInvite(b.getAttribute('data-inv')); });
+  $('invFriends').addEventListener('click', function (e) { var b = e.target.closest('[data-inv]'); if (b) (INV.club ? clubStuur : sendInvite)(b.getAttribute('data-inv')); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-join]'); if (b) { gpDoe(b.getAttribute('data-uitn'), 'mee'); gpSluit(); invTeken(); joinWithCode(b.getAttribute('data-join')); return; }
     gpTik(e);
@@ -8180,7 +8226,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 199, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 200, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

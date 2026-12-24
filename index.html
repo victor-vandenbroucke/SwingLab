@@ -2069,6 +2069,8 @@ body[data-sport="tennis"] .vp-rij p i+i:not(.nul){background:#2f7bff}
 .cp-dagen .nu i::after{background:var(--lime)}.cp-dagen .straks i{opacity:.5}
 .cp-dagen span{display:block;margin-top:6px;font-size:13px;color:var(--ink2)}.cp-dagen .nu span{font-weight:700;color:var(--ink)}
 @keyframes cpOp{from{transform:scaleY(0)}}
+/* versie 196: verversen zonder dat balkjes en podium opnieuw binnenschuiven */
+.bd-stil .vp-rij p i,.bd-stil .cp-dagen i::after,.bd-stil .pd-foto,.bd-stil .pd-foto *,.bd-stil .pd-kroon,.bd-stil .pd-blok{animation:none}
 .cp-lid{display:flex;align-items:center;gap:11px;box-sizing:border-box;width:100%;min-height:60px;padding:7px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left}
 button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
 .cp-lid>i{flex:none;width:18px;font:800 15px var(--num);text-align:center;color:var(--ink2)}.cp-lid .avatar{flex:none;width:42px;height:42px;margin:0;font-size:14px}
@@ -2351,7 +2353,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 195</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 196</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -7019,7 +7021,7 @@ function vpTeken() {
   bdZet('vpHeld', '<div class="vp-wacht" aria-hidden="true">' + pfFoto(id) + '</div><div class="vp-wie">' + (z ? '<span class="zien ' + z[0] + '"><i></i>' + z[2] + '</span>' : '') + '<h2 id="vpTitel">' + esc(nameOf(id)) + '</h2><div class="vp-div"><i>' + divEmblemSVG(DIV_COL[d[0]]) + '</i><span><b>' + d[1] + '</b>' + esc(d[2]) + '</span></div></div>');
   bdZet('vpDoe', (code ? '<button type="button" class="vk-b groen" data-vp="kijk">Kijk mee</button>' : '') + '<button type="button" class="vk-b" data-vp="daag">Daag uit</button>');
   Array.prototype.forEach.call($('vpTabs').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-vptab') === VP.tab)); });
-  bdZet('vpIn', VP.tab === 'duel' ? vpDuels(id) : v ? (VP.tab === 'tro' ? vpTrofee(id, v) : vpTwee(id, v, sp)) : '<p class="vp-leeg">' + (VP.fout ? 'De cijfers laden lukt nu niet.<button type="button" class="vk-b stil" data-vp="weer">Probeer opnieuw</button>' : 'Cijfers laden…') + '</p>');
+  bdZet('vpIn', VP.tab === 'duel' ? vpDuels(id) : v ? (VP.tab === 'tro' ? vpTrofee(id, v) : vpTwee(id, v, sp)) : '<p class="vp-leeg">' + (VP.fout ? 'De cijfers laden lukt nu niet.<button type="button" class="vk-b stil" data-vp="weer">Probeer opnieuw</button>' : 'Cijfers laden…') + '</p>', [id, VP.tab, !!v].join());
 }
 /* wie staat waar voor: jij links, je vriend rechts */
 function vpTwee(id, v, sp) {
@@ -7211,7 +7213,8 @@ function cpTeken() {
   $('cpBh').hidden = !clubMaker(g); if (CP.tab === 'beheer' && !clubMaker(g)) CP.tab = 'week';
   bdZet('cpDoe', '<button type="button" class="vk-b" data-cp="nodig">Nodig uit</button><button type="button" class="vk-b stil" data-cp="code">Code ' + esc(g.code) + '</button>');
   Array.prototype.forEach.call($('cpTabs').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-cptab') === CP.tab)); });
-  bdZet('cpIn', CP.tab === 'beheer' ? cpBeheer(g, ids) : CP.tab === 'leden' ? cpLeden(g, ids) : per ? (CP.tab === 'records' ? cpRecords(ids, per) : cpWeek(ids, per)) : '<p class="vp-leeg">' + (CL.fout ? 'De cijfers laden lukt nu niet.<button type="button" class="vk-b stil" data-cp="weer">Probeer opnieuw</button>' : 'Cijfers laden…') + '</p>');
+  if (CP.tab === 'beheer' && $('cpNaam') && document.activeElement === $('cpNaam')) return;   /* niet hertekenen terwijl je een naam typt */
+  bdZet('cpIn', CP.tab === 'beheer' ? cpBeheer(g, ids) : CP.tab === 'leden' ? cpLeden(g, ids) : per ? (CP.tab === 'records' ? cpRecords(ids, per) : cpWeek(ids, per)) : '<p class="vp-leeg">' + (CL.fout ? 'De cijfers laden lukt nu niet.<button type="button" class="vk-b stil" data-cp="weer">Probeer opnieuw</button>' : 'Cijfers laden…') + '</p>', [g.id, CP.tab, !!per].join());
 }
 function cpWeek(ids, per) {
   var dag = [0, 0, 0, 0, 0, 0, 0], nu = (new Date().getDay() + 6) % 7, tot = 0, w = function (id) { return CL.map[id] || 0; };
@@ -7489,7 +7492,12 @@ var BD_KRANS = (function () {
   return '<svg class="pd-krans" viewBox="0 0 100 100" aria-hidden="true">' + s + '</svg>';
 })();
 function bdKnop(actie, tekst) { return '<button type="button" class="pill bd-doe" data-bddoe="' + actie + '">' + tekst + '</button>'; }
-function bdZet(id, html) { var el = $(id); if (el.bdHtml !== html) { el.bdHtml = html; el.innerHTML = html; } }
+/* tekent alleen als er echt iets veranderd is. Versie 196: een clubschild krijgt bij elke tekening een nieuw nummer (cs12), dat telt niet als verandering.
+   Met een sleutel (welke pagina en tab): verandert er iets terwijl je kijkt, dan verschijnt het meteen, zonder dat de balkjes opnieuw uitschuiven */
+function bdZet(id, html, sleutel) {
+  var el = $(id), kaal = html.replace(/\bcs\d+\b/g, 'cs'); if (el.bdHtml === kaal) return;
+  el.classList.toggle('bd-stil', sleutel != null && el.bdHtml != null && el.bdSleutel === sleutel); el.bdSleutel = sleutel; el.bdHtml = kaal; el.innerHTML = html;
+}
 function drawBoard(rows) {
   BD.rows = rows;
   var tv = BD.kind === 'tv', een = tv ? 'punt' : 'slag', meer = tv ? 'punten' : 'slagen', eigen = BD.scope === 'friends';
@@ -7517,7 +7525,7 @@ function drawBoard(rows) {
     }
     return '<div class="' + k + (r.id === ME.id ? ' me' : '') + d + '>' + (pl === 1 ? BD_KROON : '') + '<span class="pd-foto">' + (pl === 1 ? BD_KRANS : '') + foto(r.id) + '<i>' + r.pl + '</i></span>' +
       '<b>' + esc(kort(r.id)) + '</b><span class="pd-blok"><strong>' + fmtPts(r.v) + '</strong><small>' + (r.v === 1 ? een : meer) + '</small></span></div>';
-  }).join(''));
+  }).join(''), $('dBoard').open ? [BD.kind, BD.scope].join() : null);
 
   var ic, kop, sub, balk = '';
   if (!ik) { ic = 'start'; kop = 'Jij bent nog niet begonnen'; sub = tv ? 'Speel een training met je laptop.' : 'Sla je eerste goede bal van deze week.'; }
@@ -7945,7 +7953,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 195, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 196, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

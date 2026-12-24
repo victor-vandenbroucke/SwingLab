@@ -2311,22 +2311,7 @@ html.vol,html.vol body{height:100vh;height:100lvh}
 @media (max-height:480px){.dial .unit{font-size:11px}}
 @media (max-width:350px){#rankSheet .rk-kop{column-gap:10px;padding:16px 14px}#rankSheet .rk-kop-emb{width:44px;height:44px}#rankSheet .rk-kop-naam b{font-size:20px}#rankSheet .rk-kop-naam small{font-size:12px}#rankSheet .rk-kop-sp b{font-size:22px}#vpTitel{font-size:19px}}
 .pf-act.admin{box-shadow:none}   /* versie 183: geen witte rand op de zwarte knop */
-/* ---------- VERSIE 192: matglas over de statusbalk (Victor koos voorbeeld 3 in Voorbeelden/statusbalk, maar kleiner; vervangt 189) ----------
-   Wat wegschuift, zie je achter het uur en het Dynamic Island nog als vage kleuren. Versie 193: het glas stopt aan de onderkant van het Dynamic Island (veilige ruimte min 11 px: 51 van 62, 48 van 59), daaronder is alles scherp.
-   Absolute, nooit fixed (zie VERSIE 191). In rust is het er niet (--o = 0), na 34 px scrollen helemaal. */
-.bk-waas{--s:env(safe-area-inset-top,0px);--b:var(--topband,var(--topc,var(--bg)));position:absolute;left:0;right:0;top:0;height:max(calc(var(--s) - 11px),min(var(--s),20px));z-index:39;pointer-events:none}
-.bk-waas i,.bk-waas::after{position:absolute;inset:0;opacity:var(--o,0)}
-.bk-waas i{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 72%,transparent)}
-.bk-waas::after{content:"";background-image:linear-gradient(180deg,color-mix(in srgb,var(--b) var(--w1),transparent) 0,color-mix(in srgb,var(--b) var(--w2),transparent) 70%,transparent)}
-/* licht: iets voller, zodat het witte uur leesbaar blijft op een witte kaart */
-:root{--w1:72%;--w2:64%}@media (prefers-color-scheme:dark){:root{--w1:45%;--w2:40%}}
-/* geen doorzichtige statusbalk (een icoon van voor 29 november 2026, of een gewone browser): de app begint eronder. Dan een korte, zachte rand zonder strakke lijn; .vast komt van waasSoort() */
-.bk-waas.vast{height:calc(24px*var(--o,0))}
-.bk-waas.vast i,.bk-waas.vast::after{opacity:1}
-.bk-waas.vast i{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);-webkit-mask-image:linear-gradient(180deg,#000 0,transparent);mask-image:linear-gradient(180deg,#000 0,transparent)}
-.bk-waas.vast::after{background-image:linear-gradient(180deg,color-mix(in srgb,var(--b) 100.0%,transparent) 0.0%,color-mix(in srgb,var(--b) 95.7%,transparent) 12.5%,color-mix(in srgb,var(--b) 84.4%,transparent) 25.0%,color-mix(in srgb,var(--b) 68.4%,transparent) 37.5%,color-mix(in srgb,var(--b) 50.0%,transparent) 50.0%,color-mix(in srgb,var(--b) 31.6%,transparent) 62.5%,color-mix(in srgb,var(--b) 15.6%,transparent) 75.0%,color-mix(in srgb,var(--b) 4.3%,transparent) 87.5%,color-mix(in srgb,var(--b) 0.0%,transparent) 100.0%)}
-/* inloggen, trainen en spelen met laptop liggen erboven: daar komt de waas pas als je scrolt */
-body:has(.is-gerold:not([hidden])) .bk-waas{z-index:210;--o:var(--o2,0)!important}
+/* VERSIE 212: geen vervaging en geen matglas meer aan de bovenrand (vraag van Victor; dat was .bk-waas, versie 187 tot 211). De statusbalk is doorzichtig: wat wegschuift, loopt scherp door tot de eerste pixel. */
 /* VERSIE 191: de iPhone legde zelf een effen strook over de statusbalk (schermafbeeldingen van Victor: harde rand op precies 62 punten).
    Dat doet hij als er 4 px onder de bovenrand, in het midden, een vast (fixed) vlak van bijna de volle breedte ligt. Vlakken die niet vast zijn, slaat hij daarbij over.
    Alles hieronder was fixed. De pagina zelf schuift nooit (alleen #rol), dus absolute geeft exact hetzelfde beeld. Maak nooit iets over de volle breedte fixed bovenaan. */
@@ -2539,7 +2524,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 211</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 212</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -3037,7 +3022,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
   </div>
 </div>
 
-<div class="meld" id="toast" role="status" aria-live="polite" hidden></div><div class="meld" id="toast2" role="status" aria-live="polite" hidden></div><div class="bk-waas" aria-hidden="true"><i></i></div>
+<div class="meld" id="toast" role="status" aria-live="polite" hidden></div><div class="meld" id="toast2" role="status" aria-live="polite" hidden></div>
 
 <script src="config.js"></script>
 <script src="omweg.js"></script>
@@ -4078,10 +4063,8 @@ function maatScherm() {
     MAAT.bezig = false; maatZet(n);
   }, 250);
 }
-/* versie 192: loopt de app door tot achter de statusbalk (doorzichtig), of begint ze eronder? */
-function waasSoort() { var w = document.querySelector(".bk-waas"); if (w) w.classList.toggle("vast", maatRand("top") < 1); }
 function maatVolg() {
-  var later = function () { waasSoort(); maatScherm(); setTimeout(maatScherm, 350); setTimeout(maatScherm, 1300); };
+  var later = function () { maatScherm(); setTimeout(maatScherm, 350); setTimeout(maatScherm, 1300); };
   ['resize', 'orientationchange', 'pageshow', 'focusout'].forEach(function (n) { addEventListener(n, later); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { MAAT.pogingen = 0; later(); } });
   if (window.visualViewport) visualViewport.addEventListener('resize', later);
@@ -6065,13 +6048,6 @@ function ddEnhance(root) {
 }
 setInterval(function () { Array.prototype.forEach.call(document.querySelectorAll('select[data-dd]'), ddSync); }, 1000);
 $('rol').addEventListener('scroll', ddClose, { passive: true });
-['rol', 'authGate', 'tvplay', 'train'].forEach(function (id) {   /* versie 188: hoe ver de zachte bovenkant (.bk-waas) er al is */
-  var e = $(id), w = document.querySelector('.bk-waas'), was = -1; if (!e || !w) return;
-  e.addEventListener('scroll', function () {
-    var o = Math.max(0, Math.min(1, e.scrollTop / 34)); if (o === was) return; was = o;
-    w.style.setProperty(id === 'rol' ? '--o' : '--o2', o.toFixed(3)); if (id !== 'rol') e.classList.toggle('is-gerold', o > 0);
-  }, { passive: true });
-});
 /* versie 151: het toetsenbord van de iPhone kan de pagina verschoven achterlaten; dan staat de balk scheef. Zet ze terug zodra je klaar bent met typen */
 (function () {
   function typt() { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
@@ -8679,7 +8655,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 211, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 212, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

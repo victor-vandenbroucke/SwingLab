@@ -2472,15 +2472,32 @@ function startMatch() {
   startCountdown();
   updateMatchHud();
 }
-/* vlot bewegen zoals een mens: versnellen, afremmen bij aankomst, en op tijd bij de bal zijn */
+/* vlot bewegen zoals een mens. Versie 219: even reageren, afzetten, op snelheid komen, op tijd afremmen. Niemand vertrekt nog in een oogwenk of samen met de anderen, en een andere richting wordt een bocht */
 function moveRunner(w, tx, ty, dt, now) {
   /* versie 194: wat nog ontbrak tot de bal op het raakmoment, glijdt in een paar beelden bij in plaats van te springen */
   if (w.gl) { var gk = 1 - Math.exp(-dt * 7), gx = w.gl[0] * gk, gy = w.gl[1] * gk; w.x += gx; w.y += gy; w.gl[0] -= gx; w.gl[1] -= gy; if (Math.abs(w.gl[0]) + Math.abs(w.gl[1]) < 0.02) w.gl = null; }
-  var dx = tx - w.x, dy = ty - w.y, d = Math.sqrt(dx * dx + dy * dy);
-  var vmax = MS && MS.state === 'wait' ? 3.4 : 6.2, want = Math.min(vmax, d * 3.2), haast = w.cT && w.cT > now;
-  if (haast) want = Math.min(w.kind === 'bot' ? loopMax(w) + 0.8 : 8.5, Math.max(want, d / Math.max(0.12, (w.cT - now) / 1000 - 0.25)));
-  var tvx = d > 0.01 ? dx / d * want : 0, tvy = d > 0.01 ? dy / d * want : 0, k = 1 - Math.exp(-dt * (haast ? 11 : 7));
-  w.vx = (w.vx || 0) + (tvx - (w.vx || 0)) * k; w.vy = (w.vy || 0) + (tvy - (w.vy || 0)) * k;
+  var A = w.aard || (w.aard = { r: Math.random(), t: 0.92 + Math.random() * 0.16, b: Math.random() < 0.5 ? -1 : 1 }), haast = w.cT && w.cT > now, rust = !!MS && MS.state === 'wait', tl = haast ? (w.cT - now) / 1000 - 0.2 : 9;
+  /* een nieuw doel: je lichaam heeft even nodig. Wie de bal krijgt reageert meteen (hij zag het aankomen), de anderen wat later en elk op zijn eigen moment */
+  if (w.doelX == null) { w.doelX = tx; w.doelY = ty; }
+  if (Math.hypot(tx - w.doelX, ty - w.doelY) > 0.3 && (!w.nx || Math.hypot(tx - w.nx[0], ty - w.nx[1]) > 0.3)) {
+    var r = Math.random(); w.nx = [tx, ty]; w.wacht = now + (rust ? 60 + 340 * r : haast ? (tl < 0.7 ? 20 : 50 + 60 * r) : now - (w.swingT || 0) < 400 ? 170 + 120 * r : 120 + 190 * r); w.b = A.b * (0.1 + 0.2 * Math.random());
+  }
+  if (!w.nx || now >= w.wacht) { w.doelX = tx; w.doelY = ty; w.nx = null; } else if (w.nx) w.nx = [tx, ty];
+  var dx = w.doelX - w.x, dy = w.doelY - w.y, d = Math.sqrt(dx * dx + dy * dy), vx = w.vx || 0, vy = w.vy || 0, want, op, af;
+  if (rust) {   /* tussen twee punten: wandelen, een drafje als het ver is, en op tijd klaarstaan. Eerst draaien, dan stappen */
+    var nog = (MS.nextAt - now) / 1000, mee = w.kijk == null ? 1 : clamp(Math.cos(Math.atan2(dx, dy) - (w.team ? Math.PI : 0) - w.kijk) + 0.3, 0, 1);
+    want = clamp(d / Math.max(0.35, nog - 0.35), 1.25, 4.6) * A.t * (nog > 0.6 ? 0.4 + 0.6 * mee : 1); op = want > 2.4 ? 4.5 : 2.8; af = want > 2.4 ? 4 : 2.8;
+  }
+  else if (haast) {
+    var moet = d / Math.max(0.12, tl), max = w.kind === 'bot' ? loopMax(w) + 0.8 : 8.5, langs = d > 0.01 ? (vx * dx + vy * dy) / d : 0; want = Math.min(max, Math.max(moet * 1.15, Math.min(4.4, 1 + 1.5 * d)));
+    op = clamp(2.6 * (d - langs * tl) / Math.max(0.03, tl * tl), 7, 34); af = Math.max(9, op * 0.8);   /* genoeg tijd: gewoon vertrekken; weinig tijd: sprinten */
+  } else { want = Math.min(4.3, 0.9 + 1.35 * d) * A.t; op = 6; af = 5; }
+  want = Math.min(want, Math.sqrt(2 * af * d) * 0.95); if (d < 0.03) want = 0;
+  /* zonder haast loop je met een lichte bocht */
+  var hk = haast || d < 0.8 ? 0 : (w.b || 0) * smooth01((d - 0.8) / 2), ux = d > 0.01 ? dx / d : 0, uy = d > 0.01 ? dy / d : 0, c = Math.cos(hk), s = Math.sin(hk);
+  var ax = (ux * c - uy * s) * want - vx, ay = (ux * s + uy * c) * want - vy, m = Math.hypot(ax, ay), rem = vx * ax + vy * ay < 0, g = Math.min(m * (haast ? 16 : 9), rem ? Math.max(op, af * 1.25) : op) / (m || 1);
+  var k = 1 - Math.exp(-dt * (haast ? 34 : 16)); w.ax = (w.ax || 0) + (ax * g - (w.ax || 0)) * k; w.ay = (w.ay || 0) + (ay * g - (w.ay || 0)) * k;
+  w.vx = vx + w.ax * dt; w.vy = vy + w.ay * dt;
   w.x += w.vx * dt; w.y += w.vy * dt;
   if (S.sport === 'padel') {
     // door het glas van de kooi mag niets: binnen blijven, met wat ruimte voor het lichaam
@@ -2774,7 +2791,7 @@ function serve(now) {
   var o = opstelling(), sn = o.sn, sx = o.sx, recv = o.recv, st = sn.st, srv = sn.srv, C = court(), L = C.L, nY = L / 2, f = st === 0 ? 1 : -1, hs = srv.hand === 'left' ? -1 : 1;
   MS.shotNo = 0; MS.pauseFrom = 0; MS.opg = false;
   MS.who.forEach(function (w) { if (dist2([w.x, w.y], [w.tx, w.ty]) > 0.35) { w.x = w.tx; w.y = w.ty; } });
-  srv.x = srv.tx; srv.y = srv.ty; srv.vx = srv.vy = 0;
+  srv.gl = [srv.tx - srv.x, srv.ty - srv.y]; srv.vx = srv.vy = srv.ax = srv.ay = 0;   /* versie 219: het laatste stapje glijdt bij, hij springt niet */
   var hx = sx + f * 0.06 * hs, hy = srv.ty + f * 0.4;   /* in de vrije hand, voor het lichaam */
   var from = [hx, hy, S.sport === 'tennis' ? 2.55 : 0.86];
   MS.heldBall = { kind: 'out', held: true, sim: { pts: [[hx, hy, S.sport === 'tennis' ? 1.25 : 0.95]], dt: 1, bounceTimes: [], wallHits: [], outcome: 'in', tEvent: 99, apex: 1 }, tr: now, bounceIdx: 0, dr: { type: 'ground' } };
@@ -2936,7 +2953,7 @@ function matchTick(now) {
       var sgn = mv === b ? 1 : -1, push = (minD - d);
       if (MS.state === 'wait') { mv.y = inCageY(mv.y + sgn * (dy < 0 ? -1 : 1) * push * 0.5); return; }   /* tussen twee punten wandelen ze langs elkaar */
       var ux = d > 0.01 ? dx / d : (b.x0 >= a.x0 ? 1 : -1);
-      mv.x = inCageX(mv.x + sgn * ux * push); mv.tx = inCageX(mv.tx + sgn * ux * push * 0.5);
+      mv.x = inCageX(mv.x + sgn * ux * push * (1 - Math.exp(-dt * 10))); mv.tx = inCageX(mv.tx + sgn * ux * push * 0.5);   /* versie 219: zacht uitwijken, niet springen */
     }
   });
   if (MS.state === 'start') { MS.state = 'wait'; MS.after = 'serve'; MS.nextAt = now + 700; opstelling(); MS.who.forEach(function (w) { w.x = w.tx; w.y = w.ty; }); }
@@ -4132,7 +4149,7 @@ function lookAtBall(H3, w, now) {
   if (!tgt) return;
   var hp = wpos(B.head), d = T3(tgt).sub(hp); d.y = 0; if (d.lengthSq() < 0.04) return; d.normalize();
   var fs = w.team === 0 ? 1 : -1, Fw = w.faceW || T3([0, fs, 0]).normalize(); Fw.y = 0; Fw.normalize();
-  var a = Math.atan2(new THREE.Vector3().crossVectors(Fw, d).y, Fw.dot(d)); a = clamp(a, -0.8, 0.8);
+  var a = Math.atan2(new THREE.Vector3().crossVectors(Fw, d).y, Fw.dot(d)); a = clamp(a, -0.8, 0.8); if (H3.hz && H3.hz.wandel) a *= 1 - H3.hz.wandel * Math.min(1, Math.abs(H3.hz.kijk) * 1.5);   /* wie wandelt, kijkt waar hij loopt */
   var up = new THREE.Vector3(0, 1, 0);
   rotBoneWorld(B.neck, new THREE.Quaternion().setFromAxisAngle(up, a * 0.4)); rotBoneWorld(B.head, new THREE.Quaternion().setFromAxisAngle(up, a * 0.55));
 }
@@ -4397,6 +4414,100 @@ function zetHand(Fg, f, n) {
   rotBoneWorld(Fg.hand, new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f, s, n).multiply(new THREE.Matrix4().makeBasis(fr.f, fr.s, fr.n).transpose())));
   return handFrame(Fg);
 }
+/* ---------- versie 219: lopen zoals een mens ----------
+   Vroeger liep er een vast filmpje onder een speler die over het veld schoof. Nu staat elke voet echt ergens op het veld (h.vt) en blijft daar tot hij een
+   stap zet: afzetten op de tenen, been naar voren, landen waar het lichaam straks is. Daardoor schuift er niets en past elke pas bij de snelheid en de richting:
+   zijwaarts aansluiten, een paar pasjes achteruit, of omdraaien en lopen. Het filmpje (wandelen, lopen) doet alleen nog de romp en de armen, op de maat van de voeten. */
+var LOOPFASE = {};
+function draaiHoek(a) { return a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI; }
+/* op welk moment in het filmpje landt de linkervoet? Zo lopen armen en benen op dezelfde maat */
+function loopFase(H3) {
+  var F = LOOPFASE[H3.modelId]; if (F) return F; F = LOOPFASE[H3.modelId] = {};
+  ['walk', 'run'].forEach(function (n) {
+    var a = H3.act[n], best = -9; if (!a || !H3.B.lFoot || !H3.B.hips) return; var oud = {}; ['idle', 'walk', 'run'].forEach(function (k) { if (H3.act[k]) { oud[k] = H3.act[k].getEffectiveWeight(); H3.act[k].setEffectiveWeight(k === n ? 1 : 0); } });
+    var t0 = a.time, ts = a.timeScale; a.timeScale = 0;
+    for (var i = 0; i < 24; i++) { a.time = a.getClip().duration * i / 24; H3.mixer.update(0); H3.g.updateMatrixWorld(true); var y = H3.g.worldToLocal(wpos(H3.B.lFoot)).sub(H3.g.worldToLocal(wpos(H3.B.rFoot))).z; if (y > best) { best = y; F[n] = i / 24; } }
+    a.time = t0; a.timeScale = ts; for (var k in oud) H3.act[k].setEffectiveWeight(oud[k]);
+  });
+  H3.mixer.update(0); return F;
+}
+/* hoe snel, welke kant op, en waar kijken heupen en borst heen: h.v, h.s, h.a (looprichting), h.kijk (heupen), h.borst (borst), h.vr (1 = gewoon vooruit lopen) */
+function loopRichting(H3, w, h, dt, p, spelen) {
+  var fs = w.team === 0 ? 1 : -1, naar = function (k) { return 1 - Math.exp(-dt * k); }, o = h.pos, dx = o ? w.x - o[0] : 0, dy = o ? w.y - o[1] : 0; h.pos = [w.x, w.y];
+  if (Math.hypot(dx, dy) > Math.max(0.3, 10 * dt)) { if (h.vt) h.vt.forEach(function (f) { f.x += dx; f.y += dy; f.zw = null; }); dx = dy = 0; }
+  var v = h.v || (h.v = [0, 0]), vo = [v[0], v[1]]; v[0] += (dx / dt - v[0]) * naar(25); v[1] += (dy / dt - v[1]) * naar(25); h.s = Math.hypot(v[0], v[1]);
+  h.ac = h.ac || [0, 0]; h.ac[0] += ((v[0] - vo[0]) / dt - h.ac[0]) * naar(9); h.ac[1] += ((v[1] - vo[1]) / dt - h.ac[1]) * naar(9);
+  if (h.s > 0.2) h.a = Math.atan2(v[0] * fs, v[1] * fs); var a = h.a || 0;
+  var over = w.doelX == null ? (h.s > 0.5 ? 3 : 0) : Math.hypot(w.doelX - w.x, w.doelY - w.y), wandel = !STUDIO && (w.name === 'Trainer' || !!(MS && MS.state === 'wait')), doel = 0, ren = 0;
+  h.over = over; h.wandel = (h.wandel || 0) + ((wandel ? 1 : 0) - (h.wandel || 0)) * naar(6);
+  if (wandel) doel = h.s > 0.4 && over > 0.55 && !w.cheer ? a : 0;
+  else {
+    ren = smooth01((h.s - 1.7) / 1.5) * smooth01((over - 0.5) / 1.1) * (w.cT > 0 && w.raak ? 1 : 0.6);
+    if (h.s < 0.5) h.terug = Math.abs(a) > 1.95 && over < 3; else if (Math.abs(a) < 1.6) h.terug = false; else if (Math.abs(a) > 2.2 && over < 2.4) h.terug = true;
+    doel = h.terug ? draaiHoek(a - Math.PI) * 0.45 * ren : clamp(a, -2, 2) * ren; if (p > 0.03) doel *= 0.2;
+  }
+  h.ren = (h.ren || 0) + (ren - (h.ren || 0)) * naar(8);
+  /* draaien met een veer: rustig op gang en zacht tot stilstand */
+  var kr = wandel ? 5.5 : p > 0.03 ? 13 : 9, mis = wandel ? draaiHoek(doel - h.kijk) : doel - h.kijk; h.kv = (h.kv || 0) + (mis * kr * kr - 2 * kr * (h.kv || 0)) * Math.min(dt, 0.03); h.kv = clamp(h.kv, wandel ? -4.2 : -9, wandel ? 4.2 : 9);
+  h.kijk += h.kv * dt; if (wandel || Math.abs(h.kijk) > 3.3) h.kijk = draaiHoek(h.kijk);
+  /* de borst blijft naar het net, behalve bij het echte lopen en het wandelen */
+  var c = wandel ? 0 : p > 0.03 ? 1 : 0.88 - 0.4 * h.ren; h.c = h.c == null ? c : h.c + (c - h.c) * naar(p > 0.03 ? 14 : 6);
+  h.borst = h.kijk * (1 - h.c); w.kijk = h.kijk;
+  var vr = smooth01((h.s - 0.5) / 0.9) * smooth01((Math.cos(a - h.kijk) - 0.35) / 0.45); h.vr = (h.vr || 0) + (vr - (h.vr || 0)) * naar(8);
+}
+/* de voeten: geeft per voet { x, y, z, g (draaiing), k (hiel omhoog) }. doel = waar de houding ze wil als hij stilstaat */
+function zetStappen(w, h, dt, doel, len, p, sprong) {
+  var fs = w.team === 0 ? 1 : -1, th = h.kijk, s = h.s, v = h.v, naar = function (k) { return 1 - Math.exp(-dt * k); }, spel = 1 - h.wandel;
+  var pl = function (x, y) { var cs = Math.cos(th), sn = Math.sin(th); return [w.x + (x * cs + y * sn) * fs * len, w.y + (y * cs - x * sn) * fs * len]; };
+  var D = doel.map(function (q) { var a = pl(q[0], q[1]); return [a[0], a[1], th + q[2]]; });
+  if (!h.vt) h.vt = D.map(function (q) { return { x: q[0], y: q[1], g: q[2], z: 0, k: 0, zw: null, t: 0 }; });
+  var f = h.vt, BAL = 0.125 * len;
+  if (sprong > 0.02) {   /* in de lucht gaan de voeten met het lichaam mee */
+    f.forEach(function (q, i) { q.x += (D[i][0] - q.x) * naar(10) + v[0] * dt; q.y += (D[i][1] - q.y) * naar(10) + v[1] * dt; q.g += draaiHoek(D[i][2] - q.g) * naar(10); q.z += (0 - q.z) * naar(14); q.k += (0 - q.k) * naar(14); q.zw = null; q.t = 0; }); h.lo = false;
+    return f;
+  }
+  var lo = h.lo ? s > 0.2 : s > 0.26, vaart = clamp(Math.hypot(h.ac[0], h.ac[1]) / 8, 0, 1) * spel, vh = s > 0.05 ? [v[0] / s, v[1] / s] : [0, 0], recht = Math.cos((h.a || 0) - th), vooruit = clamp(recht, 0, 1);
+  /* pasritme (passen per been per seconde) en hoe lang een voet blijft staan: wandelen rustig, in het spel korter en sneller */
+  var c = (h.wandel * Math.min(0.62 + 0.3 * s, 1.02 + 0.12 * s) + spel * (1.5 + 0.07 * s + 0.45 * vaart)) / Math.sqrt(len) * (h.ritme || (h.ritme = 0.95 + Math.random() * 0.1)), be = clamp((h.wandel * 0.7 + spel * 0.66) - 0.066 * s, 0.29, 0.64), reis = s * be / c;
+  if (lo && !h.lo) {   /* vertrekken: zijwaarts met het been van die kant, vooruit met het achterste been */
+    var bezig = f[0].zw ? 0 : f[1].zw ? 1 : -1, een = bezig; if (een < 0) { var voor = f.map(function (q) { return (q.x - w.x) * vh[0] + (q.y - w.y) * vh[1]; }); een = Math.abs(recht) < 0.6 ? (voor[0] > voor[1] ? 0 : 1) : (voor[0] < voor[1] ? 0 : 1); }
+    f[0].fa = f[1].fa = 0; h.ph = be + (bezig >= 0 ? f[een].zw.u * (1 - be) : 0) - 0.5 * een;
+  }
+  if (!lo && h.lo) f.forEach(function (q) { if (q.zw) q.zw.tr = clamp((1 - q.zw.u) * 0.28, 0.06, 0.2); });
+  h.lo = lo; if (lo) h.ph = (h.ph + c * dt) % 1;
+  var K0 = clamp(0.3 + 0.13 * s, 0, 1.05) * (0.3 + 0.7 * vooruit), hoog = (0.035 + 0.012 * s) + vooruit * 0.03 * s;
+  f.forEach(function (q, i) {
+    var d = i ? 1 : -1, o = f[1 - i], u, fa = 0, z = q.zw, tr;
+    if (lo) {
+      fa = ((h.ph + 0.5 * i) % 1 + 1) % 1; var ver = Math.hypot(q.x - w.x, q.y - w.y);
+      if (!z && (fa >= be || (ver > 0.62 * len && !o.zw && fa > be * 0.4))) z = q.zw = { x: q.x, y: q.y, g: q.g, k: q.k, u: 0, L: null };
+      else if (z && q.fa > fa + 0.3) { z = q.zw = null; q.t = 0; }   /* de pas is rond: geland */
+      q.fa = fa; tr = Math.max(0.02, (1 - fa) / c);
+    }
+    if (!lo && !z) {   /* staan: een stapje zetten als de voet te ver van zijn plek is */
+      q.t += dt; var fout = Math.hypot(D[i][0] - q.x, D[i][1] - q.y), fo = Math.hypot(D[1 - i][0] - o.x, D[1 - i][1] - o.y), gf = Math.abs(draaiHoek(D[i][2] - q.g));
+      if (!o.zw && q.t > 0.05 && fout >= fo - 0.02 && (fout > (p > 0.02 ? 0.06 : 0.1) * len || gf > 0.4)) z = q.zw = { x: q.x, y: q.y, g: q.g, k: q.k, u: 0, L: null, tr: p > 0.02 ? 0.15 : 0.2 + Math.min(0.1, fout * 0.15) };
+    }
+    if (z) {
+      if (!lo) { tr = z.tr; z.tr -= dt; }
+      var L, m; if (lo) {
+        /* waar is het lichaam als deze voet landt, en nog een halve pas verder; nooit voorbij de plek waar hij stopt */
+        m = Math.min(s * tr + reis * 0.42, h.over + 0.12); var br = (0.17 - 0.11 * vooruit * smooth01((s - 1) / 2.5)) * d, zacht = smooth01((h.over - 0.3) / 0.9), a0 = pl(br, 0);
+        L = [a0[0] + vh[0] * m, a0[1] + vh[1] * m, th + d * (0.1 + 0.08 * (1 - vooruit))];
+        L = [L[0] * zacht + (D[i][0] + vh[0] * m) * (1 - zacht), L[1] * zacht + (D[i][1] + vh[1] * m) * (1 - zacht), L[2]];
+      } else L = [D[i][0] + v[0] * Math.max(0, z.tr), D[i][1] + v[1] * Math.max(0, z.tr), D[i][2]];
+      if (!z.L) z.L = L; else for (var j = 0; j < 3; j++) z.L[j] += (j === 2 ? draaiHoek(L[2] - z.L[2]) : L[j] - z.L[j]) * naar(24);
+      u = z.u = Math.min(1, z.u + (1 - z.u) * Math.min(1, dt / Math.max(dt, tr))); var e = u * u * (3 - 2 * u); e = e * 0.7 + u * 0.3;
+      q.x = z.x + (z.L[0] - z.x) * e; q.y = z.y + (z.L[1] - z.y) * e; q.g = z.g + draaiHoek(z.L[2] - z.g) * e;
+      var top = lo ? hoog : 0.03 + Math.min(0.05, Math.hypot(z.L[0] - z.x, z.L[1] - z.y) * 0.12); q.z = top * len * Math.sin(Math.PI * Math.pow(u, 0.8));
+      var piek = lo ? vooruit * clamp((s - 1.5) / 4, 0, 1) * 0.6 : 0; q.k = z.k * (1 - smooth01(u / 0.75)) + piek * Math.sin(Math.PI * Math.min(1, u / 0.75)) - (lo ? 0.2 * vooruit * smooth01((u - 0.6) / 0.4) : 0);
+      if (u >= 0.999 || (!lo && z.tr <= 0)) { q.zw = null; q.t = 0; q.z = 0; }
+    } else { q.z += (0 - q.z) * naar(30); var kd = lo ? K0 * smooth01((fa / be - 0.5) / 0.5) : 0; q.k += (kd - q.k) * naar(lo ? 30 : 14); }
+    q.op = BAL * Math.sin(Math.max(0, q.k)); q.vo = BAL * (1 - Math.cos(q.k));
+  });
+  return f;
+}
+
 /* zet heel het lichaam: geeft terug waar het racket hoort */
 function neemHouding(H3, w, now, dt, live, spd) {
   var B = H3.B, fs = w.team === 0 ? 1 : -1, hs = w.hand === 'left' ? -1 : 1, len = bodyOf(w.av).h / 184, V = THREE.Vector3, Up = new V(0, 1, 0), F = new V(0, 0, -fs), R = new V(fs, 0, 0), O = T3([w.x, w.y, 0]);
@@ -4409,9 +4520,12 @@ function neemHouding(H3, w, now, dt, live, spd) {
   h.klaar += ((spelen ? 1 : 0) - h.klaar) * naar(4);
   h.stil += ((1 - smooth01(spd / 1.5)) - h.stil) * naar(9); h.loop += (smooth01((spd - 0.5) / 1.3) - h.loop) * naar(9);
   h.net = (h.net || 0) + ((w.zone === 'net' && !STUDIO ? 1 : 0) - (h.net || 0)) * naar(5);
-  var rust = mengRij(HOUD.rust, h.net > 0.01 ? mengRij(HOUD.klaar, HOUD.net, h.net) : HOUD.klaar, h.klaar), p = swingPhase(w, now), T = slagVanW(w);
+  var rust = mengRij(HOUD.rust, h.net > 0.01 ? mengRij(HOUD.klaar, HOUD.net, h.net) : HOUD.klaar, h.klaar), p = swingPhase(w, now), T = slagVanW(w), F0 = F.clone(), R0 = R.clone(), echt = !STUDIO;
+  /* versie 219: heel het bovenlichaam draait mee met de borst (bij het wandelen helemaal, in het spel maar een beetje) */
+  if (echt) { loopRichting(H3, w, h, dt, p, spelen); F.multiplyScalar(Math.cos(h.borst)).addScaledVector(R0, Math.sin(h.borst)); R.multiplyScalar(Math.cos(h.borst)).addScaledVector(F0, -Math.sin(h.borst)); }
+  var loopt = h.loop * (echt ? h.vr : 1);
   if (w.cheer) rust = HOUD['juich' + h.jui];
-  if (h.loop > 0.01) { var ls = h.loop * (1 - h.klaar * 0.35); rust = mengRij(rust, rust, 0); rust[17] *= 1 - h.loop; [0.02, 0.8, 0.6].forEach(function (q, i) { rust[3 + i] += ((h.klaar > 0.5 || spd > 2.5 ? [0.02, 0.75, 0.62][i] : rust[3 + i]) - rust[3 + i]) * ls; }); rust[10] += (0.06 + 0.12 * h.klaar - rust[10]) * h.loop; }
+  if (h.loop > 0.01) { var ls = loopt * (1 - h.klaar * 0.35); rust = mengRij(rust, rust, 0); rust[17] *= 1 - loopt; [0.02, 0.8, 0.6].forEach(function (q, i) { rust[3 + i] += ((h.klaar > 0.5 || spd > 2.5 ? [0.02, 0.75, 0.62][i] : rust[3 + i]) - rust[3 + i]) * ls; }); rust[10] += (0.06 + 0.12 * h.klaar - rust[10]) * h.loop; }
   var r;
   if (live) {
     /* jouw echte racket: de arm volgt je telefoon, het lichaam draait mee */
@@ -4442,10 +4556,12 @@ function neemHouding(H3, w, now, dt, live, spd) {
 
   /* zijwaarts of achteruit lopen: heupen naar waar je heen gaat, borst naar het net */
   var a = 0, rev = 1;
-  if (w.vx != null && spd > 0.4) { a = Math.atan2(w.vx * fs, w.vy * fs); if (Math.abs(a) > (h.rev < 0 ? 1.35 : 1.8)) { a -= Math.sign(a) * Math.PI; rev = -1; } a = clamp(a, -1.2, 1.2); h.rev = rev; }
-  h.kijk += (a * h.loop - h.kijk) * naar(8);
-  if (H3.act.walk) H3.act.walk.timeScale = rev * clamp(spd / 1.4, 0.7, 1.7);
-  if (H3.act.run) H3.act.run.timeScale = rev * clamp(spd / 4.8, 0.7, 1.4);
+  if (!echt && w.vx != null && spd > 0.4) { a = Math.atan2(w.vx * fs, w.vy * fs); if (Math.abs(a) > (h.rev < 0 ? 1.35 : 1.8)) { a -= Math.sign(a) * Math.PI; rev = -1; } a = clamp(a, -1.2, 1.2); h.rev = rev; }
+  if (!echt) {
+    h.kijk += (a * h.loop - h.kijk) * naar(8);
+    if (H3.act.walk) H3.act.walk.timeScale = rev * clamp(spd / 1.4, 0.7, 1.7);
+    if (H3.act.run) H3.act.run.timeScale = rev * clamp(spd / 4.8, 0.7, 1.4);
+  }
   var jj = 0; if (w.cheer) { var jt = now / 1000 * 1.25 + h.zw; jj = Math.pow(Math.max(0, Math.sin(jt * 2 * Math.PI)), 0.8) * 0.13; }
   /* versie 195: een smash net boven je bereik: een klein sprongetje */
   else if (p > 0.2 && p < 0.7 && w.sk === 'over' && w.raak && !live && !STUDIO) jj = clamp(w.raak[2] - (2.07 + (BLAD[S.sport] || 0.3)) * len, 0, 0.35) * smooth01(1 - Math.abs(p - 0.45) / 0.25);
@@ -4461,27 +4577,39 @@ function neemHouding(H3, w, now, dt, live, spd) {
   var tw = r[9] * hs, buig = r[10], uitval = p > 0.12 && p < 0.9 && /^[uw][fb]h$/.test(w.slag || '') ? 1 : 0, st = h.stil = Math.max(h.stil, uitval ? smooth01((p - 0.12) / 0.2) * 0.9 : 0), hp = r[25] * hs;
   H3.g.rotation.y += r[36] * hs - h.kijk;
   H3.g.position.addScaledVector(F, r[16] * len * st).addScaledVector(R, (wieg + ((1 - h.klaar) * 0.022 + r[32] * len) * hs) * st).addScaledVector(Up, jj - (r[15] * len + veer + inzak) * st);
+  if (echt) {
+    /* door de knieën bij het lopen in het spel, en met heel het lichaam mee in de versnelling: voorover bij het vertrekken, achterover bij het remmen */
+    H3.g.position.y -= (1 - st) * (0.03 + 0.045 * h.klaar * (1 - 0.5 * h.vr)) * len;
+    var hx = h.ac[0], hy = h.ac[1], hm = Math.hypot(hx, hy), hh = Math.min(0.2, hm * 0.02) * (p > 0.05 ? 0.35 : 1); h.hel = h.hel || [0, 0]; h.hel[0] += ((hm ? hx / hm * hh : 0) - h.hel[0]) * naar(9); h.hel[1] += ((hm ? hy / hm * hh : 0) - h.hel[1]) * naar(9);
+    var hg = Math.hypot(h.hel[0], h.hel[1]); if (hg > 0.002) H3.g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new V(-h.hel[1] / hg, 0, -h.hel[0] / hg), hg));
+  }
   H3.g.updateMatrixWorld(true);
   asDraai(B.hips, R, -buig * 0.45 * st); asDraai(B.hips, Up, hp * st);
   /* benen: voeten plat, op hun plek */
   var been = [[B.lUp, B.lLeg, B.lFoot, -1], [B.rUp, B.rLeg, B.rFoot, 1]];
-  if (st > 0.01 && H3.voet && been.every(function (k) { return k[0] && k[1] && k[2]; })) {
-    var gq = new THREE.Quaternion(), extra = 0;
+  if ((echt || st > 0.01) && H3.voet && been.every(function (k) { return k[0] && k[1] && k[2]; })) {
+    var gq = new THREE.Quaternion(), extra = 0, stap = echt ? zetStappen(w, h, dt, been.map(function (k) { var vi = k[3] * hs > 0 ? 26 : 29; return [r[vi] * hs, r[vi + 1], r[vi + 2] * hs]; }), len, p, jj) : null, sb = echt ? 1 : st;
+    if (echt && h.lo) { var lf = loopFase(H3); ['walk', 'run'].forEach(function (n) { var ac = H3.act[n]; if (ac) { ac.timeScale = 0; ac.time = ((h.ph + (lf[n] || 0)) % 1 + 1) % 1 * ac.getClip().duration; } }); }
     var doel = been.map(function (k, i) {
       var vi = k[3] * hs > 0 ? 26 : 29, x = r[vi] * hs, y = r[vi + 1], hv = r[vi === 26 ? 34 : 35];
+      if (echt) { var q = stap[i], ht = T3([q.x + Math.sin(q.g) * fs * q.vo, q.y + Math.cos(q.g) * fs * q.vo, 0]); ht.y = H3.voet[i].h + q.z + q.op + Math.max(hv * len, jj * 0.92); return { t: ht, gz: q.g, teen: Math.max(0, hv * len - jj * 0.92), k: q.k, zw: q.zw }; }
       var v = h['v' + i], n = [x, y]; if (!v) v = h['v' + i] = n; var vaart = Math.hypot(n[0] - v[0], n[1] - v[1]) / Math.max(dt, 0.004); h['v' + i] = n; h['l' + i] = (h['l' + i] || 0) + (Math.min(0.07, vaart * 0.045) - (h['l' + i] || 0)) * naar(18);
       var clip = wpos(k[2]), t = O.clone().addScaledVector(R, x * len).addScaledVector(F, y * len); t.y = H3.voet[i].h + h['l' + i] + Math.max(hv * len, jj * 0.92);
       return { clip: clip, t: clip.clone().lerp(t, st), gz: r[vi + 2] * hs, teen: Math.max(0, hv * len - jj * 0.92) };
     });
     been.forEach(function (k, i) { var hp = wpos(k[0]), L = (hp.distanceTo(wpos(k[1])) + wpos(k[1]).distanceTo(wpos(k[2]))) * 0.994, dx = hp.x - doel[i].t.x, dz = hp.z - doel[i].t.z, mag = Math.sqrt(Math.max(0.01, L * L - dx * dx - dz * dz)); extra = Math.max(extra, hp.y - doel[i].t.y - mag); });
+    if (echt) { extra = Math.min(0.24, Math.max(0, extra)); h.ex = (h.ex || 0) + (extra - (h.ex || 0)) * naar(extra > (h.ex || 0) ? 28 : 9); extra = h.ex; }   /* zacht door de knieën, geen schokken */
     if (extra > 0) { H3.g.position.y -= extra; H3.g.updateMatrixWorld(true); }
     been.forEach(function (k, i) {
       var gz = doel[i].gz, gk = gz * 0.8 + k[3] * 0.12, wq = new THREE.Quaternion(), rq = new THREE.Quaternion(); k[2].getWorldQuaternion(wq);
-      ikArm(k[0], k[1], k[2], doel[i].t, F.clone().multiplyScalar(Math.cos(gk)).addScaledVector(R, Math.sin(gk)).normalize());
+      if (echt) gk = h.kijk + draaiHoek(gz - h.kijk) * 0.6 + k[3] * 0.1;
+      ikArm(k[0], k[1], k[2], doel[i].t, F0.clone().multiplyScalar(Math.cos(gk)).addScaledVector(R0, Math.sin(gk)).normalize());
       gq.setFromAxisAngle(Up, (fs > 0 ? Math.PI : 0) - gz); rq.copy(gq).multiply(H3.voet[i].q);
-      if (jj > 0 || doel[i].teen > 0.005) rq.premultiply(new THREE.Quaternion().setFromAxisAngle(R.clone().multiplyScalar(Math.cos(gz)).addScaledVector(F, -Math.sin(gz)), -Math.min(1.1, Math.max(Math.min(0.6, jj * 5), doel[i].teen * 5))));
-      wq.slerp(rq, st); var pq = new THREE.Quaternion(); k[2].parent.getWorldQuaternion(pq); k[2].quaternion.copy(pq.invert().multiply(wq));
-      var tn = k[3] < 0 ? B.lToe : B.rToe; if (tn && H3.voet[i].teen) tn.quaternion.slerp(H3.voet[i].teen, st); k[2].updateMatrixWorld(true);
+      var vas = R0.clone().multiplyScalar(Math.cos(gz)).addScaledVector(F0, -Math.sin(gz)), hiel = Math.min(1.25, Math.max(jj > 0 || doel[i].teen > 0.005 ? Math.max(Math.min(0.6, jj * 5), doel[i].teen * 5) : -1, doel[i].k || 0)); if (hiel < 0 && !(doel[i].k < 0)) hiel = 0;
+      if (hiel) rq.premultiply(new THREE.Quaternion().setFromAxisAngle(vas, -hiel));
+      wq.slerp(rq, sb); var pq = new THREE.Quaternion(); k[2].parent.getWorldQuaternion(pq); k[2].quaternion.copy(pq.invert().multiply(wq));
+      var tn = k[3] < 0 ? B.lToe : B.rToe; if (tn && H3.voet[i].teen) tn.quaternion.slerp(H3.voet[i].teen, sb); k[2].updateMatrixWorld(true);
+      if (echt && tn && hiel > 0.02 && !doel[i].zw && jj < 0.02) rotBoneWorld(tn, new THREE.Quaternion().setFromAxisAngle(vas, hiel * 0.85));   /* op de tenen: de tenen blijven plat */
     });
   }
   /* nooit door de grond: bij het afzetten zakte de neus van de schoen erin */
@@ -4491,14 +4619,14 @@ function neemHouding(H3, w, now, dt, live, spd) {
   });
 
   /* rug: buigen, opzij, draaien; het hoofd blijft naar voren kijken */
-  var rest = buig * (1 - 0.45 * st), dr = tw - hp * st + h.kijk * 0.85;
+  var rest = buig * (1 - 0.45 * st), dr = tw - hp * st + h.kijk * (echt ? h.c : 0.85), hfd = echt ? clamp(h.borst, -1.2, 1.2) * (1 - h.wandel) * 0.5 : h.kijk * 0.075;
   [[B.spine0, 0.42, 0.3], [B.spine1, 0.35, 0.35], [B.spine2, 0.23, 0.35]].forEach(function (q) { asDraai(q[0], R, -rest * q[1]); asDraai(q[0], F, r[11] * hs * q[1]); asDraai(q[0], Up, dr * q[2]); });
   var omkijk = STUDIO ? Math.sin(now / 1000 * 0.45 + h.zw) * 0.07 : 0;
-  asDraai(B.neck, Up, -tw * 0.45 + h.kijk * 0.07 + omkijk * 0.5); asDraai(B.head, Up, -tw * 0.45 + h.kijk * 0.08 + omkijk * 0.5); asDraai(B.neck, R, buig * 0.4); asDraai(B.head, R, buig * 0.45); asDraai(B.neck, F, -r[11] * hs * 0.7);
+  asDraai(B.neck, Up, -tw * 0.45 + hfd + omkijk * 0.5); asDraai(B.head, Up, -tw * 0.45 + hfd + omkijk * 0.5); asDraai(B.neck, R, buig * 0.4); asDraai(B.head, R, buig * 0.45); asDraai(B.neck, F, -r[11] * hs * 0.7);
 
   /* armen: bij het lopen zwaaien ze mee met de benen */
   var dom = hs > 0 ? [B.rArm, B.rFore, B.rHand] : [B.lArm, B.lFore, B.lHand], off = hs > 0 ? [B.lArm, B.lFore, B.lHand] : [B.rArm, B.rFore, B.rHand];
-  var los = p > 0 || live ? 0 : h.loop, doelW = plek(r, 0), Yr = kant(r[3], r[4], r[5]), Zr = kant(r[6], r[7], r[8]); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr.copy(F); Zr.normalize();
+  var los = p > 0 || live ? 0 : loopt, doelW = plek(r, 0), Yr = kant(r[3], r[4], r[5]), Zr = kant(r[6], r[7], r[8]); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr.copy(F); Zr.normalize();
   if (los && dom[2]) doelW.lerp(wpos(dom[2]).addScaledVector(F, 0.03).addScaledVector(R, 0.03 * hs), los * 0.8);
   var hl = (S.sport === 'tennis' ? 0.19 : S.sport === 'pickleball' ? 0.13 : 0.122) * 1.15, Fg = H3.fing && H3.fing[hs > 0 ? 'R' : 'L'], Fo = H3.fing && H3.fing[hs > 0 ? 'L' : 'R'], grip = null, fr = null, poleD = kant(r[19], r[20], r[21]);
   if (H3.fingRest) H3.fingRest.forEach(function (q) { q[0].quaternion.copy(q[1]); });          // vingers eerst in rust, dan opnieuw sluiten
@@ -4545,7 +4673,7 @@ function updateRigged(H3, w, now, live, dt) {
   tintRig(H3, av, S.sport);
   H3.g.position.copy(T3([w.x, w.y, 0])); H3.g.rotation.set(0, w.team === 0 ? Math.PI : 0, 0);
   // staan, wandelen of lopen, vloeiend gemengd volgens de snelheid
-  var tr = clamp((spd - 1.6) / 1.8, 0, 1), tw2 = clamp(spd / 1.6, 0, 1) * (1 - tr), ti = 1 - Math.max(tr, tw2), k = 1 - Math.exp(-dt * 8);
+  var lv = STUDIO || !H3.hz ? 1 : H3.hz.vr || 0, tr = clamp((spd - 1.6) / 1.8, 0, 1) * lv, tw2 = clamp(spd / 1.6, 0, 1) * lv * (1 - tr), ti = Math.max(0, 1 - tr - tw2), k = 1 - Math.exp(-dt * 8);
   H3.wi += (ti - H3.wi) * k; H3.ww += (tw2 - H3.ww) * k; H3.wr += (tr - H3.wr) * k;
   if (H3.act.idle) H3.act.idle.setEffectiveWeight(H3.wi);
   if (H3.act.walk) H3.act.walk.setEffectiveWeight(H3.ww);

@@ -1263,3 +1263,19 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.ranglijst() from public, anon;
 grant execute on function public.ranglijst() to authenticated;
+
+-- =====================================================================
+--  VERSIE 211: IS EEN BERICHT AFGELEVERD OF GELEZEN
+-- =====================================================================
+-- 0 = verstuurd, 1 = afgeleverd, 2 = gelezen. Alleen de ontvanger kan dit zetten, alleen vooruit, en verder niets aan een bericht veranderen.
+alter table public.invites add column if not exists stand smallint not null default 0;
+alter table public.invites drop constraint if exists invites_stand_check;
+alter table public.invites add constraint invites_stand_check check (stand between 0 and 2);
+create or replace function public.bericht_stand(p_afgeleverd uuid[], p_gelezen uuid[])
+returns void language sql security definer set search_path = public as $$
+  update public.invites set stand = case when id = any(coalesce(p_gelezen, '{}')) then 2 else 1 end
+  where auth.uid() is not null and to_user = auth.uid()
+    and ((id = any(coalesce(p_gelezen, '{}')) and stand < 2) or (id = any(coalesce(p_afgeleverd, '{}')) and stand < 1));
+$$;
+revoke all on function public.bericht_stand(uuid[], uuid[]) from public, anon;
+grant execute on function public.bericht_stand(uuid[], uuid[]) to authenticated;

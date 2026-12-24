@@ -376,7 +376,7 @@ function makeIncoming(dr, side, now) {
     else wps = [{ p: [sxs, P + 0.2, 1.0], kind: '', t: 0 }, { p: [sxs + 0.1 * fh, P + 0.3, 0], kind: 'ground', t: 0.22 }, { p: [cx, P + 0.4, 0.75], kind: '', t: 0.22 + 0.5 * lf }];
     for (var i = 0; i < wps.length - 1; i++) { var T = wps[i + 1].t - wps[i].t; wps[i].vz = (wps[i + 1].p[2] - wps[i].p[2] + G / 2 * T * T) / T; }
     var Ts = wps[wps.length - 1].t;
-    return { kind: 'in', dr: dr, side: side, anySide: anySide, t0: now, Tf: Ts, wps: wps, evIdx: 1, fromTrainer: !!fo, c: wps[wps.length - 1].p.slice(), tContact: now + Ts * 1000, judged: false, wrong: false, cand: null, trail: [] };
+    return { kind: 'in', dr: dr, side: side, anySide: anySide, t0: now, Tf: Ts, wps: wps, evIdx: 1, fromTrainer: !!fo, c: wps[wps.length - 1].p.slice(), tContact: now + Ts * 1000, judged: false, wrong: false, cand: null };
   }
   /* versie 119: de trainer speelt een echte bal. We zoeken de aanspeelbal die op jouw plek het mooist te raken is */
   var van = dr.type === 'overhead' ? [rx, L - 2, 0.8] : dr.type === 'serve' ? [rx * 0.3 + (Math.random() < 0.5 ? -1.5 : 1.5), L + 0.3, 2.7] : dr.type === 'dink' ? [rx * 0.6, nY + 2.0, 0.6] : [rx, L - 1.5, 1.0];
@@ -401,7 +401,7 @@ function makeIncoming(dr, side, now) {
   var punt = langs(best.sim, best.t);
   if (!anySide && Math.abs(punt[0]) > 0.15) side = punt[0] >= 0 ? 1 : -1;
   return { kind: 'in', baan: best.sim, dr: dr, side: side, anySide: anySide, t0: now, Tf: best.t, wps: baanPunten(best.sim, best.t), evIdx: 1, fromTrainer: !!fo,
-           c: punt, tContact: now + best.t * 1000, judged: false, wrong: false, cand: null, trail: [] };
+           c: punt, tContact: now + best.t * 1000, judged: false, wrong: false, cand: null };
 }
 
 
@@ -603,7 +603,7 @@ function baanPunten(sim, tc) {
 /* na het raakmoment, als je (nog) niet raakte: de bal vliegt gewoon verder op dezelfde baan. Je kan hem binnen de timing nog steeds raken. */
 function continueBall(b, now) {
   if (!b || b.kind !== 'in' || b.cont) return;
-  var hier = ballPos(b, now); b.cont = true; b.kind = 'out'; b.trail = [];
+  var hier = ballPos(b, now); b.cont = true; b.kind = 'out';
   if (b.baan) { var t = (now - b.t0) / 1000, voor = function (q) { return (q.t != null ? q.t : q) <= t; }; b.sim = b.baan; b.tr = b.t0; b.bounceIdx = b.baan.bounceTimes.filter(voor).length; b.wallIdx = b.baan.wallHits.filter(voor).length; return; }
   var tt = (now - b.t0) / 1000, w = b.wps, i = 0; while (i < w.length - 2 && tt > w[i + 1].t) i++;
   var a = w[i], e = w[i + 1], T = e.t - a.t;
@@ -640,7 +640,7 @@ function launchAngle(el0, lift) {
 function hitBall(b, d, speed, lift, now, otherSide, faceAz, chosenSide) {
   var c = court(), perfect = !b.block && !otherSide && Math.abs(d) <= winPFor(b), nY = c.L / 2;
   var p = ballPos(b, now);
-  b.judged = true; b.kind = 'out'; b.tr = now; b.trail = []; b.bounceIdx = 0;
+  b.judged = true; b.kind = 'out'; b.tr = now; b.bounceIdx = 0;
   var hasLift = typeof lift === 'number' && isFinite(lift);
   if (hasLift && b.dr.liftOffset) lift += b.dr.liftOffset; // een smash gaat van nature omlaag: dat is hier neutraal
   // vroeg = cross, laat = langs de lijn
@@ -1677,8 +1677,31 @@ function drawZones(now) {
 }
 
 var flashes = [];
+/* ---------- versie 210: de streep achter de bal (vraag van Victor, in plaats van de gloed) ----------
+   Hij volgt de echte baan van de laatste STREEP.ms, ook om een stuit of slag heen, en loopt uit in een punt. Een trage of stilliggende bal heeft er geen. */
+var STREEP = { ms: 330, max: 9 };
+function balAfstand(a, c) { return Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]); }
+function balSpoor(b, now, p) {
+  var l = b.spoor || (b.spoor = []), v = l[l.length - 1], been = b.kind + (b.tr || b.t0) + (b.tossT0 || ''), t;
+  if (v && (now < v.t || now - v.t > 250 || balAfstand(v.p, p) > 1 + (now - v.t) * 0.08)) { l.length = 0; v = null; }   /* sprong in tijd of plaats: opnieuw beginnen */
+  if (v && been === b.been) for (t = v.t + 8; t < now - 8; t += 8) l.push({ t: t, p: ballPos(b, t) });   /* bij weinig beelden per seconde toch elke stuit meenemen */
+  v = l[l.length - 1]; b.been = been; if (!v || now - v.t >= 7) l.push({ t: now, p: p });
+  while (l.length > 2 && now - l[1].t > STREEP.ms) l.shift();
+}
+/* van de bal naar achter: [{ p, u }], u = 0 bij de bal en 1 in de punt. Leeg als hij te traag gaat */
+function streepPunten(b, now, p) {
+  var l = b.spoor || [], uit = [{ p: p, s: 0 }], som = 0, eind = now - STREEP.ms, vT = now, vP = p, i, q, d, f;
+  for (i = l.length - 1; i >= 0 && uit.length < 44; i--) {
+    q = l[i]; d = balAfstand(vP, q.p); if (d < 0.01) { vT = q.t; continue; }
+    f = Math.min(1, (STREEP.max - som) / d, vT > q.t ? (vT - eind) / (vT - q.t) : 1); if (f <= 0) break;
+    som += d * f; uit.push({ p: [vP[0] + (q.p[0] - vP[0]) * f, vP[1] + (q.p[1] - vP[1]) * f, vP[2] + (q.p[2] - vP[2]) * f], s: som }); if (f < 1) break;
+    vT = q.t; vP = q.p;
+  }
+  uit.dekking = clamp((som / STREEP.ms * 1000 - 3) / 4, 0, 1); if (uit.length < 3 || !uit.dekking) { uit.length = 0; return uit; }
+  uit.forEach(function (x) { x.u = x.s / som; }); return uit;
+}
 function drawBall(b, now) {
-  var p = ballPos(b, now);
+  var p = ballPos(b, now); balSpoor(b, now, p);
   if (b.kind === 'out' && b.sim && b.sim.wallHits && b.sim.wallHits.length) {
     var tt2 = (now - b.tr) / 1000; b.wallIdx = b.wallIdx || 0;
     while (b.wallIdx < b.sim.wallHits.length && tt2 >= b.sim.wallHits[b.wallIdx].t) {
@@ -1698,30 +1721,22 @@ function drawBall(b, now) {
     var tt = Math.max(0, (now - b.tr) / 1000);
     while (b.bounceIdx < b.sim.bounceTimes.length && tt >= b.sim.bounceTimes[b.bounceIdx]) { b.bounceIdx++; playBounce(b.bounceIdx === 1 ? 0.45 : 0.2); }
   }
-  b.trail.push(p); if (b.trail.length > 7) b.trail.shift();
+  if (USE3D) { b.p3 = p; return p; }   /* bal, schaduw en streep zitten in het 3D-beeld */
   var sh = proj(p[0], p[1], 0), q = proj(p[0], p[1], p[2]), r = Math.max(4, 0.15 * q.s);
   // licht op de grond rond de bal, zodat je hem altijd terugvindt
   var lg = ctx.createRadialGradient(sh.x, sh.y, 0, sh.x, sh.y, r * 5);
   lg.addColorStop(0, 'rgba(255,255,230,.22)'); lg.addColorStop(1, 'rgba(255,255,230,0)');
   ctx.fillStyle = lg; ctx.beginPath(); ctx.ellipse(sh.x, sh.y, r * 5, r * 1.8, 0, 0, Math.PI * 2); ctx.fill();
-  if (USE3D) {
-    // de bal zelf is een 3D-bal; hier alleen nog het spoor van een teruggeslagen bal
-    if (b.kind === 'out') for (var i3 = 0; i3 < b.trail.length - 1; i3++) { var t3 = proj(b.trail[i3][0], b.trail[i3][1], b.trail[i3][2]); ctx.beginPath(); ctx.arc(t3.x, t3.y, r * (0.25 + i3 * 0.05), 0, Math.PI * 2); ctx.fillStyle = ACCA(0.05 + i3 * 0.035); ctx.fill(); }
-    b.p3 = p;
-    return p;
-  }
+
   ctx.beginPath(); ctx.ellipse(sh.x, sh.y, r * 1.1, r * 0.4, 0, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(0,0,0,' + clamp(0.5 - p[2] * 0.08, 0.15, 0.5) + ')'; ctx.fill();
-  // gloed rond de bal
-  var hg = ctx.createRadialGradient(q.x, q.y, r * 0.8, q.x, q.y, r * 3.2);
-  hg.addColorStop(0, 'rgba(240,255,150,.45)'); hg.addColorStop(1, 'rgba(240,255,150,0)');
-  ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(q.x, q.y, r * 3.2, 0, Math.PI * 2); ctx.fill();
-  if (b.kind === 'out') {
-    for (var i = 0; i < b.trail.length - 1; i++) {
-      var t = proj(b.trail[i][0], b.trail[i][1], b.trail[i][2]);
-      ctx.beginPath(); ctx.arc(t.x, t.y, r * (0.4 + i * 0.08), 0, Math.PI * 2);
-      ctx.fillStyle = ACCA(0.06 + i * 0.04); ctx.fill();
-    }
+  // de streep: van de breedte van de bal tot een punt
+  var sp = streepPunten(b, now, p).map(function (x) { var z = proj(x.p[0], x.p[1], x.p[2]); return { x: z.x, y: z.y, w: r * 0.9 * (1 - x.u) }; });
+  if (sp.length) {
+    var eind = sp[sp.length - 1], li = [], re = [], dk = streepPunten(b, now, p).dekking, lg2 = ctx.createLinearGradient(q.x, q.y, eind.x, eind.y);
+    sp.forEach(function (z, i) { var a = sp[Math.max(0, i - 1)], c = sp[Math.min(sp.length - 1, i + 1)], dx = c.x - a.x, dy = c.y - a.y, n = Math.hypot(dx, dy) || 1; li.push([z.x - dy / n * z.w, z.y + dx / n * z.w]); re.unshift([z.x + dy / n * z.w, z.y - dx / n * z.w]); });
+    lg2.addColorStop(0, 'rgba(246,255,170,' + 0.85 * dk + ')'); lg2.addColorStop(1, 'rgba(246,255,170,0)');
+    ctx.fillStyle = lg2; ctx.beginPath(); li.concat(re).forEach(function (z, i) { if (i) ctx.lineTo(z[0], z[1]); else ctx.moveTo(z[0], z[1]); }); ctx.closePath(); ctx.fill();
   }
   var g = ctx.createRadialGradient(q.x - r * 0.35, q.y - r * 0.35, r * 0.1, q.x, q.y, r);
   g.addColorStop(0, '#F2FF8A'); g.addColorStop(0.6, '#CFEA35'); g.addColorStop(1, '#93B812');
@@ -2653,7 +2668,7 @@ function launchShot(hitter, baan, recv, now, kind) {
   if (window.__shotLog) window.__shotLog.push({ overhead: overhead, kind: kind, volley: volley, glass: glass, recvZone: recv.zone, recvTeam: recv.team, hitter: hitter.name });  // alleen voor tests
   MS.who.forEach(function (o) { if (o !== recv) goHome(o); });
   var Tf = tc, b = { kind: 'in', baan: baan, match: true, dr: { type: overhead ? 'overhead' : (volley ? 'volley' : 'ground'), P: cy }, side: 1, anySide: false, t0: now, Tf: Tf, wps: wps, evIdx: 1,
-    moetStuiten: twoBounce || kind === 'serve', c: [cx, cy, cz], tContact: now + Tf * 1000, judged: false, wrong: false, cand: null, trail: [], hitter: hitter, recv: recv, shot: kind, volley: volley || overhead, overhead: overhead, viaGlass: glass };
+    moetStuiten: twoBounce || kind === 'serve', c: [cx, cy, cz], tContact: now + Tf * 1000, judged: false, wrong: false, cand: null, hitter: hitter, recv: recv, shot: kind, volley: volley || overhead, overhead: overhead, viaGlass: glass };
   /* te snel of te ver: een bot haalt hem dan niet meer */
   b.nietTeHalen = recv.kind === 'bot' && loopSnelheid(recv, [cx, cy], Tf) > loopMax(recv);
   if (overhead) showShot(recv.name + ': smash!');
@@ -2732,7 +2747,7 @@ function serve(now) {
   srv.x = srv.tx; srv.y = srv.ty; srv.vx = srv.vy = 0;
   var hx = sx + f * 0.06 * hs, hy = srv.ty + f * 0.4;   /* in de vrije hand, voor het lichaam */
   var from = [hx, hy, S.sport === 'tennis' ? 2.45 : 0.86];
-  MS.heldBall = { kind: 'out', held: true, sim: { pts: [[hx, hy, S.sport === 'tennis' ? 1.25 : 0.95]], dt: 1, bounceTimes: [], wallHits: [], outcome: 'in', tEvent: 99, apex: 1 }, tr: now, trail: [], bounceIdx: 0, dr: { type: 'ground' } };
+  MS.heldBall = { kind: 'out', held: true, sim: { pts: [[hx, hy, S.sport === 'tennis' ? 1.25 : 0.95]], dt: 1, bounceTimes: [], wallHits: [], outcome: 'in', tEvent: 99, apex: 1 }, tr: now, bounceIdx: 0, dr: { type: 'ground' } };
   balls.push(MS.heldBall); if (R) R.inc = null;
   MS.srvInfo = { w: srv, from: from, recv: recv, t0: now }; srv.cT = 0; srv.sk = S.sport === 'tennis' ? 'over' : 'fh';
   if (srv.kind === 'human' && srv.p) {
@@ -2974,7 +2989,7 @@ function showOutBall(sim, mir, now) {
   var L = court().L;
   if (sim.outcome === 'net' && sim.netX != null) { var nx = mir ? -sim.netX : sim.netX; setTimeout(function () { netPulse(nx, mir ? -1 : 1, 0.24); }, Math.max(0, sim.tNet * 1000)); }
   var pts = sim.pts.map(function (q) { return mir ? [-q[0], L - q[1], q[2]] : q; });
-  var bt = { kind: 'out', sim: { wallHits: (sim.wallHits || []).map(function (w) { return { t: w.t, glass: w.glass, p: mir ? [-w.p[0], L - w.p[1], w.p[2]] : w.p }; }), pts: pts, dt: sim.dt, bounceTimes: sim.bounceTimes, outcome: sim.outcome, tEvent: sim.tEvent, apex: sim.apex, land: sim.land, el: sim.el }, tr: now, trail: [], bounceIdx: 0, dr: { type: 'ground' } };
+  var bt = { kind: 'out', sim: { wallHits: (sim.wallHits || []).map(function (w) { return { t: w.t, glass: w.glass, p: mir ? [-w.p[0], L - w.p[1], w.p[2]] : w.p }; }), pts: pts, dt: sim.dt, bounceTimes: sim.bounceTimes, outcome: sim.outcome, tEvent: sim.tEvent, apex: sim.apex, land: sim.land, el: sim.el }, tr: now, bounceIdx: 0, dr: { type: 'ground' } };
   balls.push(bt);
 }
 /* hoever moet je speler nog lopen om deze bal te raken (forehand of backhand, wat het dichtst is) */
@@ -5642,7 +5657,47 @@ function ballMat(sport) {
       for (var x2 = 0; x2 <= w; x2 += 4) { var yy = h2 / 2 + Math.sin(x2 / w * Math.PI * 4) * h2 * 0.28; if (x2) c.lineTo(x2, yy); else c.moveTo(x2, yy); } c.stroke();
     }
   });
-  return new THREE.MeshStandardMaterial({ map: tx, roughness: 0.85, emissive: new THREE.Color(sport === 'pickleball' ? '#3a3400' : '#2c3600'), emissiveIntensity: 0.6, depthTest: false });
+  return new THREE.MeshStandardMaterial({ map: tx, roughness: 0.85, emissive: new THREE.Color(sport === 'pickleball' ? '#3a3400' : '#2c3600'), emissiveIntensity: 0.6, depthFunc: THREE.AlwaysDepth });   /* altijd zichtbaar, maar hij bewaart wel zijn diepte: zo komt het net er alleen over als het er echt voor staat */
+}
+/* de streep achter de bal in 3D: een lint dat altijd naar de camera kijkt. vol = wat je echt ziet, door = heel licht waar een speler of het net ervoor staat, zo raak je de bal niet kwijt.
+   CustomBlending zonder transparent: zo komt hij na het veld en de spelers, maar voor de bal, het net en het glas */
+var STREEP_N = 44;
+function streepTex(sport) {
+  return canvasTex('balstreep' + (sport === 'pickleball' ? 'p' : 't'), 128, 32, function (c, w, h2) {
+    var im = c.createImageData(w, h2), kl = sport === 'pickleball' ? [255, 226, 60] : [222, 246, 70], x, y, i, v, k, j;
+    for (y = 0; y < h2; y++) for (x = 0; x < w; x++) {
+      i = (y * w + x) * 4; v = Math.abs((y + 0.5) / h2 * 2 - 1); k = clamp(1 - v * 1.5, 0, 1) * (1 - x / w) * 0.75;
+      for (j = 0; j < 3; j++) im.data[i + j] = Math.round(kl[j] + (255 - kl[j]) * k);
+      im.data[i + 3] = Math.round(255 * Math.min(1, (1 - v) * 2.6) * Math.pow(1 - x / w, 0.45));
+    }
+    c.putImageData(im, 0, 0);
+  });
+}
+function maakStreep() {
+  var g = new THREE.BufferGeometry(), ix = [], i, uit = {};
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(STREEP_N * 6), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(STREEP_N * 4), 2).setUsage(THREE.DynamicDrawUsage));
+  for (i = 0; i < STREEP_N - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(ix);
+  [['vol', true], ['door', false]].forEach(function (x) {
+    var m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: streepTex(S.sport), side: THREE.DoubleSide, depthTest: x[1], depthWrite: false, fog: false, toneMapped: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }));
+    m.renderOrder = 9; m.frustumCulled = false; m.visible = false; G3.scene.add(m); uit[x[0]] = m;
+  });
+  uit.g = g; return uit;
+}
+/* twee ballen staan van in het begin klaar, zodat hun materiaal al geladen is voor de eerste slag */
+function zorgBallen(n) {
+  while (G3.balls.length < Math.max(2, n)) { var m = new THREE.Mesh(G3.geo.sph, ballMat(S.sport)); m.castShadow = true; m.renderOrder = 10; m.visible = false; G3.scene.add(m); G3.balls.push({ m: m, st: maakStreep() }); }
+}
+function zetStreep(st, b, now, br) {
+  var l = b ? streepPunten(b, now, b.p3) : [], n = l.length, pos = st.g.attributes.position, uv = st.g.attributes.uv, i, a, c, q, k, d, z, vz = null, w, u;
+  st.vol.visible = st.door.visible = n > 2; if (n < 3) return;
+  for (i = 0; i < n; i++) {
+    a = T3(l[Math.max(0, i - 1)].p); c = T3(l[Math.min(n - 1, i + 1)].p); q = T3(l[i].p); u = l[i].u;
+    d = c.sub(a); k = G3.cam.position.clone().sub(q); z = d.cross(k); if (z.lengthSq() < 1e-8) z = vz ? vz.clone() : new THREE.Vector3(1, 0, 0); z.normalize(); if (vz && z.dot(vz) < 0) z.negate(); vz = z;
+    w = br * 0.94 * (1 - u); pos.setXYZ(i * 2, q.x + z.x * w, q.y + z.y * w, q.z + z.z * w); pos.setXYZ(i * 2 + 1, q.x - z.x * w, q.y - z.y * w, q.z - z.z * w);
+    u = 0.004 + u * 0.992; uv.setXY(i * 2, u, 0); uv.setXY(i * 2 + 1, u, 1);
+  }
+  pos.needsUpdate = uv.needsUpdate = true; st.g.setDrawRange(0, (n - 1) * 6); st.vol.material.opacity = l.dekking; st.door.material.opacity = l.dekking * 0.22;
 }
 function glowTex() { return canvasTex('glow', 64, 64, function (c, w) { var g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); }); }
 /* het net in 3D: een doek met mazen dat doorhangt en golft */
@@ -5853,7 +5908,7 @@ function render3D(now, tourCam) {
   }
   perf3.last = now;
   try {
-    if (G3.sport !== S.sport || G3.kooiLicht !== isDonker(env())) { G3.sport = S.sport; G3.kooiLicht = isDonker(env()); buildNet3D(); buildCage3D(); G3.balls.forEach(function (b) { b.m.material = ballMat(S.sport); }); }
+    if (G3.sport !== S.sport || G3.kooiLicht !== isDonker(env())) { G3.sport = S.sport; G3.kooiLicht = isDonker(env()); buildNet3D(); buildCage3D(); G3.balls.forEach(function (b) { b.m.material = ballMat(S.sport); b.st.vol.material.map = b.st.door.material.map = streepTex(S.sport); }); }
     var Ec = env(), ck = Ec ? Ec.city + Ec.venue + S.sport : '';
     if (!G3.crowd || G3.crowd.key !== ck) buildCrowd3D(Ec);
     if ((G3.arena ? G3.arena.key : '') !== (Ec && Ec.arena ? ck : '')) buildArena3D(Ec);
@@ -5862,7 +5917,7 @@ function render3D(now, tourCam) {
     var built = false;
     if (!G3.props || G3.props.sport !== S.sport || G3.props.teams !== tk || (Ec && G3.props.plek !== Ec.city + Ec.venue)) { buildCourtside3D(); built = true; }
     if (built && !tourCam && bouwStap(0.6)) { G3.compiled = false; return true; }
-    if ((built || !G3.compiled) && G3.r && G3.r.compile && G3.cam) { try { G3.r.compile(G3.scene, G3.cam); } catch (e) {} G3.compiled = true; if (!tourCam && bouwStap(0.85)) return true; }
+    if ((built || !G3.compiled) && G3.r && G3.r.compile && G3.cam) { zorgBallen(2); try { G3.r.compile(G3.scene, G3.cam); } catch (e) {} G3.compiled = true; if (!tourCam && bouwStap(0.85)) return true; }
     updateCrowd(now, tourCam); updateCourtside(now, G3.dtLast || 0.016); randWerk(now); updateTrainer(now, G3.dtLast || 0.016);
     if (G3.cageNear) G3.cageNear.forEach(function (o) { var v = tourCam ? o.tour : o.play; if (o.m.opacity !== v) { o.m.opacity = v; o.m.depthWrite = v > 0.9; } });
     var px = Math.min(DPR, 1.5) * ([1, 0.75, 0.6, 0.5])[perf3.q || 0];
@@ -5895,16 +5950,12 @@ function render3D(now, tourCam) {
     });
     // ballen
     var shown = balls.filter(function (b) { return b.p3; });
-    while (G3.balls.length < shown.length) {
-      var m = new THREE.Mesh(G3.geo.sph, ballMat(S.sport)); m.castShadow = true; m.renderOrder = 10;
-      var gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xf0ff96, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, opacity: 0.55 })); gl.renderOrder = 9;
-      G3.scene.add(m); G3.scene.add(gl); G3.balls.push({ m: m, gl: gl });
-    }
+    zorgBallen(shown.length);
     var br = S.sport === 'pickleball' ? 0.12 : 0.11;
     G3.balls.forEach(function (B, i) {
-      var b = shown[i]; B.m.visible = B.gl.visible = !!b; if (!b) return;
+      var b = shown[i]; B.m.visible = !!b; zetStreep(B.st, b, now, br); if (!b) return;
       B.m.position.copy(T3(b.p3)); B.m.scale.setScalar(br); B.m.rotation.x += 0.35; B.m.rotation.z += 0.12;
-      B.gl.position.copy(B.m.position); B.gl.scale.setScalar(br * 5);
+
     });
     updateNet3D(now);
     G3.r.render(G3.scene, cam); houdVast();

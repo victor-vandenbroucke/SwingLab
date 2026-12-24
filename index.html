@@ -1367,7 +1367,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 @keyframes lbIn{from{opacity:0}}
 .lb-t{grid-column:1/-1}
 .lb-b{display:block;height:8px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--ink) 13%,transparent)}
-.lb-b i{display:block;height:100%;border-radius:99px;background:var(--lime);transform:translateX(-100%);transition:transform .15s linear}
+.lb-b i{display:block;height:100%;border-radius:99px;background:var(--lime);transform:translateX(-100%)}   /* versie 214: geen eigen beweging, anders loopt de balk achter op het getal zodra de gsm het druk heeft */
 .lb .lb-p{display:block;margin:0;font-size:14px;font-weight:700;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
 .lb.rij{grid-template-columns:auto minmax(0,1fr) 2.7em}
 #view-profile #pfSync{width:100%}
@@ -2524,7 +2524,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 213</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 214</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -6598,7 +6598,7 @@ function lbHTML(k, tekst, rij) {
 }
 function lbStart(k, tot) {
   var nu = performance.now(), L = LB.nu[k] = { k: k, t0: nu, t: nu, van: 0, tot: tot || 1, p: 0, gezien: nu };
-  if (!LB.t) LB.t = setInterval(lbTik, 80); return L;
+  if (!LB.t) LB.t = setInterval(lbTik, 40); return L;
 }
 function lbDeel(L, van, tot) { if (!L || LB.nu[L.k] !== L) return; L.van = Math.max(L.van, van); L.tot = Math.max(L.van, tot == null ? 1 : tot); L.t = performance.now(); }
 function lbZet(k, p) {
@@ -6609,7 +6609,7 @@ function lbZet(k, p) {
 function lbTik() {
   var nu = performance.now(), ks = Object.keys(LB.nu);
   ks.forEach(function (k) {
-    var L = LB.nu[k]; L.p = Math.max(L.p, Math.min(.99, L.van + (L.tot - L.van) * (1 - 1 / (1 + (nu - L.t) / 400))));
+    var L = LB.nu[k], d = Math.max(L.p, Math.min(.99, L.van + (L.tot - L.van) * (1 - 1 / (1 + (nu - L.t) / 400)))); L.p = d - L.p < .004 ? d : L.p + (d - L.p) * .35;   /* versie 214: het zachte lopen zit in het getal zelf, zodat balk en percentage altijd hetzelfde zijn */
     if (lbZet(k, L.p).length) L.gezien = nu; else if (nu - L.gezien > 30000) delete LB.nu[k];   /* niemand kijkt ernaar */
   });
   if (!ks.length) { clearInterval(LB.t); LB.t = 0; }
@@ -8697,7 +8697,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 213, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 214, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

@@ -3420,12 +3420,11 @@ function loadModel(id) {
     } catch (e) { onFail(e); }
   } else new THREE.GLTFLoader().load(src, onGltf, function (e) { M.deel = Math.min(0.98, (e && e.loaded || 0) / 1024 / M.kb); }, onFail);
 }
-/* versie 146: drie stukjes van het shirt zelf (Linkworx, SwingLab en de naam), recht afgesneden, met eigen textuurcoördinaten.
-   versie 166 (vraag van Victor: leesbaar): Linkworx groot vooraan, SwingLab met zijn woord erboven, op de rug alleen de naam. Elk logo maar één keer per shirt (vraag van Victor) */
+/* versie 146: een stukje van het shirt zelf voor de naam, recht afgesneden, met eigen textuurcoördinaten.
+   versie 214 (vraag van Victor): geen logo's van SwingLab en Linkworx meer op de shirts, ook niet bij de ballenkinderen. Alleen de naam op de rug. De logo's staan op de reclameborden */
 function measureShirtUV(M) {
   var k = M.kl; if (!k) return; var K = SwingKleding._, sy = k.bot.Spine2.y, fem = M.g === 'v', uit = [];
-  var PL = fem ? [[0, sy - 0.04, true, 0.13, 0.041, 'linkworx'], [0, sy + 0.085, true, 0.105, 0.022, 'swinglab'], [0, sy + 0.05, false, 0.12, 0.034, 'naam']]
-                 : [[0, sy + 0.095, true, 0.155, 0.048, 'linkworx'], [0, sy + 0.185, true, 0.12, 0.025, 'swinglab'], [0, sy + 0.185, false, 0.13, 0.036, 'naam']];
+  var PL = [fem ? [0, sy + 0.05, false, 0.12, 0.034, 'naam'] : [0, sy + 0.185, false, 0.13, 0.036, 'naam']];
   k.shirt.forEach(function (D) {
     PL.forEach(function (q) {
       var x0 = q[0], y0 = q[1], voor = q[2], hw = q[3], hh = q[4], q2 = K.snijd(k, D, [function (x) { return x - x0 + hw; }, function (x) { return hw - x + x0; }, function (x, y) { return y - y0 + hh; }, function (x, y) { return hh - y + y0; }], function () { return 0.0007; }, function (i) { return voor ? D.N[i * 3 + 2] > 0.05 : D.N[i * 3 + 2] < -0.05; });
@@ -3507,34 +3506,18 @@ function makeRigged(av) {
   // van de zelfgebouwde kleding houden we alleen de accessoires over (pet, zonneklep, zweetband, bril, kroon, oorbellen)
   var cloth = makeHuman3D(), P = cloth.P, keep = [];   // de extra's zitten nu vast aan het echte hoofd (makeHeadAcc)
   Object.keys(P).forEach(function (k) { [].concat(P[k]).forEach(function (m) { if (keep.indexOf(m) < 0) { m.visible = false; m.userData.off = true; } }); });
-  var logo = null;
-  if (false && M.logo && B.spine2) {
-    logo = new THREE.Mesh(new THREE.PlaneGeometry(0.062, 0.062), new THREE.MeshStandardMaterial({ map: shirtLogoTex(), transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }));
-    var zl = M.logo.n.clone().normalize(), yl = M.logo.up.clone(); yl.addScaledVector(zl, -yl.dot(zl)).normalize(); var xl = new THREE.Vector3().crossVectors(yl, zl);
-    logo.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xl, yl, zl)); logo.position.copy(M.logo.pos);
-    var bsc = new THREE.Vector3(); B.spine2.getWorldScale(bsc); logo.scale.setScalar(1 / Math.max(1e-6, bsc.x / sc));   // ware grootte ongeveer 6 cm
-    B.spine2.add(logo);
-  }
   var decals = [];
   var skel = null, thuis = null; model.traverse(function (o) { if (o.isSkinnedMesh && !skel) { skel = o.skeleton; thuis = o.parent; } });
   if (M.decals && skel) M.decals.forEach(function (d) {
-    var cv = document.createElement('canvas'); cv.width = d.kind === 'naam' ? 512 : 768; cv.height = Math.round(cv.width * d.hh / d.hw);
+    var cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(cv.width * d.hh / d.hw);
     var tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.encoding = THREE.sRGBEncoding; tx.anisotropy = 8; tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
-    var mt = new THREE.MeshStandardMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: d.kind === 'linkworx' ? 0.6 : 0.12, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false });
-    /* versie 167: het beeld wordt lineair getekend, dus sRGB maakt hier elke kleur te donker; met wat eigen licht blijven het blauw en het limoen van het logo juist */
-    if (d.kind === 'linkworx') { mt.color.setScalar(0.34); tx.encoding = THREE.LinearEncoding; }
+    var mt = new THREE.MeshStandardMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.12, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false });
     var dm = new THREE.SkinnedMesh(d.geo, mt); thuis.add(dm); dm.bind(skel, new THREE.Matrix4()); dm.frustumCulled = false; dm.renderOrder = 3; dm.castShadow = false; dm.receiveShadow = true;
     decals.push({ kind: d.kind, mesh: dm, cv: cv, tex: tx, hw: d.hw, hh: d.hh });
   });
-  return { decals: decals, logo: logo, skel: skel, thuis: thuis, kl: M.kl, rig: true, real: true, modelId: id, g: root, model: model, B: B, base: base, fing: fing, fingRest: rest, sc0: sc, py0: -(M.footY || 0) * sc, mixer: mixer, act: act, mats: mats, cat: cat, cloth: cloth, paint: null, wi: 1, ww: 0, wr: 0, racket: null, racketSport: null, avKey: '' };
+  return { decals: decals, skel: skel, thuis: thuis, kl: M.kl, rig: true, real: true, modelId: id, g: root, model: model, B: B, base: base, fing: fing, fingRest: rest, sc0: sc, py0: -(M.footY || 0) * sc, mixer: mixer, act: act, mats: mats, cat: cat, cloth: cloth, paint: null, wi: 1, ww: 0, wr: 0, racket: null, racketSport: null, avKey: '' };
 }
 /* kleuren op het echte model: shirt, broek of rokje, schoenen, haar en huid */
-/* versie 166: het SwingLab-teken met het woord ernaast, in het midden */
-function shirtSL(c, W, Hh, wit) {
-  var tk = slTeken(wit); if (!tk) return; var fs = Hh * 0.8; c.save(); c.font = 'italic 900 ' + fs + 'px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
-  var s = Hh, tw = c.measureText('SWINGLAB').width, k = Math.min(1, W * 0.98 / (s * 1.08 + tw)), b = (s * 1.08 + tw) * k;
-  c.translate((W - b) / 2, Hh / 2); c.scale(k, k); c.drawImage(tk, 0, -s / 2, s, s); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = wit ? '#ffffff' : '#12121a'; c.fillText('SWINGLAB', s * 1.08, Hh * 0.04); c.restore();
-}
 function shirtLogoTex() {
   return canvasTex('shirtlogo' + SL_V, 128, 128, function (c, w) { c.clearRect(0, 0, w, w); drawSL(c, 8, 8, w - 16); });
 }
@@ -3544,29 +3527,7 @@ function logoImg(kind) {
   return LOGO_IMG[kind];
 }
 function lumOf(hex) { var c = new THREE.Color(hex); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; }
-/* shirtkleur, Linkworx-logo (borst) en spelersnaam (rug) samen in één textuur: ze golven mee met de stof */
-function shirtDecalMap(H3, m, base, col, av, name) {
-  var M = PLAYERS3D[H3.modelId], su = M.shirtUV, img = base && base.image;
-  var W0 = img ? (img.width || 1024) : 1024, H0 = img ? (img.height || 1024) : 1024, sz = Math.min(2048, Math.max(W0, H0));
-  var cv = document.createElement('canvas'); cv.width = sz; cv.height = sz; var c = cv.getContext('2d');
-  if (img) { try { c.drawImage(img, 0, 0, sz, sz); } catch (e) { c.fillStyle = '#fff'; c.fillRect(0, 0, sz, sz); } } else { c.fillStyle = '#fff'; c.fillRect(0, 0, sz, sz); }
-  c.globalCompositeOperation = 'multiply'; c.fillStyle = col; c.fillRect(0, 0, sz, sz); c.globalCompositeOperation = 'source-over';
-  var dark = av.shirt === 'zwart' || (av.shirt !== 'streep' && av.shirt !== 'camo' && av.shirt !== 'regenboog' && lumOf(col) < 0.42);
-  function frame(sp, flipX) { var A = sp.A, k = flipX ? -1 : 1; c.setTransform(sz * A[0] * k, sz * A[2] * k, -sz * A[1], -sz * A[3], sz * sp.u, sz * sp.v); }
-  if (su && su.front && su.front.mat === m.name) {
-    var li = logoImg(dark ? 'wit' : 'kleur');
-    if (li.ok) { frame(su.front, false); var lw = 0.092, lh = lw * li.height / li.width; c.drawImage(li, -lw / 2, -lh / 2, lw, lh); }
-  }
-  if (su && su.back && su.back.mat === m.name && name) {
-    frame(su.back, true); var txt = String(name).toUpperCase().slice(0, 14), fh = 0.05;
-    c.font = '800 ' + fh + 'px system-ui, Arial, sans-serif'; var tw = c.measureText(txt).width, scl = tw > 0.24 ? 0.24 / tw : 1;
-    c.save(); c.scale(scl, 1); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = dark ? '#ffffff' : '#0b1f3a'; c.fillText(txt, 0, 0); c.restore();
-  }
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  var t = new THREE.CanvasTexture(cv); t.flipY = false; if (base) { t.wrapS = base.wrapS; t.wrapT = base.wrapT; t.encoding = base.encoding; } else t.encoding = THREE.sRGBEncoding;
-  t.anisotropy = 4; return t;
-}
-/* het Linkworx-logo (wit op donkere shirts, in kleur op lichte) en de spelersnaam op de stukjes van het shirt */
+/* de spelersnaam op de rug */
 /* versie 166: op een shirt met een patroon krijgt alles een rand in de tegenkleur, zodat het leesbaar blijft */
 var VEL = null;
 function metRand(c, W, Hh, kleur, teken) {
@@ -3578,23 +3539,11 @@ function metRand(c, W, Hh, kleur, teken) {
 }
 function paintDecals(H3, av, shirtCol, druk) {
   if (!H3.decals) return;
-  // wit logo op zwart, camouflage, goud, regenboog en andere donkere shirts; anders het gekleurde logo
-  var whiteLogo = lumOf(shirtCol) < 0.42;
-  var darkText = !whiteLogo, rand = !druk ? null : whiteLogo ? '#14171d' : '#ffffff';
+  // witte letters op zwart, camouflage, goud, regenboog en andere donkere shirts; anders donkere
+  var darkText = lumOf(shirtCol) >= 0.42, rand = !druk ? null : darkText ? '#ffffff' : '#14171d';
   H3.decals.forEach(function (d) {
-    var W = d.cv.width, Hh = d.cv.height, c0 = d.cv.getContext('2d'); c0.clearRect(0, 0, W, Hh); metRand(c0, W, Hh, d.kind === 'linkworx' ? null : rand, function (c) {
-    if (d.kind === 'linkworx') {
-      /* wit shirt: het logo zelf; elk ander shirt: op een wit vlak, anders vallen het blauw of het groen weg */
-      var li = logoImg('kleur'), sk = new THREE.Color(shirtCol).getHex(THREE.SRGBColorSpace), vlak = druk || Math.min(sk >> 16, sk >> 8 & 255, sk & 255) < 200;
-      if (li.ok) {
-        if (vlak) witVlak(c, 2, 2, W - 4, Hh - 4, Hh * 0.17);
-        var lw = W * (vlak ? 0.88 : 0.96), lh = lw * li.height / li.width; if (lh > Hh * (vlak ? 0.82 : 0.94)) { lh = Hh * (vlak ? 0.82 : 0.94); lw = lh * li.width / li.height; }
-        /* een paar keer met een kleine verschuiving: de dunne letters worden dikker en blijven leesbaar van ver */
-        [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (o) { c.drawImage(li, (W - lw) / 2 + o[0] * W * 0.0028, (Hh - lh) / 2 + o[1] * W * 0.0028, lw, lh); });
-      }
-    } else if (d.kind === 'swinglab') {
-      shirtSL(c, W, Hh, whiteLogo);
-    } else if (H3.shirtName) {
+    var W = d.cv.width, Hh = d.cv.height, c0 = d.cv.getContext('2d'); c0.clearRect(0, 0, W, Hh); metRand(c0, W, Hh, rand, function (c) {
+    if (H3.shirtName) {
       var txt = String(H3.shirtName).toUpperCase().slice(0, 12), fs = Hh * 0.72;
       c.font = '800 ' + fs + 'px "Barlow Condensed", system-ui, Arial, sans-serif'; var tw = c.measureText(txt).width, sx = Math.min(1, W * 0.9 / tw);
       c.save(); c.translate(W / 2, Hh / 2); c.scale(sx, 1); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = darkText ? '#0b1f3a' : '#ffffff'; c.fillText(txt, 0, 0); c.restore();
@@ -3698,7 +3647,7 @@ function kledij(av, sport) {
   return { shirt: SH[av.shirt] || { k: [EF[av.shirt] || sc] }, broek: BR[av.shorts] || { k: [AVC.shorts[av.shorts] || '#16181c'] }, schoen: SC[av.shoes] || { k: [AVC.shoes[av.shoes] || '#f4f4f4'], veter: '#ffffff' } };
 }
 function realLook(H3, av, sport) {
-  if (H3.logo) H3.logo.visible = false;
+
   var C = H3.cat, sc = SPORT_HEX[sport];
   var o = kledij(av, sport), glans = SwingKleding.glans();
   paintDecals(H3, av, o.shirt.logo || o.shirt.k[0], !!o.shirt.p);
@@ -4764,7 +4713,6 @@ function mensDelen(M) {
       [a, b2, c].forEach(function (x) { if (pl[x] == null) { pl[x] = l.v.length; l.v.push(x); } l.i.push(pl[x]); });
     }
     D.stuk = L; uit.push(D);
-    if (soort === 'shirt' && M.decals) M.decals.forEach(function (d) { if (d.kind !== 'swinglab') return; var a = d.geo.attributes, m = a.position.count, v2 = []; for (i = 0; i < m; i++) v2.push(i); D.logo = { geo: geo, naam: 'logo', p: a.position.array, n: a.normal.array, u: a.uv.array, si: a.skinIndex.array, sw: a.skinWeight.array, h: new Float32Array(m), st: { v: v2, i: Array.prototype.slice.call(d.geo.index.array) } }; });
   });
   return (M.delen = uit);
 }
@@ -4772,7 +4720,6 @@ function mensDelen(M) {
 function randMat(id, D) {
   var sl = D ? id + D.naam : id, m = RAND.mat[sl]; if (m) return m;
   if (id === 'effen') m = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
-  else if (id === 'logo') { var cv = document.createElement('canvas'); cv.width = 512; cv.height = 107; shirtSL(cv.getContext('2d'), 512, 107, false); var t = new THREE.CanvasTexture(cv); t.flipY = false; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; m = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false }); }
   else { m = D.mat.clone(); if (D.soort === 'haar' || D.soort === 'wenk') m.map = lightHairMap(m.map); m.metalness = 0; }
   m.color.set('#ffffff'); m.vertexColors = true; m.needsUpdate = true; return (RAND.mat[sl] = m);
 }
@@ -4827,7 +4774,7 @@ function randMens(o, emmers) {
       var l = Math.hypot(A, Bb, C) || 1, e = dik ? dik(d.h[j]) : 0; A /= l; Bb /= l; C /= l; X += A * e; Y += Bb * e; Z += C * e;
       P[i * 3] = X; P[i * 3 + 1] = Y; P[i * 3 + 2] = Z; N[i * 3] = A; N[i * 3 + 1] = Bb; N[i * 3 + 2] = C; if (u) { U[i * 2] = u[j * 2]; U[i * 2 + 1] = u[j * 2 + 1]; } if (Y < laag) laag = Y;
     }
-    stukken.push([id === 'effen' || id === 'logo' ? id : o.model + d.naam, id === 'effen' || id === 'logo' ? randMat(id) : randMat(o.model, d), { P: P, N: N, U: U, I: st.i, k: new THREE.Color(kl) }]);
+    stukken.push([id === 'effen' ? id : o.model + d.naam, id === 'effen' ? randMat(id) : randMat(o.model, d), { P: P, N: N, U: U, I: st.i, k: new THREE.Color(kl) }]);
   }
   var tint = SKIN_TINT[M.dark ? 'donker' : 'licht'][o.av.skin] || '#ffffff', haar = AVC.hairCol[o.av.hairCol] || '#5a3a22', vrouw = M.g === 'v';
   var leen = vrouw && o.pijp && PLAYERS3D[o.man] && PLAYERS3D[o.man].ready ? leenBroek(M, PLAYERS3D[o.man]) : null; if (leen) D = D.filter(function (d) { return d.soort !== 'broek' && d.soort !== 'band'; }).concat(leen);
@@ -4839,7 +4786,7 @@ function randMens(o, emmers) {
       if (o.lange) bij('effen', d, s[2], o.shirt, function () { return 0.009; }); else bij('', d, s[2], tint);
       if (o.pijp) bij('effen', d, s[3], o.broek, function (h) { return 0.012 + 0.014 * clamp((0.6 - h) / 0.5, 0, 1); }); else bij('', d, s[3], tint);
     } else if (d.soort === 'haar' || d.soort === 'wenk') bij('', d, s[0], haar); else if (d.soort === 'ogen') bij('', d, s[0], '#ffffff');
-    else if (d.soort === 'shirt') { bij('effen', d, s[0], o.shirt); if (o.logo && d.logo) bij('logo', d.logo, d.logo.st, '#ffffff'); }
+    else if (d.soort === 'shirt') bij('effen', d, s[0], o.shirt);
     else if (d.soort === 'broek') bij('effen', d, s[0], o.broek, null, null, o.pijp);
     else if (d.soort === 'schoen') bij('', d, s[0], o.schoen); else bij('effen', d, s[0], d.soort === 'boord' ? o.boord : d.soort === 'band' ? o.broek : '#e9e9e6', null, null, !!d.pl);
   });
@@ -4859,7 +4806,7 @@ function randSamen(emmers) {
     var P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Float32Array(n * 3), I = new Uint32Array(ni), a = 0, b = 0;
     l.forEach(function (s) { P.set(s.P, a * 3); N.set(s.N, a * 3); U.set(s.U, a * 2); var m = s.P.length / 3, i; for (i = 0; i < m; i++) { C[(a + i) * 3] = s.k.r; C[(a + i) * 3 + 1] = s.k.g; C[(a + i) * 3 + 2] = s.k.b; } for (i = 0; i < s.I.length; i++) I[b + i] = s.I[i] + a; a += m; b += s.I.length; });
     var ge = new THREE.BufferGeometry(); [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]].forEach(function (q) { ge.setAttribute(q[0], new THREE.BufferAttribute(q[1], q[2])); }); ge.setIndex(new THREE.BufferAttribute(I, 1));
-    var me = new THREE.Mesh(ge, emmers[sl].m); me.castShadow = sl !== 'logo'; me.receiveShadow = true; if (sl === 'logo') me.renderOrder = 1; g.add(me);
+    var me = new THREE.Mesh(ge, emmers[sl].m); me.castShadow = me.receiveShadow = true; g.add(me);
   });
   return g;
 }
@@ -4914,9 +4861,9 @@ function bouwRandfiguren(g, E, hw, L) {
     Z.rond(0.36, 0.26, 0.2, 0.05, [0.45, 0.05, 0.13], '#22252b'); Z.buis([[0.32, 0.05, 0.25], [0.45, 0.05, 0.36], [0.58, 0.05, 0.25]], 0.01, '#101215', 6, 0.4);
   }
   var kind = E.accent && !/^#f/i.test(E.accent) ? E.accent : SPORT_HEX[S.sport], ver = L + (S.sport === 'padel' ? 3.6 : 4.7), kk = { shirt: kind, broek: '#1c2435', pet: '#f2f2ef' }, wedstrijd = E.iconic === 'wimbledon' ? { shirt: '#2c3f73', broek: '#eeece4', pet: '#2c3f73' } : { shirt: '#26365a', broek: '#c9c1ae', pet: '#26365a' };
-  var kind1 = { pose: 'rug', kind: true, logo: true }, rechter = { lange: true, pijp: true };
+  var kind1 = { pose: 'rug', kind: true }, rechter = { lange: true, pijp: true };
   zet(-hw - 2.6, ver, 0, 0); mens('staan', [0, 0, 0], kk, [1, 2, 0, 0], kind1); zet(hw + 2.6, ver, 0, 0); mens('staan', [0, 0, 0], kk, [1, 1, 0, 0], kind1);
-  if (S.sport !== 'padel') { zet(-hw - 0.95, L / 2 - 0.35, 0, L / 2 - 0.35); mens('knie', [0, 0, 0], kk, [1, 2, 0, 0], { kind: true, logo: true }); zet(-hw - 3.7, -3, 0, 6); mens('staan', [0, 0, 0], kk, [1, 0, 0, 0], kind1); zet(hw + 3.7, -3, 0, 6); mens('staan', [0, 0, 0], kk, [1, 2, 0, 0], kind1); }
+  if (S.sport !== 'padel') { zet(-hw - 0.95, L / 2 - 0.35, 0, L / 2 - 0.35); mens('knie', [0, 0, 0], kk, [1, 2, 0, 0], { kind: true }); zet(-hw - 3.7, -3, 0, 6); mens('staan', [0, 0, 0], kk, [1, 0, 0, 0], kind1); zet(hw + 3.7, -3, 0, 6); mens('staan', [0, 0, 0], kk, [1, 2, 0, 0], kind1); }
   if (S.sport === 'tennis') [[-4.1, 0, 'buk'], [0.9, 2, 'rug'], [4.3, 1, 'voor']].forEach(function (q) { zet(q[0], ver + 0.4, q[0] * 0.8, 0); mens('staan', [0, 0, 0], wedstrijd, [3, q[1], 1, 0], Object.assign({ pose: q[2] }, rechter)); });
   camera(hw + 4.4, L + 3.7, 0, L / 2); camera(-hw - 5, L + 1.6, 0, L / 2 - 2); if (S.sport !== 'padel') camera(-hw - 5.1, -3.6, 0, L / 2);
   var fy = L / 2 + (S.sport === 'tennis' ? 3.4 : 1.4), KL = [['#343a45', '#22252c', 0], ['#5a4a3a', '#2c2f36', 2], ['#2d4a5a', '#3a3128', 1], ['#6a2f33', '#23262d', 3], ['#3e4a35', '#2a2d33', 2]]; for (var i = 0; i < 5; i++) fotograaf(hw + 5.6 - (i % 2) * 0.35, fy + i * 1.15 + [0, 0.18, -0.12, 0.2, 0][i], KL[i]);

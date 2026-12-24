@@ -214,7 +214,7 @@ body.match .hud-top{display:none!important}
 /* versie 205: een laadbalk met het percentage ernaast, overal dezelfde (vraag van Victor) */
 .lb{display:grid;grid-template-columns:minmax(0,1fr) 2.7em;align-items:center;gap:.6em;text-align:left;font-variant-numeric:tabular-nums}
 .lb span{display:block;height:.5em;min-height:6px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,currentColor 18%,transparent)}
-.lb i{display:block;height:100%;border-radius:99px;background:var(--lime);transform:translateX(-100%);transition:transform .15s linear}
+.lb i{display:block;height:100%;border-radius:99px;background:var(--lime);transform:translateX(-100%)}   /* versie 214: geen eigen beweging, anders loopt de balk achter op het getal zodra de gsm het druk heeft */
 .lb b{font-weight:700;text-align:right}
 #laad .lb{width:54vh;max-width:80vw;font-size:2.4vh}
 #pair .codebox{position:relative}
@@ -340,7 +340,7 @@ body.match .hud-top{display:none!important}
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '213';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '214';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek);
 function $(id) { return document.getElementById(id); }
@@ -349,10 +349,10 @@ function $(id) { return document.getElementById(id); }
 function maakBalk(id) {
   var el = $(id), i = el.querySelector('i'), n = el.querySelector('b'), klok = 0, van = 0, tot = 1, t = 0, p = 0;
   function teken(w) { p = w; i.style.transform = 'translateX(' + (w * 100 - 100).toFixed(1) + '%)'; var g = Math.floor(w * 100 + 1e-6); n.textContent = g + '%'; el.setAttribute('aria-valuenow', g); }
-  function tik() { teken(Math.max(p, Math.min(0.99, van + (tot - van) * (1 - 1 / (1 + (performance.now() - t) / 600))))); }
+  function tik() { var d = Math.max(p, Math.min(0.99, van + (tot - van) * (1 - 1 / (1 + (performance.now() - t) / 600)))); teken(d - p < 0.004 ? d : p + (d - p) * 0.35); }   /* het zachte lopen zit in het getal zelf: balk en percentage zijn altijd hetzelfde */
   function deel(v, e) { if (!klok || v < van) return; if (v > van || e !== tot) { van = v; tot = Math.max(v, e); t = performance.now(); tik(); } }
   return {
-    start: function (e) { van = 0; tot = e; t = performance.now(); el.hidden = false; teken(0); clearInterval(klok); klok = setInterval(tik, 80); },
+    start: function (e) { van = 0; tot = e; t = performance.now(); el.hidden = false; teken(0); clearInterval(klok); klok = setInterval(tik, 40); },
     deel: deel, bezig: function () { return !!klok; },
     vol: function () { clearInterval(klok); klok = 0; teken(1); },
     weg: function () { clearInterval(klok); klok = 0; el.hidden = true; }

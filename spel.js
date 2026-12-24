@@ -1954,9 +1954,15 @@ function drawParts(now) {
 /* Elk beeld apart beveiligd: een fout in één beeld mag het spel nooit laten bevriezen */
 function frame(now) {
   if (S.phase === 'pair' && !STUDIO && !S.demo && !window.SWINGLAB_VIEWER) { perf3.last = 0; perf3.t0 = 0; perf3.n = 0; requestAnimationFrame(frame); return; }   /* versie 120: het codescherm dekt alles af, dus niet tekenen */
+  bouwtNog = false;
   try { drawFrame(now); } catch (err) { if (window.console) console.error('SwingLab tv:', err); }
+  if (!bouwtNog && START.laadt && START.laadt()) START.laadBouw(1);
   requestAnimationFrame(frame);
 }
+/* versie 205: staat het laadscherm er nog voor, dan bouwen we het stadion in stappen, één per beeld, zodat de laadbalk echt meeloopt (anders staat alles 2 seconden stil).
+   f = hoe ver het bouwen is. Geeft true als de rest van dit beeld moet wachten. */
+var bouwtNog = false;
+function bouwStap(f) { if (!START.laadt || !START.laadt()) return false; bouwtNog = true; perf3.last = 0; START.laadBouw(f); return true; }
 /* een lichte handcamera-beweging, zoals bij een tv-uitzending, en een schok bij een punt */
 var shakeS = { t0: 0, s: 0 };
 function shake(s) { var now = performance.now(), live = now - shakeS.t0 < 300 ? shakeS.s : 0; shakeS.t0 = now; shakeS.s = Math.max(s || 1, live); }
@@ -2041,10 +2047,16 @@ function studioGrond() {
 }
 function renderStudio(now) {
   if (STUDIO.vriend && STUDIO.wacht > now) { studioGrond(); return; }   /* eerst weten welk racket */
-  if (STUDIO.solo && STUDIO.focus === 'racket' && G3 && USE3D) { renderRacketStudio(now); return; }
+  if (STUDIO.solo && STUDIO.focus === 'racket' && G3 && USE3D) { renderRacketStudio(now); if (START.laadKlaar) START.laadKlaar(); return; }
   if (G3 && G3.rkStudio) G3.rkStudio.sig = '';
   var donker = true; if (STUDIO.solo) donker = studioGrond(); else { ctx.fillStyle = '#141922'; ctx.fillRect(0, 0, W, H); }
-  if (!studioSetup()) { ctx.fillStyle = donker ? 'rgba(255,255,255,.8)' : 'rgba(20,28,40,.75)'; ctx.font = '600 22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(!USE3D ? 'De karakters hebben 3D nodig' : (STUDIO.chars.some(function (c) { return PLAYERS3D[modelFor(c.av)].failed; }) ? 'Een 3D-model kon niet geladen worden' : 'Karakters laden…'), W / 2, H / 2); ctx.textAlign = 'left'; return; }
+  if (!studioSetup()) {
+    /* versie 205: een laadbalk met het percentage van het model zelf (play.html). Lukt het niet, dan staat hier de tekst */
+    var ms = STUDIO.chars.map(function (c) { return PLAYERS3D[modelFor(c.av)]; }), mis = !USE3D || ms.some(function (M) { return M.failed; });
+    if (START.laadSpeler) START.laadSpeler(mis ? -1 : ms.reduce(function (s, M) { return s + (M.ready ? 1 : M.deel || 0); }, 0) / ms.length);
+    if (START.laadSpeler && !mis) return;
+    ctx.fillStyle = donker ? 'rgba(255,255,255,.8)' : 'rgba(20,28,40,.75)'; ctx.font = '600 22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(!USE3D ? 'De karakters hebben 3D nodig' : (STUDIO.chars.some(function (c) { return PLAYERS3D[modelFor(c.av)].failed; }) ? 'Een 3D-model kon niet geladen worden' : 'Karakters laden'), W / 2, H / 2); ctx.textAlign = 'left'; return; }
+  if (START.laadKlaar) START.laadKlaar();
   var st = G3.studio, dt = Math.min(0.05, Math.max(0, (now - (st.last || now)) / 1000)); st.last = now;
   var px = Math.min(DPR, 1.5); if (G3.w !== W || G3.h !== H || G3.px !== px) { G3.r.setPixelRatio(px); G3.r.setSize(W, H, false); G3.w = W; G3.h = H; G3.px = px; }
   st.ring.material.color.set(SPORT_HEX[S.sport]);
@@ -2119,7 +2131,8 @@ function drawFrameMain(now) {
   });
 
   CAM.y += (camTarget.y - CAM.y) * 0.06; CAM.z += (camTarget.z - CAM.z) * 0.06;
-  drawCourt();
+  var stadWas = G3 && G3.stadKey; drawCourt();
+  if (USE3D && G3 && G3.stadKey !== stadWas && bouwStap(0.45)) return;
   if (USE3D) {
     drawTarget(); drawZones(now);
     balls.forEach(function (b) { drawBall(b, now); });
@@ -3328,10 +3341,10 @@ function updateHuman3D(H3, w, now, live) {
    precies zoals jij je telefoon houdt. Is er geen model, dan blijven de zelfgebouwde figuren. */
 /* Realistische spelers (gemaakt met ara3d uit MakeHuman-gegevens, CC0): vier modellen, gekozen op man/vrouw en huidskleur */
 var PLAYERS3D = {
-  m_licht:  { file: 'speler-man-licht.glb',   g: 'm', dark: false, label: 'Licht, kort haar' },
-  m_donker: { file: 'speler-man-donker.glb',  g: 'm', dark: true,  label: 'Donker, buzzcut' },
-  v_licht:  { file: 'speler-vrouw-licht.glb', g: 'v', dark: false, label: 'Licht, paardenstaart' },
-  v_donker: { file: 'speler-vrouw-donker.glb', g: 'v', dark: true, label: 'Donker, vlechten' }
+  m_licht:  { file: 'speler-man-licht.glb', kb: 2035,   g: 'm', dark: false, label: 'Licht, kort haar' },
+  m_donker: { file: 'speler-man-donker.glb', kb: 2329,  g: 'm', dark: true,  label: 'Donker, buzzcut' },
+  v_licht:  { file: 'speler-vrouw-licht.glb', kb: 2085, g: 'v', dark: false, label: 'Licht, paardenstaart' },
+  v_donker: { file: 'speler-vrouw-donker.glb', kb: 1860, g: 'v', dark: true, label: 'Donker, vlechten' }
 };
 Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; M.id = k; M.ready = false; M.failed = false; M.loading = false; M.gltf = null; M.clips = {}; M.height = 1.8; M.footY = 0; });
 var CHAR = { ready: false, failed: false };   // "minstens een model geladen"
@@ -3390,7 +3403,7 @@ function loadModel(id) {
       var cib = window.createImageBitmap; try { window.createImageBitmap = undefined; } catch (e2) {}
       try { new THREE.GLTFLoader().parse(buf.buffer, '', onGltf, onFail); } finally { try { window.createImageBitmap = cib; } catch (e3) {} }
     } catch (e) { onFail(e); }
-  } else new THREE.GLTFLoader().load(src, onGltf, undefined, onFail);
+  } else new THREE.GLTFLoader().load(src, onGltf, function (e) { M.deel = Math.min(0.98, (e && e.loaded || 0) / 1024 / M.kb); }, onFail);
 }
 /* versie 146: drie stukjes van het shirt zelf (Linkworx, SwingLab en de naam), recht afgesneden, met eigen textuurcoördinaten.
    versie 166 (vraag van Victor: leesbaar): Linkworx groot vooraan, SwingLab met zijn woord erboven, op de rug alleen de naam. Elk logo maar één keer per shirt (vraag van Victor) */
@@ -5848,7 +5861,8 @@ function render3D(now, tourCam) {
     var tk = MS ? MS.teams.map(function (t) { return t.length; }).join(',') : '';
     var built = false;
     if (!G3.props || G3.props.sport !== S.sport || G3.props.teams !== tk || (Ec && G3.props.plek !== Ec.city + Ec.venue)) { buildCourtside3D(); built = true; }
-    if ((built || !G3.compiled) && G3.r && G3.r.compile && G3.cam) { try { G3.r.compile(G3.scene, G3.cam); } catch (e) {} G3.compiled = true; }
+    if (built && !tourCam && bouwStap(0.6)) { G3.compiled = false; return true; }
+    if ((built || !G3.compiled) && G3.r && G3.r.compile && G3.cam) { try { G3.r.compile(G3.scene, G3.cam); } catch (e) {} G3.compiled = true; if (!tourCam && bouwStap(0.85)) return true; }
     updateCrowd(now, tourCam); updateCourtside(now, G3.dtLast || 0.016); randWerk(now); updateTrainer(now, G3.dtLast || 0.016);
     if (G3.cageNear) G3.cageNear.forEach(function (o) { var v = tourCam ? o.tour : o.play; if (o.m.opacity !== v) { o.m.opacity = v; o.m.depthWrite = v > 0.9; } });
     var px = Math.min(DPR, 1.5) * ([1, 0.75, 0.6, 0.5])[perf3.q || 0];

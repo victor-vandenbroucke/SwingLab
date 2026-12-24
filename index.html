@@ -1280,7 +1280,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   #btnAdmin{background:var(--lime)!important;color:var(--lime-ink)!important}
 }
 /* versie 127: voorbeeld van het bericht dat je doorstuurt */
-.inv-bel{margin:0 0 16px;padding:14px 16px;border-radius:20px 20px 6px 20px;font-size:15px;line-height:1.42;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere;background:color-mix(in srgb,var(--lime) 18%,transparent)}
+
 #view-profile #pfInvites:not(:empty){margin:0 0 14px}
 #pfInvites .vk-verzoek{margin:0;background-color:color-mix(in srgb,var(--lime) 22%,var(--surface))}
 /* ===== VERSIE 126: Profiel met spelerskaart, vrienden, duels en groepen ===== */
@@ -2252,7 +2252,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
 .in-leeg b{display:block;font-size:16px;font-weight:700}.in-leeg small{display:block;margin-top:2px;font-size:13.5px;line-height:1.35;color:var(--ink2)}
 .in-zonder{margin-top:12px}.in-zonder .vk-b.breed{margin-top:0}
 .vk-wie small.zien{display:flex;font-size:13px;font-weight:500;color:var(--ink2)}
-.inv-kop{margin:4px 0 10px;font-size:16px;font-weight:700;line-height:1.3}.inv-lijst{max-height:38vh;overflow:auto;margin:0 -24px 20px;padding:0 24px}
+.inv-kop{margin:4px 0 10px;font-size:16px;font-weight:700;line-height:1.3}.inv-lijst{max-height:max(196px,calc(100vh - 430px));overflow:auto;margin:0 -24px;padding:0 24px}
 /* het scrollvak van een venster loopt tot de rand, zodat de scrollbalk van de iPhone niet meer over de inhoud ligt (vraag van Victor) */
 .backdrop .sheet>.sheet-scroll{margin-right:-24px!important;padding-right:24px!important}
 .backdrop:not(#avatarSheet) .sheet>.sheet-scroll{margin-left:-24px!important;padding-left:24px!important}
@@ -2421,7 +2421,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 201</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 202</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2796,9 +2796,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="invTitle">
     <div class="rk-top"><h2 id="invTitle">Nodig uit</h2><button type="button" class="rk-x" id="invClose" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
     <div id="invFriends"></div>
-    <h3 class="inv-kop" id="invKop">Heeft je vriend nog geen SwingLab? Stuur dit bericht</h3>
-    <p class="inv-bel" id="invText"></p>
-    <button type="button" class="start" id="invShare">Verstuur bericht</button>
+    <div class="dl-blok in-zonder"><b id="invKop">Heeft je vriend nog geen SwingLab?</b><small id="invZin"></small><button type="button" class="vk-b stil breed" id="invShare">Stuur je vriend een bericht</button></div>
   </div>
 </div>
 <!-- ============ ANALYSE NA DE TRAINING ============ -->
@@ -3654,7 +3652,7 @@ var HP = { cat: '', lijst: [
     ['Hoe speel ik met mijn laptop?', ['Tik op <b>Speel met laptop/computer</b>.', 'Open op je laptop de link die je dan ziet.', 'Tik de code van je laptop in op je telefoon.']],
     ['Kan het ook op mijn tv?', ['Ja, verbind je laptop met je tv via <b>HDMI</b> of <b>AirPlay</b>.']],
     ['Met hoeveel kunnen we spelen?', ['Tot 4 telefoons op één scherm, met dezelfde code.', 'Ontbreekt er iemand? Dan speelt een bot mee.']],
-    ['Kan ik samen spelen op afstand?', ['Ja. Open <b>Meldingen</b>, tik op een vriend, kies een sport en tik op de knop om te versturen.', 'Doet je vriend mee? Tik op <b>Start het spel</b> en verbind met je laptop. De code komt vanzelf in het gesprek.', 'Je vriend tikt daar op <b>Meedoen</b>.', 'Heeft je vriend nog geen SwingLab? Kies dan <b>Stuur je vriend een bericht</b>.']],
+    ['Kan ik samen spelen op afstand?', ['Ja. Open <b>Meldingen</b>, tik op een vriend, kies een sport en tik op de knop om te versturen.', 'Doet je vriend mee? Tik op <b>Start het spel</b> en verbind met je laptop. De code komt vanzelf in het gesprek.', 'Je vriend tikt daar op <b>Meedoen</b>.', 'Heeft je vriend nog geen SwingLab? Kies dan <b>Stuur je vriend een bericht</b>. Je vriend krijgt de link en jouw vriendcode.']],
     ['Wat zijn de spelregels?', ['<b>Tennis</b>: 15-30-40, sets tot 6, tie-break bij <span style="white-space:nowrap">6-6</span>.', '<b>Padel</b>: zoals tennis. Bij 40-40 kies je gouden punt, voordeel of star point.', '<b>Pickleball</b>: alleen wie serveert scoort, games tot 11.', 'De lijn is altijd in.']],
     ['Hoe stop ik een spel?', ['Houd onderaan op je telefoon de knop <b>Houd ingedrukt om te stoppen</b> vast.']]
   ]],
@@ -3687,7 +3685,7 @@ var HP = { cat: '', lijst: [
     ['Kan ik een duel annuleren?', ['Ja, zolang het niet afgelopen is.', 'Ga naar <b>Profiel</b>, dan <b>Uitdagingen</b>, en tik op <b>Annuleer</b> of op het kruisje.']],
     ['Kan ik meekijken?', ['Ja. Speelt een vriend, dan staat er <b>Kijk mee</b> bij zijn of haar naam.']],
     ['Wat is het verschil met een club?', ['<b>Vrienden</b>: één tegen één, met duels en meekijken.', '<b>Club</b>: samen in één team, met een eigen klassement.', 'Maak er een bij <b>Profiel</b>, <b>Mijn club</b>, <b>Nieuwe club</b>.']],
-    ['Hoe nodig ik iemand uit voor mijn club?', ['Open je club bij <b>Profiel</b>, <b>Mijn club</b> en tik op <b>Nodig uit</b>.', 'Kies een vriend. Die ziet de uitnodiging bij <b>Meldingen</b> en tikt op <b>Word lid</b>.', 'Heeft je vriend nog geen SwingLab? Verstuur dan het bericht eronder.']],
+    ['Hoe nodig ik iemand uit voor mijn club?', ['Open je club bij <b>Profiel</b>, <b>Mijn club</b> en tik op <b>Nodig uit</b>.', 'Kies een vriend. Die ziet de uitnodiging bij <b>Meldingen</b> en tikt op <b>Word lid</b>.', 'Heeft je vriend nog geen SwingLab? Tik dan op <b>Stuur je vriend een bericht</b>.']],
     ['Hoe maak ik een clubschild?', ['Ga naar <b>Profiel</b>, dan <b>Mijn club</b>, open je club en tik op het schild.', 'Alleen de maker van de club kan dat.']],
     ['Wie kan de club aanpassen?', ['Alleen wie de club maakte: naam, schild en leden, in de tab <b>Beheer</b>.', 'Gaat de maker weg, dan neemt wie het langst lid is de club over.']],
     ['Wat zien anderen van mij?', ['Vrienden en clubgenoten zien je scores, je trofeeën en wanneer je er was.', 'In de ranglijst staan alleen je naam, foto, divisie en SwingPoints.']]
@@ -6688,18 +6686,18 @@ function groepTekst(g) {
   });
 }
 /* hetzelfde venster voor een spel (de code van je laptop) en voor een club: eerst je vrienden, eronder het bericht voor wie nog geen SwingLab heeft */
-var INV = { club: '' };
+var INV = { club: '', tekst: '' };   /* tekst = het bericht voor wie nog geen SwingLab heeft. Victor wil dat voorbeeld niet in het venster zien */
 function openInvite() {
   var code = TVS && TVS.code; if (!code) { meld('gsm', 'Verbind eerst met je laptop', 'Dan kan je iemand uitnodigen.'); return; }
-  INV.club = ''; $('invText').textContent = inviteText(code);
+  INV.club = ''; INV.tekst = inviteText(code);
   var fl = (typeof CLOUD !== 'undefined' && ME) ? inVrienden() : [];
   invVul(fl, fl.map(function (id) { return inRij(id, inStuk(id), '<button type="button" class="vk-b" data-inv="' + id + '"' + (UITN.naar[code + id] ? ' disabled>Verstuurd' : '>Nodig uit') + '</button>'); }));
 }
 function invVul(fl, rijen) {
   $('invFriends').innerHTML = fl.length ? '<h3 class="inv-kop">Vrienden krijgen een melding in de app</h3><div class="inv-lijst">' + rijen.join('') + '</div>' : '';
-  $('invKop').hidden = !fl.length && !INV.club; $('inviteSheet').hidden = false;
+  $('invZin').textContent = 'Je vriend krijgt de link en de code van ' + (INV.club ? 'de club.' : 'het spel.'); $('invShare').classList.toggle('stil', !!fl.length); $('inviteSheet').hidden = false;
 }
-function invClubOpen(g) { INV.club = g.id; $('invText').textContent = groepTekst(g); invClub(); loadInvites(); zienHaal(true); }
+function invClubOpen(g) { INV.club = g.id; INV.tekst = groepTekst(g); invClub(); loadInvites(); zienHaal(true); }
 function invSluit() { INV.club = ''; $('inviteSheet').hidden = true; }
 /* de vrienden bij een club: wie al lid is staat onderaan, wie al een uitnodiging kreeg kan er geen tweede krijgen tot er een antwoord is */
 function invClub() {
@@ -6720,7 +6718,7 @@ function sendInvite(to) {
    Elk bericht is een rij in invites. Je typt er niets in. Vier soorten, in het veld sport:
    'padel:vraag' (zin om te spelen?), 'padel:ja', 'padel:nee' (code 0000, er is nog geen spel) en gewoon 'padel' (het spel staat klaar, met de echte code).
    Je kunt dus uitnodigen voor je zelf verbindt. Tik je daarna op Start het spel, dan verbind je met je laptop en vertrekt de code vanzelf (sleutel 'nodig').
-   Wie nog geen account heeft, krijgt een bericht met de link.
+   Wie nog geen account heeft, krijgt een bericht met de link en je vriendcode; daar is geen laptop voor nodig.
    Versie 200: ook uitnodigingen voor een club, als 'club:vraag:CODE:schild:naam' (en 'club:ja:...', 'club:nee:...'). gpClub leest ze.
    rijen = alles van de laatste 30 dagen, het nieuwste eerst (open = dat spel is nog bezig), wacht = van jou, nog onderweg, ken = al gemeld ---------- */
 var UITN = { at: 0, tot: 0, nr: 0, rijen: [], wacht: [], ken: {}, naar: {}, alles: false }, GP = { id: '', sport: '' };
@@ -6782,11 +6780,11 @@ function inOpen() { UITN.alles = false; invTeken(); if (!ME) return; loadInvites
 /* je telefoon is verbonden met je laptop: nu bestaat de code, dus stuur wat klaarstond */
 function inVerbonden() {
   var naar = inHaal('nodig'); if (!TVS) return;
-  if (naar === 'bericht') setTimeout(function () { if (TVS && TVS.code) openInvite(); }, 700); else if (naar && ME && CLOUD.friends.indexOf(naar) >= 0) sendInvite(naar);
+  if (naar && ME && CLOUD.friends.indexOf(naar) >= 0) sendInvite(naar);
 }
 function inNodig(wie) {
   inBewaar('nodig', wie);
-  meld('gsm', 'Verbind eerst met je laptop', wie === 'bericht' ? 'Daarna kun je het bericht versturen.' : 'Daarna krijgt ' + voornaam(wie) + ' de code vanzelf.', 6000);
+  meld('gsm', 'Verbind eerst met je laptop', 'Daarna krijgt ' + voornaam(wie) + ' de code vanzelf.', 6000);
   openTv();
 }
 /* een vraag of antwoord sturen: je ziet de ballon meteen */
@@ -6846,7 +6844,7 @@ function invTeken() {
       return '<div class="vk-rij"><button type="button" class="vk-naar gp-rij' + (n ? ' nieuw' : '') + '" data-gesprek="' + id + '">' + gpFoto(id) + '<span class="vk-wie"><b>' + esc(nameOf(id)) + '</b><small>' + esc(zin) + '</small></span>' + (r ? '<span class="gp-tijd">' + (gpDag(gpTijd(r)) === 'Vandaag' ? gpUur(gpTijd(r)) : gpDag(gpTijd(r), true)) + '</span>' : '') + (n ? '<span class="gp-stip" role="img" aria-label="Nieuw"></span>' : '') + '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>';
     }).join('') + (v.length > toon.length ? '<button type="button" class="bd-alles" data-in="alles">Toon alle ' + v.length + '</button>' : '')
       : '<div class="vk-leeg"><b>Nog geen vrienden</b>Voeg iemand toe, dan nodig je die uit om te spelen.<br><button type="button" class="vk-b" data-in="vriend">Vriend toevoegen</button></div>') +
-    '<div class="dl-blok in-zonder"><b>Heeft je vriend nog geen SwingLab?</b><small>Stuur je vriend een bericht met de link en de code om mee te spelen.</small><button type="button" class="vk-b stil breed" data-in="bericht">Stuur je vriend een bericht</button></div>');
+    '<div class="dl-blok in-zonder"><b>Heeft je vriend nog geen SwingLab?</b><small>Je vriend krijgt de link en jouw vriendcode.</small><button type="button" class="vk-b stil breed" data-in="bericht">Stuur je vriend een bericht</button></div>');
 }
 function gpFoto(id) { var z = zienStand(id); return '<span class="gp-foto">' + pfFoto(id) + (z ? '<i class="' + z[0] + '" role="img" aria-label="' + z[1] + '"></i>' : '') + '</span>'; }
 /* de knoppen onder een vraag of een code */
@@ -7170,7 +7168,7 @@ function deel(tekst) {
   if (navigator.clipboard) navigator.clipboard.writeText(tekst).then(function () { meld('kopie', 'Gekopieerd', 'Plak het in een bericht.'); }, function () {});
 }
 function deelMijnCode() {
-  var c = ME && ME.profile && ME.profile.friend_code; if (!c) return;
+  var c = ME && ME.profile && ME.profile.friend_code; if (!c) { meld('let', 'Je vriendcode is er nog niet', 'Controleer je internet en probeer het opnieuw.'); return; }
   deel(vriendTekst(c));
 }
 function pfFoto(id) { return avatarHTML(CLOUD.profiles[id] || (ME && id === ME.id ? ME.profile : null)); }
@@ -8062,7 +8060,7 @@ function bind() {
   $('pfSync').addEventListener('click', function () { if (CLOUD.syncErr && ME) { if (!ME.profile) cloudAfterLogin(); else { CLOUD.syncedAt = 0; cloudRefresh(); } } });
   $('tossBtn').addEventListener('click', doToss);
   $('invClose').addEventListener('click', invSluit);
-  $('invShare').addEventListener('click', function () { deel($('invText').textContent); });
+  $('invShare').addEventListener('click', function () { deel(INV.tekst); });
   $('invFriends').addEventListener('click', function (e) { var b = e.target.closest('[data-inv]'); if (b) (INV.club ? clubStuur : sendInvite)(b.getAttribute('data-inv')); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-join]'); if (b) { gpDoe(b.getAttribute('data-uitn'), 'mee'); gpSluit(); invTeken(); joinWithCode(b.getAttribute('data-join')); return; }
@@ -8072,7 +8070,7 @@ function bind() {
     var b = e.target.closest('[data-gesprek]'); if (b) { gpOpen(b.getAttribute('data-gesprek')); return; }
     b = e.target.closest('[data-in]'); if (!b) return; var wat = b.getAttribute('data-in');
     if (wat === 'alles') { UITN.alles = true; invTeken(); }
-    else if (wat === 'bericht') inNodig('bericht');
+    else if (wat === 'bericht') deelMijnCode();   /* meteen, zonder laptop (vraag van Victor) */
     else if (wat === 'login') showView('profile');
     else if (wat === 'vriend') { showView('profile'); naarDeel('dFriends', 'frCode'); }
   });
@@ -8233,7 +8231,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 201, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 202, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

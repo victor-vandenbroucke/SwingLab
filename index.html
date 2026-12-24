@@ -2233,6 +2233,21 @@ button.cp-lid{cursor:pointer}.cp-lid+.cp-lid{border-top:1px solid color-mix(in s
 #view-stats .vg-ses .vg-ring::before{background:conic-gradient(color-mix(in srgb,var(--ink) 55%,transparent) var(--pct),color-mix(in srgb,var(--ink) 10%,transparent) 0)}
 @media (max-width:359px){.vg-recs span{font-size:12.5px}.vg-recs span::before{width:7px;height:7px;margin-right:4px}}
 @media (prefers-color-scheme:dark){.tr-kaart .tr-ic{background:rgba(255,255,255,.08);color:var(--ink)}#view-stats .vg-recs>div,#view-stats .vg-recs>.leeg{background:var(--kuil)}}
+/* ---------- VERSIE 209: het trofeeënblok valt meer op (vraag van Victor). Nog altijd maar een kleur, die van je sport ---------- */
+.vg-tro .gh{font-size:20px;color:var(--ink)}
+.vg-tro .tr-som{align-items:center;gap:12px;margin:2px 4px 14px;font-weight:600;line-height:1.25;color:var(--ink)}
+.vg-tro .tr-som i{flex:none;display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;background:var(--lime);color:var(--lime-ink)}
+.vg-tro .tr-som .li{width:30px;height:30px}
+.vg-tro .tr-som b{font-size:46px}
+.vg-tro .tr-metaal{height:12px}.vg-tro .tr-metaal .rest{background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.vg-tro .tr-tk{font-size:16px;color:var(--ink)}
+.vg-tro .tr-kaart{margin-bottom:10px;background:var(--surface);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 7%,transparent),0 6px 16px -8px rgba(0,14,44,.28)}
+.vg-tro .tr-kaart .tr-ic{background:color-mix(in srgb,var(--lime) 26%,transparent);color:var(--ink)}
+.vg-tro .tr-wat b{font-size:17px}.vg-tro .tr-wat small{font-size:14px;color:color-mix(in srgb,var(--ink) 72%,transparent)}
+.vg-tro .tr-wat .vg-balk{height:9px}.vg-tro .tr-wat .vg-balk i{background:var(--lime)}
+.vg-tro .tr-kaart em{min-width:50px;font-size:19px}
+@media (max-width:359px){.vg-tro .tr-som i{width:50px;height:50px}.vg-tro .tr-som b{font-size:40px}.vg-tro .tr-wat b{font-size:16px}.vg-tro .tr-wat small{font-size:13px}.vg-tro .tr-kaart em{min-width:42px;font-size:16px}}
+@media (prefers-color-scheme:dark){.vg-tro .tr-kaart{background:color-mix(in srgb,#fff 9%,transparent);box-shadow:0 8px 18px -10px rgba(0,0,0,.7)}.vg-tro .tr-kaart .tr-ic{background:color-mix(in srgb,var(--lime) 34%,transparent);color:#fff}}
 /* ---------- VERSIE 170: vakje "13 jaar of ouder" bij het maken van een account ---------- */
 .vink{display:flex;align-items:center;gap:12px;min-height:44px;margin:2px 2px 12px;cursor:pointer;text-align:left}
 .vink[hidden]{display:none}
@@ -2482,7 +2497,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
     <div class="vg-week" id="vgWeek" role="group" aria-label="Laatste 7 dagen"></div>
     <div class="vg-dag" id="vgDag" aria-live="polite"></div>
   </section>
-  <section class="gcard"><h3 class="gh">Trofeeën</h3><div id="vgMeds"></div></section>
+  <section class="gcard vg-tro"><h3 class="gh">Trofeeën</h3><div id="vgMeds"></div></section>
   <section class="gcard" id="vgVgl"><h3 class="gh">Laatste 7 dagen<span class="vg-tel" id="vgVerschil"></span></h3><div id="vgBalken"></div></section>
   <section class="gcard" id="vgRec"><h3 class="gh">Jouw records</h3><div class="vg-recs" id="vgRecs"></div></section>
   <section class="gcard" id="vgSes"><h3 class="gh">Laatste trainingen</h3><div id="sessionList"></div></section>
@@ -2519,7 +2534,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 208</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 209</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -3666,7 +3681,7 @@ function renderStats() {
   var meds = vgMedailles(st, dagen, doelD).sort(function (a, b) { return (a.vol ? 1 : 0) - (b.vol ? 1 : 0) || b.pct - a.pct; }), telt = meds.filter(function (m) { return m.niv; }).length;
   /* versie 151: hoeveel je er hebt (balk in de metaalkleuren van je niveaus), de drie dichtstbijzijnde en een duidelijke knop naar de hal */
   var kleur = function (k) { return '--md:' + MED_KL[k][0] + ';--mk:' + MED_KL[k][1] + ';--ml:' + MED_KL[k][2]; };
-  $('vgMeds').innerHTML = '<p class="tr-som"><b>' + telt + '</b><span>van ' + meds.length + ' trofeeën behaald</span></p><div class="tr-metaal" aria-hidden="true">' +
+  $('vgMeds').innerHTML = '<p class="tr-som"><i>' + vgIc('beker') + '</i><b>' + telt + '</b><span>van ' + meds.length + '<br>trofeeën behaald</span></p><div class="tr-metaal" aria-hidden="true">' +
     MED_KL.map(function (x, k) { var n = meds.filter(function (m) { return m.niv === k + 1; }).length; return n ? '<i style="flex:' + n + ';' + kleur(k) + '"></i>' : ''; }).reverse().join('') + (telt < meds.length ? '<i class="rest" style="flex:' + (meds.length - telt) + '"></i>' : '') + '</div>' +
     '<h4 class="tr-tk">' + (meds[0].vol ? 'Allemaal voltooid' : meds[0].pct ? 'Bijna van jou' : 'Begin hiermee') + '</h4>' +
     meds.slice(0, 3).map(function (m) {
@@ -8612,7 +8627,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 208, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 209, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

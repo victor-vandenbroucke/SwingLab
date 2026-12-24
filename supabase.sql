@@ -1191,6 +1191,56 @@ end;
 $$;
 revoke all on function public.club_opvolger() from public, anon, authenticated;
 
+-- =====================================================================
+--  VERSIE 207: TROFEEEN AANPASSEN IN BEHEER
+--  { "trofee": [niveau, wat de speler toen zelf verdiend had] }. Leeg = gewoon wat de speler verdient.
+-- =====================================================================
+alter table public.profiles add column if not exists trofeeen jsonb not null default '{}'::jsonb;
+
+-- Een speler kan zijn eigen trofeeen niet aanpassen, alleen een beheerder.
+create or replace function public.trofeeen_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not public.is_admin() then new.trofeeen := old.trofeeen; end if;
+  return new;
+end $$;
+revoke all on function public.trofeeen_guard() from public, anon, authenticated;
+drop trigger if exists trofeeen_guard on public.profiles;
+create trigger trofeeen_guard before update on public.profiles for each row
+  when (new.trofeeen is distinct from old.trofeeen) execute function public.trofeeen_guard();
+
+-- Vervangt de functie van versie 154: nu ook met trofeeen, en die komen mee in het bericht voor de speler.
+create or replace function public.admin_update_profile(p_id uuid, p jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare o public.profiles; n public.profiles; w jsonb := '{}'; bij text[]; weg text[]; tr jsonb;
+begin
+  if not public.is_admin() then raise exception 'Alleen voor de beheerder'; end if;
+  perform set_config('swinglab.rpc', '1', true);
+  select * into o from public.profiles where id = p_id for update;
+  if not found then raise exception 'Speler niet gevonden'; end if;
+  update public.profiles set
+    first_name = coalesce(p ->> 'first_name', first_name), last_name = coalesce(p ->> 'last_name', last_name), display_name = coalesce(p ->> 'display_name', display_name),
+    coins = coalesce((p ->> 'coins')::bigint, coins), swing_points = coalesce((p ->> 'swing_points')::bigint, swing_points),
+    unlocked_items = case when jsonb_typeof(p -> 'unlocked_items') = 'array' then array(select jsonb_array_elements_text(p -> 'unlocked_items')) else unlocked_items end,
+    trofeeen = case when jsonb_typeof(p -> 'trofeeen') = 'object' then jsonb_strip_nulls(trofeeen || (p -> 'trofeeen')) else trofeeen end,
+    is_admin = coalesce((p ->> 'is_admin')::boolean, is_admin)
+  where id = p_id
+  returning * into n;
+  if n.coins is distinct from o.coins then w := w || jsonb_build_object('coins', jsonb_build_array(coalesce(o.coins, 0), n.coins)); end if;
+  if n.swing_points is distinct from o.swing_points then w := w || jsonb_build_object('sp', jsonb_build_array(coalesce(o.swing_points, 0), n.swing_points)); end if;
+  if n.username is distinct from o.username then w := w || jsonb_build_object('naam', jsonb_build_array(o.username, n.username)); end if;
+  bij := array(select unnest(n.unlocked_items) except select unnest(o.unlocked_items));
+  weg := array(select unnest(o.unlocked_items) except select unnest(n.unlocked_items));
+  if cardinality(bij) > 0 then w := w || jsonb_build_object('erbij', to_jsonb(bij)); end if;
+  if cardinality(weg) > 0 then w := w || jsonb_build_object('weg', to_jsonb(weg)); end if;
+  select jsonb_object_agg(k, jsonb_build_array(o.trofeeen -> k, n.trofeeen -> k)) into tr
+    from (select jsonb_object_keys(o.trofeeen || n.trofeeen) as k) s where (o.trofeeen -> k) is distinct from (n.trofeeen -> k);
+  if tr is not null then w := w || jsonb_build_object('trof', tr); end if;
+  if w <> '{}'::jsonb then insert into public.beheer_berichten (user_id, wat) values (p_id, w); end if;
+end $$;
+revoke all on function public.admin_update_profile(uuid, jsonb) from public, anon;
+grant execute on function public.admin_update_profile(uuid, jsonb) to authenticated;
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

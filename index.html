@@ -1839,6 +1839,27 @@ body.modal-open #rol{overflow-y:hidden}
 #adSpul .ad-rij>.li{transition:transform .2s}#adSpul .ad-rij[aria-expanded="true"]>.li{transform:rotate(90deg)}
 #adSpulIn{padding:2px 14px 14px}
 #adSpulIn .adsearch{margin:0}
+/* ---------- VERSIE 207: trofeeën aanpassen in Beheer ---------- */
+#adTrof>.ad-rij>.li{transition:transform .2s}#adTrof>.ad-rij[aria-expanded="true"]>.li{transform:rotate(90deg)}
+#adTrofIn{padding:2px 14px 14px}
+.ad-wie b{padding-bottom:3px;margin-bottom:-3px}   /* anders valt de staart van een g of p weg */
+.ad-tal3{margin-top:0}.ad-tal3 button{font-size:14px;padding:4px 6px;line-height:1.15}
+#adTrofIn h4{margin:18px 0 2px 2px;font-size:13px;font-weight:600;color:var(--ink2)}
+.ad-trk{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:7px 2px;border-radius:0!important;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ad-trk:active{transform:none!important}
+.ad-tr+.ad-tr{border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
+.ad-tri{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:13px;background:color-mix(in srgb,var(--mk) 28%,transparent);color:var(--md)}
+.ad-tri.uit{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink2)}
+.ad-tri .li{width:22px;height:22px}
+.ad-trk>.li{flex:none;width:16px;height:16px;color:var(--ink2);opacity:.7;transition:transform .2s}.ad-tr.open .ad-trk>.li{transform:rotate(90deg)}
+.ad-tr.anders .ad-wie b::after{content:"";display:inline-block;width:8px;height:8px;margin-left:7px;border-radius:50%;background:var(--lime);vertical-align:1px}
+.ad-niv{display:flex;gap:5px;padding:2px 0 12px}
+.ad-niv button{flex:1 1 0;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;border-radius:12px;color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.ad-niv b{font-size:15px;font-weight:700;line-height:1.1}.ad-niv button:first-child b{font-size:12.5px}
+.ad-niv small{font-size:11px;font-weight:500;line-height:1.1;color:var(--ink2)}
+.ad-niv button[aria-pressed="true"]{background:var(--lime);color:var(--lime-ink)}.ad-niv button[aria-pressed="true"] small{color:inherit}
+.ad-tlaad{padding:14px 2px 8px;text-align:center;color:var(--ink2)}.ad-tlaad p{margin:0 0 12px}
+@media (prefers-color-scheme:dark){.ad-tri{color:var(--ml)}.ad-tri.uit{color:var(--ink2)}}
 .ad-tip{margin:12px 0 0 2px;font-size:13px;color:var(--ink2)}
 .ad-chips{display:flex;flex-wrap:wrap;gap:8px}.ad-chips:not(:empty){margin-top:10px}.ad-chips .ad-tip{margin-top:0}
 .ad-chips button{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 10px 0 12px;border-radius:99px;font-size:14px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
@@ -2455,7 +2476,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 206</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 207</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -3375,6 +3396,13 @@ function trDuels() {
   if (l.length !== n) { data.stats.duels = l.slice(-80); saveLocal(); cloudSoon(); }
 }
 /* ander = { s, sp, med }: de cijfers van een andere speler, die worden alleen gelezen */
+/* versie 207: een beheerder kan een niveau geven of wegnemen. Bewaard als { id: [niveau, wat de speler toen zelf verdiend had] }.
+   Verdient de speler daarna meer dan toen, dan telt dat gewoon weer */
+function trZet(v, echt, max) {
+  if (!Array.isArray(v)) return echt;
+  var n = Math.max(0, Math.min(max, Math.round(+v[0]) || 0)); return echt > (+v[1] || 0) ? Math.max(n, echt) : n;
+}
+function trEigen() { var t = data.meta.trof; return isObj(t) && t.van === data.meta.owner && isObj(t.l) ? t.l : {}; }
 function vgMedailles(st, dagen, doelDagen, ander) {
   var s = ander ? ander.s : VS(), top = Math.max(s.best.padel || 0, s.best.tennis || 0, s.best.pickleball || 0), sporten = Object.keys(SPORTS).filter(function (k) { return s.perSport[k] > 0; }).length;
   var topDag = 0, weken = {}, weekend = 0, tref = 0, beste = 0, vroeg = 0, laat = 0, laptop = 0, duur = 0, perWeek = {}, maanden = {}, tel = isObj(s.tel) ? s.tel : {}, rij = isObj(data.stats.rij) ? data.stats.rij : {}, k;
@@ -3426,12 +3454,14 @@ function vgMedailles(st, dagen, doelDagen, ander) {
     if (/^(vroeg|laat|laptop|tref|beste|rang|doel|kast|winreeks|foutloos|vrienden|marathon)$/.test(m.id)) { if (ooit > (+hoog[m.id] || 0)) { hoog[m.id] = ooit; nieuw = true; } m.v = ooit; }
   });
   if (nieuw && !ander) { data.stats.med = hoog; saveLocal(); }
+  var zet = ander ? (isObj(ander.trof) ? ander.trof : {}) : trEigen();
   return lijst.map(function (m) {
-    m.niv = m.n.filter(function (x) { return m.v >= x; }).length; m.vol = m.niv === m.n.length;
-    m.naar = m.vol ? m.n[m.n.length - 1] : m.n[m.niv]; m.nu = m.vol || m.nu == null ? m.v : m.nu; m.pct = m.vol ? 100 : Math.min(99, Math.floor(m.nu / m.naar * 100)); return m;
+    var max = m.n.length; m.echt = m.n.filter(function (x) { return m.v >= x; }).length; m.niv = trZet(zet[m.id], m.echt, max); m.vol = m.niv === max;
+    m.volg = Math.max(m.niv, m.echt);   /* het niveau waar je naartoe speelt: ook na wegnemen moet je verder dan wat je al had */
+    m.naar = m.n[Math.min(m.volg, max - 1)]; m.nu = m.vol || m.nu == null ? m.v : m.nu; m.pct = m.vol ? 100 : m.volg >= max ? 0 : Math.min(99, Math.floor(m.nu / m.naar * 100)); return m;
   });
 }
-function medNog(m) { return m.vol ? 'Hoogste niveau gehaald' : 'Nog ' + fmt(m.naar - m.nu) + (m.eenheid || '') + ' tot niveau ' + (m.niv + 1); }
+function medNog(m) { return m.vol ? 'Hoogste niveau gehaald' : m.volg >= m.n.length ? 'Weggenomen door een beheerder' : 'Nog ' + fmt(m.naar - m.nu) + (m.eenheid || '') + ' tot niveau ' + (m.volg + 1); }
 /* ---------- versie 140: de trofeehal, met je pronkstuk, schappen en een brede spot boven elke trofee ---------- */
 /* metaal per niveau: donker, midden, licht (zoals METAAL in trofeekijk.js) */
 var MED_KL = [['#7a4320', '#b9763f', '#e0a873'], ['#7d868f', '#b4bcc4', '#e4e9ed'], ['#a87a12', '#e0ab2c', '#f9dc7c'], ['#6590a0', '#a5cbd8', '#dff1f6'], ['#1f86b4', '#4fb4ea', '#b0e4fc'], ['#5a2fb4', '#8a5fe8', '#c3a6fb']];
@@ -3494,10 +3524,10 @@ function trMaats() {
   return uit.filter(function (id, i) { return id !== ME.id && CLOUD.profiles[id] && uit.indexOf(id) === i; }).slice(0, 60);
 }
 function trNiveaus(id, rijen) { var uit = {}; trLijst(id, rijen).forEach(function (m) { uit[m.id] = m.niv; }); return uit; }
-function trLijst(id, rijen) {
+function trLijst(id, rijen, wie) {
   var med = {}, wis = laatstGewist(rijen); rijen.forEach(function (r) { if (isObj(r) && isObj(r.med) && (+r.wis || 0) >= wis) Object.keys(r.med).forEach(function (k) { med[k] = Math.max(med[k] || 0, +r.med[k] || 0); }); });
   var s = combineStats(rijen), dagen = Object.keys(s.days).filter(function (k) { return s.days[k].s > 0; }).length;
-  return vgMedailles(streaks(s.days), dagen, 0, { s: s, sp: +(CLOUD.profiles[id] || {}).swing_points || 0, med: med });
+  wie = wie || CLOUD.profiles[id] || {}; return vgMedailles(streaks(s.days), dagen, 0, { s: s, sp: +wie.swing_points || 0, med: med, trof: wie.trofeeen });
 }
 function trWieHaal() {
   var me = ME, ids = trMaats(); if (!ids.length) return;
@@ -3532,9 +3562,9 @@ function medKaart(id) {
   $('gkNaam').textContent = m.naam; $('gkUit').textContent = m.uit;
   $('gkNiv').innerHTML = m.n.map(function (x, i) {
     var ok = i < m.niv, k = MED_KL[i], in1 = '<i>' + (i + 1) + '</i><span>' + fmtPts(x) + (m.eenheid === '%' ? '%' : '') + '</span>';
-    return '<li class="' + (ok ? 'ok' : i === m.niv ? 'nu' : '') + '" style="--md:' + k[0] + ';--mk:' + k[1] + ';--ml:' + k[2] + '">' + (ok && m.niv > 1 ? '<button type="button" data-trniv="' + (i + 1) + '" aria-label="Toon de trofee van niveau ' + (i + 1) + '">' + in1 + '</button>' : in1) + '</li>';
+    return '<li class="' + (ok ? 'ok' : i === m.volg ? 'nu' : '') + '" style="--md:' + k[0] + ';--mk:' + k[1] + ';--ml:' + k[2] + '">' + (ok && m.niv > 1 ? '<button type="button" data-trniv="' + (i + 1) + '" aria-label="Toon de trofee van niveau ' + (i + 1) + '">' + in1 + '</button>' : in1) + '</li>';
   }).join('');
-  $('gkBalk').hidden = m.vol; $('gkBalk').firstChild.style.width = m.pct + '%';
+  $('gkBalk').hidden = m.volg >= m.n.length; $('gkBalk').firstChild.style.width = m.pct + '%';
   $('gkNog').textContent = medNog(m); $('gkNu').textContent = (m.nu !== m.v ? 'Beste: ' : 'Nu: ') + fmt(m.v) + (m.eenheid || '');
   trWieHaal(); trWie(m);
   GAL.nu = m; trToon(m, m.niv); trVlieg(); $('gkDicht').focus({ preventScroll: true });
@@ -5412,6 +5442,9 @@ function serverMirror(prof) {
   if (!prof) return; if (typeof prof.coins === 'number') data.settings.points = prof.coins + belTegoed();
   if (Array.isArray(prof.unlocked_items)) data.settings.owned = prof.unlocked_items.slice();
   if (typeof prof.swing_points === 'number') data.settings.sp = prof.swing_points;
+  if (isObj(prof.trofeeen) && ME && JSON.stringify(trEigen()) !== JSON.stringify(prof.trofeeen)) {
+    data.meta.trof = { van: ME.id, l: prof.trofeeen }; if ($('view-stats').classList.contains('active')) setTimeout(renderStats, 0);
+  }
   if (Array.isArray(prof.unlocked_items)) { var hoe = JSON.stringify(data.settings.avatar); legAf(); if (hoe !== JSON.stringify(data.settings.avatar) && !$('avatarSheet').hidden) renderAvatarSheet(); }
   if (prof.title) data.settings.title = prof.title; save(); countTo($('coinChip'), data.settings.points || 0);
 }
@@ -5933,7 +5966,7 @@ $('rol').addEventListener('scroll', ddClose, { passive: true });
 var LIVE = { at: 0 };
 function liveRefresh(force) {
   if (!loggedIn() || (!force && Date.now() - LIVE.at < 60000)) return; LIVE.at = Date.now();   // hooguit één keer per minuut
-  q(SB.from('profiles').select('coins, swing_points, unlocked_items, title, avatar_version, first_name, last_name, display_name, friend_code, is_admin, division').eq('id', ME.id).maybeSingle()).then(function (pr) {
+  q(SB.from('profiles').select('coins, swing_points, unlocked_items, title, avatar_version, first_name, last_name, display_name, friend_code, is_admin, division, trofeeen').eq('id', ME.id).maybeSingle()).then(function (pr) {
     if (!pr) return; Object.assign(ME.profile, pr); serverMirror(pr); renderProfile(); renderHome();
   }, function () {});
   try { PLAYING.at = 0; loadPlaying(); } catch (e) {}
@@ -6527,7 +6560,7 @@ function instNeem(prof) {
 }
 function cloudAfterLogin() {
   CLOUD.busy = true; CLOUD.syncErr = ''; CLOUD.lb = LB.nu.acc || lbStart('acc'); lbDeel(CLOUD.lb, .1, .3); renderProfile();
-  cloudStep('profiel laden', q(SB.from('profiles').select('id, display_name, username, first_name, last_name, friend_code, settings, settings_updated_at, coins, swing_points, division, title, unlocked_items, avatar_version, is_admin').eq('id', ME.id).maybeSingle())).then(function (prof) {
+  cloudStep('profiel laden', q(SB.from('profiles').select('id, display_name, username, first_name, last_name, friend_code, settings, settings_updated_at, coins, swing_points, division, title, unlocked_items, avatar_version, is_admin, trofeeen').eq('id', ME.id).maybeSingle())).then(function (prof) {
     ME.profile = prof || { id: ME.id, display_name: 'Speler', settings: {}, settings_updated_at: new Date(0).toISOString() };
     // instellingen: de nieuwste versie wint
     var hoe = instNeem(ME.profile); ME.inst = true; lbDeel(CLOUD.lb, .3, .55);
@@ -6591,7 +6624,7 @@ function cloudLoadSocial() {
   return q(SB.from('group_members').select('group_id').eq('user_id', me.id)).then(function (mijn) {
     var gids = (mijn || []).map(function (g) { return g.group_id; }), leeg = Promise.resolve([]);
     return Promise.all([
-      q(SB.from('profiles').select('id, display_name, username, avatar_version, friend_code, swing_points, division')),
+      q(SB.from('profiles').select('id, display_name, username, avatar_version, friend_code, swing_points, division, trofeeen')),
       q(SB.from('friendships').select('requester, addressee, status, created_at').or('requester.eq.' + me.id + ',addressee.eq.' + me.id)),
       gids.length ? q(SB.from('groups').select(CLOUD.geenSchild ? 'id, name, code, created_by' : 'id, name, code, created_by, schild').in('id', gids)).then(null, function (e) { if (!/schild/.test(String(e && e.message))) throw e; CLOUD.geenSchild = true; return q(SB.from('groups').select('id, name, code, created_by').in('id', gids)); }) : leeg,
       gids.length ? q(SB.from('group_members').select('group_id, user_id').in('group_id', gids)) : leeg,
@@ -7102,24 +7135,31 @@ function berHaal(nu) {
 }
 /* meerdere aanpassingen worden samen een lijst: alleen het verschil tussen vroeger en nu */
 function berLijst(rijen) {
-  var een = {}, stuk = {}, l = [], naam = function (k) { var x = adWinkel().filter(function (y) { return y.key === k; })[0]; return !x ? k : /^(Hoofd|Bril|Sieraad|Pols|Baard)$/.test(x.soort) ? x.naam : x.soort + ' ' + x.naam; };
+  var een = {}, stuk = {}, trof = {}, l = [], naam = function (k) { var x = adWinkel().filter(function (y) { return y.key === k; })[0]; return !x ? k : /^(Hoofd|Bril|Sieraad|Pols|Baard)$/.test(x.soort) ? x.naam : x.soort + ' ' + x.naam; };
   rijen.forEach(function (r) {
     var w = r.wat || {};
     ['naam', 'coins', 'sp'].forEach(function (k) { if (Array.isArray(w[k])) een[k] = [een[k] ? een[k][0] : w[k][0], w[k][1]]; });
+    if (isObj(w.trof)) Object.keys(w.trof).forEach(function (k) { var t = w.trof[k]; if (Array.isArray(t)) trof[k] = [trof[k] ? trof[k][0] : t[0], t[1]]; });
     (w.erbij || []).forEach(function (k) { stuk[k] = (stuk[k] || 0) + 1; }); (w.weg || []).forEach(function (k) { stuk[k] = (stuk[k] || 0) - 1; });
   });
   var v = een.coins, d = v ? v[1] - v[0] : 0; if (d) l.push([d > 0 ? 'plus' : 'min', fmt(Math.abs(d)) + ' winkelpunten' + (d > 0 ? ' erbij' : ' minder') + ', nu ' + fmt(v[1])]);
   v = een.sp; d = v ? v[1] - v[0] : 0; if (d) l.push([d > 0 ? 'plus' : 'min', fmt(Math.abs(d)) + ' SwingPoints' + (d > 0 ? ' erbij' : ' minder') + ', nu ' + DIVS[divIndexFor(v[1])][1]]);
   v = een.naam; if (v && v[0] !== v[1]) l.push(['nu', 'Je naam is nu ' + v[1]]);
   [1, -1].forEach(function (t) { Object.keys(stuk).forEach(function (k) { if (stuk[k] * t > 0) l.push([t > 0 ? 'plus' : 'min', naam(k) + (t > 0 ? ' gekregen' : ' weggenomen')]); }); });
+  /* trofeeën: elk op een regel, en vanaf vijf samen in een telling */
+  var op = [], neer = []; if (Object.keys(trof).length) medLijst().forEach(function (m) {
+    var t = trof[m.id]; if (!t) return; var a = trZet(t[0], m.echt, m.n.length), b = trZet(t[1], m.echt, m.n.length); if (a !== b) (b > a ? op : neer).push('Trofee ' + m.naam + (!b ? ' weggenomen' : !a ? ' gekregen, niveau ' + b : ', nu niveau ' + b));
+  });
+  if (op.length > 4) op = [op.length + ' trofeeën gekregen of verhoogd']; if (neer.length > 4) neer = [neer.length + ' trofeeën verlaagd of weggenomen'];
+  op.forEach(function (x) { l.push(['plus', x]); }); neer.forEach(function (x) { l.push(['min', x]); });
   return l;
 }
 document.addEventListener('visibilitychange', function () { if (!document.hidden) berHaal(); });
 
 /* ---------- beheer: alle accounts inzien en aanpassen (alleen voor is_admin) ----------
    versie 154: een rustige lijst, en per speler een eigen pagina. Je past eerst aan, pas bij Bewaar gaat het naar het account. */
-var ADMIN_ROWS = [], ADMIN_VELDEN = 'id, username, display_name, first_name, last_name, coins, swing_points, unlocked_items, is_admin, avatar_version';
-var AD = { sort: 'naam', id: null, w: null, was: '', top: 0, spullen: false, bezig: false, mail: {}, winkel: null };
+var ADMIN_ROWS = [], ADMIN_VELDEN = 'id, username, display_name, first_name, last_name, coins, swing_points, unlocked_items, is_admin, avatar_version, trofeeen';
+var AD = { sort: 'naam', id: null, w: null, was: '', top: 0, spullen: false, trof: false, tl: null, tOpen: '', tFout: false, tNr: 0, bezig: false, mail: {}, winkel: null };
 var AD_IC = {
   pijl: '<path d="m9 5 7 7-7 7"/>', munt: '<circle cx="9" cy="9.500" r="5.500"/><path d="M16.600 8.900a5.500 5.500 0 1 1-7.200 7.600M8.300 8l1.200-.8v4.600"/>', tas: '<path d="M5 8h14l1 12.500H4z"/><path d="M8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="m4 7.500 8 6 8-6"/>', weg: '<path d="M4 7h16M9.500 7V4.500h5V7M6.500 7l.9 13h9.200l.9-13M10 11v5.500M14 11v5.500"/>', plus: '<path d="M12 6v12M6 12h12"/>', kruis: '<path d="M7 7l10 10M17 7 7 17"/>'
@@ -7166,8 +7206,8 @@ function renderAdmin() {
 function adOpen(id) {
   var r = adRij(id); if (!r) return;
   var d = String(r.display_name || r.username || '').trim().split(/\s+/);
-  AD.top = $('adList').parentNode.scrollTop; AD.id = id; AD.spullen = false;
-  AD.w = { voor: r.first_name || d[0] || '', achter: r.first_name ? r.last_name || '' : r.last_name || d.slice(1).join(' '), coins: +r.coins || 0, sp: +r.swing_points || 0, items: (r.unlocked_items || []).slice() };
+  AD.top = $('adList').parentNode.scrollTop; AD.id = id; AD.spullen = AD.trof = AD.tFout = false; AD.tl = null; AD.tOpen = ''; AD.tNr++;
+  AD.w = { voor: r.first_name || d[0] || '', achter: r.first_name ? r.last_name || '' : r.last_name || d.slice(1).join(' '), coins: +r.coins || 0, sp: +r.swing_points || 0, items: (r.unlocked_items || []).slice(), trof: {} };
   AD.was = JSON.stringify(AD.w); renderAdmin(); $('adList').parentNode.scrollTop = 0;
 }
 function adAnders() { return !!AD.w && JSON.stringify(AD.w) !== AD.was; }
@@ -7180,8 +7220,37 @@ function adSpeler(r) {
       '<div class="ad-divs" role="group" aria-label="Divisie">' + DIVS.map(function (d, i) { return '<button type="button" data-ad="div" data-n="' + i + '" aria-label="' + d[1] + '"><i>' + divEmblemSVG(DIV_COL[d[0]]) + '</i><small>' + d[1] + '</small></button>'; }).join('') + '</div></div>' +
     '<div class="ad-kaart ad-blok"><div class="ad-namen"><label><span>Voornaam</span><input type="text" data-w="voor" value="' + esc(w.voor) + '" autocomplete="off" autocorrect="off" spellcheck="false" data-noac="1"></label><label><span>Achternaam</span><input type="text" data-w="achter" value="' + esc(w.achter) + '" autocomplete="off" autocorrect="off" spellcheck="false" data-noac="1"></label></div></div>' +
     '<div class="ad-kaart" id="adSpul"><button type="button" class="ad-rij" data-ad="spullen" aria-expanded="false"><span class="sm-ic">' + adIc('tas') + '</span><span class="ad-wie"><b>Spullen</b><small id="adSpulN"></small></span>' + adIc('pijl') + '</button><div id="adSpulIn" hidden><input type="search" id="adGeef" class="adsearch" placeholder="Geef iets, bv. shirt goud" aria-label="Zoek iets om te geven" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"><div id="adVind" class="ad-chips"></div><p class="ad-tip" id="adHeeft"></p><div id="adChips" class="ad-chips"></div></div></div>' +
+    '<div class="ad-kaart" id="adTrof"><button type="button" class="ad-rij" data-ad="trof" aria-expanded="false"><span class="sm-ic">' + vgIc('beker') + '</span><span class="ad-wie"><b>Trofeeën</b><small id="adTrofN"></small></span>' + adIc('pijl') + '</button><div id="adTrofIn" hidden></div></div>' +
     '<div class="ad-kaart ad-lijst" id="adActies"></div>';
-  adActies(); adSpullen(); adBij();
+  adActies(); adSpullen(); adTrofee(); adBij();
+}
+/* ---------- versie 207: de trofeeën van een speler ----------
+   De niveaus worden berekend uit de cijfers van de speler. Die worden pas opgehaald als je dit deel opent. */
+function adTrofHaal() {
+  var id = AD.id, r = adRij(id), nr = ++AD.tNr; AD.tFout = false;
+  var L = lbStart('adtr'), klaar = function (l) { if (AD.tNr !== nr || AD.id !== id) { lbKlaar(L); return; } AD.tl = l; AD.tFout = !l; lbKlaar(L, function () { if (AD.id === id && AD.tNr === nr) adTrofee(); }); };
+  if (ME && id === ME.id) { klaar(medLijst()); return; }
+  q(SB.from('device_stats').select('stats').eq('user_id', id)).then(function (rijen) { klaar(trLijst(id, (rijen || []).map(function (x) { return x.stats; }).filter(isObj), r)); }).then(null, function () { klaar(null); });
+}
+/* echt = zelf verdiend, was = nu in het account, nu = wat je aan het instellen bent */
+function adNiv(m) {
+  var r = adRij(AD.id) || {}, w = AD.w, e = m.id === 'rang' ? m.n.filter(function (x) { return Math.max(m.v, w.sp) >= x; }).length : m.echt, was = trZet((r.trofeeen || {})[m.id], e, m.n.length);
+  return { echt: e, was: was, nu: m.id in w.trof ? w.trof[m.id] : was };
+}
+function adTrofZet(m, n) { var a = adNiv(m); n = Math.min(n, m.n.length); if (n === a.was) delete AD.w.trof[m.id]; else AD.w.trof[m.id] = n; }
+function adTrofee() {
+  var l = AD.tl, vak = $('adTrofIn'); vak.hidden = !AD.trof; $('adTrof').querySelector('.ad-rij').setAttribute('aria-expanded', String(AD.trof));
+  $('adTrofN').textContent = l ? l.filter(function (m) { return adNiv(m).nu; }).length + ' van ' + l.length + ' behaald' : 'Geven, wegnemen of een ander niveau';
+  if (!AD.trof) return;
+  if (!l) { vak.innerHTML = '<div class="ad-tlaad">' + (AD.tFout ? '<p>De trofeeën laden lukt nu niet.</p><button type="button" class="vk-b stil" data-ad="tweer">Opnieuw proberen</button>' : lbHTML('adtr', 'Trofeeën laden')) + '</div>'; return; }
+  vak.innerHTML = '<div class="ad-plus ad-tal3"><button type="button" data-ad="talles" data-n="max">Alles hoogste</button><button type="button" data-ad="talles" data-n="0">Alles weg</button><button type="button" data-ad="talles" data-n="echt">Zoals verdiend</button></div>' +
+    VG_REK.map(function (naam, i) {
+      return '<h4>' + naam + '</h4>' + l.filter(function (m) { return m.rek === i; }).map(function (m) {
+        var a = adNiv(m), open = AD.tOpen === m.id, k = a.nu && MED_KL[a.nu - 1];
+        return '<div class="ad-tr' + (open ? ' open' : '') + (a.nu !== a.was ? ' anders' : '') + '"><button type="button" class="ad-trk" data-ad="topen" data-k="' + m.id + '" aria-expanded="' + open + '"><i class="ad-tri' + (k ? '' : ' uit') + '"' + (k ? ' style="--md:' + k[0] + ';--mk:' + k[1] + ';--ml:' + k[2] + '"' : '') + '>' + vgIc(m.ic) + '</i><span class="ad-wie"><b>' + m.naam + '</b><small>' + (a.nu ? 'Niveau ' + a.nu + ' van ' + m.n.length : 'Niet behaald') + (a.nu !== a.echt ? ', zelf verdiend: ' + (a.echt || 'nog niets') : '') + '</small></span>' + adIc('pijl') + '</button>' +
+          (open ? '<div class="ad-niv" role="group" aria-label="Niveau van ' + m.naam + '">' + [0].concat(m.n).map(function (x, n) { return '<button type="button" data-ad="tniv" data-k="' + m.id + '" data-n="' + n + '" aria-pressed="' + (n === a.nu) + '" aria-label="' + (n ? 'Niveau ' + n + ', vanaf ' + fmt(x) + (m.eenheid || '') : 'Geen') + '"><b>' + (n || 'Geen') + '</b>' + (n ? '<small>' + fmtPts(x) + (m.eenheid === '%' ? '%' : '') + '</small>' : '') + '</button>'; }).join('') + '</div>' : '') + '</div>';
+      }).join('');
+    }).join('');
 }
 /* werkt bij wat van je aanpassing afhangt, zonder het veld waarin je typt opnieuw te maken */
 function adBij() {
@@ -7224,6 +7293,8 @@ function adBewaar() {
   if (w.voor !== was.voor || w.achter !== was.achter) { pay.first_name = w.voor; pay.last_name = w.achter; pay.display_name = (w.voor + ' ' + w.achter).trim(); }
   if (w.coins !== was.coins) pay.coins = w.coins;
   if (w.sp !== was.sp) pay.swing_points = w.sp;
+  /* alleen de aangepaste trofeeën gaan mee. null = weer gewoon wat de speler zelf verdient */
+  if (Object.keys(w.trof).length) { pay.trofeeen = {}; AD.tl.forEach(function (m) { if (m.id in w.trof) { var e = adNiv(m).echt; pay.trofeeen[m.id] = w.trof[m.id] === e ? null : [w.trof[m.id], e]; } }); }
   AD.bezig = true; adBij();
   /* spullen moeten altijd mee, anders maakt de server de lijst leeg: begin van wat de speler nu heeft */
   q(SB.from('profiles').select('id, unlocked_items').eq('id', id).maybeSingle()).then(function (nu) {
@@ -7235,6 +7306,7 @@ function adBewaar() {
     return q(SB.from('profiles').select(ADMIN_VELDEN).eq('id', id).maybeSingle());
   }).then(function (nw) {
     AD.bezig = false; if (nw) ADMIN_ROWS = ADMIN_ROWS.map(function (x) { return x.id === id ? nw : x; });
+    if (nw && pay.trofeeen) { if (CLOUD.profiles[id]) CLOUD.profiles[id].trofeeen = nw.trofeeen; TRW.at = CL.at = 0; delete VP.data[id]; }   /* overal meteen de nieuwe trofeeën */
     meld('goed', 'Bewaard', nw ? adNaam(nw) : '');
     if (AD.id === id) adLijst();
     if (ME && ME.id === id) { liveRefresh(true); berHaal(true); }
@@ -7283,12 +7355,20 @@ function bindBeheer() {
     else if (a === 'plus') zet('coins', w.coins + n);
     else if (a === 'div') zet('sp', divIndexFor(JSON.parse(AD.was).sp) === n ? JSON.parse(AD.was).sp : DIVS[n][3]);
     else if (a === 'spullen') { AD.spullen = !AD.spullen; adSpullen(); }
+    else if (a === 'trof') { AD.trof = !AD.trof; if (AD.trof && !AD.tl) adTrofHaal(); adTrofee(); }
+    else if (a === 'tweer') { adTrofHaal(); adTrofee(); }
+    else if (a === 'topen' || a === 'tniv' || a === 'talles') {
+      if (a === 'topen') AD.tOpen = AD.tOpen === k ? '' : k;
+      else if (a === 'tniv') AD.tl.forEach(function (m) { if (m.id === k) adTrofZet(m, n); });
+      else { var hoe = b.getAttribute('data-n'); AD.tl.forEach(function (m) { adTrofZet(m, hoe === 'max' ? m.n.length : hoe === 'echt' ? adNiv(m).echt : 0); }); }
+      adTrofee(); adBij(); var f = $('adTrofIn').querySelector('[data-ad="' + a + '"]' + (k ? '[data-k="' + k + '"]' : '') + (a === 'topen' ? '' : '[data-n="' + b.getAttribute('data-n') + '"]')); if (f) f.focus({ preventScroll: true });
+    }
     else if (a === 'geef') { w.items.push(k); adSpullen(); adBij(); }
     else if (a === 'neem') { w.items = w.items.filter(function (x) { return x !== k; }); adSpullen(); adBij(); }
     else if (a === 'mail') adMail();
     else if (a === 'verwijder') adVerwijder();
     else if (a === 'bewaar') adBewaar();
-    else if (a === 'herstel') { AD.w = JSON.parse(AD.was); var open = AD.spullen; renderAdmin(); AD.spullen = open; adSpullen(); }
+    else if (a === 'herstel') { AD.w = JSON.parse(AD.was); renderAdmin(); }
   });
 }
 function renderProfile() {
@@ -8431,7 +8511,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 206, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 207, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

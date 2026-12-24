@@ -25,8 +25,11 @@
 <link rel="preload" href="letters/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link href="letters/archivo.css" rel="stylesheet">
 <title>SwingLab</title>
+<script>/* versie 215: op het beginscherm legt een iPhone (vanaf iOS 26) zelf matglas over de bovenkant, tot zo'n 35 punten onder de statusbalk, en een pagina kan dat niet uitzetten. Met 'glas' begint alle tekst eronder */
+try{var gv=/Version\/(\d+)/.exec(navigator.userAgent);if(navigator.standalone===true&&gv&&+gv[1]>=26)document.documentElement.classList.add('glas')}catch(e){}</script>
 <style>
 :root{
+  --sat:env(safe-area-inset-top,0px);
   --bg:#F3F4F2; --surface:#FAFAF7; --ink:#000000; --ink2:#5E5F63; --ink3:#8E8E93;
   --line:rgba(0,0,0,.08); --track:rgba(0,0,0,.07);
   --lime:#B9E631; --lime-ink:#000000; --amber:#FF9F0A;
@@ -47,7 +50,8 @@
   }
 }
 *,*::before,*::after{box-sizing:inherit}
-html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+html.glas{--sat:calc(env(safe-area-inset-top,0px) + min(28px,2*env(safe-area-inset-top,0px)))}   /* geen statusbalk (gsm dwars) is ook geen matglas */
+html{height:100%;scroll-padding-top:var(--sat);-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:17px;line-height:1.4;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
 button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
@@ -288,7 +292,7 @@ details[open] summary::after{transform:rotate(225deg)}
 .foot{margin:22px 4px 0;font-size:13px;color:var(--ink3)}
 
 /* Training screen */
-.train{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 18px) 22px calc(var(--sab) + 22px);user-select:none;-webkit-user-select:none;touch-action:none}
+.train{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:calc(var(--sat) + 18px) 22px calc(var(--sab) + 22px);user-select:none;-webkit-user-select:none;touch-action:none}
 .t-head{width:100%;max-width:520px;display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--ink2)}
 .t-head b{color:var(--ink);font-weight:600}
 .dial{position:relative;width:min(80vw,46vh,360px);aspect-ratio:1;margin:auto 0}
@@ -697,7 +701,7 @@ body::before{display:block!important;content:"";position:fixed;left:0;right:0;to
 .avcatname{text-align:center;font-size:13px;font-weight:700;color:var(--ink2);margin:6px 0 10px;letter-spacing:.02em}
 
 /* naar beneden trekken om te herladen: een bal die meedraait en dan tolt */
-.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:80;width:46px;height:46px;border-radius:50%;opacity:0;transform:translate(-50%,-10px);pointer-events:none;
+.ptr{position:fixed;left:50%;top:calc(var(--sat) + 6px);z-index:80;width:46px;height:46px;border-radius:50%;opacity:0;transform:translate(-50%,-10px);pointer-events:none;
   background-color:var(--lg2-tint);box-shadow:var(--lg2-rim),0 10px 24px -10px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .ptr.back{transition:transform .3s ease,opacity .25s ease}
 .ptr-ball{width:32px;height:32px;will-change:transform}.ptr-ball svg{width:100%;height:100%;display:block}
@@ -711,7 +715,7 @@ body::before{display:block!important;content:"";position:fixed;left:0;right:0;to
 /* ===== hersteld in versie 68: inlogscherm, profiel, knoppen, beheer en vrienden (per ongeluk weggevallen in versie 63) ===== */
 
 /* ===== versie 57: eerst inloggen, en een rustig, minimalistisch profiel ===== */
-.gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 22px calc(24px + var(--sab));overflow:auto}
+.gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:calc(24px + var(--sat)) 22px calc(24px + var(--sab));overflow:auto}
 .gate::before{content:"";position:fixed;inset:-30vmax;z-index:-1;background:radial-gradient(closest-side at 72% 25%, color-mix(in srgb, var(--topk,#2f7bff) 34%, transparent), transparent),radial-gradient(closest-side at 25% 70%, color-mix(in srgb, var(--topk,#2f7bff) 18%, transparent), transparent),var(--topc,var(--bg));filter:blur(48px)}
 .gate-in{width:100%;max-width:380px;padding:28px 22px 22px;border-radius:30px;background-color:var(--lg2-tint);background-image:var(--lg2-fill);border:1px solid var(--lg2-rand);box-shadow:var(--lg2-rim),0 20px 50px -24px rgba(0,14,44,.4);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);text-align:center}
 .gate-logo{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 20px -10px rgba(0,0,0,.4)}
@@ -1134,7 +1138,7 @@ html{background-color:var(--topband,var(--topc))!important}
 /* hoofdknoppen in de kleur van je sport */
 .start:not(.done){background:var(--lime)!important;color:var(--lime-ink)!important}
 /* meldingen staan bovenaan zolang er een venster open is */
-body.modal-open .toast{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto}
+body.modal-open .toast{top:calc(var(--sat) + 14px);bottom:auto}
 /* vrienden, uitdagingen, groepen en uitnodigingen: de knoppen onder de tekst als er te weinig plaats is */
 #frList .brow,#chList .brow,#grList .brow,#pfInvites .brow{flex-wrap:wrap;row-gap:10px}
 #frList .who,#chList .who,#grList .who,#pfInvites .who{flex:1 1 120px;text-align:left}
@@ -1584,7 +1588,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 @media (prefers-color-scheme:light){#galerij,#galWaas{background-image:linear-gradient(180deg,var(--tb) 0,var(--tb) calc(var(--sb) + 2px),color-mix(in srgb,var(--tb) 78%,var(--hal)) calc(var(--sb) + 10px),color-mix(in srgb,var(--tb) 44%,var(--hal)) calc(var(--sb) + 26px),color-mix(in srgb,var(--tb) 24%,var(--hal)) calc(var(--sb) + 46px),color-mix(in srgb,var(--tb) 9%,var(--hal)) calc(var(--sb) + 78px),var(--hal) calc(var(--sb) + 120px))!important}}
 @keyframes galIn{from{opacity:0}}
 @keyframes galOp{from{opacity:0;transform:translateY(18px)}}
-.gal-kop{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:600px;margin:0 auto;padding:calc(var(--sb) + 14px) 20px 12px}
+.gal-kop{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:600px;margin:0 auto;padding:calc(var(--sat) + 14px) 20px 12px}
 .gal-kop h2{margin:0;color:#fff}
 #galerij .rk-x{background:rgba(255,255,255,.12);color:#fff}
 #galRol{flex:1;min-height:0;max-width:none;max-height:none!important;padding:0 0 calc(var(--sab) + 40px);border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none!important;-webkit-mask:linear-gradient(180deg,transparent 0,rgba(0,0,0,.5) 14px,#000 34px);mask:linear-gradient(180deg,transparent 0,rgba(0,0,0,.5) 14px,#000 34px)}
@@ -1645,9 +1649,9 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 .tr-pronk .tr-voet small{margin-top:5px;font-size:15px;color:#c3cbd8}
 /* een trofee van dichtbij: draaibaar op een voetstuk, met de uitleg eronder */
 #galWaas{position:absolute;inset:0;animation:galIn .24s ease both}
-.gal-kaart{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;width:100%;max-width:520px;margin:0 auto;padding:var(--sb) 0 0;text-align:center;overflow:hidden}
+.gal-kaart{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;width:100%;max-width:520px;margin:0 auto;padding:var(--sat) 0 0;text-align:center;overflow:hidden}
 .gal-kaart[hidden]{display:none}
-.gal-kaart .rk-x{position:absolute;z-index:4;top:calc(var(--sb) + 14px);right:20px}
+.gal-kaart .rk-x{position:absolute;z-index:4;top:calc(var(--sat) + 14px);right:20px}
 #gkMed{position:relative;flex:1;align-self:stretch;min-height:150px;touch-action:none}
 #gkMed .tr-lamp{top:22px;left:50%;right:auto;width:178px;height:17px;margin-left:-89px;animation:trAan .5s ease-out both}
 #gkMed .tr-licht{top:30px;bottom:auto;left:50%;right:auto;width:318px;margin-left:-159px;height:calc(100% - 30px);animation:trAan .5s ease-out both}
@@ -1800,11 +1804,11 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 
 /* =================== VERSIE 145: MELDINGEN =================== */
 .meld[hidden]{display:none}
-.meld.uit{transform:translateY(calc(-100% - env(safe-area-inset-top,0px) - 40px))!important;transition:transform .32s cubic-bezier(.5,0,.8,.4);pointer-events:none}
+.meld.uit{transform:translateY(calc(-100% - var(--sat) - 40px))!important;transition:transform .32s cubic-bezier(.5,0,.8,.4);pointer-events:none}
 /* ---------- VERSIE 151: de pagina zelf schuift nooit, alleen #rol (de iPhone sleepte de balk onderaan soms mee) ---------- */
 html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
 body{padding-top:0!important}
-#rol{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);scroll-padding-top:env(safe-area-inset-top,0px);outline:none}
+#rol{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding-top:var(--sat);scroll-padding-top:var(--sat);outline:none}
 body.modal-open #rol{overflow-y:hidden}
 /* trofeeën in Voortgang */
 .tr-som{display:flex;align-items:baseline;gap:8px;margin:0 4px 10px;font-size:15px;color:var(--ink2)}
@@ -2098,7 +2102,7 @@ body[data-sport="tennis"] .vp-rij p i+i:not(.nul){background:#2f7bff}
   .pd-tr.p1 .pd-blok{box-shadow:0 0 14px 2px rgba(0,0,0,.35)}.pd-foto .avatar{color:#fff;background-color:#2c4270}.pd-foto>i{box-shadow:0 0 0 2.5px #16254a}}
 @media (prefers-reduced-motion:reduce){.pd *{animation:none!important}}
 /* ---------- VERSIE 158: meldingen als kleurkaart (keuze van Victor uit vier voorbeelden). De achtergrond is een gradient en geen background-color, zie versie 147 ---------- */
-.meld{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + var(--mb,0px) + 10px);z-index:400;margin:0 auto;max-width:460px;box-sizing:border-box;overflow:hidden;padding:17px 18px;border-radius:26px;text-align:left;color:#fff;background:linear-gradient(155deg,var(--m1),var(--m2));box-shadow:0 18px 30px -12px rgba(6,14,30,.55);animation:mdIn .6s cubic-bezier(.2,1.35,.4,1) backwards;touch-action:none;cursor:pointer}
+.meld{position:fixed;left:12px;right:12px;top:calc(var(--sat) + var(--mb,0px) + 10px);z-index:400;margin:0 auto;max-width:460px;box-sizing:border-box;overflow:hidden;padding:17px 18px;border-radius:26px;text-align:left;color:#fff;background:linear-gradient(155deg,var(--m1),var(--m2));box-shadow:0 18px 30px -12px rgba(6,14,30,.55);animation:mdIn .6s cubic-bezier(.2,1.35,.4,1) backwards;touch-action:none;cursor:pointer}
 .meld button{border:0;margin:0;font:inherit;cursor:pointer}
 .md-t{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;min-height:50px;padding-right:86px}
 .md-t b{font-family:var(--num);font-variation-settings:"wdth" 112;font-size:20px;font-weight:800;line-height:1.12;overflow-wrap:break-word}
@@ -2117,7 +2121,7 @@ body[data-sport="tennis"] .vp-rij p i+i:not(.nul){background:#2f7bff}
 .md-lijst:not(.open) li:nth-child(n+4){display:none}
 .md-lijst.open{touch-action:pan-y;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .meld.licht{color:#141b27}.meld.licht .md-ic:not(.md-vol){opacity:.2}.meld.licht .md-knop{color:#141b27;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5))}.meld.licht .md-knop.ja{color:#fff;background:linear-gradient(#141b27,#141b27)}
-@keyframes mdIn{from{transform:translateY(calc(-100% - env(safe-area-inset-top,0px) - 40px)) rotate(-3deg)}}
+@keyframes mdIn{from{transform:translateY(calc(-100% - var(--sat) - 40px)) rotate(-3deg)}}
 @keyframes mdIc{from{transform:rotate(50deg) scale(.3)}}
 @media (prefers-color-scheme:dark){.meld{box-shadow:0 18px 32px -8px rgba(0,0,0,.85)}}
 @media (max-width:350px){.md-t{padding-right:70px}.md-t b{font-size:18px}.md-t small{font-size:14px}.md-ic:not(.md-vol){width:96px;height:96px}}
@@ -2345,18 +2349,19 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
 .gp-tijd{flex:none;font-size:12.5px;color:var(--ink2)}.gp-stip{flex:none;width:10px;height:10px;border-radius:50%;background:#ff3b30}
 @media (max-width:359px){.gp-rij .gp-tijd{display:none}}
 /* ---------- VERSIE 199: het gesprek is een volledig scherm met tekstballonnen, zoals een berichtenapp ---------- */
-#chatSheet{flex-direction:column;align-items:stretch;justify-content:flex-start;background:var(--topband,var(--topc,var(--bg)))!important;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--ink);animation:gpIn .3s cubic-bezier(.2,.85,.2,1);overflow:hidden;
+#chatSheet{flex-direction:column;align-items:stretch;justify-content:flex-start;background:var(--veld)!important;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--ink);animation:gpIn .3s cubic-bezier(.2,.85,.2,1);overflow:hidden;
   --veld:color-mix(in srgb,var(--topk,#2f7bff) 9%,#eef0f3);--bzij:#fff;--bik:color-mix(in srgb,var(--topk,#2f7bff) 24%,#fff);--gpn:4%}
 @keyframes gpIn{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}
-.gp-kop{flex:none;display:flex;align-items:center;gap:6px;width:100%;max-width:760px;box-sizing:border-box;margin:0 auto;padding:calc(var(--sb) + 8px) 14px 10px 8px}
+.gp-kop{flex:none;position:relative;z-index:1;display:flex;align-items:center;gap:6px;width:100%;max-width:760px;box-sizing:border-box;margin:0 auto;padding:calc(var(--sat) + 8px) 14px 10px 8px}
 .gp-terug{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%}.gp-terug svg{width:26px;height:26px}
-.gp-wie{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;color:var(--ink)}.gp-wie .avatar{width:48px;height:48px;font-size:15px}.gp-wie .gp-foto>i{border-color:var(--topband,var(--surface))}
+.gp-wie{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;color:var(--ink)}.gp-wie .avatar{width:48px;height:48px;font-size:15px}.gp-wie .gp-foto>i{border-color:var(--veld)}
 .gp-wie .vk-wie b{font-size:19px;font-weight:800;line-height:1.2}
 .gp-rang{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:14px;font-weight:600;line-height:1.2;color:var(--ink);opacity:.8;white-space:nowrap}.gp-rang i{flex:none;width:18px;height:18px}.gp-rang i svg{display:block;width:100%;height:100%}
-.gp-veld{flex:1 1 auto;min-height:0;position:relative;background:var(--veld)}
-.gp-veld::before{content:"";position:absolute;inset:0;pointer-events:none;background:color-mix(in srgb,var(--ink) var(--gpn),transparent);-webkit-mask:var(--gpm) 0 0/132px 132px;mask:var(--gpm) 0 0/132px 132px;
+/* versie 215 (vraag van Victor): een achtergrond, van onderaan tot achter het uur. Geen lijn meer tussen de naam en de berichten */
+.gp-veld{flex:1 1 auto;min-height:0;position:relative}
+.gp-veld::before{content:"";position:absolute;inset:-240px 0 0;pointer-events:none;background:color-mix(in srgb,var(--ink) var(--gpn),transparent);-webkit-mask:var(--gpm) 0 0/132px 132px;mask:var(--gpm) 0 0/132px 132px;
   --gpm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='28' cy='30' r='13'/%3E%3Cpath d='M19 21a13 13 0 0 1 0 18M37 21a13 13 0 0 0 0 18'/%3E%3Cg transform='rotate(38 96 40)'%3E%3Crect x='84' y='18' width='24' height='30' rx='12'/%3E%3Cpath d='M96 48v14'/%3E%3C/g%3E%3Cpath d='M16 84h34v28H16zM33 84v28M16 98h34'/%3E%3Ccircle cx='100' cy='102' r='11'/%3E%3Cpath d='M96 98h.01M104 98h.01M96 106h.01M104 106h.01M100 102h.01' stroke-width='3'/%3E%3C/svg%3E")}
-#gpRol{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column}
+#gpRol{position:absolute;inset:0;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14px);mask-image:linear-gradient(180deg,transparent 0,#000 14px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column}
 #gpIn{width:100%;max-width:760px;box-sizing:border-box;margin:auto auto 0;padding:10px 18px 14px;display:flex;flex-direction:column;gap:3px}
 .gp-dag{align-self:center;margin:10px 0 8px;padding:5px 12px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--ink2);background:var(--bzij)}
 .gp-b{position:relative;max-width:80%;min-width:92px;box-sizing:border-box;padding:8px 12px 7px;border-radius:16px;font-size:16px;line-height:1.35;color:var(--ink);filter:drop-shadow(0 1px 1px rgba(15,30,60,.14))}
@@ -2374,7 +2379,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
 .gp-b .vk-knoppen{clear:both;margin:0;padding:9px 0 5px}.gp-b .vk-knoppen .vk-b{padding:12px 14px;white-space:nowrap}
 .gp-leeg{align-self:center;max-width:290px;margin:20px 0;padding:14px 18px;border-radius:16px;text-align:center;font-size:15px;line-height:1.4;color:var(--ink2);background:var(--bzij)}.gp-leeg b{display:block;margin-bottom:3px;font-size:17px;color:var(--ink)}
 /* versie 204: een veegbare rij snelchats, daaronder een lagere sportkeuze met Nodig uit ernaast. Wat je ziet is 36 hoog, wat je raakt 44 */
-.gp-balk{flex:none;width:100%;max-width:760px;box-sizing:border-box;margin:0 auto;padding:6px 12px calc(var(--sab) + 8px)}
+.gp-balk{flex:none;position:relative;width:100%;max-width:760px;box-sizing:border-box;margin:0 auto;padding:6px 12px calc(var(--sab) + 8px);background:var(--band,var(--topband));box-shadow:0 0 0 100vmax var(--band,var(--topband));clip-path:inset(0 -100vmax)}
 .gp-snel{display:flex;gap:7px;margin:0 -12px;padding:4px 12px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;-webkit-overflow-scrolling:touch;scrollbar-width:none}.gp-snel::-webkit-scrollbar{display:none}
 .gp-snel button{position:relative;flex:none;min-height:36px;padding:0 14px;border-radius:18px;font-size:14.5px;font-weight:600;color:var(--ink);white-space:nowrap;background:var(--bzij)}.gp-snel button::after,.gp-sp button::after{content:"";position:absolute;inset:-4px 0}
 .gp-snel button{display:flex;align-items:center;gap:7px;transition:background-color .18s,color .18s}.gp-snel svg{flex:none;width:17px;height:17px;margin-left:-3px;opacity:.75}
@@ -2397,6 +2402,8 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
 @media (max-width:359px){.gp-sp button{font-size:13px;padding:0 7px}.gp-balk{padding-left:8px;padding-right:8px}.gp-snel{margin:0 -8px;padding-left:8px;padding-right:8px}.gp-keuze{gap:6px}#gpStuur{font-size:13.5px;padding:0 4px}.gp-zin{font-size:13.5px;padding:0 5px}.gp-b{max-width:88%}.gp-wie .avatar{width:42px;height:42px}}
 @media (max-height:480px){.gp-kop{padding-bottom:4px}.gp-lijst{max-height:100px}}
 @media (prefers-reduced-motion:reduce){#chatSheet{animation:none}}
+/* versie 215: onder het matglas van de iPhone begint ook de rand van elk venster pas lager */
+html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat) - 6px))!important}
 /* ---------- VERSIE 204: verzoeken, duels en uitslagen bij Meldingen: rustiger dan een vraag om nu te spelen ---------- */
 #inNu .vk-verzoek.rustig{background-color:var(--surface)}
 #inNu .bd-alles{margin:0 0 14px}
@@ -2524,7 +2531,7 @@ body::before{position:absolute!important;--b:var(--topband,var(--topc));backgrou
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 214</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 215</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -6249,7 +6256,9 @@ function setTopColor() {
     var hx = function (arr) { return '#' + arr.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); };
     var mix = base.map(function (v, i) { return v * (1 - k) + c[i] * k; }), out = hx(mix);
     var kb = dark ? 0.4 : 0.42, band = hx(base.map(function (v, i) { return v * (1 - kb) + c[i] * kb; }));   // statusbalk en bovenkant: dezelfde heldere sporttint
+    document.documentElement.style.setProperty('--band', band);
     if ($('galerij') && !$('galerij').hidden) band = '#0d121b';   /* versie 149: de trofeehal is donker tot helemaal bovenaan (--hal) */
+    else if ($('chatSheet') && !$('chatSheet').hidden) band = dark ? '#0c1422' : hx([238, 240, 243].map(function (v, i) { return v * .91 + c[i] * .09; }));   /* versie 215: een gesprek heeft bovenaan zijn eigen kleur (--veld) */
     var ACC2 = { padel: '#00c8ff', tennis: '#ffc23a', pickleball: '#7de3b0' }; document.documentElement.style.setProperty('--acc2', ACC2[data.settings.sport] || '#00c8ff');
     document.documentElement.style.setProperty('--topc', out); document.documentElement.style.setProperty('--topk', hex); document.documentElement.style.setProperty('--topband', band);
     ['themeLight', 'themeDark'].forEach(function (id) { var t = document.getElementById(id); if (t) t.setAttribute('content', band); });
@@ -7176,11 +7185,11 @@ function gpLid(id) {
 /* het gesprek zelf: een volledig scherm */
 function gpOpen(id) {
   if (!ME || CLOUD.friends.indexOf(id) < 0) return;
-  GP.id = id; GP.sport = SPORTS[data.settings.sport] ? data.settings.sport : 'padel'; GP.ken = null; ['gpIn', 'gpKop'].forEach(function (x) { $(x).bdHtml = null; }); $('chatSheet').hidden = false; gpTeken(); gpMenu(-1); gpOnder(); $('gpSnel').scrollLeft = 0; $('gpX').focus({ preventScroll: true }); loadInvites(true); GPST.at = 0; gpStandHaal(); zienHaal(true); loadPlaying();
+  GP.id = id; GP.sport = SPORTS[data.settings.sport] ? data.settings.sport : 'padel'; GP.ken = null; ['gpIn', 'gpKop'].forEach(function (x) { $(x).bdHtml = null; }); $('chatSheet').hidden = false; setTopColor(); gpTeken(); gpMenu(-1); gpOnder(); $('gpSnel').scrollLeft = 0; $('gpX').focus({ preventScroll: true }); loadInvites(true); GPST.at = 0; gpStandHaal(); zienHaal(true); loadPlaying();
 }
-function gpSluit() { if (!GP.id) return; GP.id = ''; $('chatSheet').hidden = true; if (ME) invTeken(); }
+function gpSluit() { if (!GP.id) return; GP.id = ''; $('chatSheet').hidden = true; setTopColor(); if (ME) invTeken(); }
 function gpTeken() {
-  var id = GP.id; if (!ME || CLOUD.friends.indexOf(id) < 0) { GP.id = ''; $('chatSheet').hidden = true; return; }
+  var id = GP.id; if (!ME || CLOUD.friends.indexOf(id) < 0) { GP.id = ''; $('chatSheet').hidden = true; setTopColor(); return; }
   var l = gpVan(id), boek = gpBoek(), p = gpOpenPunt(l, id, boek), kijk = !PLAYING.map[id] && gpKijk(id), dag = '', wie = '', was = $('gpIn').bdHtml, oud = $('gpIn').querySelectorAll('.gp-b'), vast = oud[oud.length - 1], vastY = vast ? gpHoogte(vast) : 0,
     onder = GP.eind || gpRest() < 90,   /* lees je iets van vroeger, dan springt het scherm niet weg */
     d = DIVS[divIndexFor((CLOUD.profiles[id] || {}).swing_points || 0)], mijn = l.filter(function (r) { return r.from_user === ME.id; })[0];
@@ -8697,7 +8706,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 214, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 215, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

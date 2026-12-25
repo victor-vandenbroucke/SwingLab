@@ -3520,7 +3520,7 @@ function slagErbij(id, sk, v, n, k, f, o) { SLAG[id] = Object.assign({ sk: sk, v
   function h(o, x) { return Object.assign({}, x || {}, o); }
   /* ---- slagen na de stuit ---- */
   slagErbij('fh', 'fh', 460, 360, [   /* padel: korte uithaal, borst opzij */
-    h({ pols: [0.52, -0.34, 1.1], rkY: [0.35, -0.45, 0.82], rkZ: [0.6, 0.75, 0.2], draai: -1.2, heup: -0.75, buig: 0.14, vrij: [0.12, 0.62, 1.2], zak: 0.11, naar: -0.08, elb: E1 }, FHV),
+    h({ pols: [0.4, -0.38, 1.2], rkY: [0.33, -0.3, 0.9], rkZ: [0.6, 0.8, 0.02], draai: -1.35, heup: -0.85, buig: 0.14, vrij: [0.12, 0.62, 1.2], zak: 0.11, naar: -0.08, elb: [-0.4, -0.6, -0.5] }, FHV),
     h({ pols: [0.54, 0.42, 0.99], rkY: [0.9, 0.3, 0.12], rkZ: [0, 1, 0.05], draai: 0.08, heup: 0.05, buig: 0.17, vrij: [-0.38, 0.28, 1.22], zak: 0.1, naar: 0.08, elbV: V2 }, FHV),
     h({ pols: [-0.08, 0.44, 1.42], rkY: [-0.45, 0.1, 0.85], rkZ: [-0.8, 0.5, 0], draai: 0.7, heup: 0.42, buig: 0.08, vrij: [-0.44, -0.04, 1.1], zak: 0.055, naar: 0.12, elb: E2, elbV: V1, vr: [0.17, -0.12, 0.45], vv: [-0.1, 0.24, 0.15], hr: 0.03 })]);
   slagErbij('bh', 'bh', 460, 360, [
@@ -3529,9 +3529,9 @@ function slagErbij(id, sk, v, n, k, f, o) { SLAG[id] = Object.assign({ sk: sk, v
     h({ pols: [0.38, 0.42, 1.36], rkY: [0.45, 0.25, 0.86], rkZ: [0.35, 0.9, 0], draai: -0.2, heup: -0.05, buig: 0.06, vrij: [-0.42, -0.3, 1.06], zak: 0.055, naar: 0.11, vr: [0.08, 0.26, -0.1], vv: [-0.18, -0.14, -0.6], hv: 0.03 })]);
   /* tennis: het racket eerst onder de bal, van laag naar hoog, uitzwaai over de schouder */
   slagErbij('tennis_fh', 'fh', 560, 420, [
-    h({ pols: [0.5, -0.42, 1.28], rkY: [0.12, -0.35, 0.93], rkZ: [0.7, 0.7, 0.15], draai: -1.35, heup: -0.9, buig: 0.12, vrij: [0.18, 0.6, 1.25], zak: 0.13, naar: -0.09, elb: [0.6, -0.5, -0.3], vr: [0.28, -0.24, 1.1], vv: [-0.14, 0.2, 0.35] }),
-    h({ pols: [0.6, -0.24, 0.84], rkY: [0.42, -0.8, -0.3], rkZ: [0.62, 0.55, -0.6], draai: -0.75, heup: -0.25, buig: 0.16, vrij: [-0.1, 0.5, 1.25], zak: 0.15, naar: 0, elb: E1, vr: [0.28, -0.24, 0.95], vv: [-0.14, 0.2, 0.3] }),
-    h({ pols: [0.56, 0.44, 0.99], rkY: [0.92, 0.25, 0.02], rkZ: [0, 1, -0.06], draai: 0.2, heup: 0.25, buig: 0.13, vrij: [-0.34, 0.24, 1.3], zak: 0.08, naar: 0.08, elbV: V2, vr: [0.28, -0.22, 0.7], vv: [-0.14, 0.2, 0.2] }),
+    h({ pols: [0.42, -0.5, 1.28], rkY: [0.3, -0.27, 0.91], rkZ: [0.6, 0.8, 0.03], draai: -1.45, heup: -0.95, buig: 0.12, vrij: [0.18, 0.6, 1.25], zak: 0.13, naar: -0.09, elb: [-0.5, -0.6, -0.45], vr: [0.28, -0.24, 1.1], vv: [-0.14, 0.2, 0.35] }),
+    h({ pols: [0.45, -0.37, 0.92], rkY: [0.66, -0.7, -0.2], rkZ: [0.62, 0.65, -0.45], draai: -1.1, heup: -0.5, buig: 0.16, vrij: [-0.1, 0.5, 1.25], zak: 0.15, naar: 0, elb: [-0.7, -0.5, -0.3], vr: [0.28, -0.24, 0.95], vv: [-0.14, 0.2, 0.3] }),
+    h({ pols: [0.56, 0.44, 0.99], rkY: [0.92, 0.25, 0.02], rkZ: [0, 1, -0.06], draai: 0.05, heup: 0.15, buig: 0.13, vrij: [-0.34, 0.24, 1.3], zak: 0.08, naar: 0.08, elbV: V2, vr: [0.28, -0.22, 0.7], vv: [-0.14, 0.2, 0.2] }),
     h({ pols: [0.29, 0.56, 1.32], rkY: [0.3, 0.55, 0.78], rkZ: [-0.87, 0.5, 0], draai: 0.5, heup: 0.4, buig: 0.1, vrij: [-0.38, 0.16, 1.26], zak: 0.06, naar: 0.1, elb: [0.4, -0.7, -0.57], elbV: V2, vr: [0.27, -0.17, 0.5], vv: [-0.14, 0.2, 0.17], hr: 0.02 }),
     h({ pols: [0.1, 0.54, 1.44], rkY: [-0.25, 0.3, 0.92], rkZ: [-0.96, 0.1, -0.25], draai: 0.75, heup: 0.5, buig: 0.08, vrij: [-0.4, 0.1, 1.24], zak: 0.055, naar: 0.12, elb: [0.52, -0.55, -0.6], elbV: V1, vr: [0.25, -0.12, 0.35], vv: [-0.14, 0.2, 0.13], hr: 0.03 }),
     h({ pols: [-0.05, 0.42, 1.57], rkY: [-0.5, -0.42, 0.76], rkZ: [-0.85, 0.25, -0.45], draai: 1.0, heup: 0.6, buig: 0.06, vrij: [-0.4, 0.06, 1.22], zak: 0.05, naar: 0.13, elb: [0.58, -0.2, -0.75], elbV: V1, vr: [0.24, -0.06, 0.25], vv: [-0.14, 0.2, 0.1], hr: 0.04 })], [0.16, 0.33, 0.45, 0.59, 0.72, 1], { door: 2 });
@@ -3539,7 +3539,7 @@ function slagErbij(id, sk, v, n, k, f, o) { SLAG[id] = Object.assign({ sk: sk, v
   var TW = { steun: 1 };
   slagErbij('bh2', 'bh', 540, 400, [
     h({ pols: [-0.34, 0.0, 1.12], rkY: [-0.3, -0.5, 0.81], rkZ: [-0.6, 0.75, 0.2], draai: 1.35, heup: 0.9, buig: 0.15, vrij: [-0.45, -0.05, 1.1], zak: 0.13, naar: -0.07, steun: 1, elb: B1 }, BHV),
-    h({ pols: [-0.36, 0.1, 0.84], rkY: [-0.4, -0.8, -0.25], rkZ: [-0.6, 0.65, -0.2], draai: 0.95, heup: 0.45, buig: 0.18, vrij: [-0.4, 0.1, 0.95], zak: 0.14, naar: 0, steun: 1, elb: B1 }, BHV),
+    h({ pols: [-0.36, 0.1, 0.84], rkY: [-0.4, -0.8, -0.25], rkZ: [-0.6, 0.65, -0.2], draai: 1.15, heup: 0.6, buig: 0.18, vrij: [-0.4, 0.1, 0.95], zak: 0.14, naar: 0, steun: 1, elb: B1 }, BHV),
     h({ pols: [-0.28, 0.48, 0.99], rkY: [-0.9, 0.3, 0.06], rkZ: [0, 1, -0.02], draai: 0.35, heup: 0.15, buig: 0.18, vrij: [-0.35, 0.4, 1.0], zak: 0.09, naar: 0.08, steun: 1, elb: B2 }, BHV),
     h({ pols: [0.2, 0.33, 1.46], rkY: [0.5, -0.5, 0.7], rkZ: [0.8, 0.5, 0], draai: -0.8, heup: -0.5, buig: 0.06, vrij: [0.1, 0.34, 1.5], zak: 0.05, naar: 0.12, steun: 1, vr: [0.08, 0.26, -0.05], vv: [-0.18, -0.08, -0.35], hv: 0.04 })], [0.16, 0.33, 0.45, 1], { twee: true });
   SLAG.tennis_bh = SLAG.bh2;
@@ -3550,7 +3550,7 @@ function slagErbij(id, sk, v, n, k, f, o) { SLAG[id] = Object.assign({ sk: sk, v
     h({ pols: [0.16, 0.72, 0.98], rkY: [-0.05, 0.75, 0.62], rkZ: [0.35, 0.6, 0.7], draai: 0.35, heup: 0.25, buig: 0.16, vrij: [-0.36, -0.5, 1.22], zak: 0.09, naar: 0.13, elb: [0.5, 0.3, -0.8] }, BHV)]);
   /* pickleball: nog korter */
   slagErbij('pickleball_fh', 'fh', 400, 320, [
-    h({ pols: [0.46, -0.16, 0.94], rkY: [0.5, -0.45, 0.45], rkZ: [0.4, 0.85, 0.1], draai: -0.95, heup: -0.6, buig: 0.18, vrij: [0.02, 0.56, 1.15], zak: 0.12, naar: -0.06, elb: E1 }, FHV),
+    h({ pols: [0.4, -0.25, 0.98], rkY: [0.5, -0.4, 0.5], rkZ: [0.55, 0.82, 0.05], draai: -1.1, heup: -0.7, buig: 0.18, vrij: [0.02, 0.56, 1.15], zak: 0.12, naar: -0.06, elb: [-0.3, -0.7, -0.55] }, FHV),
     h({ pols: [0.52, 0.44, 0.95], rkY: [0.88, 0.36, 0.1], rkZ: [0, 1, 0.08], draai: 0.05, heup: 0.05, buig: 0.2, vrij: [-0.36, 0.28, 1.18], zak: 0.11, naar: 0.08, elbV: V2 }, FHV),
     h({ pols: [0.06, 0.6, 1.3], rkY: [-0.12, 0.5, 0.85], rkZ: [-0.6, 0.7, 0], draai: 0.45, heup: 0.28, buig: 0.12, vrij: [-0.42, 0.04, 1.1], zak: 0.08, naar: 0.12, elb: E2, elbV: V1, vr: [0.18, -0.14, 0.55], vv: [-0.1, 0.24, 0.2] })]);
   slagErbij('pickleball_bh', 'bh', 400, 320, [
@@ -3591,7 +3591,7 @@ function slagErbij(id, sk, v, n, k, f, o) { SLAG[id] = Object.assign({ sk: sk, v
     h({ pols: [-0.12, 0.72, 0.96], rkY: [-0.55, 0.75, 0.3], rkZ: [0.3, 0.6, 0.75], draai: 0.3, heup: 0.2, buig: 0.2, vrij: [-0.4, -0.2, 1.1], zak: 0.12, naar: 0.12, elb: B2 }, BHV)]);
   /* padel: de bajada, een hoge bal uit het glas naar beneden slaan */
   slagErbij('jfh', 'fh', 520, 380, [
-    h({ pols: [0.48, -0.26, 1.66], rkY: [0.1, -0.45, 0.88], rkZ: [0.6, 0.7, 0.3], draai: -1.35, heup: -0.9, buig: 0.02, vrij: [0, 0.55, 1.6], zak: 0.08, naar: -0.08, elb: O1 }, FHV),
+    h({ pols: [0.39, -0.35, 1.53], rkY: [0.06, -0.1, 0.99], rkZ: [0.28, 0.95, 0.07], draai: -1.35, heup: -0.9, buig: 0.02, vrij: [0, 0.55, 1.6], zak: 0.08, naar: -0.08, elb: [-0.3, -0.4, -0.85] }, FHV),
     h({ pols: [0.5, 0.42, 1.44], rkY: [0.78, 0.35, 0.5], rkZ: [-0.1, 0.92, -0.35], draai: 0.1, heup: 0.1, buig: 0.16, vrij: [-0.36, 0.2, 1.2], zak: 0.05, naar: 0.1, elb: [0.8, -0.3, -0.3], elbV: V2 }, FHV),
     h({ pols: [-0.14, 0.5, 0.98], rkY: [-0.4, 0.6, -0.6], rkZ: [-0.7, 0.6, -0.2], draai: 0.8, heup: 0.5, buig: 0.26, vrij: [-0.44, 0, 1.1], zak: 0.08, naar: 0.16, elb: E2, elbV: V1, vr: [0.16, -0.04, 0.4], vv: [-0.1, 0.24, 0.1], hr: 0.03 })]);
   slagErbij('jbh', 'bh', 520, 380, [
@@ -3664,27 +3664,27 @@ function slagErbij(id, sk, v, n, k, f, o) { SLAG[id] = Object.assign({ sk: sk, v
   /* ---- boven het hoofd ---- */
   var OV = { vr: [0.18, -0.28, 1.25], vv: [-0.06, 0.24, 0.5] };
   slagErbij('over', 'over', 520, 380, [   /* de smash: zijwaarts, vrije hand naar de bal, kort afmaken */
-    h({ pols: [0.5, -0.24, 1.6], rkY: [-0.1, 0, 1], rkZ: [-0.1, 1, 0], draai: -1.4, heup: -0.95, buig: -0.12, zij: 0.12, vrij: [-0.04, 0.4, 1.95], zak: 0.1, naar: -0.08, elb: [-0.1, 0.3, -0.95], elbV: [0.7, 0.2, -0.4] }, OV),
-    h({ pols: [0.5, -0.2, 1.54], rkY: [0.15, -0.9, -0.35], rkZ: [0, -0.35, 0.9], draai: -0.8, heup: -0.35, buig: -0.12, zij: 0.02, vrij: [-0.1, 0.44, 1.7], zak: 0.05, naar: -0.02, elb: [-0.2, 0.85, 0.4], elbV: [0.7, 0.2, -0.4] }, OV),
-    h({ pols: [0.5, -0.04, 1.68], rkY: [0.1, -0.72, 0.69], rkZ: [-0.1, 0.68, 0.72], draai: -0.38, heup: -0.12, buig: -0.03, zij: -0.06, vrij: [-0.18, 0.4, 1.5], zak: 0.03, naar: 0.03, elb: [0, 0.95, -0.2], elbV: [0.7, 0.2, -0.4] }, OV),
+    h({ pols: [0.18, -0.46, 1.65], rkY: [-0.22, 0.15, 0.96], rkZ: [-0.28, 0.93, -0.22], draai: -1.45, heup: -1.05, buig: -0.14, zij: 0, vrij: [-0.02, 0.36, 1.92], zak: 0.1, naar: -0.08, elb: [0, -0.7, -0.7], elbV: [0.7, 0.2, -0.4] }, OV),
+    h({ pols: [0.26, -0.45, 1.53], rkY: [-0.45, -0.8, -0.4], rkZ: [-0.07, -0.4, 0.92], draai: -1.05, heup: -0.5, buig: -0.12, zij: -0.02, vrij: [-0.08, 0.48, 1.62], zak: 0.05, naar: -0.02, elb: [0.4, 0.55, 0.7], elbV: [0.7, 0.2, -0.4] }, OV),
+    h({ pols: [0.36, -0.11, 1.8], rkY: [-0.2, -0.62, 0.75], rkZ: [-0.12, 0.78, 0.6], draai: -0.55, heup: -0.1, buig: -0.03, zij: -0.1, vrij: [-0.16, 0.42, 1.4], zak: 0.03, naar: 0.03, elb: [0.15, 0.93, -0.25], elbV: [0.7, 0.2, -0.4] }, OV),
     h({ pols: [0.2, 0.2, 2.07], rkY: [0.05, 0.24, 0.97], rkZ: [0, 0.97, -0.24], draai: 0.1, heup: 0.1, buig: 0.1, zij: -0.16, vrij: [-0.26, 0.3, 1.25], zak: 0, naar: 0.08, elb: [0.4, 0.6, -0.6], vr: [0.18, -0.24, 0.9], vv: [-0.06, 0.24, 0.35], hr: 0.04 }),
     h({ pols: [0.18, 0.76, 1.72], rkY: [-0.15, 0.86, 0.42], rkZ: [0, 0.42, -0.88], draai: 0.35, heup: 0.25, buig: 0.2, zij: -0.08, vrij: [-0.34, 0.15, 1.18], zak: 0.03, naar: 0.12, elb: [0.4, -0.5, -0.75], elbV: V1, vr: [0.17, -0.05, 0.6], vv: [-0.08, 0.24, 0.22], hr: 0.03 }),
     h({ pols: [-0.06, 0.6, 1.02], rkY: [-0.75, 0.25, -0.6], rkZ: [0.05, -0.9, -0.43], draai: 0.6, heup: 0.4, buig: 0.3, vrij: [-0.42, 0, 1.1], zak: 0.07, naar: 0.16, elb: [0.75, -0.4, -0.1], elbV: V1, vr: [0.16, 0.14, 0.3], vv: [-0.1, 0.24, 0.1] })], [0.18, 0.32, 0.4, 0.45, 0.58, 1], { door: 1 });
   /* padel: bandeja. Rustig, bal voor je op ooghoogte, blad wat open, lang naar voren duwen */
   slagErbij('band', 'over', 560, 460, [
-    h({ pols: [0.44, -0.2, 1.66], rkY: [-0.28, 0, 0.95], rkZ: [-0.05, 0.98, 0.05], draai: -1.45, heup: -1.0, buig: -0.02, zij: 0.06, vrij: [-0.02, 0.5, 1.82], zak: 0.11, naar: -0.07, elb: [0.5, -0.5, -0.7], elbV: [0.7, 0.2, -0.4] }, OV),
+    h({ pols: [0.24, -0.4, 1.6], rkY: [-0.32, 0.1, 0.94], rkZ: [-0.08, 0.99, -0.12], draai: -1.45, heup: -1.0, buig: -0.04, zij: 0, vrij: [-0.02, 0.46, 1.82], zak: 0.11, naar: -0.07, elb: [0.45, -0.7, -0.4], elbV: [0.7, 0.2, -0.4] }, OV),
     h({ pols: [0.42, 0.34, 1.74], rkY: [0.52, 0.3, 0.8], rkZ: [-0.05, 0.96, 0.18], draai: -0.4, heup: -0.35, buig: 0.08, zij: 0.02, vrij: [-0.3, 0.36, 1.35], zak: 0.08, naar: 0.08, elb: [0.8, -0.15, -0.5], elbV: V2 }, OV),
     h({ pols: [0.06, 0.74, 1.22], rkY: [-0.25, 0.72, 0.64], rkZ: [-0.65, -0.6, 0.42], draai: 0.2, heup: 0.1, buig: 0.16, vrij: [-0.38, 0.16, 1.18], zak: 0.09, naar: 0.16, elb: [0.69, -0.2, -0.68], elbV: V2, vr: [0.18, -0.18, 0.9], vv: [-0.08, 0.26, 0.3] })]);
   /* padel: víbora. Sneller, naast het hoofd, en dwars langs de bal */
   slagErbij('vib', 'over', 500, 400, [
-    h({ pols: [0.5, -0.24, 1.64], rkY: [-0.22, -0.25, 0.93], rkZ: [0.15, 0.95, 0.28], draai: -1.5, heup: -1.0, buig: -0.04, zij: 0.1, vrij: [-0.02, 0.46, 1.86], zak: 0.12, naar: -0.08, elb: [0.5, -0.5, -0.7], elbV: [0.7, 0.2, -0.4] }, OV),
+    h({ pols: [0.24, -0.42, 1.6], rkY: [-0.3, 0, 0.95], rkZ: [-0.05, 0.99, 0], draai: -1.5, heup: -1.0, buig: -0.06, zij: 0, vrij: [-0.02, 0.46, 1.86], zak: 0.12, naar: -0.08, elb: [0.45, -0.7, -0.4], elbV: [0.7, 0.2, -0.4] }, OV),
     h({ pols: [0.52, 0.3, 1.74], rkY: [0.62, 0.22, 0.75], rkZ: [-0.3, 0.94, -0.05], draai: -0.15, heup: -0.1, buig: 0.1, zij: 0, vrij: [-0.34, 0.26, 1.3], zak: 0.06, naar: 0.08, elb: [0.8, -0.3, -0.45], elbV: V2 }, OV),
     h({ pols: [-0.22, 0.46, 1.16], rkY: [-0.86, 0.1, 0.48], rkZ: [-0.25, -0.88, -0.35], draai: 0.65, heup: 0.4, buig: 0.18, vrij: [-0.44, 0, 1.16], zak: 0.08, naar: 0.15, elb: [0.88, 0.1, -0.42], elbV: V1, vr: [0.16, -0.06, 0.5], vv: [-0.08, 0.26, 0.15] })]);
   /* padel: de smash het veld uit, met een sprong en topspin */
   slagErbij('uit3', 'over', 560, 420, [
-    h({ pols: [0.5, -0.27, 1.6], rkY: [-0.1, 0, 1], rkZ: [-0.1, 1, 0], draai: -1.45, heup: -0.95, buig: -0.2, zij: 0.16, vrij: [-0.06, 0.38, 1.98], zak: 0.2, naar: -0.06, elb: [-0.1, 0.3, -0.95], elbV: [0.7, 0.2, -0.4] }, OV),
-    h({ pols: [0.5, -0.24, 1.54], rkY: [0.15, -0.85, -0.5], rkZ: [0, -0.5, 0.85], draai: -0.8, heup: -0.2, buig: -0.2, zij: 0.04, vrij: [-0.12, 0.42, 1.7], zak: 0.03, spr: 0.12, naar: 0, elb: [-0.2, 0.8, 0.5], elbV: [0.7, 0.2, -0.4], hv: 0.1, hr: 0.12 }, OV),
-    h({ pols: [0.48, -0.08, 1.68], rkY: [0.1, -0.72, 0.69], rkZ: [-0.1, 0.68, 0.72], draai: -0.38, heup: -0.03, buig: -0.09, zij: -0.08, vrij: [-0.2, 0.36, 1.5], zak: 0.01, spr: 0.2, naar: 0.03, elb: [0, 0.95, -0.2], elbV: [0.7, 0.2, -0.4], hv: 0.18, hr: 0.24 }, OV),
+    h({ pols: [0.18, -0.46, 1.6], rkY: [-0.22, 0.15, 0.96], rkZ: [-0.28, 0.93, -0.22], draai: -1.5, heup: -1.1, buig: -0.2, zij: 0, vrij: [-0.02, 0.36, 1.9], zak: 0.2, naar: -0.06, elb: [0, -0.7, -0.7], elbV: [0.7, 0.2, -0.4] }, OV),
+    h({ pols: [0.26, -0.45, 1.62], rkY: [-0.45, -0.8, -0.4], rkZ: [-0.07, -0.4, 0.92], draai: -1.05, heup: -0.45, buig: -0.2, zij: -0.02, vrij: [-0.08, 0.46, 1.7], zak: 0.03, spr: 0.12, naar: 0, elb: [0.4, 0.55, 0.7], elbV: [0.7, 0.2, -0.4], hv: 0.1, hr: 0.12 }, OV),
+    h({ pols: [0.34, -0.14, 1.94], rkY: [-0.2, -0.62, 0.75], rkZ: [-0.12, 0.78, 0.6], draai: -0.55, heup: -0.05, buig: -0.09, zij: -0.12, vrij: [-0.18, 0.38, 1.45], zak: 0.01, spr: 0.2, naar: 0.03, elb: [0.15, 0.93, -0.25], elbV: [0.7, 0.2, -0.4], hv: 0.18, hr: 0.24 }, OV),
     h({ pols: [0.1, 0.12, 2.07], rkY: [-0.06, 0.2, 0.97], rkZ: [0.1, 0.97, -0.15], draai: 0.1, heup: 0.15, buig: 0.04, zij: -0.2, vrij: [-0.28, 0.26, 1.25], zak: 0, spr: 0.24, naar: 0.06, elb: [0.4, 0.6, -0.6], vr: [0.2, -0.34, 0.6], vv: [-0.1, 0.04, 0.2], hr: 0.34, hv: 0.22 }),
     h({ pols: [0.14, 0.72, 1.72], rkY: [-0.15, 0.86, 0.42], rkZ: [0, 0.42, -0.88], draai: 0.35, heup: 0.25, buig: 0.18, zij: -0.1, vrij: [-0.35, 0.13, 1.18], zak: 0.05, spr: 0.14, naar: 0.09, elb: [0.4, -0.5, -0.75], elbV: V1, vr: [0.19, -0.12, 0.45], vv: [-0.12, 0.12, 0.15], hr: 0.2, hv: 0.1 }),
     h({ pols: [-0.06, 0.6, 1.02], rkY: [-0.75, 0.25, -0.6], rkZ: [0.05, -0.9, -0.43], draai: 0.55, heup: 0.35, buig: 0.34, vrij: [-0.42, 0, 1.1], zak: 0.14, naar: 0.12, elb: [0.75, -0.4, -0.1], elbV: V1, vr: [0.18, 0.1, 0.3], vv: [-0.14, 0.2, 0.1] })], [0.18, 0.32, 0.4, 0.45, 0.56, 0.9], { door: 1 });
@@ -3699,13 +3699,13 @@ function slagErbij(id, sk, v, n, k, f, o) { SLAG[id] = Object.assign({ sk: sk, v
     h({ pols: [0.18, 0.6, 1.44], rkY: [-0.08, 0.35, 0.93], rkZ: [-0.98, 0.1, -0.1], draai: 0.4, heup: 0.28, buig: 0.06, vrij: [-0.4, 0.06, 1.12], zak: 0.04, naar: 0.15, elb: [0.55, -0.5, -0.67], elbV: V1, vr: [0.17, 0.02, 0.4], vv: [-0.08, 0.24, 0.2], hr: 0.04 })]);
   slagErbij('ste', 'over', 900, 620, [   /* tennis: handen samen, trofeehouding, afzetten, springen en in het veld landen */
     h({ om: 1, pols: [0.16, 0.36, 1.06], rkY: [-0.2, 0.8, 0.55], rkZ: [0.83, 0.43, -0.34], draai: -1.0, heup: -0.7, buig: 0.12, vrij: [-0.02, 0.44, 1.12], zak: 0.03, naar: -0.05, elb: [0.47, -0.62, -0.62] }, OV),
-    h({ pols: [0.5, -0.3, 1.6], rkY: [-0.1, 0, 1], rkZ: [-0.1, 1, 0], draai: -1.45, heup: -0.95, buig: -0.22, zij: 0.2, vrij: [-0.1, 0.34, 2.04], zak: 0.2, naar: 0.02, elb: [-0.1, 0.3, -0.95], elbV: [0.7, 0.2, -0.4] }, OV),
-    h({ pols: [0.5, -0.24, 1.54], rkY: [0.15, -0.85, -0.5], rkZ: [0, -0.5, 0.85], draai: -0.85, heup: -0.2, buig: -0.18, zij: 0.02, vrij: [-0.14, 0.42, 1.74], zak: 0.02, spr: 0.08, naar: 0.08, elb: [-0.2, 0.8, 0.5], elbV: [0.7, 0.2, -0.4], hr: 0.1, hv: 0.05 }, OV),
-    h({ pols: [0.5, -0.08, 1.68], rkY: [0.1, -0.72, 0.69], rkZ: [-0.1, 0.68, 0.72], draai: -0.4, heup: 0, buig: -0.06, zij: -0.1, vrij: [-0.2, 0.4, 1.5], zak: 0.01, spr: 0.08, naar: 0.07, elb: [0, 0.95, -0.2], elbV: [0.7, 0.2, -0.4], hr: 0.15, hv: 0.06 }, OV),
+    h({ pols: [0.17, -0.44, 1.61], rkY: [-0.22, 0.15, 0.96], rkZ: [-0.28, 0.93, -0.22], draai: -1.5, heup: -1.1, buig: -0.22, zij: 0.02, vrij: [-0.02, 0.36, 1.96], zak: 0.2, naar: 0.02, elb: [0, -0.7, -0.7], elbV: [0.7, 0.2, -0.4] }, OV),
+    h({ pols: [0.26, -0.43, 1.58], rkY: [-0.45, -0.8, -0.4], rkZ: [-0.07, -0.4, 0.92], draai: -1.1, heup: -0.5, buig: -0.18, zij: -0.02, vrij: [-0.08, 0.5, 1.68], zak: 0.02, spr: 0.08, naar: 0.08, elb: [0.4, 0.55, 0.7], elbV: [0.7, 0.2, -0.4], hr: 0.1, hv: 0.05 }, OV),
+    h({ pols: [0.35, -0.1, 1.86], rkY: [-0.2, -0.62, 0.75], rkZ: [-0.12, 0.78, 0.6], draai: -0.6, heup: -0.05, buig: -0.06, zij: -0.13, vrij: [-0.16, 0.42, 1.42], zak: 0.01, spr: 0.08, naar: 0.07, elb: [0.15, 0.93, -0.25], elbV: [0.7, 0.2, -0.4], hr: 0.15, hv: 0.06 }, OV),
     h({ pols: [0.18, 0.3, 2.08], rkY: [0.06, 0.2, 0.98], rkZ: [0, 0.98, -0.2], draai: 0.1, heup: 0.15, buig: 0.08, zij: -0.22, vrij: [-0.24, 0.34, 1.25], zak: 0.02, spr: 0.07, naar: 0.04, elb: [0.4, 0.6, -0.6], vr: [0.2, -0.3, 0.7], vv: [-0.08, 0.16, 0.2], hr: 0.2, hv: 0.06 }),
     h({ pols: [0.16, 0.8, 1.72], rkY: [-0.15, 0.86, 0.42], rkZ: [0, 0.42, -0.88], draai: 0.5, heup: 0.35, buig: 0.28, zij: -0.12, vrij: [-0.32, 0.2, 1.15], zak: 0.06, spr: 0.04, naar: 0.2, elb: [0.4, -0.5, -0.75], elbV: V1, vr: [0.16, -0.25, 0.45], vv: [-0.08, 0.34, 0.15], hr: 0.32, hv: 0.03 }),
     h({ pols: [-0.14, 0.62, 1.02], rkY: [-0.8, 0.2, -0.55], rkZ: [0.07, -0.9, -0.43], draai: 0.95, heup: 0.6, buig: 0.5, vrij: [-0.36, 0.1, 1.05], zak: 0.12, naar: 0.4, elb: [0.75, -0.4, -0.1], elbV: V1, vr: [0.12, -0.2, 0.2], vv: [-0.08, 0.5, 0.1], hr: 0.42 }),
-    h({ elb: [0.63, -0.65, -0.41], om: 1, pols: [0.05, 0.6, 0.98], rkY: [-0.44, 0.77, 0.45], rkZ: [0.67, 0.62, -0.4], draai: 0.1, heup: 0, buig: 0.28, vrij: [-0.24, 0.55, 1.04], zak: 0.1, naar: 0.38, vr: [0.2, 0.6, 0.25], vv: [-0.18, 0.46, -0.2] })], [0.05, 0.24, 0.35, 0.41, 0.45, 0.54, 0.7, 1], { door: 1 });
+    h({ elb: [0.63, -0.65, -0.41], om: 1, pols: [0.05, 0.6, 0.98], rkY: [-0.44, 0.77, 0.45], rkZ: [0.67, 0.62, -0.4], draai: 0.1, heup: 0, buig: 0.28, vrij: [-0.24, 0.55, 1.04], zak: 0.1, naar: 0.38, vr: [0.2, 0.6, 0.25], vv: [-0.18, 0.46, -0.2] })], [0.05, 0.25, 0.36, 0.415, 0.45, 0.54, 0.7, 1], { door: 1 });
   /* padel: de bal is je voorbij. Omdraaien en hem tegen je eigen glas slaan */
   slagErbij('eig', 'fh', 640, 620, [
     h({ pols: [0.41, -0.01, 1.08], rkY: [0.2, 0.31, 0.93], rkZ: [0.17, 0.95, -0.35], draai: -0.3, heup: -0.1, buig: 0.2, vrij: [0.27, 0.37, 1.15], zak: 0.1, keer: -0.85, elb: [0.13, -0.75, -0.65], elbV: [0.62, 0.25, -0.7], vr: [0.05, -0.18, 1.15], vv: [-0.02, 0.18, 0.75] }),
@@ -3795,11 +3795,11 @@ function loopRichting(H3, w, h, dt, p, spelen) {
   else {
     ren = smooth01((h.s - 1.5) / 1.2) * smooth01((over - 0.4) / 0.9) * (w.cT > 0 && w.raak ? 1 : 0.72);
     if (h.s < 0.5) h.terug = Math.abs(a) > 1.95 && over < 3; else if (Math.abs(a) < 1.6) h.terug = false; else if (Math.abs(a) > 2.2 && over < 2.4) h.terug = true;
-    doel = h.terug ? draaiHoek(a - Math.PI) * 0.45 * ren : clamp(a, -2, 2) * ren; if (p > 0.03) doel *= 0.2 + 0.4 * smooth01((h.s - 1.5) / 1.2);   /* 227: snel opzij = de heupen draaien mee, anders kruisen de benen te ver */
+    doel = h.terug ? draaiHoek(a - Math.PI) * 0.45 * ren : clamp(a, -2, 2) * ren; if (p > 0.03) { doel *= 0.2 + 0.4 * smooth01((h.s - 1.5) / 1.2); if (h.r) doel = clamp(doel - h.r[25] * (w.hand === 'left' ? -1 : 1) * (1 - h.stil), -1.25, 1.25); }   /* versie 228: wie nog loopt, draait voeten en heupen al mee met de uithaal */   /* 227: snel opzij = de heupen draaien mee, anders kruisen de benen te ver */
   }
   h.ren = (h.ren || 0) + (ren - (h.ren || 0)) * naar(8);
   /* draaien met een veer: rustig op gang en zacht tot stilstand */
-  var kr = wandel ? 5.5 : p > 0.03 ? 13 : 9, mis = wandel ? draaiHoek(doel - h.kijk) : doel - h.kijk; h.kv = (h.kv || 0) + (mis * kr * kr - 2 * kr * (h.kv || 0)) * Math.min(dt, 0.03); h.kv = clamp(h.kv, wandel ? -4.2 : -9, wandel ? 4.2 : 9);
+  var kr = wandel ? 5.5 : p > 0.03 ? 18 : 9, mis = wandel ? draaiHoek(doel - h.kijk) : doel - h.kijk; h.kv = (h.kv || 0) + (mis * kr * kr - 2 * kr * (h.kv || 0)) * Math.min(dt, 0.03); h.kv = clamp(h.kv, wandel ? -4.2 : -9, wandel ? 4.2 : 9);
   h.kijk += h.kv * dt; if (wandel || Math.abs(h.kijk) > 3.3) h.kijk = draaiHoek(h.kijk);
   /* de borst blijft naar het net, behalve bij het echte lopen en het wandelen */
   var c = wandel ? 0 : p > 0.03 ? 1 : 0.88 - 0.4 * h.ren; h.c = h.c == null ? c : h.c + (c - h.c) * naar(p > 0.03 ? 14 : 6);
@@ -4005,13 +4005,13 @@ function neemHouding(H3, w, now, dt, live, spd) {
       /* versie 218: je arm volgt je gsm, je benen en heupen doen de stap, de uitval of de sprong van de slag */
       if (p > 0) {
         if (!h.van) h.van = h.r || rust; if (p <= 0.45 || !h.K) h.K = raakRij(T, w, len, hs, fs);
-        var sl = slagRij(T, h.K, h.van, p), mm = smooth01(p / 0.2) * (1 - smooth01((p - 0.75) / 0.25)); r[9] += (clamp(sl[9], -0.9, 0.9) - r[9]) * mm * 0.5; r[11] += sl[11] * mm;
+        var sl = slagRij(T, h.K, h.van, p), mm = smooth01(p / 0.2) * (1 - smooth01((p - 0.75) / 0.25)); r[9] += (clamp(sl[9], -1.45, 1.45) - r[9]) * mm * 0.85; r[11] += sl[11] * mm;
         [10, 15, 16, 18, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35].forEach(function (j) { r[j] += (sl[j] - r[j]) * mm; });
-        for (var pj = 0; pj < 3; pj++) r[pj] += (sl[pj] - r[pj]) * mm * 0.6;   /* versie 221: en je hand gaat mee naar de bal */
+        for (var pj = 0; pj < 3; pj++) r[pj] += (sl[pj] - r[pj]) * mm * 0.75;   /* versie 221: en je hand gaat mee naar de bal */
       } else h.K = null;
       h.lp = h.lp || r.slice(0, 3); for (var lj = 0; lj < 3; lj++) r[lj] = h.lp[lj] += (r[lj] - h.lp[lj]) * naar(p > 0 ? 22 : 12);
     }
-    h.r = h.r ? mengRij(h.r, r, naar(11)) : r; for (i = 0; i < 9; i++) h.r[i] = r[i]; if (!(p > 0)) h.van = null; r = h.r;
+    h.r = h.r ? mengRij(h.r, r, naar(p > 0 ? 20 : 11)) : r; for (i = 0; i < 9; i++) h.r[i] = r[i]; if (!(p > 0)) h.van = null; r = h.r;
   } else if (p > 0 && !w.cheer) { if (!h.van) h.van = h.r || rust; if (p <= 0.45 || !h.K || h.T !== T) h.K = raakRij(T, w, len, hs, fs); h.T = T; r = h.r = slagRij(T, h.K, h.van, p); }
   else { h.van = h.K = null; r = h.r = h.r ? mengHouding(h.r, rust, naar(w.cheer ? 10 : 7)) : rust; }
 

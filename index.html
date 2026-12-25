@@ -919,7 +919,7 @@ select.dd-native,.dd-native{display:none!important}
 .train,.tvp{background:
   linear-gradient(180deg, var(--topband,var(--topc)) 0%, var(--topband,var(--topc)) env(safe-area-inset-top,0px), color-mix(in srgb, var(--topband,var(--topc)) 50%, var(--topc,var(--bg))) calc(env(safe-area-inset-top,0px) + 90px), var(--topc,var(--bg)) calc(env(safe-area-inset-top,0px) + 240px)),
   var(--topband,var(--topc))!important}
-.train::after,.tvp::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 40% at 90% 18%, color-mix(in srgb, var(--lime) 18%, transparent) 0%, transparent 70%),radial-gradient(70% 40% at 0% 100%, rgba(120,200,255,.12) 0%, transparent 72%)}
+.train::after,.tvp::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--bovenrand),radial-gradient(60% 40% at 90% 18%, color-mix(in srgb, var(--lime) 18%, transparent) 0%, transparent 70%),radial-gradient(70% 40% at 0% 100%, rgba(120,200,255,.12) 0%, transparent 72%)}
 .train,.tvp{isolation:isolate}
 html{background-color:var(--topband,var(--topc))!important}
 
@@ -2277,6 +2277,9 @@ html.vol,html.vol body{height:100vh;height:100lvh}
 @media (max-width:350px){#rankSheet .rk-kop{column-gap:10px;padding:16px 14px}#rankSheet .rk-kop-emb{width:44px;height:44px}#rankSheet .rk-kop-naam b{font-size:20px}#rankSheet .rk-kop-naam small{font-size:12px}#rankSheet .rk-kop-sp b{font-size:22px}#vpTitel{font-size:19px}}
 .pf-act.admin{box-shadow:none}   /* versie 183: geen witte rand op de zwarte knop */
 /* VERSIE 212: geen vervaging en geen matglas meer aan de bovenrand (vraag van Victor; dat was .bk-waas, versie 187 tot 211). De statusbalk is doorzichtig: wat wegschuift, loopt scherp door tot de eerste pixel. */
+/* VERSIE 223: de streep onder de statusbalk (foto van Victor). De iPhone legt soms een effen vlak in --topband over de statusbalk, precies zo hoog als de veilige rand. Onze kleur is daar dus tot en met die rand exact
+   --topband en gaat pas eronder heel geleidelijk over in de rest. Elke laag die tot bovenaan loopt, hoort var(--bovenrand) als bovenste achtergrond te hebben. Nameten: strook.ps1 */
+html{--st:env(safe-area-inset-top,0px);--b:var(--topband,var(--topc,var(--bg)));--bovenrand:linear-gradient(180deg,var(--b) var(--st),color-mix(in srgb,var(--b) 98.9%,transparent) calc(var(--st) + 9.375px),color-mix(in srgb,var(--b) 95.7%,transparent) calc(var(--st) + 18.75px),color-mix(in srgb,var(--b) 90.8%,transparent) calc(var(--st) + 28.125px),color-mix(in srgb,var(--b) 84.4%,transparent) calc(var(--st) + 37.5px),color-mix(in srgb,var(--b) 76.8%,transparent) calc(var(--st) + 46.875px),color-mix(in srgb,var(--b) 68.4%,transparent) calc(var(--st) + 56.25px),color-mix(in srgb,var(--b) 59.3%,transparent) calc(var(--st) + 65.625px),color-mix(in srgb,var(--b) 50.0%,transparent) calc(var(--st) + 75px),color-mix(in srgb,var(--b) 40.7%,transparent) calc(var(--st) + 84.375px),color-mix(in srgb,var(--b) 31.6%,transparent) calc(var(--st) + 93.75px),color-mix(in srgb,var(--b) 23.2%,transparent) calc(var(--st) + 103.125px),color-mix(in srgb,var(--b) 15.6%,transparent) calc(var(--st) + 112.5px),color-mix(in srgb,var(--b) 9.2%,transparent) calc(var(--st) + 121.875px),color-mix(in srgb,var(--b) 4.3%,transparent) calc(var(--st) + 131.25px),color-mix(in srgb,var(--b) 1.1%,transparent) calc(var(--st) + 140.625px),transparent calc(var(--st) + 150px))}
 /* VERSIE 191: de iPhone legde zelf een effen strook over de statusbalk (schermafbeeldingen van Victor: harde rand op precies 62 punten).
    Dat doet hij als er 4 px onder de bovenrand, in het midden, een vast (fixed) vlak van bijna de volle breedte ligt. Vlakken die niet vast zijn, slaat hij daarbij over.
    Alles hieronder was fixed. De pagina zelf schuift nooit (alleen #rol), dus absolute geeft exact hetzelfde beeld. Maak nooit iets over de volle breedte fixed bovenaan. */
@@ -2284,8 +2287,8 @@ html.vol,html.vol body{height:100vh;height:100lvh}
 #tvplay:has(#tvPlay:not([hidden])) .rkface{position:absolute!important}
 /* de kleurvlekken achter het inlogscherm: hetzelfde beeld, maar nu als achtergrond in plaats van een vast vlak */
 .gate::before{content:none}
-.gate{--g:calc(100% + 60vmax);background:radial-gradient(closest-side at 72% 25%,color-mix(in srgb,var(--topk,#2f7bff) 34%,transparent),transparent) -30vmax -30vmax/var(--g) var(--g) no-repeat,radial-gradient(closest-side at 25% 70%,color-mix(in srgb,var(--topk,#2f7bff) 18%,transparent),transparent) -30vmax -30vmax/var(--g) var(--g) no-repeat,var(--topc,var(--bg))}
-body::before{position:absolute!important;--b:var(--topband,var(--topc));background:linear-gradient(180deg,color-mix(in srgb,var(--b) 100.0%,transparent) 0.00%,color-mix(in srgb,var(--b) 98.9%,transparent) 6.25%,color-mix(in srgb,var(--b) 95.7%,transparent) 12.50%,color-mix(in srgb,var(--b) 90.8%,transparent) 18.75%,color-mix(in srgb,var(--b) 84.4%,transparent) 25.00%,color-mix(in srgb,var(--b) 76.8%,transparent) 31.25%,color-mix(in srgb,var(--b) 68.4%,transparent) 37.50%,color-mix(in srgb,var(--b) 59.3%,transparent) 43.75%,color-mix(in srgb,var(--b) 50.0%,transparent) 50.00%,color-mix(in srgb,var(--b) 40.7%,transparent) 56.25%,color-mix(in srgb,var(--b) 31.6%,transparent) 62.50%,color-mix(in srgb,var(--b) 23.2%,transparent) 68.75%,color-mix(in srgb,var(--b) 15.6%,transparent) 75.00%,color-mix(in srgb,var(--b) 9.2%,transparent) 81.25%,color-mix(in srgb,var(--b) 4.3%,transparent) 87.50%,color-mix(in srgb,var(--b) 1.1%,transparent) 93.75%,color-mix(in srgb,var(--b) 0.0%,transparent) 100.00%)!important}
+.gate{--g:calc(100% + 60vmax);background:var(--bovenrand),radial-gradient(closest-side at 72% 25%,color-mix(in srgb,var(--topk,#2f7bff) 34%,transparent),transparent) -30vmax -30vmax/var(--g) var(--g) no-repeat,radial-gradient(closest-side at 25% 70%,color-mix(in srgb,var(--topk,#2f7bff) 18%,transparent),transparent) -30vmax -30vmax/var(--g) var(--g) no-repeat,linear-gradient(var(--topc,var(--bg)),var(--topc,var(--bg))) var(--topband,var(--topc,var(--bg)))}
+body::before{position:absolute!important;background:var(--bovenrand)!important}
 /* ---------- VERSIE 197: de tab Meldingen, vijf tabs in de balk, schilden achter elkaar ---------- */
 /* vijf tabs: de namen worden op een smal scherm een beetje kleiner, zodat Instellingen past */
 .druppelbalk .tb{padding-left:0;padding-right:0;font-size:min(11.5px,2.95vw);letter-spacing:0}
@@ -2517,7 +2520,7 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 222</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 223</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -8769,7 +8772,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 222, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 223, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

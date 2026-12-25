@@ -327,15 +327,7 @@ details[open] summary::after{transform:rotate(225deg)}
 .tclose{font-size:15px;font-weight:600;color:var(--ink);padding:6px 0}
 .tv-step{flex:1;width:100%;max-width:420px;display:flex;flex-direction:column;justify-content:center;padding:12px 0}
 .iostip{margin:0 0 16px;padding:12px 14px;border-radius:14px;background:rgba(255,159,10,.14);color:var(--ink);font-size:14px}
-.tv-lead{margin:0 0 8px;color:var(--ink2);font-size:15px}
-.urlbox{width:100%;text-align:left;padding:14px 16px;border-radius:16px;background:var(--surface);font-size:15px;font-weight:600;word-break:break-all;box-shadow:0 0 0 1px var(--line)}
 .tv-lbl{display:block;margin:22px 0 8px;font-size:15px;font-weight:600;color:var(--ink2)}
-.codeboxes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.codeboxes span{height:64px;border-radius:16px;background:var(--surface);box-shadow:0 0 0 1px var(--line);display:flex;align-items:center;justify-content:center;font-size:36px}
-.codeboxes span.next{box-shadow:0 0 0 2px var(--ink)}
-.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
-.keypad button{height:52px;border-radius:14px;background:var(--track);font-size:24px;font-weight:600;color:var(--ink)}
-.keypad button:active{background:var(--line)}
 .tv-row{display:grid;grid-template-columns:1fr;gap:0}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .chips button{padding:12px 10px;border-radius:14px;background:var(--track);font-size:14px;font-weight:600;color:var(--ink2);text-align:left;line-height:1.25}
@@ -510,7 +502,7 @@ body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none
   background:radial-gradient(60% 40% at 90% 0%, color-mix(in srgb, var(--lime) 34%, transparent) 0%, transparent 70%),
              radial-gradient(70% 45% at 0% 35%, color-mix(in srgb, var(--lime) 18%, transparent) 0%, transparent 72%),
              radial-gradient(70% 40% at 100% 85%, rgba(120,200,255,.20) 0%, transparent 72%), var(--bg)}
-.card,.today,details,.sheet,.facts,.items button,.rk-opts button,.rk-sw button,.chips button,.lobbylist span,.brow,.adcard,.mainmodes button,.urlbox,.keypad button,.codeboxes span,.tv-step,.iostip{
+.card,.today,details,.sheet,.facts,.items button,.rk-opts button,.rk-sw button,.chips button,.lobbylist span,.brow,.adcard,.mainmodes button,.tv-step,.iostip{
   background-color:var(--lg2-tint)!important;background-image:var(--lg2-fill)!important;
   border:1px solid var(--lg2-rand)!important;box-shadow:var(--lg2-rim),0 10px 28px -16px rgba(0,14,44,.35)!important;
   -webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%)}
@@ -568,8 +560,8 @@ body::before{background:linear-gradient(180deg,var(--topc,var(--bg)) 0,transpare
              radial-gradient(70% 45% at 0% 35%, color-mix(in srgb, var(--lime) 16%, transparent) 0%, transparent 72%),
              radial-gradient(70% 40% at 100% 85%, rgba(120,200,255,.18) 0%, transparent 72%), var(--bg)!important}
 .brow{border-radius:16px!important;margin:7px 0;padding:10px 12px!important;border-bottom:0!important}
-.lobbylist span{border-radius:12px!important}.codeboxes span{border-radius:14px!important}.keypad button{border-radius:16px!important}
-.urlbox{border-radius:14px!important}.tv-step{border-radius:24px!important}.iostip{border-radius:14px!important}
+.lobbylist span{border-radius:12px!important}
+.tv-step{border-radius:24px!important}.iostip{border-radius:14px!important}
 .list,.bars{border-radius:20px!important;background:transparent!important}
 .row{border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}
 details{border-radius:18px!important;overflow:hidden}
@@ -884,14 +876,6 @@ input,select,textarea{font-size:16px!important}
 #tvplay .tv-step{background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:8px 0!important}
 #tvplay .t-head{font-size:15px;opacity:.9}
 #tvplay .iostip{display:none!important}
-#tvSetup .tv-lead{margin:18px 0 2px;font-size:13px;color:var(--ink2);text-align:center}
-#tvSetup .urlbox{display:block;width:100%;background:none!important;border:0!important;box-shadow:none!important;padding:0 0 22px!important;font-size:14px;font-weight:600;color:var(--ink2)!important;text-align:center;word-break:break-all}
-#tvSetup .tv-lbl{text-align:center;margin-bottom:12px;font-size:13px}
-#tvSetup .codeboxes{display:flex;justify-content:center;gap:12px;margin-bottom:26px}
-#tvSetup .codeboxes span{width:54px;height:66px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;background:color-mix(in srgb, var(--ink) 7%, transparent)!important;border:0!important;box-shadow:none!important}
-#tvSetup .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:0 auto}
-#tvSetup .keypad button{height:64px;border-radius:20px;font-size:28px;font-weight:600;background:color-mix(in srgb, var(--ink) 6%, transparent)!important;background-image:none!important;border:0!important;box-shadow:none!important;color:var(--ink)!important}
-#tvSetup .keypad button:active{background:color-mix(in srgb, var(--lime) 25%, transparent)!important}
 .tv-ok{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:700;color:#2fbf5b;margin:4px 0 16px}
 .tv-ok i{width:9px;height:9px;border-radius:50%;background:#2fbf5b}
 #tvSettings .sportbadge{display:none!important}
@@ -913,8 +897,6 @@ input,select,textarea{font-size:16px!important}
 #tvplay .hold{padding:12px 16px!important;font-size:14px!important;background:color-mix(in srgb, var(--ink) 6%, transparent)!important;border:0!important;box-shadow:none!important;color:var(--ink2)!important}
 #tvReady .tv-sub.small,#tvReady #tvReadyHint{display:none}
 
-#tvSetup .keypad{width:100%!important;max-width:330px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
-#tvSetup .keypad button{width:100%!important}
 
 /* versie 79: het iPhone-menu kan nooit meer openen, en geen onzichtbare lagen bovenaan */
 select.dd-native,.dd-native{display:none!important}
@@ -1158,9 +1140,6 @@ body.modal-open .toast{top:calc(var(--sat) + 14px);bottom:auto}
 #rankOptsTxt{display:flex;flex-direction:column;align-items:center;gap:4px;margin:14px 0 4px!important;padding:18px 16px;border-radius:20px;background:color-mix(in srgb,var(--lime) 12%,transparent);text-align:center;color:var(--ink)}
 #rankOptsTxt b{font-size:18px}#rankOptsTxt small{font-size:13px;color:var(--ink2);line-height:1.4}
 .ro-emb{width:56px;height:56px}.ro-emb svg{width:100%;height:100%;display:block}
-/* link van de laptop netjes in het midden */
-.urlbox{display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px}
-#tvSetup #tvUrl{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;line-height:1.3;padding:14px 16px!important}
 #tvSettings .mainmodes button{align-items:center!important;justify-content:center!important;text-align:center!important}
 
 .tv-code{margin:-8px 0 14px;text-align:center;font-size:14px;color:var(--ink2)}
@@ -1228,8 +1207,6 @@ body.modal-open .toast{top:calc(var(--sat) + 14px);bottom:auto}
   .dr-schaduw1{stop-color:#000;stop-opacity:.62}
   .dr-schaduw2{stop-color:#000;stop-opacity:0}
 }
-/* het adres van je laptop is gewone tekst: geen verkleurd vlak erachter */
-#tvSetup .urlbox{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* ===== VERSIE 125: klassement met podium in Profiel ===== */
 .bd .seg{margin:4px 0 12px}
 .bd-info{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 14px}
@@ -1374,7 +1351,6 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 .lb.rij .lb-t{grid-column:auto}
 #gkWie .lb{--ink:#fff;--ink2:#b4bdcc}
 #gkWie .gk-laad{display:flex;align-items:center;height:84px;padding:0 18px}
-#tvBusy .lb{margin-top:22px}
 #pfLaad{padding:70px 20px}
 .bd-laad{padding:26px 0}
 .vk-leeg{padding:16px 14px;border-radius:18px;font-size:14px;line-height:1.4;text-align:center;color:var(--ink2);background:color-mix(in srgb,var(--ink) 5%,transparent)}
@@ -2401,6 +2377,44 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
 @media (max-width:359px){.gp-club .cs{width:36px}.gp-club strong{font-size:14.5px}}
 .inv-lid{flex:none;padding:0 6px;font-size:14px;font-weight:600;color:var(--ink2)}
 .inv-lijst .vk-b:disabled{opacity:1;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink2);box-shadow:none}
+/* ---------- VERSIE 222: het codescherm (vraag van Victor). Bovenaan de link, dan de vier vakjes, onderaan de toetsen waar je duim is.
+   Verbinden gebeurt op dezelfde plaats: de vakjes blijven staan en de toetsen maken plaats voor de laadbalk. Bij een fout blijft je code staan (.mis, en .rood als de code niet bestaat) ---------- */
+#tvSetup{--kp:rgba(255,255,255,.62);--kpr:rgba(10,30,70,.1);max-width:400px;max-height:760px;margin:auto 0;justify-content:flex-start}
+.kp-link{display:flex;align-items:center;gap:12px;flex:none;box-sizing:border-box;width:100%;margin-top:6px;padding:12px 14px 12px 12px;border-radius:20px;text-align:left;color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.kp-link>span:nth-child(2){flex:1;min-width:0}.kp-link small{display:block;font-size:13.5px;line-height:1.3;color:var(--ink2)}
+.kp-link b{display:block;margin-top:2px;font-size:14px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
+.kp-link>.li{flex:none;width:21px;height:21px;color:var(--ink2)}.kp-link:active{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.kp-mid{margin:auto 0;padding:14px 0;text-align:center}
+.kp-mid h2{margin:0;font-family:var(--num);font-size:25px;line-height:1.15;font-weight:800;color:var(--ink)}
+.kp-mid p{margin:6px 0 0;font-size:15px;line-height:1.35;color:var(--ink2)}
+.kp-vak{display:grid;grid-template-columns:repeat(4,minmax(0,68px));justify-content:center;gap:12px;margin-top:20px}
+.kp-vak span{position:relative;display:flex;align-items:center;justify-content:center;height:clamp(56px,10vh,84px);border-radius:20px;font-family:var(--num);font-size:clamp(32px,5.2vh,42px);line-height:1;font-weight:800;color:var(--ink);background:var(--kp);box-shadow:inset 0 0 0 1.5px var(--kpr);transition:box-shadow .15s}
+.kp-vak .vol{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--lime) 55%,transparent);animation:kpPlof .2s ease-out}
+.kp-vak .next{box-shadow:inset 0 0 0 2.5px var(--lime)}
+.kp-vak .next::after{content:"";width:3px;height:42%;border-radius:2px;background:var(--lime);animation:kpStreep 1.1s steps(1) infinite}
+.kp-onder{display:grid;flex:none;margin-bottom:6px}.kp-onder>*{grid-area:1/1}
+.kp-toets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;transition:opacity .2s,transform .2s}
+.kp-toets button{display:flex;align-items:center;justify-content:center;height:clamp(44px,7.6vh,66px);border-radius:20px;font-family:var(--num);font-size:26px;line-height:1;font-weight:700;color:var(--ink);background:var(--kp);box-shadow:inset 0 0 0 1px var(--kpr);transition:background-color .25s,transform .15s,opacity .2s}
+.kp-toets button:active{color:var(--lime-ink);background:var(--lime);transform:scale(.95);transition-duration:0s}
+.kp-toets .li{width:25px;height:25px}
+.kp-toets [data-k=del]{background:none;box-shadow:none}.kp-toets [data-k=del]:active{color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent)}.kp-toets [data-k=del]:disabled{opacity:.3}
+.kp-toets [data-k=weer]{visibility:hidden;color:var(--lime-ink);background:var(--lime);box-shadow:none}
+.mis .kp-toets [data-k=weer]{visibility:visible}
+.mis .kp-vak span{animation:none}.rood .kp-vak span{color:#d63940;box-shadow:inset 0 0 0 2.5px #e5484d}.rood .kp-vak{animation:kpSchud .4s}
+#tvBusy{align-self:start;margin-top:12px}#tvBusy .lb{margin-top:0}
+.bezig .kp-toets{opacity:0;transform:translateY(8px);pointer-events:none}.bezig .kp-link{pointer-events:none}
+.bezig .kp-vak span{animation:kpGolf 1.2s ease-in-out infinite}.bezig .kp-vak span:nth-child(2){animation-delay:.12s}.bezig .kp-vak span:nth-child(3){animation-delay:.24s}.bezig .kp-vak span:nth-child(4){animation-delay:.36s}
+@keyframes kpPlof{from{transform:scale(.86)}60%{transform:scale(1.06)}to{transform:none}}
+@keyframes kpStreep{50%{opacity:0}}
+@keyframes kpSchud{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes kpGolf{0%,50%,100%{transform:none}25%{transform:translateY(-7px)}}
+@media (prefers-color-scheme:dark){#tvSetup{--kp:rgba(255,255,255,.085);--kpr:rgba(255,255,255,.07)}.rood .kp-vak span{color:#ff8a8d}}
+@media (max-width:384px){.kp-link .sm-ic{display:none}.kp-link{padding-left:16px}}
+@media (max-width:359px){.kp-link b{font-size:13.5px}.kp-mid h2{font-size:22px}.kp-mid p{font-size:14px}}
+@media (max-height:640px){.kp-mid{padding:8px 0}.kp-vak{margin-top:12px}.kp-toets{gap:7px}}
+#tvplay:has(#tvSetup:not([hidden])) .t-head{max-width:400px}
+@media (orientation:landscape) and (max-height:500px){#tvplay:has(#tvSetup:not([hidden])) .t-head{max-width:760px}#tvSetup{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:32px;max-width:760px}.kp-link .sm-ic{display:none}.kp-link{padding:9px 14px 9px 16px}#tvBusy{align-self:center;margin-top:0}.kp-mid{grid-column:1}.kp-onder{grid-area:1/2/3/3;align-self:center}.kp-toets button{height:clamp(44px,14vh,60px)}}
+@media (prefers-reduced-motion:reduce){.kp-vak,.kp-vak span,.kp-vak .next::after{animation:none!important}}
 </style>
 </head>
 <body>
@@ -2503,7 +2517,7 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 221</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 222</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2687,17 +2701,27 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
 
   <div class="tv-step" id="tvSetup">
     <p class="iostip" id="iosTip" hidden>Tip: zet SwingLab op je beginscherm via <b>Delen</b>.</p>
-    <p class="tv-lead">Op je laptop:</p>
-    <button type="button" class="urlbox" id="tvUrl" aria-label="Link kopiëren"></button>
-    <div class="tv-lbl" id="lblCode">Tik de code van je laptop in</div>
-    <div class="codeboxes num" id="tvCode" role="status" aria-labelledby="lblCode"><span></span><span></span><span></span><span></span></div>
-    <div class="keypad" id="tvKeys" aria-label="Cijfers">
-      <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
-      <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
-      <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
-      <span></span><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Wissen">⌫</button>
+    <button type="button" class="kp-link" id="tvUrl">
+      <span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg></span>
+      <span><small>Open deze link op je laptop</small><b id="tvUrlTekst"></b></span>
+      <svg class="li" viewBox="0 0 24 24" role="img" aria-label="Kopiëren"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.500 5.500h-8a3 3 0 0 0-3 3v7"/></svg>
+    </button>
+    <div class="kp-mid">
+      <h2 id="lblCode">Tik de code in</h2>
+      <p id="tvCodeUit" role="status">De 4 cijfers staan op je laptop.</p>
+      <div class="kp-vak" id="tvCode" role="group" aria-labelledby="lblCode"><span></span><span></span><span></span><span></span></div>
+    </div>
+    <div class="kp-onder">
+      <div class="kp-toets" id="tvKeys" role="group" aria-label="Cijfers">
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <button type="button" data-k="weer" aria-label="Opnieuw proberen"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4h-4"/></svg></button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Laatste cijfer wissen"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.500h9.500a2.500 2.500 0 0 1 2.500 2.500v8a2.500 2.500 0 0 1-2.500 2.500H9L3 12zM11.500 9.500l5 5M16.500 9.500l-5 5"/></svg></button>
+      </div>
+      <div id="tvBusy" hidden><div class="lb" data-lb="tv" role="progressbar" aria-label="Verbinden met je laptop" aria-valuemin="0" aria-valuemax="100"><span class="lb-b"><i></i></span><b class="lb-p">0%</b></div></div>
     </div>
   </div>
+
 
   <div class="tv-step" id="tvSettings" hidden>
     <div class="sportbadge" id="tvSportBadge">Padel</div>
@@ -2747,7 +2771,6 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
     <div class="seg" role="group" aria-labelledby="lblHand2" id="segHand2"><button type="button" data-hand="left">Links</button><button type="button" data-hand="right">Rechts</button></div>
   </div>
 
-  <div class="tv-step" id="tvBusy" hidden><div class="tv-big">Verbinden</div><div class="lb" data-lb="tv" role="progressbar" aria-label="Verbinden met je laptop" aria-valuemin="0" aria-valuemax="100"><span class="lb-b"><i></i></span><b class="lb-p">0%</b></div></div>
 
   <div class="tv-step readytap" id="tvReady" role="button" tabindex="0" aria-label="Tik in de wachthouding" hidden>
     <svg class="ready-ill" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
@@ -4847,7 +4870,7 @@ function renderPlayDrills() {
   $('tvDrillHint').textContent = ok ? 'Tik een training aan: de volgende ronde begint ermee.' : 'Kiezen kan zodra de ronde voorbij is.';
 }
 function renderTvSetup() {
-  $('tvUrl').textContent = tvPageUrl().replace(/^https?:\/\//, '');
+  $('tvUrlTekst').innerHTML = esc(tvPageUrl().replace(/^https?:\/\//, '')).replace(/\//g, '/<wbr>');
 }
 function lobbyCount() { return TVS && TVS.lobby ? TVS.lobby.length : 1; }
 function playMode() { var m = data.settings.match.mode; return lobbyCount() > 1 ? 'match' : m; }
@@ -4938,6 +4961,8 @@ function renderTvSettings() {
 function tvStep(n) {
   if (n !== 'busy') lbKlaar(LB.nu.tv);
   ['Setup', 'Busy', 'Settings', 'Wait', 'Ready', 'Calib', 'Play'].forEach(function (k) { $('tv' + k).hidden = k.toLowerCase() !== n; });
+  if (n === 'busy') $('tvSetup').hidden = false;   /* versie 222: verbinden toont de code en de balk op hetzelfde scherm */
+  if (n === 'setup' || n === 'busy') { $('tvSetup').classList.toggle('bezig', n === 'busy'); tvRenderCode(); }
   var live = n === 'ready' || n === 'calib' || n === 'play';
   $('tvStop').hidden = !live;
   $('tvClose').hidden = live;
@@ -4955,7 +4980,7 @@ function openTv(tik) {
   if (needsCleanReload()) { cleanReload('tv'); return; }
   $('iosTip').hidden = !(isIOS() && !isStandalone());
   renderTvSetup();
-  tvDigits = ''; tvRenderCode();
+  tvDigits = ''; tvMis = '';
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   tvStep('setup');
   $('tvplay').hidden = false;
@@ -4975,16 +5000,28 @@ function closeTvSetup() {
   renderHome();
 }
 
-var tvDigits = '';
+var tvDigits = '', tvMis = '';
+/* versie 222: de vakjes, de titel en de toetsen volgen de code. tvMis = net mislukt: je code blijft staan, zodat je opnieuw kunt proberen of een cijfer verbetert. Alleen bij 'code' (bestaat niet) worden de vakjes rood */
 function tvRenderCode() {
+  var v = $('tvSetup'), n = tvDigits.length, bezig = v.classList.contains('bezig'), mis = bezig ? '' : tvMis;
   Array.prototype.forEach.call(document.querySelectorAll('#tvCode span'), function (s, i) {
     s.textContent = tvDigits[i] || '';
-    s.classList.toggle('next', i === tvDigits.length);
+    s.classList.toggle('vol', i < n);
+    s.classList.toggle('next', i === n);
   });
+  v.classList.toggle('mis', !!mis); v.classList.toggle('rood', mis === 'code');
+  $('tvKeys').querySelector('[data-k=del]').disabled = !n;
+  $('lblCode').textContent = bezig ? 'Verbinden' : mis === 'code' ? 'Code niet gevonden' : mis ? 'Dat lukte niet' : n === 4 ? 'Je code staat klaar' : 'Tik de code in';
+  $('tvCodeUit').textContent = bezig ? 'Je laptop wordt gezocht.' : mis === 'code' ? 'Kijk de cijfers na op je laptop.' : mis ? 'Je code staat er nog, probeer opnieuw.' : n === 4 ? 'Tik op het scherm om mee te doen.' : 'De 4 cijfers staan op je laptop.';
 }
+function tvTerug(wat) { tvMis = wat || 'anders'; tvStep('setup'); buzz([30, 60, 30]); }
 function tvKey(k) {
+  if ($('tvSetup').classList.contains('bezig')) return;
+  if (k === 'weer') { if (tvDigits.length === 4) tvConnect(); return; }
   if (k === 'del') tvDigits = tvDigits.slice(0, -1);
+  else if (tvMis) tvDigits = k;
   else if (tvDigits.length < 4) tvDigits += k;
+  tvMis = ''; buzz(8);
   tvRenderCode();
   if (tvDigits.length === 4) tvConnect(); // vierde cijfer = verbinden, binnen dezelfde tik (nodig voor de toestemming)
 }
@@ -5013,9 +5050,9 @@ function tvConnect() {
   Promise.all([perm, loadPeer()]).then(function (r) {
     if ($('tvplay').hidden || TVS) return;   /* intussen gesloten */
     lbDeel(LB.nu.tv, .3, .6);
-    if (r[0] === 'denied') { tvDigits = ''; tvRenderCode(); tvStep('setup'); meld('gsm', 'Beweging staat uit', 'Sluit SwingLab af, open opnieuw en kies Sta toe.', 7000); return; }
+    if (r[0] === 'denied') { tvTerug(); meld('gsm', 'Beweging staat uit', 'Sluit SwingLab af, open opnieuw en kies Sta toe.', 7000); return; }
     tvStartSession(code);
-  }, function () { tvDigits = ''; tvRenderCode(); tvStep('setup'); meld('net', 'Laden lukte niet', 'Controleer je internet.'); });
+  }, function () { tvTerug(); meld('net', 'Laden lukte niet', 'Controleer je internet.'); });
 }
 
 function tvStartSession(code) {
@@ -5059,7 +5096,7 @@ function tvStartSession(code) {
     if (TVS !== me) return;
     var t = err && err.type;
     if (me.conn && me.conn.open && t !== 'browser-incompatible') return;   /* versie 115: je bent rechtstreeks verbonden met je laptop, dus een korte onderbreking van het internet stopt je spel niet */
-    if (t === 'peer-unavailable') tvFail('Code niet gevonden. Controleer de code op je laptop.');
+    if (t === 'peer-unavailable') tvFail('', 'code');
     else if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') tvFail('Geen verbinding met de koppelserver. Controleer je internet.');
     else if (t === 'browser-incompatible') tvFail('Je browser ondersteunt geen rechtstreekse verbinding.');
   });
@@ -5102,7 +5139,7 @@ function tvCleanup() {
   TVS = null;
   setTimeout(function () { try { if (me.conn) me.conn.close(); } catch (e) {} try { if (me.peer) me.peer.destroy(); } catch (e) {} }, 150);
 }
-function tvFail(msg) { tvCleanup(); tvDigits = ''; tvRenderCode(); tvStep('setup'); toast(msg, 6000, 'net'); }
+function tvFail(msg, wat) { tvCleanup(); tvTerug(wat); if (wat !== 'code') toast(msg, 6000, 'net'); }   /* een foute code staat al op het scherm zelf */
 
 /* ---------- aan het spelen: vrienden zien een groen bolletje en kunnen meekijken ---------- */
 var PLAY = { code: null, t: 0 };
@@ -8610,6 +8647,7 @@ function bind() {
   $('btnTv').addEventListener('click', function () { openTv(); });
   $('tvClose').addEventListener('click', closeTvSetup);
   $('tvKeys').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) tvKey(b.getAttribute('data-k')); });
+  document.addEventListener('keydown', function (e) { if ($('tvplay').hidden || $('tvSetup').hidden || e.ctrlKey || e.metaKey || e.altKey) return; if (/^\d$/.test(e.key)) tvKey(e.key); else if (e.key === 'Backspace') tvKey('del'); });
   $('tvUrl').addEventListener('click', function () {
     var url = tvPageUrl();
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { meld('kopie', 'Link gekopieerd', 'Plak hem in een bericht.'); }, function () {});
@@ -8731,7 +8769,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 221, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 222, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

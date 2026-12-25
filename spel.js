@@ -2638,6 +2638,7 @@ function loadModel(id) {
   M.loading = true; modelRust = Infinity;
   var onGltf = function (g) {
     M.gltf = g; g.animations.forEach(function (a) { M.clips[a.name.toLowerCase()] = a; });
+    ['LeftArm', 'RightArm'].forEach(function (n) { var b = findBone(g.scene, n), q = b && b.position.length(); if (q) b.position.multiplyScalar(1 - SwingKleding.SCHOUDER[M.g].in / q); });   /* even breed als bij een echt lichaam */
     g.scene.updateMatrixWorld(true);
     try { SwingKleding.meet(M); } catch (e) { M.kl = null; if (window.console) console.warn('SwingLab kleding', e); }
     var top = findBone(g.scene, 'HeadTop_End'), head = findBone(g.scene, 'Head'), feet = ['LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot'].map(function (n) { return findBone(g.scene, n); }).filter(Boolean);
@@ -2752,6 +2753,7 @@ function makeRigged(av) {
     });
     o.material = Array.isArray(o.material) ? list : list[0];
   });
+  cat.shirt.concat(cat.boord).forEach(function (m) { m.side = THREE.DoubleSide; m.shadowSide = THREE.BackSide; });   /* stof heeft ook een binnenkant: anders kijk je door de hals of de mouw heen */
   if (M.kl) { cat.shirt.forEach(function (m) { SwingKleding.stof(m, M.kl, 'shirt'); }); cat.bottom.forEach(function (m) { SwingKleding.stof(m, M.kl, 'broek'); }); cat.shoes.forEach(function (m) { SwingKleding.stof(m, M.kl, 'schoen'); }); cat.hair.forEach(function (m) { SwingKleding.haar(m); }); if (M.kl.g === 'v') cat.skin.forEach(function (m) { SwingKleding.broekje(m, M.kl); }); }
   var B = {}; Object.keys(BONE).forEach(function (k) { B[k] = findBone(model, BONE[k]); });
   var base = {}; ['lArm', 'rArm', 'lUp', 'rUp'].forEach(function (k) { if (B[k]) base[k] = B[k].position.clone(); });
@@ -2988,7 +2990,7 @@ function prepRigPaint(model) {
     for (var i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix);
       var best = 0, bw = -1; for (var k = 0; k < 4; k++) { var wgt = comp4(sw, i, k); if (wgt > bw) { bw = wgt; best = comp4(si, i, k); } }
-      var n = names[best] || '', r = 0;
+      var n = (names[best] || '').replace(/Rol\d/, ''), r = 0;
       if (/^Spine/.test(n) || /Shoulder$/.test(n)) r = 1;
       else if (n === 'Hips') r = 2;
       else if (/Arm$/.test(n) && !/ForeArm$/.test(n)) r = tAlong(v, at(n), at(n.replace('Arm', 'ForeArm'))) < 0.45 ? 1 : 0;
@@ -3171,9 +3173,9 @@ function onderarmDraai(onder, hand, q0, st, dt) {
   var t = handDraai(hand, q0); if (st.t != null) t += Math.round((st.t - t) / (2 * Math.PI)) * 2 * Math.PI; if (Math.abs(t) > 3.6) t -= Math.sign(t) * 2 * Math.PI; st.t = t;
   var a = hand.position.clone().normalize(), k = clamp(t, -1.9, 1.9) * 0.6; if (st.k != null) k = st.k + clamp(k - st.k, -18 * dt, 18 * dt); st.k = k; onder.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(a, k)); hand.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(a, -k)); onder.updateMatrixWorld(true);
 }
-/* versie 226: in rust hangen de schouders laag en lopen ze schuin af vanaf de nek (foto van Victor). De modellen zelf staan met opgetrokken schouders. Zoveel graden zakt
+/* versie 226: in rust hangen de schouders laag en lopen ze schuin af vanaf de nek (foto van Victor). Versie 227: nek, stof en breedte zelf staan nu in kleding3d.js (K.SCHOUDER), dus hier is minder nodig. Zoveel graden zakt
    het sleutelbeen als de arm hangt; gaat de arm omhoog, dan komt de schouder vanzelf terug */
-function schouderLaag(H3) { return window.SCHL != null ? window.SCHL : /^v/.test(H3.modelId || '') ? 13 : 18; }
+function schouderLaag(H3) { return window.SCHL != null ? window.SCHL : /^v/.test(H3.modelId || '') ? 4 : 9; }
 /* het sleutelbeen: omhoog als de arm omhoog gaat, naar voren als je reikt of voor je lichaam langs gaat, naar achteren bij het uithalen */
 function sleutelbeen(H3, s, doel, pool, st, k) {
   var B = H3.B, sb = B[s + 'Sh'], A = B[s + 'Arm'], Bn = B[s + 'Fore'], C = B[s + 'Hand'], an = B[(s === 'l' ? 'r' : 'l') + 'Arm']; if (!sb || !A || !Bn || !C || !an || !B.neck || !B.spine1) return;
@@ -3199,6 +3201,56 @@ function elleboogBij(arm, q0, pool, st, gr) {
   var ov = t - clamp(t, -gr * GRAAD, gr * GRAAD); if (Math.abs(ov) < 0.01) return pool;
   var a = wpos(arm[0]), c = wpos(arm[2]), w = c.clone().sub(a).normalize(), f = c.sub(wpos(arm[1])).normalize();
   return pool.clone().applyAxisAngle(w, clamp(ov / Math.max(0.45, w.dot(f)), -1.15, 1.15));
+}
+/* ---------- versie 227: niets gaat door het lichaam ----------
+   Vraag van Victor: geen lichaamsdeel of racket mag door het lijf of door een arm gaan. SwingKleding meet per model hoe ver het lichaam met kleren komt (kl.vorm).
+   lijfKlaar zet dat elk beeld klaar in de houding van nu, lijfDiep zegt hoeveel meter een punt met dikte r in romp of hoofd zit (X.nx, X.ny, X.nz = de kant naar buiten) */
+var LIJFBOT = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'];
+function lijfKlaar(H3) {
+  var v = H3.kl && H3.kl.vorm; if (!v) return null; var X = H3.lijfX; if (!X) { X = H3.lijfX = { v: v, b: LIJFBOT.map(function (n) { return findBone(H3.model, n); }), m: [], w: new THREE.Matrix4() }; LIJFBOT.forEach(function () { X.m.push(new THREE.Matrix4()); }); }
+  if (X.b.some(function (b) { return !b; })) return null; for (var i = 0; i < 6; i++) { X.w.multiplyMatrices(X.b[i].matrixWorld, H3.kl.inv[LIJFBOT[i]]); if (!i) X.sc = Math.hypot(X.w.elements[4], X.w.elements[5], X.w.elements[6]); X.m[i].copy(X.w).invert(); } return X;
+}
+function lijfDiep(X, x, y, z, r) { X.d = 0; lijfDeel(X, X.v.lijf, 2, x, y, z, r); lijfDeel(X, X.v.kop, 5, x, y, z, r); return X.d; }
+function lijfDeel(X, P, n, x, y, z, r) {
+  var e = X.m[n].elements, Y = X.v.y, ly = e[1] * x + e[5] * y + e[9] * z + e[13]; if (n < 5) { n = ly > Y[4] ? 4 : ly > Y[3] ? 3 : ly > Y[2] ? 2 : ly > Y[1] ? 1 : 0; e = X.m[n].elements; ly = e[1] * x + e[5] * y + e[9] * z + e[13]; }
+  var h = P[Math.round(ly / X.v.st)]; if (!h) return; var lx = e[0] * x + e[4] * y + e[8] * z + e[12], lz = e[2] * x + e[6] * y + e[10] * z + e[14] - h.z, d = Math.sqrt(lx * lx + lz * lz); if ((d - h.max) * X.sc > r) return;
+  var a = (Math.atan2(lz, lx) / 6.283185 + 1) * X.v.NS - 0.5, i = Math.floor(a), f = a - i; i %= X.v.NS; var q = (h[i] * (1 - f) + h[i + 1] * f - d) * X.sc + r; if (q <= X.d) return;
+  X.d = q; d = 1 / (d || 1e-4); lx *= d * X.sc; lz *= d * X.sc; X.nx = e[0] * lx + e[2] * lz; X.ny = e[4] * lx + e[6] * lz; X.nz = e[8] * lx + e[10] * lz;
+}
+/* hoe diep zit een punt met dikte r in een van de staven L ([a, b, dikte], bijvoorbeeld een dij of de andere arm)? Zet ook de kant naar buiten */
+function staafDiep(X, L, x, y, z, r) {
+  X.d = 0; for (var i = 0; i < L.length; i++) { var a = L[i][0], b = L[i][1], ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, t = clamp(((x - a.x) * ux + (y - a.y) * uy + (z - a.z) * uz) / (ux * ux + uy * uy + uz * uz || 1), 0, 1), dx = x - a.x - t * ux, dy = y - a.y - t * uy, dz = z - a.z - t * uz, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, q = L[i][2] + r - l; if (q > X.d) { X.d = q; X.nx = dx / l; X.ny = dy / l; X.nz = dz / l; } } return X.d;
+}
+/* de hand blijft buiten het lichaam: schuif het doel van de pols naar buiten zolang pols, handpalm of vingers erin zitten. L = staven waar ze ook niet door mag */
+function handVrij(X, Fg, doel, L) {
+  var W = wpos(Fg.hand), P = [[0, 0, 0, 0.042]]; [Fg.fingers[1][0], Fg.fingers[1][2] || Fg.fingers[1][1], Fg.fingers[3][1], Fg.thumb[1]].forEach(function (b, i) { if (b) { var p = wpos(b).sub(W); P.push([p.x, p.y, p.z, i ? 0.022 : 0.03]); } }); var t = doel.clone();
+  for (var n = 0; n < 4; n++) { var d = 0, nx, ny, nz; P.forEach(function (p) { [0, 1].forEach(function (s) { if (s && !L.length) return; var q = s ? staafDiep(X, L, t.x + p[0], t.y + p[1], t.z + p[2], p[3]) : lijfDiep(X, t.x + p[0], t.y + p[1], t.z + p[2], p[3]); if (q > d) { d = q; nx = X.nx; ny = X.ny; nz = X.nz; } }); }); if (d < 0.001) break; t.x += nx * d; t.y += ny * d; t.z += nz * d; }
+  return t;
+}
+/* hetzelfde voor de hand met het racket (doel = midden van de greep, Yr = richting van het racket); k = 0 rond het raakmoment, dan hoort het blad op de bal */
+function racketVrij(X, doel, Yr, bl, k) {
+  if (k < 0.01) return doel; var t = doel.clone(), P = [[-0.05, 0.05], [0.03, 0.05], [bl * 0.55, 0.05]]; for (var n = 0; n < 4; n++) { var d = 0, nx, ny, nz; P.forEach(function (q) { var e = lijfDiep(X, t.x + Yr.x * q[0], t.y + Yr.y * q[0], t.z + Yr.z * q[0], q[1]); if (e > d) { d = e; nx = X.nx; ny = X.ny; nz = X.nz; } }); if (d < 0.001) break; t.x += nx * d; t.y += ny * d; t.z += nz * d; } return doel.clone().lerp(t, k);
+}
+/* ligt het lichaam tussen waar de hand is (a) en waar hij heen wil (b), dan gaat hij er langs zijn eigen kant omheen */
+function omLijf(X, a, b, zij) {
+  var m = 0, t = new THREE.Vector3(); for (var i = 1; i < 5; i++) { t.copy(a).lerp(b, i / 5); m = Math.max(m, lijfDiep(X, t.x, t.y, t.z, 0.02)); } if (m < 0.03) return b;
+  t.setFromMatrixPosition(X.b[2].matrixWorld).addScaledVector(zij.setY(0).normalize(), 0.36 * X.sc); t.y = (a.y + b.y) / 2; return b.clone().lerp(t, smooth01((m - 0.03) / 0.05));
+}
+/* de elleboog wijkt uit: draai hem rond de lijn van schouder naar pols, net ver genoeg dat bovenarm en onderarm naast het lichaam liggen. st.uw onthoudt hoe ver, zo gaat het vloeiend */
+function armVrij(X, arm, doel, pool, st, dt, L) {
+  var a = wpos(arm[0]), b = wpos(arm[1]), L1 = a.distanceTo(b), L2 = b.distanceTo(wpos(arm[2])), u = doel.clone().sub(a), l = clamp(u.length(), 0.01, (L1 + L2) * 0.995); u.normalize();
+  var p = pool.clone().addScaledVector(u, -pool.dot(u)); if (p.lengthSq() < 1e-6) return pool; p.normalize(); var c = new THREE.Vector3().crossVectors(u, p), xx = (L1 * L1 - L2 * L2 + l * l) / (2 * l), hh = Math.sqrt(Math.max(0, L1 * L1 - xx * xx)), r1 = X.v.Arm * X.sc - 0.004, r2 = X.v.ForeArm * X.sc - 0.004, oud = st.uw || 0;
+  function in1(h) {   /* hoe erg zit de arm in het lichaam bij deze draai? */
+    var s = Math.sin(h) * hh, k = Math.cos(h) * hh, ex = u.x * xx + p.x * k + c.x * s, ey = u.y * xx + p.y * k + c.y * s, ez = u.z * xx + p.z * k + c.z * s, wx = u.x * l, wy = u.y * l, wz = u.z * l, som = 0, q, i;
+    for (i = 0; i < 8; i++) { var t = i < 3 ? 0.68 + i * 0.16 : (i - 2) * 0.17, f = i < 3 ? t : 1 - t, g = i < 3 ? 0 : t, x = a.x + ex * f + wx * g, y = a.y + ey * f + wy * g, z = a.z + ez * f + wz * g; q = lijfDiep(X, x, y, z, i < 3 ? r1 : r2); if (L.length) q += staafDiep(X, L, x, y, z, i < 3 ? r1 : r2); som += q * q; } return som * 2500;
+  }
+  var best = 0, bk = in1(0); if (bk < 1e-4 && Math.abs(oud) < 0.01) { st.uw = 0; return pool; }
+  function kost(h) { return in1(h) + 0.3 * h * h + 0.25 * (h - oud) * (h - oud); }
+  /* zoek vanaf waar de elleboog nu is naar beide kanten: wat hij onderweg door het lichaam zou moeten, telt ook. Zo gaat hij er nooit dwars door naar de andere kant */
+  var zit = in1(oud); best = oud; bk = zit + 0.3 * oud * oud; [-0.2, 0.2].forEach(function (d) { for (var i = 1, muur = 0; i < 17; i++) { var h = oud + d * i, z = in1(h), k; if (Math.abs(h) > 2.6) break; k = z + 0.3 * h * h + 0.25 * (h - oud) * (h - oud) + muur; if (k < bk) { bk = k; best = h; } muur = Math.max(muur, z - zit); } });
+  bk = kost(best);
+  for (var s = 0.1; s > 0.02; s /= 2) [-s, s].forEach(function (e) { var k = kost(best + e); if (k < bk) { bk = k; best += e; } });
+  var vl = zit > 1 ? 28 : 14; st.uw = st.uw == null ? best : oud + clamp((best - oud) * (1 - Math.exp(-dt * 30)), -vl * dt, vl * dt); return p.applyAxisAngle(u, st.uw);
 }
 /* de stand van het racket draait tussen twee houdingen over de kortste boog (vroeger rechtdoor gemengd: dan sloeg het halverwege plots om) */
 function standQ(r) {
@@ -3274,13 +3326,11 @@ function greepKost(x, a, uit) {
     + a.wG * g * g * 5.2 + a.wE * x[2] * x[2] * 2 + buiten(x[2], -1.4, 1.4, 0.2) + a.wR * (x[3] * x[3] + x[4] * x[4]) * 8 + a.wS * x[5] * x[5] * 5 + a.wT * (x[6] * x[6] + x[7] * x[7] + x[8] * x[8]) * 100
     + buiten(D / som, 0.36, 0.97, 0.03);
   /* de elleboog blijft onder de schouder zolang de hand niet hoog is, en niets zit in het lichaam */
-  kost += buiten(gy, -9, Math.max(-0.05 + (a.hoog || 0), wy - a.S.y + 0.05), 0.12) * 0.8 + a.vol * (inLijf(a, a.S.x + gx, a.S.y + gy, a.S.z + gz, 0.02) + inLijf(a, wx, wy, wz, 0.05) + inLijf(a, px + yx * a.blad * 0.45, py + yy * a.blad * 0.45, pz + yz * a.blad * 0.45, 0.05) + inLijf(a, px + yx * a.blad, py + yy * a.blad, pz + yz * a.blad, 0.1) * 0.6);
+  kost += buiten(gy, -9, Math.max(-0.05 + (a.hoog || 0), wy - a.S.y + 0.05), 0.12) * 0.8 + a.vol * (inLijf(a, a.S.x + gx, a.S.y + gy, a.S.z + gz, 0.045) + inLijf(a, a.S.x + gx + ox * a.L2 * 0.5, a.S.y + gy + oy * a.L2 * 0.5, a.S.z + gz + oz * a.L2 * 0.5, 0.04) + inLijf(a, wx, wy, wz, 0.045) + inLijf(a, px + yx * a.blad * 0.45, py + yy * a.blad * 0.45, pz + yz * a.blad * 0.45, 0.05) + inLijf(a, px + yx * a.blad, py + yy * a.blad, pz + yz * a.blad, 0.09)
+    + inLijf(a, px + yx * a.blad * 1.4, py + yy * a.blad * 1.4, pz + yz * a.blad * 1.4, 0.03));
   return kost;
 }
-function inLijf(a, x, y, z, r) {
-  var h = y - a.O.y; if (h > 1.62 * a.len2 || h < 0.75 * a.len2) return 0; x -= a.O.x; z -= a.O.z;
-  var u = (x * a.R.x + z * a.R.z) / (0.19 * a.len2 + r), v = (x * a.F.x + z * a.F.z) / (0.13 * a.len2 + r), d = Math.sqrt(u * u + v * v); return d < 1 ? (1 - d) * (1 - d) * 14 : 0;
-}
+function inLijf(a, x, y, z, r) { if (!a.X) return 0; var d = lijfDiep(a.X, x, y, z, r); return d * d * 2500; }
 var GSTAP = [0.05, 0.03, 0.06, 0.04, 0.04, 0.05, 0.012, 0.012, 0.012], GMAX = [0.11, 0.05, 0.16, 0.09, 0.09, 0.11, 0.03, 0.03, 0.03];
 /* een stap naar de laagste kost: per getal een parabool door drie punten */
 function greepStap(x, a, n, m) {
@@ -3743,9 +3793,9 @@ function loopRichting(H3, w, h, dt, p, spelen) {
   h.over = over; h.wandel = (h.wandel || 0) + ((wandel ? 1 : 0) - (h.wandel || 0)) * naar(6);
   if (wandel) doel = h.s > 0.4 && over > 0.55 && !w.cheer ? a : 0;
   else {
-    ren = smooth01((h.s - 1.7) / 1.5) * smooth01((over - 0.5) / 1.1) * (w.cT > 0 && w.raak ? 1 : 0.6);
+    ren = smooth01((h.s - 1.5) / 1.2) * smooth01((over - 0.4) / 0.9) * (w.cT > 0 && w.raak ? 1 : 0.72);
     if (h.s < 0.5) h.terug = Math.abs(a) > 1.95 && over < 3; else if (Math.abs(a) < 1.6) h.terug = false; else if (Math.abs(a) > 2.2 && over < 2.4) h.terug = true;
-    doel = h.terug ? draaiHoek(a - Math.PI) * 0.45 * ren : clamp(a, -2, 2) * ren; if (p > 0.03) doel *= 0.2;
+    doel = h.terug ? draaiHoek(a - Math.PI) * 0.45 * ren : clamp(a, -2, 2) * ren; if (p > 0.03) doel *= 0.2 + 0.4 * smooth01((h.s - 1.5) / 1.2);   /* 227: snel opzij = de heupen draaien mee, anders kruisen de benen te ver */
   }
   h.ren = (h.ren || 0) + (ren - (h.ren || 0)) * naar(8);
   /* draaien met een veer: rustig op gang en zacht tot stilstand */
@@ -3757,6 +3807,46 @@ function loopRichting(H3, w, h, dt, p, spelen) {
   var vr = smooth01((h.s - 0.5) / 0.9) * smooth01((Math.cos(a - h.kijk) - 0.35) / 0.45); h.vr = (h.vr || 0) + (vr - (h.vr || 0)) * naar(8);
 }
 /* de voeten: geeft per voet { x, y, z, g (draaiing), k (hiel omhoog) }. doel = waar de houding ze wil als hij stilstaat */
+/* versie 227: een been gaat nooit door het andere. De zwaaiende voet gaat er voor of achter langs, en hoe verder de benen kruisen, hoe meer ruimte ertussen.
+   In de richting van de heupen: g = hoeveel opzij van de andere voet (min = gekruist), y = hoeveel ervoor. Vrij is |y| >= 0,16 - 0,85 g (dan passen ook de knieën en dijen naast elkaar).
+   De omweg staat dwars op de stap en wordt over de hele stap vooruit bekeken, zo wijkt de voet op tijd en vloeiend uit */
+function voetLangs(q, o, z, e, d, th, fs, len, nr) {
+  var Xx = Math.cos(th) * fs * d, Xy = -Math.sin(th) * fs * d, Yx = Math.sin(th) * fs, Yy = Math.cos(th) * fs, R0 = 0.16, H = 0.85;
+  var ax = z.x - o.x, ay = z.y - o.y, tx = z.L[0] - z.x, ty = z.L[1] - z.y, g0 = (ax * Xx + ay * Xy) / len, y0 = (ax * Yx + ay * Yy) / len, tg = (tx * Xx + ty * Xy) / len, tf = (tx * Yx + ty * Yy) / len, l = Math.hypot(tg, tf);
+  function nodig(ng, nf) {   /* hoe ver moet de voet nu opzij, als hij langs deze kant gaat? */
+    var dl = Math.abs(nf) + H * ng, m = 0, sf = nf < 0 ? -1 : 1; if (dl < 0.25) return 9;
+    for (var i = 0; i < 11; i++) { var f = i / 10, g = g0 + tg * f, y = y0 + tf * f, r = R0 - H * g; if (Math.abs(y) >= r) continue; var k = this.nu ? 1 - smooth01((Math.abs(f - e) - 0.08) / 0.34) : 1; m = Math.max(m, (r - sf * y) / dl * k); } return m;
+  }
+  if (g0 + tg < -0.26) { l = g0 + tg + 0.26; q.x -= Xx * l * len * e; q.y -= Xy * l * len * e; tg -= l; l = Math.hypot(tg, tf); }   /* niet verder kruisen dan een mens doet */
+  var pg, pf; if (l < 0.05) { pg = 0.65; pf = 0.76 * (y0 < 0 ? -1 : 1); z.kn = 1; } else { pg = -tf / l; pf = tg / l; }
+  if (z.kn == null || (z.kn * pg * H + Math.abs(pf) < 0.25)) { var A = nodig.call({}, pg, pf) - (pf > 0 ? 0.03 : 0), B = nodig.call({}, -pg, -pf) - (pf < 0 ? 0.03 : 0); z.kn = A <= B ? 1 : -1; }
+  pg *= z.kn; pf *= z.kn; var m = Math.min(nodig.call({ nu: true }, pg, pf), 0.36); if (m < 0) m = 0;
+  z.ux = (z.ux || 0) + ((Xx * pg + Yx * pf) * m * len - (z.ux || 0)) * nr; z.uy = (z.uy || 0) + ((Xy * pg + Yy * pf) * m * len - (z.uy || 0)) * nr; q.x += z.ux + (z.bx || 0); q.y += z.uy + (z.by || 0);
+}
+/* afstand tussen twee staven a-b en c-d (getallen, zo blijft het licht) */
+function staafTussen(a, b, c, d) {
+  var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - c[0], vy = d[1] - c[1], vz = d[2] - c[2], wx = a[0] - c[0], wy = a[1] - c[1], wz = a[2] - c[2];
+  var A = ux * ux + uy * uy + uz * uz || 1e-6, B = ux * vx + uy * vy + uz * vz, C = vx * vx + vy * vy + vz * vz || 1e-6, D = ux * wx + uy * wy + uz * wz, E = vx * wx + vy * wy + vz * wz, N = A * C - B * B, s = N > 1e-7 ? clamp((B * E - C * D) / N, 0, 1) : 0, t = (B * s + E) / C;
+  if (t < 0) { t = 0; s = clamp(-D / A, 0, 1); } else if (t > 1) { t = 1; s = clamp((B - D) / A, 0, 1); }
+  return Math.hypot(wx + s * ux - t * vx, wy + s * uy - t * vy, wz + s * uz - t * vz);
+}
+/* de knieën en de zwaaiende voet wijken net genoeg uit dat onderbenen en dijen naast elkaar blijven. h.bv = [knie links, knie rechts] (draai in radialen), de voet onthoudt zijn omweg in z.bx en z.by */
+function beenVrij(H3, h, been, doel, polen, dt) {
+  var v = H3.kl && H3.kl.vorm; if (!v) return; var sc = H3.g.scale.y || 1, rs = v.Leg * sc, ru = v.UpLeg * sc * 0.86, bv = h.bv || (h.bv = [0, 0]), P = been.map(function (k, i) {
+    var a = wpos(k[0]), b = wpos(k[1]), t = doel[i].t; return { a: [a.x, a.y, a.z], L1: a.distanceTo(b), L2: b.distanceTo(wpos(k[2])), t: [t.x, t.y, t.z], p: [polen[i].x, polen[i].y, polen[i].z] }; }), zw = doel[0].zw ? 0 : doel[1].zw ? 1 : -1;
+  function knie(q, h, x, z) {
+    var t = [q.t[0] + x, q.t[1], q.t[2] + z], ux = t[0] - q.a[0], uy = t[1] - q.a[1], uz = t[2] - q.a[2], l = Math.hypot(ux, uy, uz) || 1e-4; ux /= l; uy /= l; uz /= l; l = Math.min(l, (q.L1 + q.L2) * 0.998);
+    var d = q.p[0] * ux + q.p[1] * uy + q.p[2] * uz, px = q.p[0] - d * ux, py = q.p[1] - d * uy, pz = q.p[2] - d * uz, n = Math.hypot(px, py, pz) || 1; px /= n; py /= n; pz /= n;
+    var cx = uy * pz - uz * py, cy = uz * px - ux * pz, cz = ux * py - uy * px, c = Math.cos(h), s = Math.sin(h), xx = (q.L1 * q.L1 - q.L2 * q.L2 + l * l) / (2 * l), hh = Math.sqrt(Math.max(0, q.L1 * q.L1 - xx * xx));
+    var K = [q.a[0] + ux * xx + (px * c + cx * s) * hh, q.a[1] + uy * xx + (py * c + cy * s) * hh, q.a[2] + uz * xx + (pz * c + cz * s) * hh]; return [K, [q.a[0] + ux * l, q.a[1] + uy * l, q.a[2] + uz * l], [q.a[0] + (K[0] - q.a[0]) * 0.55, q.a[1] + (K[1] - q.a[1]) * 0.55, q.a[2] + (K[2] - q.a[2]) * 0.55]];
+  }
+  function in2(x) { var A = knie(P[0], x[0], zw === 0 ? x[2] : 0, zw === 0 ? x[3] : 0), B = knie(P[1], x[1], zw === 1 ? x[2] : 0, zw === 1 ? x[3] : 0), a = Math.max(0, 2 * rs + 0.004 - staafTussen(A[0], A[1], B[0], B[1])), b = Math.max(0, rs + ru - staafTussen(A[0], A[1], B[2], B[0])), c = Math.max(0, rs + ru - staafTussen(B[0], B[1], A[2], A[0])); return a * a + b * b + c * c; }
+  var x = [bv[0], bv[1], 0, 0], oud = x.slice(); if (Math.abs(x[0]) + Math.abs(x[1]) < 0.004 && in2(x) < 1e-7) { bv[0] = bv[1] = 0; return; }
+  function kost(x) { return 2500 * in2(x) + 0.12 * (x[0] * x[0] + x[1] * x[1]) + 25 * (x[2] * x[2] + x[3] * x[3]) + 0.2 * ((x[0] - oud[0]) * (x[0] - oud[0]) + (x[1] - oud[1]) * (x[1] - oud[1])); }
+  var k = kost(x), S = [0.12, 0.12, 0.03, 0.03], mx = 9 * dt, mv = 3.5 * dt; for (var r = 0; r < 4; r++) { for (var i = 0; i < (zw < 0 ? 2 : 4); i++) [-S[i], S[i]].forEach(function (e) { var o = x[i], n = o + e; n = i < 2 ? clamp(clamp(n, oud[i] - mx, oud[i] + mx), -0.75, 0.75) : clamp(n, -mv, mv); if (n === o) return; x[i] = n; var q = kost(x); if (q < k) k = q; else x[i] = o; }); if (r) S = S.map(function (e) { return e / 2; }); }
+  bv[0] = x[0]; bv[1] = x[1]; if (zw >= 0 && (x[2] || x[3])) { var z = doel[zw].zw; doel[zw].t.x += x[2]; doel[zw].t.z += x[3]; var o0 = T3([0, 0, 0]), ex = T3([1, 0, 0]).sub(o0), ey = T3([0, 1, 0]).sub(o0); z.bx = (z.bx || 0) + (x[2] * ex.x + x[3] * ex.z) / ex.lengthSq(); z.by = (z.by || 0) + (x[2] * ey.x + x[3] * ey.z) / ey.lengthSq(); }
+  polen.forEach(function (p, i) { if (x[i]) p.applyAxisAngle(new THREE.Vector3(doel[i].t.x - P[i].a[0], doel[i].t.y - P[i].a[1], doel[i].t.z - P[i].a[2]).normalize(), x[i]); });
+}
 function zetStappen(w, h, dt, doel, len, p, sprong) {
   var fs = w.team === 0 ? 1 : -1, th = h.kijk, s = h.s, v = h.v, naar = function (k) { return 1 - Math.exp(-dt * k); }, spel = 1 - h.wandel;
   var pl = function (x, y) { var cs = Math.cos(th), sn = Math.sin(th); return [w.x + (x * cs + y * sn) * fs * len, w.y + (y * cs - x * sn) * fs * len]; };
@@ -3799,7 +3889,7 @@ function zetStappen(w, h, dt, doel, len, p, sprong) {
       } else L = [D[i][0] + v[0] * Math.max(0, z.tr), D[i][1] + v[1] * Math.max(0, z.tr), D[i][2]];
       if (!z.L) z.L = L; else for (var j = 0; j < 3; j++) z.L[j] += (j === 2 ? draaiHoek(L[2] - z.L[2]) : L[j] - z.L[j]) * naar(24);
       u = z.u = Math.min(1, z.u + (1 - z.u) * Math.min(1, dt / Math.max(dt, tr))); var e = u * u * (3 - 2 * u); e = e * 0.7 + u * 0.3;
-      q.x = z.x + (z.L[0] - z.x) * e; q.y = z.y + (z.L[1] - z.y) * e; q.g = z.g + draaiHoek(z.L[2] - z.g) * e;
+      q.x = z.x + (z.L[0] - z.x) * e; q.y = z.y + (z.L[1] - z.y) * e; voetLangs(q, o, z, e, d, th, fs, len, naar(34)); q.g = z.g + draaiHoek(z.L[2] - z.g) * e;
       var top = lo ? hoog : 0.03 + Math.min(0.05, Math.hypot(z.L[0] - z.x, z.L[1] - z.y) * 0.12); q.z = top * len * Math.sin(Math.PI * Math.pow(u, 0.8));
       var piek = lo ? vooruit * clamp((s - 1.5) / 4, 0, 1) * 0.6 : 0; q.k = z.k * (1 - smooth01(u / 0.75)) + piek * Math.sin(Math.PI * Math.min(1, u / 0.75)) - (lo ? 0.2 * vooruit * smooth01((u - 0.6) / 0.4) : 0);
       if (u >= 0.999 || (!lo && z.tr <= 0)) { q.zw = null; q.t = 0; q.z = 0; }
@@ -3845,7 +3935,7 @@ function stilStaan(H3, w, h, now, dt) {
   if (leef && !D && now > L.doenT) { if (L.hou === 'los' && now - L.aT > 1500 && now - L.gt > 1500 && !L.stap && now > (STUDIO.nieuw || 0) + 3000) { D = L.doet = L.laatst = kies(heel ? Object.keys(GEWOON) : ['zucht'], L.laatst); L.d0 = now; u = 0; L.doenT = now + rnd(9000, 15000); } else L.doenT = now + 600; }
   var e = D ? smooth01(u / 0.25) * (1 - smooth01((u - 0.75) / 0.25)) : 0, r = D === 'racket' ? mengHouding(L.arm, ARMH.kijk, e) : L.arm.slice(), sch = 0, nek = 0; r = r.slice();
   var golf = D ? Math.sin(u * GEWOON[D] / 1000 * 2 * Math.PI * (D === 'zwaai' ? 0.95 : D === 'hiel' ? 2.1 : 1)) : 0;
-  if (vrouw) { r[2] += 0.012 * (1 - Math.min(1, r[17] * 2)); r[14] += 0.03 * (1 - r[17]); }   /* kortere armen: nooit helemaal gestrekt, anders schiet de elleboog los */
+  if (!vrouw) r[0] -= 0.008 * (1 - Math.min(1, r[17] * 2)); else { r[2] += 0.012 * (1 - Math.min(1, r[17] * 2)); r[14] += 0.03 * (1 - r[17]); r[0] -= 0.02 * (1 - Math.min(1, r[17] * 2)); r[12] += 0.024 * (1 - r[17]) * (1 - smooth01((r[14] - 0.95) / 0.12)); }   /* kortere armen: nooit helemaal gestrekt, anders schiet de elleboog los */
   if (D === 'zwaai') { r[1] += 0.1 * golf * e; r[0] += 0.02 * e; r[4] += 0.42 * golf * e; r[13] -= 0.035 * golf * e; }
   if (D === 'schouders') { sch = 0.36 * Math.sin(Math.PI * smooth01(u)); r[10] -= 0.05 * e; }
   if (D === 'nek') nek = 0.24 * Math.sin(2 * Math.PI * u) * e;
@@ -3977,10 +4067,11 @@ function neemHouding(H3, w, now, dt, live, spd) {
     been.forEach(function (k, i) { var hp = wpos(k[0]), L = (hp.distanceTo(wpos(k[1])) + wpos(k[1]).distanceTo(wpos(k[2]))) * 0.994, dx = hp.x - doel[i].t.x, dz = hp.z - doel[i].t.z, mag = Math.sqrt(Math.max(0.01, L * L - dx * dx - dz * dz)); extra = Math.max(extra, hp.y - doel[i].t.y - mag); });
     if (echt) { extra = Math.min(0.24, Math.max(0, extra)); h.ex = (h.ex || 0) + (extra - (h.ex || 0)) * naar(extra > (h.ex || 0) ? 28 : 9); extra = h.ex; }   /* zacht door de knieën, geen schokken */
     if (extra > 0) { H3.g.position.y -= extra; H3.g.updateMatrixWorld(true); }
+    var polen = been.map(function (k, i) { var gz = doel[i].gz, gk = echt ? h.kijk + draaiHoek(gz - h.kijk) * 0.6 + k[3] * 0.1 : gz * 0.8 + k[3] * 0.12; return F0.clone().multiplyScalar(Math.cos(gk)).addScaledVector(R0, Math.sin(gk)).normalize(); });
+    if (echt) beenVrij(H3, h, been, doel, polen, dt);
     been.forEach(function (k, i) {
-      var gz = doel[i].gz, gk = gz * 0.8 + k[3] * 0.12, wq = new THREE.Quaternion(), rq = new THREE.Quaternion(); k[2].getWorldQuaternion(wq);
-      if (echt) gk = h.kijk + draaiHoek(gz - h.kijk) * 0.6 + k[3] * 0.1;
-      ikArm(k[0], k[1], k[2], doel[i].t, F0.clone().multiplyScalar(Math.cos(gk)).addScaledVector(R0, Math.sin(gk)).normalize());
+      var gz = doel[i].gz, wq = new THREE.Quaternion(), rq = new THREE.Quaternion(); k[2].getWorldQuaternion(wq);
+      ikArm(k[0], k[1], k[2], doel[i].t, polen[i]);
       gq.setFromAxisAngle(Up, (fs > 0 ? Math.PI : 0) - gz); rq.copy(gq).multiply(H3.voet[i].q);
       var vas = R0.clone().multiplyScalar(Math.cos(gz)).addScaledVector(F0, -Math.sin(gz)), hiel = Math.min(1.25, Math.max(jj > 0 || doel[i].teen > 0.005 ? Math.max(Math.min(0.6, jj * 5), doel[i].teen * 5) : -1, doel[i].k || 0)); if (hiel < 0 && !(doel[i].k < 0)) hiel = 0;
       if (hiel) rq.premultiply(new THREE.Quaternion().setFromAxisAngle(vas, -hiel));
@@ -4002,11 +4093,13 @@ function neemHouding(H3, w, now, dt, live, spd) {
   asDraai(B.neck, Up, -tw * 0.45 + hfd + omkijk * 0.5); asDraai(B.head, Up, -tw * 0.45 + hfd + omkijk * 0.5); asDraai(B.neck, R, buig * 0.4); asDraai(B.head, R, buig * 0.45); asDraai(B.neck, F, -r[11] * hs * 0.7);
   if (lk) { asDraai(B.neck, F, lv.nek * hs * lk * 0.5); asDraai(B.head, F, lv.nek * hs * lk * 0.5); if (lv.sch) { asDraai(B.lSh, F, lv.sch * fs * lk); asDraai(B.rSh, F, -lv.sch * fs * lk); } }
 
+  var X = echt || STUDIO ? lijfKlaar(H3) : null;
   /* armen: bij het lopen zwaaien ze mee met de benen */
   var dom = hs > 0 ? [B.rArm, B.rFore, B.rHand] : [B.lArm, B.lFore, B.lHand], off = hs > 0 ? [B.lArm, B.lFore, B.lHand] : [B.rArm, B.rFore, B.rHand];
   h.los = (h.los || 0) + ((p > 0 || live ? 0 : loopt) - (h.los || 0)) * naar(p > 0 ? 14 : 7);   /* versie 220: van lopen naar slaan en terug zonder sprong in de arm */
   var los = echt ? h.los * (1 - smooth01(p > 0 && p < 0.7 ? p / 0.35 : 0)) : p > 0 || live ? 0 : loopt, doelW = plek(r, 0), Yr = kant(r[3], r[4], r[5]), Zr = kant(r[6], r[7], r[8]); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr.copy(F); Zr.normalize();
   if (los && dom[2]) doelW.lerp(wpos(dom[2]).addScaledVector(F, 0.03).addScaledVector(R, 0.03 * hs), los * 0.8);
+  if (X && dom[2]) doelW = racketVrij(X, doelW, Yr, BLAD[S.sport] || 0.3, p > 0 ? 1 - smooth01(1 - Math.abs(p - 0.45) / 0.2) : 1);
   var hl = (S.sport === 'tennis' ? 0.19 : S.sport === 'pickleball' ? 0.13 : 0.122) * 1.15, Fg = H3.fing && H3.fing[hs > 0 ? 'R' : 'L'], Fo = H3.fing && H3.fing[hs > 0 ? 'L' : 'R'], grip = null, fr = null, poleD = kant(r[19], r[20], r[21]);
   if (H3.fingRest) H3.fingRest.forEach(function (q) { q[0].quaternion.copy(q[1]); });          // vingers eerst in rust, dan opnieuw sluiten
   var vrij0 = off[2] ? wpos(off[2]) : null, gw = H3.gw || {}, kD = hs > 0 ? 'r' : 'l', kO = hs > 0 ? 'l' : 'r', stD = h.gD || (h.gD = { o: -schouderLaag(H3), v: 0, t: null }), stO = h.gO || (h.gO = { o: -schouderLaag(H3), v: 0, t: null }), kort = p > 0 && !live ? clamp(500 / (w.voor || 500), 1, 3) : lk ? 0.3 : 1;   /* een snelle volley: alles gaat vlugger */
@@ -4020,7 +4113,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
     var bij = w.raak && !STUDIO && p > 0.25 && p < 0.65 && Math.hypot(w.raak[0] - w.x, w.raak[1] - w.y) < 1.9 ? smooth01(1 - Math.abs(p - 0.45) / 0.2) : 0;
     if (bij > 0.01) { if (!(p > 0.47 && h.mis && h.misT === w.cT)) { var rc = !live && h.K && h.K[slagVanW(w).c]; h.mis = T3(w.raak).addScaledVector(rc ? kant(rc[3], rc[4], rc[5]).normalize() : Yr, -bl).sub(rc ? plek(rc, 0) : doelW).clampLength(0, live ? 0.45 : 0.6); h.misT = w.cT; } doelP.addScaledVector(h.mis, bij); }
     var wil = greepVoor(w, live ? 0 : p), ga = { S: wpos(dom[0]), L1: wpos(dom[0]).distanceTo(wpos(dom[1])), L2: wpos(dom[1]).distanceTo(wpos(dom[2])), P: doelP, Y: Yr, Z: Zr, pool: poleD, len: fr.len * 0.6, chir: fr.chir, k: hl / 2 - 0.045, hs: hs, N: gw[kD + 'N'],
-      R: R, F: F, O: H3.g.position.clone(), len2: len, blad: bl, piv: live ? bij : rk, g0: wil, g180: 1, vol: 1, vlug: STUDIO && p <= 0 ? 6 : live ? 45 : p > 0.12 ? 55 : 25, n: p > 0.12 ? 5 : 3, hoog: p > 0 && w.sk === "over" ? 0.3 : 0, sch: p > 0 && w.sk === "over" ? 0.95 : 1.12,
+      R: R, F: F, O: H3.g.position.clone(), len2: len, X: X, blad: bl, piv: live ? bij : rk, g0: wil, g180: 1, vol: 1, vlug: STUDIO && p <= 0 ? 6 : live ? 45 : p > 0.12 ? 55 : 25, n: p > 0.12 ? 5 : 3, hoog: p > 0 && w.sk === "over" ? 0.3 : 0, sch: p > 0 && w.sk === "over" ? 0.95 : 1.12,
       wG: live ? 0.3 : 1, wR: live ? 14 : 0.3 + 0.7 * rk, wS: live ? 14 : 0.4 + 1.6 * rk, wT: live ? 0.3 + 1.3 * bij : 0.5 + 2.5 * rk, wE: 0.4 };
     var uitk = greepZoek(stD, ga, Math.max(dt, 0.004)); Yr = uitk.Y; Zr = uitk.Z; h.gk = uitk;
     ikArm(dom[0], dom[1], dom[2], uitk.W, uitk.pool); fr = zetHand(Fg, uitk.f, uitk.n) || handFrame(Fg);
@@ -4054,6 +4147,8 @@ function neemHouding(H3, w, now, dt, live, spd) {
     if (gw[kD + 'Hand']) onderarmDraai(dom[1], dom[2], gw[kD + "Hand"], stD, dt);
   }
   var hand = grip || (dom[2] ? wpos(dom[2]).addScaledVector(Yr, 0.04) : doelW);
+  /* versie 227: waar de vrije arm niet door mag: het lichaam, de benen en de arm met het racket */
+  var been2 = X ? [[B.lUp, B.lLeg, 'UpLeg'], [B.lLeg, B.lFoot, 'Leg'], [B.rUp, B.rLeg, 'UpLeg'], [B.rLeg, B.rFoot, 'Leg']].map(function (q) { return [wpos(q[0]), wpos(q[1]), X.v[q[2]] * X.sc + 0.012]; }) : [], armD = X && dom[2] ? [[wpos(dom[0]).lerp(wpos(dom[1]), 0.3), wpos(dom[1]), X.v.Arm * X.sc - 0.008], [wpos(dom[1]), wpos(dom[2]), X.v.ForeArm * X.sc - 0.008]] : [];
   /* de vrije hand: aan de hals van het racket, de bal vast, of los in balans */
   var vd = plek(r, 12), poleO = kant(-r[22], r[23], r[24]), krom = w.cheer && h.jui ? 0.95 : 0.3, steun = r[17];
   if (h.bal) { vd = T3(h.bal).addScaledVector(Up, -0.055).addScaledVector(F, -0.075); steun = 0; }
@@ -4064,7 +4159,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
     var bereik = (wpos(off[0]).distanceTo(wpos(off[1])) + wpos(off[1]).distanceTo(wpos(off[2]))); steun *= clamp((bereik * 1.04 - wpos(off[0]).distanceTo(t2)) / 0.05, 0, 1);
     vd.lerp(t2, steun);
   } else steun = 0;
-  if (echt && !w.cheer) { var vl = vd.clone().sub(O); if (h.vl && vl.distanceTo(h.vl) > (9 + 8 * steun) * dt) vl = h.vl.clone().add(vl.sub(h.vl).setLength((9 + 8 * steun) * dt)); h.vl = vl.clone(); vd = vl.add(O); } else h.vl = null;
+  if (echt && !w.cheer) { var vl = vd.clone().sub(O), vm = ((p > 0 ? 9 : 5.5) + 8 * steun) * dt; if (h.vl && X && dom[0]) vl = omLijf(X, h.vl.clone().add(O), vd, wpos(off[0]).sub(wpos(dom[0]))).sub(O); if (h.vl && vl.distanceTo(h.vl) > vm) vl = h.vl.clone().add(vl.sub(h.vl).setLength(vm)); h.vl = vl.clone(); vd = vl.add(O); } else h.vl = null;
   if (lk > 0.5) { var vz = vd.clone().sub(O); if (h.vz) vz = h.vz.clone().lerp(vz, naar(9)); h.vz = vz.clone(); vd = vz.add(O); } else h.vz = null;   /* stilstaan: de vrije hand beweegt vloeiend */   /* de vrije hand schiet niet van de ene plek naar de andere */
   sleutelbeen(H3, kO, vd, poleO, stO, naar(p > 0 || live ? 22 : 10));
   vd = nietDicht(off, vd, kant(-0.12, 0.98, 0.15)); ikArm(off[0], off[1], off[2], vd, poleO);
@@ -4074,7 +4169,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
     if (steun > 0.02 || h.bal) { var oud = Fo.hand.quaternion.clone(); fv = h.bal ? zetHand(Fo, kant(0.2, 0.97, 0.05), Up) : zetHand(Fo, f, n); voor.copy(Fo.hand.quaternion); Fo.hand.quaternion.copy(oud).slerp(voor, h.bal ? 1 : steun); Fo.hand.updateMatrixWorld(true); krom = h.bal ? 0.35 : 0.3 + 0.3 * steun; }
     if (gw[kO + 'Hand']) {
       /* versie 220: ook hier gaat de elleboog mee als de onderarm niet verder kan; de hand zelf blijft staan */
-      var pO = elleboogBij(off, gw[kO + 'Hand'], poleO, stO, 80); pO = vloeiPool(off, vd, pO, stO, dt, kort); { var hq = new THREE.Quaternion(), pq2 = new THREE.Quaternion(); off[2].getWorldQuaternion(hq); ikArm(off[0], off[1], off[2], vd, pO); off[2].parent.getWorldQuaternion(pq2); off[2].quaternion.copy(pq2.invert().multiply(hq)); off[2].updateMatrixWorld(true); }
+      var pO = elleboogBij(off, gw[kO + 'Hand'], poleO, stO, 80); pO = vloeiPool(off, vd, pO, stO, dt, kort); if (X) { vd = vd.lerp(handVrij(X, Fo, vd, been2), 1 - smooth01((steun - 0.85) / 0.15)); if (h.vl) h.vl = vd.clone().sub(O); pO = armVrij(X, off, vd, pO, stO, dt, armD); } { var hq = new THREE.Quaternion(), pq2 = new THREE.Quaternion(); off[2].getWorldQuaternion(hq); ikArm(off[0], off[1], off[2], vd, pO); off[2].parent.getWorldQuaternion(pq2); off[2].quaternion.copy(pq2.invert().multiply(hq)); off[2].updateMatrixWorld(true); }
       polsGrens(Fo, off[1], 60); handTempo(off[2], stO, dt, 1300 * kort); onderarmDraai(off[1], off[2], gw[kO + "Hand"], stO, dt);
     }
     /* de vrije hand gaat open bij een slag, en is een losse vuist bij het lopen; nooit met een schok */

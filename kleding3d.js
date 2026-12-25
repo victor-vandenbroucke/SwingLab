@@ -72,6 +72,13 @@ function glad(D, keer, mag, kracht) {
     var U = D.P.slice(0); for (i = 0; i < D.n; i++) { var s = z[i], f = mag(D.P[i * 3], D.P[i * 3 + 1], D.P[i * 3 + 2], i) * kracht; if (f > 0 && C[s]) for (q = 0; q < 3; q++) U[i * 3 + q] += (S[s * 3 + q] / C[s] - U[i * 3 + q]) * f; } D.P = U;
   }
 }
+/* stof nooit dichter dan dicht op de huid die er vlak onder ligt, anders prikt de huid erdoor als de arm beweegt */
+function erop(D, H, van, dicht) {
+  for (var i = 0; i < D.n; i++) {
+    var x = D.P[i * 3], y = D.P[i * 3 + 1], z = D.P[i * 3 + 2]; if (y < van) continue; var s = huidBij(H, x, y, z); if (!s || Math.hypot(x - s[0], y - s[1], z - s[2]) > 0.02) continue;
+    var d = (x - s[0]) * s[3] + (y - s[1]) * s[4] + (z - s[2]) * s[5]; if (d < dicht) for (var k = 0; k < 3; k++) D.P[i * 3 + k] += s[k + 3] * (dicht - d);
+  }
+}
 /* de stof volgt dezelfde botten als de huid eronder: anders komt een bandje los als de arm zakt */
 function volg(D, H, mag) {
   for (var i = 0; i < D.n; i++) {
@@ -79,6 +86,22 @@ function volg(D, H, mag) {
     H.zoek(x, y, z, 0.04, function (j) { var d = Math.hypot(H.P[j * 3] - x, H.P[j * 3 + 1] - y, H.P[j * 3 + 2] - z), w = Math.exp(-d / 0.007); som += w; for (var k = 0; k < 4; k++) if (H.W[j * 4 + k]) b[H.B[j * 4 + k]] = (b[H.B[j * 4 + k]] || 0) + H.W[j * 4 + k] * w; });
     if (!som) continue; Object.keys(b).forEach(function (q) { b[q] = b[q] / som * f; }); for (k = 0; k < 4; k++) if (D.W[i * 4 + k]) b[D.B[i * 4 + k]] = (b[D.B[i * 4 + k]] || 0) + D.W[i * 4 + k] * (1 - f);
     var l = Object.keys(b).sort(function (p, q) { return b[q] - b[p]; }).slice(0, 4), t = 0; l.forEach(function (q) { t += b[q]; }); for (k = 0; k < 4; k++) { D.B[i * 4 + k] = l[k] == null ? 0 : +l[k]; D.W[i * 4 + k] = l[k] == null ? 0 : b[l[k]] / t; }
+  }
+  D.geo.setAttribute('skinIndex', new T.BufferAttribute(D.B, 4)); D.geo.setAttribute('skinWeight', new T.BufferAttribute(D.W, 4));
+}
+/* de verdeling over de botten uitsmeren over de buren, zodat stof en huid in een zachte bocht buigen in plaats van in een knik */
+function gladBot(D, keer, mag) {
+  var z = samen(D), I = D.I, nr = {}, bl = [], n = D.n, i, j, q, r; for (i = 0; i < n * 4; i++) if (D.W[i] && nr[D.B[i]] == null) { nr[D.B[i]] = bl.length; bl.push(D.B[i]); }
+  var m = bl.length, V = new Float32Array(n * m), f = new Float32Array(n), dr = []; for (i = 0; i < n; i++) { f[i] = z[i] === i ? mag(D.P[i * 3], D.P[i * 3 + 1], D.P[i * 3 + 2]) : 0; for (q = 0; q < 4; q++) if (D.W[i * 4 + q]) V[i * m + nr[D.B[i * 4 + q]]] += D.W[i * 4 + q]; }
+  for (i = 0; i < I.length; i += 3) for (q = 0; q < 3; q++) { var a = z[I[i + q]], b = z[I[i + (q + 1) % 3]]; if (f[a] > 0 || f[b] > 0) dr.push(a, b); }
+  for (r = 0; r < keer; r++) {
+    var S = new Float32Array(n * m), C = new Float32Array(n);
+    for (i = 0; i < dr.length; i += 2) { var a1 = dr[i], b1 = dr[i + 1]; for (j = 0; j < m; j++) { S[a1 * m + j] += V[b1 * m + j]; S[b1 * m + j] += V[a1 * m + j]; } C[a1]++; C[b1]++; }
+    for (i = 0; i < n; i++) if (f[i] > 0 && C[i]) for (j = 0; j < m; j++) V[i * m + j] += (S[i * m + j] / C[i] - V[i * m + j]) * f[i] * 0.6;
+  }
+  for (i = 0; i < n; i++) {
+    var s = z[i]; if (!(f[s] > 0)) continue; var l = []; for (j = 0; j < m; j++) if (V[s * m + j] > 0.002) l.push(j); l.sort(function (p, t) { return V[s * m + t] - V[s * m + p]; }); l = l.slice(0, 4); var tot = 0; l.forEach(function (p) { tot += V[s * m + p]; });
+    for (q = 0; q < 4; q++) { D.B[i * 4 + q] = l[q] == null ? 0 : bl[l[q]]; D.W[i * 4 + q] = l[q] == null ? 0 : V[s * m + l[q]] / tot; }
   }
   D.geo.setAttribute('skinIndex', new T.BufferAttribute(D.B, 4)); D.geo.setAttribute('skinWeight', new T.BufferAttribute(D.W, 4));
 }
@@ -100,25 +123,211 @@ K.meet = function (M) {
     if (!sk) sk = o.skeleton; var d = lees(o); (k.D[nm] || (k.D[nm] = [])).push(d);
   });
   sk.bones.forEach(function (b, j) { var n = kort(b); k.nr[n] = j; k.inv[n] = sk.boneInverses[j]; k.bot[n] = new T.Vector3().setFromMatrixPosition(sk.boneInverses[j].clone().invert()); });
-  var H = k.huid = k.D.Skin[0], b = k.bot; H.zoek = rooster(H.P, H.n);
+  var H = k.huid = k.D.Skin[0], b = k.bot; nekschuin(k); if (!window.GEENSLB) { schoudergordel(k); gladBot(H, 8, gordel); } H.zoek = rooster(H.P, H.n);
+  function gordel(x, y) { x = Math.abs(x); return trap(b.LeftArm.y - 0.2, b.LeftArm.y - 0.12, y) * trap(0.02, 0.06, x) * (1 - trap(b.LeftArm.x + 0.03, b.LeftArm.x + 0.07, x)) * (1 - trap(b.Neck.y - 0.05, b.Neck.y, y)); }   /* tussen nek en schouderkop, voor en achter */
   function elk(re, f) { Object.keys(k.D).forEach(function (n) { if (re.test(n)) k.D[n].forEach(f); }); }
   /* pasvorm: dichter bij de schouder, bandjes en tailleband tegen het lichaam */
   var S = b.LeftArm, vr = M.g === 'v';
+  /* 1 = vlak bij de ander (huid of stof), dan bewegen ze precies samen; verder weg steeds minder */
+  function bij(A, van, br) { return function (x, y, z) { if (y < van || Math.abs(x) > br) return 0; var d = 1; A.zoek(x, y, z, 0.035, function (j) { var e = Math.hypot(A.P[j * 3] - x, A.P[j * 3 + 1] - y, A.P[j * 3 + 2] - z); if (e < d) d = e; }); return 1 - trap(0.012, 0.034, d); }; }
   function schouder(x, y) { return trap(S.y - 0.12, S.y - 0.03, y); }
+  var band = -9; elk(/short|skirt/i, function (D) { for (var i = 0; i < D.n; i++) band = Math.max(band, D.P[i * 3 + 1]); });   /* bovenkant van broek of rok */
   if (vr) {
-    elk(/tank top$/i, function (D) { for (var i = 0; i < D.n; i++) { var x = D.P[i * 3], a = Math.abs(x), g = S.x * 0.72; if (a > g) D.P[i * 3] = Math.sign(x) * (a - (a - g) * 0.62 * trap(S.y - 0.09, S.y - 0.01, D.P[i * 3 + 1])); } strak(D, H, function (x, y, z) { var f = trap(S.y - 0.13, S.y - 0.05, y); return f > 0 ? 0.05 + (0.0065 - 0.05) * f : 0.05; }, 0.0045); glad(D, 2, function (x, y) { return schouder(x, y) * 0.8; }); volg(D, H, schouder); schrijf(D); });
+    elk(/tank top$/i, function (D) { for (var i = 0; i < D.n; i++) { var x = D.P[i * 3], a = Math.abs(x), g = S.x * 0.72; if (a > g) D.P[i * 3] = Math.sign(x) * (a - (a - g) * 0.62 * trap(S.y - 0.09, S.y - 0.01, D.P[i * 3 + 1])); } strak(D, H, function (x, y, z) { var f = trap(S.y - 0.13, S.y - 0.05, y); return f > 0 ? 0.05 + (0.0065 - 0.05) * f : 0.05; }, 0.0045); glad(D, 2, function (x, y) { return schouder(x, y) * 0.8; }); losShirt(D, b, b.LeftForeArm.clone().sub(S).normalize(), band, 0.7, k.bot.Spine2.y); glad(D, 6, function (x, y) { return trap(k.bot.Spine2.y - 0.06, k.bot.Spine2.y + 0.02, y) * (1 - trap(S.y - 0.13, S.y - 0.08, y)) * 0.7; }); erop(D, H, S.y - 0.17, 0.004);   /* een sporttopje spant glad over de borst */  if (window.GEENSLB) volg(D, H, schouder); else { gladBot(D, 14, gordel); volg(D, H, bij(H, S.y - 0.24, 9)); } schrijf(D); });
     elk(/mini skirt$/i, function (D) { strak(D, H, function (x, y) { return y > b.Hips.y + 0.015 ? 0.011 : null; }, 0.008); glad(D, 1, function (x, y) { return y > b.Hips.y + 0.03 ? 0.5 : 0; }); schrijf(D); });
   } else {
+    var KR = []; elk(/collar/i, function (D) { for (var z = samen(D), i = 0; i < D.n; i++) if (z[i] === i) KR.push(D.P[i * 3], D.P[i * 3 + 1], D.P[i * 3 + 2]); });   /* boordjes van hals en mouwen */
+    function tot(x, y, z, hals) { var m = 1; for (var j = 0; j < KR.length; j += 3) { if (hals && Math.abs(KR[j]) > 0.16) continue; var a = KR[j] - x, c = KR[j + 1] - y, e = KR[j + 2] - z, d = a * a + c * c + e * e; if (d < m) m = d; } return Math.sqrt(m); }
     elk(/football shirt/i, function (D) {
-      var ar = b.LeftForeArm.clone().sub(S).normalize();
-      strak(D, H, function (x, y, z) { var a = (Math.abs(x) - S.x) * ar.x + (y - S.y) * ar.y; if (y < S.y - 0.2) return null; return 0.01 + 0.03 * trap(0.03, 0.16, a) + 0.02 * trap(S.y - 0.06, S.y - 0.2, y); }, 0.005);
-      if (!/collar|cuffs/i.test(D.naam)) glad(D, 4, function (x, y) { return schouder(x, y) * 0.8; }); volg(D, H, schouder); schrijf(D);
+      var ar = b.LeftForeArm.clone().sub(S).normalize(), vrij = new Float32Array(D.n).fill(1);   /* vlak bij de kraag blijft de stof waar ze zit, anders golft de rand */
+      for (var i = 0; i < D.n; i++) vrij[i] = trap(0.012, 0.05, tot(D.P[i * 3], D.P[i * 3 + 1], D.P[i * 3 + 2]));
+      strak(D, H, function (x, y, z) { var a = (Math.abs(x) - S.x) * ar.x + (y - S.y) * ar.y; if (y < S.y - 0.2) return null; return 0.007 + 0.007 * trap(0.03, 0.16, a) + 0.02 * trap(S.y - 0.06, S.y - 0.2, y); }, 0.005);
+      /* stof spant van borst naar arm en vult de plooi bij de oksel, in plaats van elke spier te volgen */
+      if (!/collar|cuffs/i.test(D.naam)) { glad(D, 14, function (x, y, z, i) { var a = (Math.abs(x) - S.x) * ar.x + (y - S.y) * ar.y; return trap(S.y - 0.26, S.y - 0.12, y) * (1 - trap(0.08, 0.14, a)) * (1 - trap(S.y + 0.03, S.y + 0.07, y)) * vrij[i] * 0.8; }); }
+      kraagDicht(D, tot, H, b); if (!/collar|cuffs/i.test(D.naam)) { platteBorst(D, b, band); losShirt(D, b, ar, band); ribben(D, b, ar, band, 0.835); }
+      volg(D, H, schouder); if (!window.GEENSLB) gladBot(D, 16, gordel); schrijf(D);
     });
+    /* de huid onder het shirt gaat een halve centimeter naar binnen (niet aan de rand van de kraag), anders prikt ze door de stof als hij vooroverbuigt */
+    KR.length = 0; elk(/collar/i, function (D) { for (var i = 0; i < D.n; i++) if (Math.abs(D.P[i * 3]) < 0.16) KR.push(D.P[i * 3], D.P[i * 3 + 1], D.P[i * 3 + 2]); });
+    var F = k.D['Football shirt'][0], onder = rooster(F.P, F.n), weg = H.P.slice(0);
+    for (i = 0; i < H.n; i++) { var hx = H.P[i * 3], hy = H.P[i * 3 + 1], hz = H.P[i * 3 + 2], dek = 0; if (hy < S.y - 0.08 || Math.abs(hx) > 0.2) continue; onder(hx, hy, hz, 0.014, function () { dek = 1; }); if (dek) for (var q = 0, m = 0.006 * trap(0.004, 0.011, tot(hx, hy, hz)); q < 3; q++) weg[i * 3 + q] -= H.N[i * 3 + q] * m; }
+    H.P = weg; H.geo.setAttribute('position', new T.BufferAttribute(H.P, 3));
+    /* en ze beweegt daar precies mee met de stof erboven, anders komt er naast de kraag huid door als de arm hoog gaat */
+    function pak(re) { var A = { P: [], B: [], W: [] }; elk(re, function (D) { for (var i = 0; i < D.n; i++) if (D.P[i * 3 + 1] > S.y - 0.1 && Math.abs(D.P[i * 3]) < 0.24) for (var q = 0; q < 4; q++) { if (q < 3) A.P.push(D.P[i * 3 + q]); A.B.push(D.B[i * 4 + q]); A.W.push(D.W[i * 4 + q]); } }); A.zoek = rooster(A.P, A.P.length / 3); return A; }
+    if (!window.GEENSLB) { var A = pak(/football shirt$/i); elk(/collar/i, function (D) { volg(D, A, bij(A, S.y - 0.08, 0.17)); }); A = pak(/football shirt/i); volg(H, A, bij(A, S.y - 0.08, 0.22)); }
   }
+  if (!window.GEENROL) rolBotten(k, M);
   schoenen(k); elk(/sneaker leather/i, schrijf);
   k.shirt = k.D['Football shirt'] || k.D['Tank top']; k.hem = 9; k.top = -9; k.shirt.forEach(function (D) { for (i = 0; i < D.n; i++) { k.hem = Math.min(k.hem, D.P[i * 3 + 1]); k.top = Math.max(k.top, D.P[i * 3 + 1]); } });
-  hoofd(k); return k;
+  hoofd(k); vorm(k); return k;
 };
+/* versie 227 (vraag van Victor: niets mag door het lijf gaan): hoe ver komt het lichaam met zijn kleren, per hoogte (2,5 cm) en per richting (24)? En hoe dik zijn armen en benen?
+   Het spel houdt daarmee handen, ellebogen en racket buiten het lichaam (lijfDiep in spel.js) */
+function vorm(k) {
+  var NS = 24, st = 0.025, b = k.bot, wat = [], lijf = {}, kop = {}, led = { Arm: [], ForeArm: [], UpLeg: [], Leg: [] }, uit = k.vorm = { NS: NS, st: st, y: [b.Hips.y, b.Spine.y, b.Spine1.y, b.Spine2.y, b.Neck.y] };
+  Object.keys(k.nr).forEach(function (n) { wat[k.nr[n]] = /^Head|Jaw|Eye|Tongue/i.test(n) ? 1 : /ForeArm$/.test(n) ? 3 : /Arm$/.test(n) ? 2 : /Hand/.test(n) ? 4 : /UpLeg$/.test(n) ? 5 : /Leg$/.test(n) ? 6 : 0; });
+  function doe(D, stof) {
+    for (var i = 0; i < D.n; i++) {
+      var g = [0, 0, 0, 0, 0, 0, 0], x = D.P[i * 3], y = D.P[i * 3 + 1], z = D.P[i * 3 + 2], q; for (q = 0; q < 4; q++) g[wat[D.B[i * 4 + q]] || 0] += D.W[i * 4 + q];
+      var r = Math.round(y / st); if (g[1] > 0.5) (kop[r] = kop[r] || []).push(x, z); else if (g[2] + g[3] + g[4] < 0.3 && y > b.LeftUpLeg.y - 0.04 && y < b.Neck.y + 0.03) (lijf[r] = lijf[r] || []).push(x, z);
+      q = g[2] > 0.5 ? 'Arm' : g[3] > 0.5 ? 'ForeArm' : g[5] > 0.5 && !stof ? 'UpLeg' : g[6] > 0.5 ? 'Leg' : 0; if (!q) continue;
+      var zij = x > 0 ? 'Left' : 'Right', A = b[zij + q], B = b[zij + (q === 'Arm' ? 'ForeArm' : q === 'ForeArm' ? 'Hand' : q === 'UpLeg' ? 'Leg' : 'Foot')], ux = B.x - A.x, uy = B.y - A.y, uz = B.z - A.z, t = ((x - A.x) * ux + (y - A.y) * uy + (z - A.z) * uz) / (ux * ux + uy * uy + uz * uz);
+      if (t > 0.3 && t < 0.95) led[q].push(Math.hypot(x - A.x - t * ux, y - A.y - t * uy, z - A.z - t * uz));
+    }
+  }
+  Object.keys(k.D).forEach(function (n) { if (/hair|buzz|afro|braid|corn|mohawk|eye|sneaker|sole|sock/i.test(n)) return; k.D[n].forEach(function (D) { doe(D, /short|skirt/i.test(n)); }); });
+  function maak(P) {
+    var rij = [];
+    Object.keys(P).forEach(function (r) {
+      var L = P[r], z0 = 9, z1 = -9, i, h = new Float32Array(NS + 1); if (L.length < 12) return; for (i = 1; i < L.length; i += 2) { z0 = Math.min(z0, L[i]); z1 = Math.max(z1, L[i]); } h.z = (z0 + z1) / 2; h.max = 0;
+      for (i = 0; i < L.length; i += 2) { var a = Math.floor((Math.atan2(L[i + 1] - h.z, L[i]) / (2 * Math.PI) + 1) * NS) % NS, d = Math.hypot(L[i], L[i + 1] - h.z); if (d > h[a]) h[a] = d; if (d > h.max) h.max = d; }
+      for (i = 0; i < NS; i++) if (!h[i]) for (d = 1; d < NS / 2; d++) { var p = h[(i + d) % NS], q = h[(i + NS - d) % NS]; if (p && q) { h[i] = Math.min(p, q); break; } }
+      h[NS] = h[0]; rij[r] = h;
+    }); return rij;
+  }
+  uit.lijf = maak(lijf); uit.kop = maak(kop); Object.keys(led).forEach(function (n) { var l = led[n].sort(function (p, q) { return p - q; }); uit[n] = l.length ? l[Math.floor(l.length * 0.6)] : 0.04; });
+}
+/* versie 227, vraag van Victor (het T-shirt maakt de schouders mee slecht): het shirt van het model heeft een wijde hals en plakt aan elke spier.
+   De hals gaat dichter naar de nek, over de huid die daar ligt; op andere plaatsen heeft het model onder het shirt geen huid */
+function kraagDicht(D, tot, H, b) {
+  var P = D.P, S = b.LeftArm, rib = /collar/i.test(D.naam) ? 0.002 : 0;   /* het boordje ligt boven op de stof */
+  for (var i = 0; i < D.n; i++) {
+    var x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (Math.abs(x) > 0.22 || y < S.y - 0.08) continue;
+    var f = 1 - trap(0.004, 0.08, tot(x, y, z, true)), zij = klem(Math.abs(x) / 0.112, 0, 1), voor = trap(-0.16, -0.1, z); if (f < 0.01) continue; zij *= zij;
+    P[i * 3] = x * (1 - 0.22 * f); P[i * 3 + 1] = y + f * (0.022 * zij + (1 - zij) * (0.016 * voor + 0.012 * (1 - voor)));
+    if (f > 0.45) { var s = huidBij(H, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (s && Math.hypot(P[i * 3] - s[0], P[i * 3 + 1] - s[1], P[i * 3 + 2] - s[2]) < 0.035) { var d = (P[i * 3] - s[0]) * s[3] + (P[i * 3 + 1] - s[1]) * s[4] + (P[i * 3 + 2] - s[2]) * s[5], e = (d > 0.0035 + rib ? 0.0035 + rib - d : d < 0.002 + rib ? 0.002 + rib - d : 0) * trap(0.45, 0.8, f); for (var k = 0; k < 3; k++) P[i * 3 + k] += s[k + 3] * e; } }
+  }
+}
+/* vraag van Victor: de borstkas van de man was te bol en leek op die van een vrouw. Het model is bovenaan hol en steekt onderaan uit; nu loopt de voorkant in een vlakke lijn van de hals naar de buik.
+   BORST = hoe ver elke hoogte (meter onder de schouder) naar voren komt: 0 = zoals aan de hals, 1 = zoals de buik */
+var BORST = [[-0.03, 0], [0, 0.25], [0.03, 0.48], [0.06, 0.7], [0.09, 0.87], [0.12, 0.99], [0.15, 1.06], [0.18, 1.1], [0.21, 1.1], [0.24, 1.08], [0.27, 1.05], [0.33, 1]];
+function platteBorst(D, b, band) {
+  var P = D.P, S = b.LeftArm, zK = -9, zB = -9, i;
+  for (i = 0; i < D.n; i++) if (Math.abs(P[i * 3]) < 0.03) { var y = P[i * 3 + 1], z = P[i * 3 + 2]; if (Math.abs(y - S.y - 0.03) < 0.012) zK = Math.max(zK, z); if (Math.abs(y - band - 0.04) < 0.015) zB = Math.max(zB, z); }
+  if (zK < -1 || zB < -1) return;
+  function lijn(o) { for (var j = 1; j < BORST.length; j++) if (o <= BORST[j][0]) { var A = BORST[j - 1], B = BORST[j], u = klem((o - A[0]) / (B[0] - A[0]), 0, 1); return A[1] + (B[1] - A[1]) * u; } return 1; }
+  function mag(x, y, z) { return trap(band + 0.03, band + 0.1, y) * (1 - trap(S.y - 0.01, S.y + 0.03, y)) * (1 - trap(0.115, 0.175, Math.abs(x))) * trap(-0.125, -0.095, z); }
+  for (i = 0; i < D.n; i++) {
+    var a = Math.abs(P[i * 3]), f = mag(a, P[i * 3 + 1], P[i * 3 + 2]); if (f < 0.01) continue; var opzij = Math.max(0, a - 0.045), doel = zK + (zB - zK) * lijn(S.y - P[i * 3 + 1]) - opzij * opzij * 2.1;
+    P[i * 3 + 2] += (doel - P[i * 3 + 2]) * f * 0.9;
+  }
+  glad(D, 5, function (x, y, z) { return mag(x, y, z) * 0.6; });
+}
+/* stof valt van de borst en de schouderbladen recht naar beneden en overbrugt holtes (omhullende per hoogte); aan de broek wordt ze weer smal, want het shirt zit erin */
+function losShirt(D, b, ar, band, kracht, glans) {
+  var P = D.P, S = b.LeftArm, wg, nH = 72, nY = 44, y0 = 9, y1 = S.y + 0.01, cz = b.Spine2.z - 0.01, R = [], i, j, k, tau = Math.PI * 2;
+  for (i = 0; i < D.n; i++) y0 = Math.min(y0, P[i * 3 + 1]); var st = (y1 - y0) / (nY - 1);
+  function romp(x, y) { var a = Math.abs(x) - S.x, c = y - S.y; return trap(0.066, 0.1, -(c * ar.x - a * ar.y)); }   /* 1 = romp, 0 = mouw */
+  for (j = 0; j < nY; j++) R.push(new Float32Array(nH));
+  for (i = 0; i < D.I.length; i += 3) for (k = 0; k < 7; k++) {   /* ook punten midden op de driehoeken, anders blijven er vakjes leeg */
+    var w = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [.5, .5, 0], [0, .5, .5], [.5, 0, .5], [.34, .33, .33]][k], a = D.I[i] * 3, c = D.I[i + 1] * 3, e = D.I[i + 2] * 3, x = P[a] * w[0] + P[c] * w[1] + P[e] * w[2], y = P[a + 1] * w[0] + P[c + 1] * w[1] + P[e + 1] * w[2], z = P[a + 2] * w[0] + P[c + 2] * w[1] + P[e + 2] * w[2];
+    if (y > y1 || romp(x, y) < 0.5) continue; var h = Math.round((Math.atan2(x, z - cz) / tau + 1) * nH) % nH; j = Math.round((y - y0) / st); if (j >= 0 && j < nY) R[j][h] = Math.max(R[j][h], Math.hypot(x, z - cz));
+  }
+  var L = R.map(function (r) { return r.slice(0); });
+  for (j = nY - 2; j >= 0; j--) for (i = 0; i < nH; i++) L[j][i] = Math.max(L[j][i], L[j + 1][i] - st * 0.16);
+  L = L.map(function (r) {   /* omhullende van een rij */
+    var p = [], u = [], uit = new Float32Array(nH), i; for (i = 0; i < nH; i++) if (r[i] > 0) p.push([Math.sin(i / nH * tau) * r[i], Math.cos(i / nH * tau) * r[i]]); if (p.length < 6) return r;
+    p.sort(function (m, n) { return m[0] - n[0] || m[1] - n[1]; }); function kr(o, m, n) { return (m[0] - o[0]) * (n[1] - o[1]) - (m[1] - o[1]) * (n[0] - o[0]); }
+    function helft(l) { var o = []; l.forEach(function (q) { while (o.length > 1 && kr(o[o.length - 2], o[o.length - 1], q) <= 0) o.pop(); o.push(q); }); o.pop(); return o; } u = helft(p).concat(helft(p.slice(0).reverse()));
+    for (i = 0; i < nH; i++) { var dx = Math.sin(i / nH * tau), dz = Math.cos(i / nH * tau), m = 9; for (var q = 0; q < u.length; q++) { var A = u[q], B = u[(q + 1) % u.length], nx = B[1] - A[1], nz = A[0] - B[0], n = nx * dx + nz * dz; if (n > 1e-9) m = Math.min(m, (nx * A[0] + nz * A[1]) / n); } uit[i] = m < 9 ? m : r[i]; }
+    return uit;
+  });
+  for (k = 0; k < 3; k++) L = L.map(function (r, j) { return r.map(function (v, i) { var o = L[Math.max(0, j - 1)][i], n = L[Math.min(nY - 1, j + 1)][i]; return (v * 2 + r[(i + 1) % nH] + r[(i + nH - 1) % nH] + (o || v) + (n || v)) / 6; }); });
+  if (glans) {   /* een sporttopje spant glad over de borst: de voorkant volgt een sterk vervaagde versie van dezelfde vorm (op het raster, want de punten van het model liggen er niet even dicht) */
+    var G = L; for (k = 0; k < 16; k++) G = G.map(function (r, j) { return r.map(function (v, i) { return (v * 2 + r[(i + 1) % nH] + r[(i + nH - 1) % nH] + G[Math.max(0, j - 1)][i] + G[Math.min(nY - 1, j + 1)][i]) / 6; }); });
+    L = L.map(function (r, j) { var y = y0 + j * st, w = trap(glans - 0.04, glans + 0.04, y) * (1 - trap(S.y - 0.09, S.y - 0.05, y)); return r.map(function (v, i) { var h = Math.min(i, nH - i) / nH * 360; return v + (G[j][i] - v) * w * (1 - trap(52, 74, h)); }); });
+  }
+  for (i = 0; i < D.n; i++) {
+    x = P[i * 3]; y = P[i * 3 + 1]; z = P[i * 3 + 2] - cz;
+    if (glans) { var hv = Math.abs(Math.atan2(x, z)) / tau * 360, wg = trap(glans - 0.04, glans + 0.04, y) * (1 - trap(S.y - 0.09, S.y - 0.05, y)) * (1 - trap(52, 74, hv)); } else wg = 0;
+    var f = romp(x, y) * trap(band + 0.002, band + 0.07, y) * (1 - trap(S.y - 0.1, S.y - 0.005, y)); if (f < 0.01) continue;
+    var hh = (Math.atan2(x, z) / tau + 1) * nH, h0 = Math.floor(hh), u = hh - h0, jj = klem((y - y0) / st, 0, nY - 1.001), j0 = Math.floor(jj), v = jj - j0, r = Math.hypot(x, z), doel = (L[j0][h0 % nH] * (1 - u) + L[j0][(h0 + 1) % nH] * u) * (1 - v) + (L[j0 + 1][h0 % nH] * (1 - u) + L[j0 + 1][(h0 + 1) % nH] * u) * v;
+    var g = 1 + (doel > r ? (doel - r) * f * (kracht || 0.85) : (doel - r) * f * wg) / r; P[i * 3] = x * g; P[i * 3 + 2] = cz + z * g;
+  }
+}
+/* vraag van Victor: de vlakken onder de oksels leken niet op een mens. Het shirt liep daar in een punt tot in de arm, met rechte schuine vlakken naar voren en een knik boven de broek.
+   Een ribbenkast is rond: elke hoogte wordt een afgeronde ellips die van de broek tot de oksel gelijkmatig breder wordt en net tegen de arm stopt. Voor- en achterkant blijven staan */
+function ribben(D, b, ar, band, breed) {
+  var P = D.P, S = b.LeftArm, nY = 40, st = (S.y - band) / (nY - 1), V = [], A = [], i, j, W0 = 0, W1 = S.x * breed;
+  function romp(x, y) { var a = Math.abs(x) - S.x, c = y - S.y; return trap(0.062, 0.088, -(c * ar.x - a * ar.y)); }
+  for (j = 0; j < nY; j++) { V.push(-9); A.push(9); }
+  for (i = 0; i < D.n; i++) {
+    var a = Math.abs(P[i * 3]), y = P[i * 3 + 1], z = P[i * 3 + 2]; if (y > band - 0.004 && y < band + 0.028) W0 = Math.max(W0, a); if (a > 0.05) continue;
+    for (j = Math.max(0, Math.floor((y - band - 0.02) / st)); j <= Math.min(nY - 1, Math.ceil((y - band + 0.02) / st)); j++) { V[j] = Math.max(V[j], z); A[j] = Math.min(A[j], z); }
+  }
+  if (!W0) return; for (j = 1; j < nY; j++) { if (V[j] < -8) V[j] = V[j - 1]; if (A[j] > 8) A[j] = A[j - 1]; }
+  for (i = 0; i < D.n; i++) {
+    var x = P[i * 3]; y = P[i * 3 + 1]; z = P[i * 3 + 2]; var f = romp(x, y) * trap(band, band + 0.05, y) * (1 - trap(S.y - 0.1, S.y - 0.02, y)); if (f < 0.01) continue;
+    var q = klem((y - band) / st, 0, nY - 1.001), v = V[Math.floor(q)], h = A[Math.floor(q)], c = (v + h) / 2, d = (v - h) / 2, W = W0 + (W1 - W0) * klem((y - band) / (S.y - 0.1 - band), 0, 1), dx = Math.abs(x) / W, dz = Math.abs(z - c) / d, r = Math.pow(Math.pow(dx, 2.3) + Math.pow(dz, 2.3), 1 / 2.3);
+    if (r < 0.2) continue; f *= trap(0.3, 0.62, dx / r) * 0.95; P[i * 3] = x + (x / r - x) * f; P[i * 3 + 2] = z + (c + (z - c) / r - z) * f;
+  }
+  glad(D, 4, function (x, y) { return romp(x, y) * trap(band + 0.02, band + 0.07, y) * trap(0.08, 0.13, Math.abs(x)) * (1 - trap(S.y - 0.06, S.y, y)) * 0.7; });
+}
+/* de lijn van nek naar schouder: huid en stof zakken samen (onder de kraag zit geen huid, dus nooit alleen de stof), zodat ze schuin aflopen in plaats van opgetrokken te staan */
+K.SCHOUDER = { m: { nek: 0.024, in: 0 }, v: { nek: 0.007, in: 0.024 } };
+function nekschuin(k) {
+  var V = K.SCHOUDER[k.g === 'v' ? 'v' : 'm'], S = k.bot.LeftArm, N = k.bot.Neck, z = V.nek; if (!z) return;
+  var kop = {}; Object.keys(k.nr).forEach(function (n) { if (/^head|jaw|eye|tongue/i.test(n)) kop[k.nr[n]] = 1; });   /* wat bij het hoofd hoort blijft staan, anders zakt de kin mee */
+  Object.keys(k.D).forEach(function (n) { if (/hair|eye|sneaker|short|skirt/i.test(n)) return; k.D[n].forEach(function (D) {
+    var P = D.P, raak = false; for (var i = 0; i < D.n; i++) { var a = Math.abs(P[i * 3]), y = P[i * 3 + 1], f = (1 - trap(S.x * 0.65, S.x * 1.08, a)) * trap(S.y - 0.07, S.y + 0.02, y) * (1 - trap(N.y + 0.03, N.y + 0.08, y)), hw = 0; if (f <= 0.001) continue; for (var q = 0; q < 4; q++) if (kop[D.B[i * 4 + q]]) hw += D.W[i * 4 + q]; f *= 1 - trap(0, 0.6, hw); if (f > 0.001) { P[i * 3 + 1] = y - z * f; raak = true; } }
+    if (raak) { D.zelfde = null; schrijf(D); }
+  }); });
+}
+/* gezien door Victor: het leek alsof er geen sleutelbeen was. Het zit wel in het skelet, maar huid en stof volgden het maar voor 10 tot 17 %: de arm trok alles mee tot bijna aan de nek, daarom boog de schouder raar.
+   Nu hangt alles tussen nek en schouderkop aan het sleutelbeen, en begint de arm pas aan de schouderkop. De borstspier en de oksel (onder het gewricht) blijven met de arm meegaan */
+function schoudergordel(k) {
+  var S = k.bot.LeftArm, C = k.bot.LeftShoulder, N = k.bot.Neck, ar = k.bot.LeftForeArm.clone().sub(S).normalize(), len = S.x - C.x;
+  Object.keys(k.D).forEach(function (n) { if (/hair|eye|sneaker|short|skirt/i.test(n)) return; k.D[n].forEach(function (D) {
+    var raak = false;
+    for (var i = 0; i < D.n; i++) {
+      var x = D.P[i * 3], a = Math.abs(x), y = D.P[i * 3 + 1]; if (y < S.y - 0.2 || a < C.x || a > S.x + 0.12) continue; var zij = x > 0 ? 'Left' : 'Right', nA = k.nr[zij + 'Arm'], nS = k.nr[zij + 'Shoulder'], b = {}, som = 0, q;
+      for (q = 0; q < 4; q++) if (D.W[i * 4 + q]) { b[D.B[i * 4 + q]] = (b[D.B[i * 4 + q]] || 0) + D.W[i * 4 + q]; som += D.W[i * 4 + q]; } if (!som) continue;
+      var t = (a - S.x) * ar.x + (y - S.y) * ar.y, wA = (b[nA] || 0) / som * trap(-0.12, 0.01, t), g = 0.85 * trap(0.12, 0.72, (a - C.x) / len) * trap(S.y - 0.19, S.y - 0.06, y) * (1 - trap(N.y - 0.045, N.y + 0.01, y)), rest = 0, wS = (b[nS] || 0) / som;
+      Object.keys(b).forEach(function (j) { if (+j !== nA && +j !== nS) rest += b[j]; }); var R = 1 - wA, nw = Math.min(R, Math.max(wS, R * g)); if (rest <= 0 && nw < R) nw = R;
+      Object.keys(b).forEach(function (j) { if (+j !== nA && +j !== nS) b[j] = rest ? b[j] / rest * (R - nw) : 0; }); b[nA] = wA; b[nS] = nw;
+      var l = Object.keys(b).filter(function (j) { return b[j] > 0.001; }).sort(function (p, r) { return b[r] - b[p]; }).slice(0, 4), tot = 0; l.forEach(function (j) { tot += b[j]; }); for (q = 0; q < 4; q++) { D.B[i * 4 + q] = l[q] == null ? 0 : +l[q]; D.W[i * 4 + q] = l[q] == null ? 0 : b[l[q]] / tot; } raak = true;
+    }
+    if (raak) { D.geo.setAttribute('skinIndex', new T.BufferAttribute(D.B, 4)); D.geo.setAttribute('skinWeight', new T.BufferAttribute(D.W, 4)); }
+  }); });
+}
+/* gezien door Victor (opslag, arm omhoog): het leek alsof de arm van het lijf gedraaid was. Een bovenarm draait om zijn eigen as, en al die draai zat precies in het gewricht: de schouder werd dichtgeknepen als een snoeppapiertje.
+   In een echt lichaam draait de spier geleidelijk mee. Daarom krijgt elke arm twee hulpbotten naast de bovenarm: het eerste wijst even ver mee maar draait niet om de as (de schouderkop), het tweede draait half mee (midden van de bovenarm).
+   Ze zetten zichzelf goed telkens als het model bijgewerkt wordt, dus niets anders hoeft ze te kennen. De naam eindigt op Arm, zodat alles wat naar armen zoekt ze meetelt */
+function rolZet(b) {
+  var d = b.userData.rol, A = b.arm; if (!A) { if (!d || !b.parent) return; A = b.arm = b.parent.children.filter(function (c) { return c.name === d.arm; })[0]; if (!A) return; b.r = { u: new T.Vector3().fromArray(d.u), L: new T.Vector3().fromArray(d.L), h: new T.Quaternion().fromArray(d.h), v: new T.Vector3(), q: new T.Quaternion() }; }
+  var r = b.r; b.position.copy(A.position); b.scale.copy(A.scale); r.v.copy(r.u).applyQuaternion(A.quaternion); b.quaternion.setFromUnitVectors(r.L, r.v).multiply(r.h); if (!d.deel) return;
+  /* zoveel draait de arm nog om zijn as. Voorbij 110 graden loopt het deel weer terug naar 0, anders klapt het bij 180 graden plots naar de andere kant */
+  r.q.copy(b.quaternion).invert().multiply(A.quaternion); var t = 2 * Math.atan2(r.q.x * r.u.x + r.q.y * r.u.y + r.q.z * r.u.z, r.q.w); t -= Math.round(t / 6.2832) * 6.2832;
+  var a = Math.abs(t); b.quaternion.multiply(r.q.setFromAxisAngle(r.u, Math.sign(t) * d.deel * (a < 1.92 ? a : 1.92 * Math.max(0, 3.1416 - a) / 1.2216)));
+}
+function rolBotten(k, M) {
+  if (!K.Rol) K.Rol = class extends T.Bone { updateMatrixWorld(f) { rolZet(this); super.updateMatrixWorld(f); } };
+  var sks = [], nieuw = {}; M.gltf.scene.traverse(function (o) { if (o.isSkinnedMesh && sks.indexOf(o.skeleton) < 0) sks.push(o.skeleton); });
+  ['Left', 'Right'].forEach(function (zij) {
+    var W = function (n) { return k.inv[zij + n].clone().invert(); }, qp = new T.Quaternion(), qa = new T.Quaternion(), p = new T.Vector3(), sc = new T.Vector3(); W('Shoulder').decompose(p, qp, sc); W('Arm').decompose(p, qa, sc);
+    var q0 = qp.clone().invert().multiply(qa), u = k.bot[zij + 'ForeArm'].clone().applyMatrix4(k.inv[zij + 'Arm']).normalize(), L = v3(zij === 'Left' ? 1 : -1, -1, 0.5).applyQuaternion(qp.invert()).normalize(), h = new T.Quaternion().setFromUnitVectors(u.clone().applyQuaternion(q0), L).multiply(q0);
+    sks.forEach(function (sk) {
+      var A = sk.bones.filter(function (b) { return kort(b) === zij + 'Arm'; })[0]; if (!A) return;
+      [0, 0.5].forEach(function (deel, j) {
+        var naam = zij + 'Rol' + j + 'Arm', b = nieuw[A.uuid + naam]; if (!b) { b = nieuw[A.uuid + naam] = new K.Rol(); b.name = A.name.replace(zij + 'Arm', naam); b.userData.rol = { arm: A.name, deel: deel, u: u.toArray(), L: L.toArray(), h: h.toArray() }; A.parent.add(b); }
+        k.nr[naam] = sk.bones.length; sk.bones.push(b); sk.boneInverses.push(sk.boneInverses[sk.bones.indexOf(A)].clone());
+      });
+      sk.init(); if (sk.boneTexture) { sk.boneTexture.dispose(); sk.boneTexture = null; }
+    });
+  });
+  M.gltf.scene.updateMatrixWorld(true);
+  var S = k.bot.LeftArm, ar = k.bot.LeftForeArm.clone().sub(S), len = ar.length(); ar.divideScalar(len);
+  Object.keys(k.D).forEach(function (n) { if (/hair|eye|sneaker|short|skirt/i.test(n)) return; k.D[n].forEach(function (D) {
+    var raak = false;
+    for (var i = 0; i < D.n; i++) {
+      var zij = D.P[i * 3] > 0 ? 'Left' : 'Right', nA = k.nr[zij + 'Arm'], b = {}, w = 0, q; for (q = 0; q < 4; q++) if (D.W[i * 4 + q]) { b[D.B[i * 4 + q]] = (b[D.B[i * 4 + q]] || 0) + D.W[i * 4 + q]; } w = b[nA]; if (!w) continue;
+      var r = klem((((Math.abs(D.P[i * 3]) - S.x) * ar.x + (D.P[i * 3 + 1] - S.y) * ar.y + (D.P[i * 3 + 2] - S.z) * ar.z) / len - 0.12) / 0.73, 0, 1); if (r >= 1) continue; delete b[nA];
+      if (r < 0.5) b[k.nr[zij + 'Rol0Arm']] = w * (1 - 2 * r); else b[nA] = w * (2 * r - 1); b[k.nr[zij + 'Rol1Arm']] = w * (r < 0.5 ? 2 * r : 2 - 2 * r);
+      var l = Object.keys(b).filter(function (j) { return b[j] > 0.001; }).sort(function (p, t) { return b[t] - b[p]; }).slice(0, 4), tot = 0; l.forEach(function (j) { tot += b[j]; }); for (q = 0; q < 4; q++) { D.B[i * 4 + q] = l[q] == null ? 0 : +l[q]; D.W[i * 4 + q] = l[q] == null ? 0 : b[l[q]] / tot; } raak = true;
+    }
+    if (raak) { D.geo.setAttribute('skinIndex', new T.BufferAttribute(D.B, 4)); D.geo.setAttribute('skinWeight', new T.BufferAttribute(D.W, 4)); }
+  }); });
+}
 /* schoenen: een ronde neus in plaats van een punt, en een echte tussenzool (die van het model zat in de schoen verstopt) */
 function schoenen(k) {
   var L = k.D['Sneaker leather']; k.zolen = { zool: [], onder: [] };
@@ -234,7 +443,7 @@ function velGeo(q, uv) {
 /* bandje rond een arm of been: de rand krijgt een omslag zodat je dikte ziet */
 function langs(a, b) { var d = b.clone().sub(a), l = d.length(); d.divideScalar(l); return function (x, y, z) { return ((x - a.x) * d.x + (y - a.y) * d.y + (z - a.z) * d.z) / l; }; }
 function omArm(k, zij, a, b, t0, t1, dik) {
-  var A = k.bot[zij + a], B = k.bot[zij + b], f = langs(A, B), l = A.distanceTo(B), s = zij === 'Left' ? 1 : -1, mg = new Set(); [a, b].concat(/Arm|Hand|Shoulder/.test(a) ? ['Hand', 'ForeArm', 'Arm', 'Shoulder'] : ['Foot', 'Leg', 'ToeBase', 'UpLeg']).forEach(function (n) { if (k.nr[zij + n] != null) mg.add(k.nr[zij + n]); });
+  var A = k.bot[zij + a], B = k.bot[zij + b], f = langs(A, B), l = A.distanceTo(B), s = zij === 'Left' ? 1 : -1, mg = new Set(); [a, b].concat(/Arm|Hand|Shoulder/.test(a) ? ['Hand', 'ForeArm', 'Arm', 'Shoulder', 'Rol0Arm', 'Rol1Arm'] : ['Foot', 'Leg', 'ToeBase', 'UpLeg']).forEach(function (n) { if (k.nr[zij + n] != null) mg.add(k.nr[zij + n]); });
   var H = k.huid; function hoort(i) { var w = 0; for (var j = 0; j < 4; j++) if (mg.has(H.B[i * 4 + j])) w += H.W[i * 4 + j]; return w > 0.5 && H.P[i * 3] * s > 0; }
   return snijd(k, H, [function (x, y, z) { return (f(x, y, z) - t0) * l; }, function (x, y, z) { return (t1 - f(x, y, z)) * l; }], function (p) { var t = f(p.x, p.y, p.z), r = Math.min(t - t0, t1 - t) * l; return dik(t, r); }, hoort);
 }
@@ -490,7 +699,7 @@ function pols(k, id, sc) {
   return { vel: uit };
   function z0(z) { return z === 'Left' ? 1 : -1; }
 }
-function arm(k, zij, ruim) { var s = zij === 'Left' ? 1 : -1, H = k.huid, mg = {}; ['Arm', 'ForeArm', 'Hand'].concat(ruim ? ['Shoulder'] : []).forEach(function (n) { mg[k.nr[zij + n]] = 1; }); if (ruim) ['Spine1', 'Spine2', 'Neck'].forEach(function (n) { mg[k.nr[n]] = 1; }); return function (i) { var w = 0; for (var j = 0; j < 4; j++) if (mg[H.B[i * 4 + j]]) w += H.W[i * 4 + j]; return w > 0.4 && H.P[i * 3] * s > 0; }; }
+function arm(k, zij, ruim) { var s = zij === 'Left' ? 1 : -1, H = k.huid, mg = {}; ['Arm', 'ForeArm', 'Hand'].concat(ruim ? ['Shoulder'] : []).concat(k.nr.LeftRol0Arm != null ? ['Rol0Arm', 'Rol1Arm'] : []).forEach(function (n) { mg[k.nr[zij + n]] = 1; }); if (ruim) ['Spine1', 'Spine2', 'Neck'].forEach(function (n) { mg[k.nr[n]] = 1; }); return function (i) { var w = 0; for (var j = 0; j < 4; j++) if (mg[H.B[i * 4 + j]]) w += H.W[i * 4 + j]; return w > 0.4 && H.P[i * 3] * s > 0; }; }
 /* ---------- sokken ---------- */
 var SOK = { laag: [0.85, 'wit'], laagzwart: [0.85, 'zwart'], hoog: [0.60, 'wit'], hoogzwart: [0.60, 'zwart'], sport: [0.60, 'sport'], strepen: [0.57, 'wit', 'sport'], retro: [0.57, 'wit', 'retro'], knie: [0.12, 'zwart'] };
 function sokken(k, id) {

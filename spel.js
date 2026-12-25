@@ -45,10 +45,9 @@ var RACKET_SCALE = 2.5;                             // racket iets groter tekene
 var LF = { rustig: 1.25, normaal: 1.0, snel: 0.8 }; // tempo: hoe lang ballen onderweg zijn
 
 /* ---------- Toernooien en omgevingen ----------
-   Elke ronde speel je op een willekeurige locatie van de gekozen sport. Alles is zelf getekend, naar voorbeeld van echte toernooien.
-   sky: lucht (buiten) of hal (binnen), court/out: veld en vloer eromheen, stand/crowd: tribunes en publiek,
-   accent: kleur van ledborden en licht, roof: dak, deco: herkenbare details. */
-var NIGHT = START.LUCHT.NIGHT, HALL = START.LUCHT.HALL, DUSK = START.LUCHT.DUSK, DAY = START.LUCHT.DAY;
+   Elke ronde speel je op een willekeurige locatie van de gekozen sport. Alles is zelf gemaakt in 3D, naar voorbeeld van echte toernooien.
+   licht: dag, goud, avond of hal, lucht: drie kleuren van boven naar de horizon, court/out: veld en vloer eromheen, stand/crowd: tribunes en publiek,
+   accent: kleur van ledborden en licht, decor: wat er rond het veld staat (uitleg bij "velden en stadions"). */
 var CROWD = ['#2c3e66', '#5a6b8f', '#d5d6da', '#8a3a38', '#c99a62', '#3d5c4b', '#f0efea', '#8a8fa0', '#24272e', '#4a7fa8', '#b8b2a2', '#d8d0c0', '#6b3f55', '#2f6d6a', '#e2e4e8', '#c25a3c'];
 function mulberry(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hashStr(s) { var x = 2166136261; for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; }
@@ -134,10 +133,6 @@ function drawLogo(c, x, y, h, label, col, bg) {
   }
   if (label) { c.font = 'italic 800 ' + Math.round(h * 0.62) + 'px system-ui, -apple-system, Segoe UI, sans-serif'; c.textBaseline = 'alphabetic'; c.fillText(label, x + h * 0.82, y - h * 0.24); }
   return h * 0.82 + (label ? c.measureText(label).width : 0);
-}
-/* tekst of logo in perspectief op een vlak tekenen: P0 linksonder, Px rechtsonder, Py linksboven (geprojecteerd) */
-function drawOnPlane(c, P0, Px, Py, Wl, Hl, fn) {
-  c.save(); c.transform((Px.x - P0.x) / Wl, (Px.y - P0.y) / Wl, (P0.x - Py.x) / Hl, (P0.y - Py.y) / Hl, Py.x, Py.y); fn(c); c.restore();
 }
 
 
@@ -226,22 +221,6 @@ function celebrate(strength) {
   applause(Math.min(1.4, 1 * cheer.s));
 }
 /* juichende fans: armen in de lucht en opspringen */
-function drawCheer(now) {
-  var fans = envCache.fans; if (!fans || now > cheer.until || CROWD3D) return;
-  var fade = Math.min(1, (cheer.until - now) / 700);
-  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  for (var i = 0; i < fans.length; i++) {
-    var f = fans[i], ph = Math.sin(now / 110 + f.k * 1.7);
-    if (ph < -0.2) continue;
-    var jump = Math.max(0, ph) * f.s * 0.45 * fade, s = f.s;
-    ctx.fillStyle = f.c; ctx.fillRect(f.x - s * 0.45, f.y - s * 0.95 - jump, s * 0.9, s * 0.95);
-    ctx.strokeStyle = f.c; ctx.lineWidth = Math.max(1, s * 0.22);
-    ctx.beginPath(); ctx.moveTo(f.x - s * 0.4, f.y - s * 0.9 - jump); ctx.lineTo(f.x - s * 0.65, f.y - s * 1.75 - jump); ctx.moveTo(f.x + s * 0.4, f.y - s * 0.9 - jump); ctx.lineTo(f.x + s * 0.65, f.y - s * 1.75 - jump); ctx.stroke();
-    ctx.fillStyle = SKIN[f.k % SKIN.length]; ctx.fillRect(f.x - s * 0.24, f.y - s * 1.45 - jump, s * 0.48, s * 0.48);
-    if (f.k % 7 === 0) { ctx.fillStyle = ACC(); ctx.fillRect(f.x - s * 0.9, f.y - s * 2.1 - jump, s * 1.8, s * 0.45); } // sjaal of vlag in de sportkleur
-  }
-  ctx.restore();
-}
 function setAmbience() {
   if (!audio) return;
   var E = env(), level = E ? (E.crowd || 0) * (E.outdoor ? 0.05 : 0.08) : 0;
@@ -861,570 +840,11 @@ function poly(pts, fill, stroke, lw) {
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
 }
-function line(x1, y1, x2, y2, w) {
-  var a = proj(x1, y1, 0), b = proj(x2, y2, 0), E = env();
-  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-  ctx.lineWidth = Math.max(1, w * (a.s + b.s) / 2); ctx.strokeStyle = (E && E.lines) || 'rgba(255,255,255,.88)'; ctx.stroke();
-}
 
-
-/* ---------- Omgeving tekenen ----------
-   Lucht of hal, decor in de verte, tribunes met publiek, dak en lichten. Dit verandert alleen als de camera beweegt,
-   dus het wordt één keer in een apart beeld getekend en daarna hergebruikt. */
-var envCache = { cv: null, key: '' };
-function envColorAt(st, i) {
-  if (st !== 'rainbow') return st;
-  var rb = ['#c43b3b', '#e08a2a', '#e6c83a', '#3aa85a', '#2a7ad0', '#7a3ac8'];
-  return rb[i % rb.length];
-}
-function shadeHex(hex, f) {
-  var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-  return 'rgb(' + Math.round(clamp(r * f, 0, 255)) + ',' + Math.round(clamp(g * f, 0, 255)) + ',' + Math.round(clamp(b * f, 0, 255)) + ')';
-}
-function quad(c, a, b, d, e) { c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineTo(d.x, d.y); c.lineTo(e.x, e.y); c.closePath(); }
-function glow(c, x, y, r, col, a) {
-  var g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
-  c.globalAlpha = a == null ? 1 : a; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.globalAlpha = 1;
-}
-/* een schuine tribune: van (x0,y0,z0) naar (x1,y1,z1) over de breedte (dirW), met rijen publiek */
-function stand(c, E, rnd, P0, P1, W0, W1, rows, along) {
-  for (var r = 0; r < rows; r++) {
-    var f0 = r / rows, f1 = (r + 1) / rows;
-    var a = [P0[0] + (P1[0] - P0[0]) * f0, P0[1] + (P1[1] - P0[1]) * f0, P0[2] + (P1[2] - P0[2]) * f0];
-    var b = [P0[0] + (P1[0] - P0[0]) * f1, P0[1] + (P1[1] - P0[1]) * f1, P0[2] + (P1[2] - P0[2]) * f1];
-    var A0 = proj(a[0] + W0[0], a[1] + W0[1], a[2]), A1 = proj(a[0] + W1[0], a[1] + W1[1], a[2]);
-    var B0 = proj(b[0] + W0[0], b[1] + W0[1], b[2]), B1 = proj(b[0] + W1[0], b[1] + W1[1], b[2]);
-    quad(c, A0, A1, B1, B0);
-    c.fillStyle = E.stand === 'rainbow' ? shadeHex(envColorAt('rainbow', Math.floor(r / 2)), 0.55) : shadeHex(E.stand, r % 2 ? 0.8 : 0.95);
-    c.fill();
-    if (!E.crowd) continue;
-    var n = along, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 + 0.35];
-    for (var k = 0; k < n; k++) {
-      if (rnd() > E.crowd) { rnd(); continue; }
-      var t = (k + 0.5) / n, px = mid[0] + W0[0] + (W1[0] - W0[0]) * t, py = mid[1] + W0[1] + (W1[1] - W0[1]) * t;
-      var q = proj(px, py, mid[2]), s = Math.max(1, q.s * 0.22);
-      c.fillStyle = CROWD[Math.floor(rnd() * CROWD.length)];
-      c.fillRect(q.x - s / 2, q.y - s, s, s * 1.1);
-    }
-  }
-}
+/* huidskleuren van het publiek en de mensen rond het veld */
 var SKIN = ['#f1c9a5', '#e0ac85', '#c68863', '#8d5a3b', '#5c3a26', '#f6d7bd'];
-/* Eén tribunevak: rijen die schuin oplopen. front = voorste rand, up = richting achteruit-omhoog per rij, side = breedte */
-function tier(c, E, rnd, front, up, side, rows, seats, opts) {
-  opts = opts || {};
-  var seatCol = E.stand === 'rainbow' ? null : E.stand;
-  for (var r = 0; r < rows; r++) {
-    var o0 = [front[0] + up[0] * r, front[1] + up[1] * r, front[2] + up[2] * r];
-    var o1 = [o0[0] + up[0], o0[1] + up[1], o0[2] + up[2]];
-    var A0 = proj(o0[0], o0[1], o0[2]), A1 = proj(o0[0] + side[0], o0[1] + side[1], o0[2]);
-    var B0 = proj(o1[0], o1[1], o1[2]), B1 = proj(o1[0] + side[0], o1[1] + side[1], o1[2]);
-    var rowCol = seatCol ? shadeHex(seatCol, r % 2 ? 0.78 : 0.92) : shadeHex(envColorAt('rainbow', Math.floor(r / 2)), 0.55);
-    quad(c, A0, A1, B1, B0); c.fillStyle = rowCol; c.fill();
-    // stap van de rij (donkerder randje)
-    c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1; c.beginPath(); c.moveTo(B0.x, B0.y); c.lineTo(B1.x, B1.y); c.stroke();
-    for (var k = 0; k < seats; k++) {
-      var t = (k + 0.5) / seats;
-      if (Math.floor(k / 14) !== Math.floor((k + 1) / 14) || k % 14 === 13) {   // trappen tussen de vakken
-        if (E.neon) { var sl0 = proj(o0[0] + side[0] * t + up[0] * 0.92, o0[1] + side[1] * t + up[1] * 0.92, o0[2] + up[2]); var sw = Math.max(1.5, sl0.s * 0.3); c.fillStyle = accHex(E); c.fillRect(sl0.x - sw, sl0.y - 1, sw * 2, Math.max(1, sl0.s * 0.04)); }
-        continue;
-      }
-      var px = o0[0] + side[0] * t + up[0] * 0.55, py = o0[1] + side[1] * t + up[1] * 0.55, pz = o0[2] + up[2] * 0.55;
-      var q = proj(px, py, pz + 0.05), s = Math.max(1, q.s * 0.36);
-      if (CROWD3D) { rnd(); continue; }      // het publiek zelf is dan in 3D
-      if (rnd() < E.crowd) {
-        var fc = CROWD[Math.floor(rnd() * CROWD.length)];
-        if (fanList && fanList.length < 700 && (k + r) % 3 === 0) fanList.push({ x: q.x, y: q.y, s: s, c: fc, k: fanList.length });
-        c.fillStyle = fc;
-        c.fillRect(q.x - s * 0.45, q.y - s * 0.95, s * 0.9, s * 0.95);              // lichaam
-        c.fillStyle = SKIN[Math.floor(rnd() * SKIN.length)];
-        c.fillRect(q.x - s * 0.24, q.y - s * 1.45, s * 0.48, s * 0.48);             // hoofd
-        if (rnd() < 0.08) { c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(q.x - s * 0.24, q.y - s * 1.5, s * 0.48, s * 0.14); } // pet
-      } else if (seatCol) {
-        c.fillStyle = shadeHex(seatCol, 1.15); c.fillRect(q.x - s * 0.35, q.y - s * 0.6, s * 0.7, s * 0.6);
-      }
-    }
-  }
-  // trappen tekenen
-  for (var a = 14; a < seats; a += 14) {
-    var ta = a / seats, s0 = proj(front[0] + side[0] * ta, front[1] + side[1] * ta, front[2]), s1 = proj(front[0] + side[0] * ta + up[0] * rows, front[1] + side[1] * ta + up[1] * rows, front[2] + up[2] * rows);
-    c.strokeStyle = 'rgba(190,195,205,.16)'; c.lineWidth = Math.max(1, s0.s * 0.3); c.beginPath(); c.moveTo(s0.x, s0.y); c.lineTo(s1.x, s1.y); c.stroke();
-  }
-  // leuning langs de voorkant
-  var f0 = proj(front[0], front[1], front[2] + 0.9), f1 = proj(front[0] + side[0], front[1] + side[1], front[2] + 0.9);
-  c.strokeStyle = 'rgba(220,225,235,.5)'; c.lineWidth = Math.max(1, f0.s * 0.05); c.beginPath(); c.moveTo(f0.x, f0.y); c.lineTo(f1.x, f1.y); c.stroke();
-}
-/* Een volledige tribune achter of naast het veld: voormuur, onderste ring, gang met loges, bovenste ring en eventueel een dakrand */
-function grandstand(c, E, rnd, front, back, side, depth, opts) {
-  var lowRows = 13, upRows = opts.upper ? 11 : 0, rise = 0.48, step = 0.85;
-  var up = [back[0] * step, back[1] * step, rise];
-  // voormuur met reclamerand
-  var w0 = proj(front[0], front[1], 0), w1 = proj(front[0] + side[0], front[1] + side[1], 0), w2 = proj(front[0] + side[0], front[1] + side[1], 1.2), w3 = proj(front[0], front[1], 1.2);
-  quad(c, w0, w1, w2, w3); c.fillStyle = '#121418'; c.fill();
-  c.fillStyle = E.accent; c.globalAlpha = 0.55; quad(c, proj(front[0], front[1], 0.75), proj(front[0] + side[0], front[1] + side[1], 0.75), w2, w3); c.fill(); c.globalAlpha = 1;
-  tier(c, E, rnd, [front[0], front[1], 1.2], up, side, lowRows, opts.seats);
-  if (!upRows) return;
-  // gang met loges (verlichte ramen)
-  var g = [front[0] + up[0] * lowRows, front[1] + up[1] * lowRows, 1.2 + up[2] * lowRows];
-  var gb = [g[0] + back[0] * 1.6, g[1] + back[1] * 1.6, g[2]];
-  quad(c, proj(g[0], g[1], g[2]), proj(g[0] + side[0], g[1] + side[1], g[2]), proj(gb[0] + side[0], gb[1] + side[1], gb[2]), proj(gb[0], gb[1], gb[2])); c.fillStyle = '#1a1c21'; c.fill();
-  var v0 = proj(gb[0], gb[1], gb[2]), v1 = proj(gb[0] + side[0], gb[1] + side[1], gb[2]), v2 = proj(gb[0] + side[0], gb[1] + side[1], gb[2] + 2.2), v3 = proj(gb[0], gb[1], gb[2] + 2.2);
-  quad(c, v0, v1, v2, v3); c.fillStyle = '#0d0f13'; c.fill();
-  for (var wi = 0; wi < 22; wi++) {
-    var t0 = (wi + 0.12) / 22, t1 = (wi + 0.88) / 22;
-    var a = proj(gb[0] + side[0] * t0, gb[1] + side[1] * t0, gb[2] + 0.5), b = proj(gb[0] + side[0] * t1, gb[1] + side[1] * t1, gb[2] + 1.7);
-    var a2 = proj(gb[0] + side[0] * t1, gb[1] + side[1] * t1, gb[2] + 0.5), b2 = proj(gb[0] + side[0] * t0, gb[1] + side[1] * t0, gb[2] + 1.7);
-    c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(a2.x, a2.y); c.lineTo(b.x, b.y); c.lineTo(b2.x, b2.y); c.closePath();
-    c.fillStyle = rnd() < 0.75 ? 'rgba(255,214,150,.55)' : 'rgba(120,150,190,.4)'; c.fill();
-  }
-  var uf = [gb[0] + back[0] * 1.3, gb[1] + back[1] * 1.3, gb[2] + 2.2];
-  quad(c, proj(gb[0], gb[1], uf[2]), proj(gb[0] + side[0], gb[1] + side[1], uf[2]), proj(uf[0] + side[0], uf[1] + side[1], uf[2]), proj(uf[0], uf[1], uf[2])); c.fillStyle = '#14171d'; c.fill();
-  tier(c, E, rnd, uf, [back[0] * step, back[1] * step, rise * 1.15], side, upRows, opts.seats);
-  if (opts.canopy) {
-    var tp = [uf[0] + back[0] * step * upRows, uf[1] + back[1] * step * upRows, gb[2] + 2.2 + rise * 1.15 * upRows + 1.5];
-    var cf = [tp[0] - back[0] * 5, tp[1] - back[1] * 5, tp[2] + 0.6];
-    quad(c, proj(tp[0], tp[1], tp[2]), proj(tp[0] + side[0], tp[1] + side[1], tp[2]), proj(cf[0] + side[0], cf[1] + side[1], cf[2]), proj(cf[0], cf[1], cf[2]));
-    c.fillStyle = '#1b1e24'; c.fill();
-    for (var li = 0; li < 16; li++) { var tl = (li + 0.5) / 16, lq = proj(cf[0] + side[0] * tl, cf[1] + side[1] * tl, cf[2] - 0.2); glow(c, lq.x, lq.y, Math.max(4, lq.s * 1.2), 'rgba(255,250,235,.9)', 0.7); }
-  }
-}
-/* arena-stijl in het vaste beeld: vakwerk met spots aan het plafond, vloerlogo, ledborden met logo */
-function drawNeonArena(c, E, hw, L, m) {
-  if (!E.outdoor) {
-    var zc = 21;
-    c.strokeStyle = 'rgba(70,78,92,.55)'; c.lineWidth = 1.2;
-    for (var ty = -6; ty <= L + 44; ty += 6) { var a1 = proj(-44, ty, zc), a2 = proj(44, ty, zc); c.beginPath(); c.moveTo(a1.x, a1.y); c.lineTo(a2.x, a2.y); c.stroke(); }
-    for (var tx = -44; tx <= 44; tx += 8) { var b1 = proj(tx, -6, zc), b2 = proj(tx, L + 44, zc); c.beginPath(); c.moveTo(b1.x, b1.y); c.lineTo(b2.x, b2.y); c.stroke(); }
-    for (var ly = -2; ly <= L + 40; ly += 7) for (var lx = -38; lx <= 38; lx += 5.5) {
-      var q = proj(lx + (Math.floor(ly / 7) % 2) * 2.7, ly, zc - 0.4); if (q.y < -10 || q.y > H * 0.5) continue;
-      var r = Math.max(1, q.s * 0.12); glow(c, q.x, q.y, r * 3.2, 'rgba(220,235,255,.45)', 0.45); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(q.x, q.y, r, 0, Math.PI * 2); c.fill();
-    }
-    // lichtbundels van het plafond naar het veld
-    var bg = c.createLinearGradient(0, 0, 0, H * 0.55); bg.addColorStop(0, 'rgba(160,190,255,.07)'); bg.addColorStop(1, 'rgba(160,190,255,0)'); c.fillStyle = bg; c.fillRect(0, 0, W, H * 0.55);
-  }
-  if (S.sport !== 'padel') return;
-  // vloer rond de kooi: donker en glad, met een lichte lijn en een groot logo vooraan
-  var f0 = proj(-hw - 30, -1.4, 0), f1 = proj(hw + 30, -1.4, 0);
-  c.strokeStyle = 'rgba(200,205,215,.35)'; c.lineWidth = Math.max(1, f0.s * 0.05); c.beginPath(); c.moveTo(f0.x, f0.y); c.lineTo(f1.x, f1.y); c.stroke();
-  var L0 = proj(-3.2, -3.75, 0), Lx = proj(3.2, -3.75, 0), Ly = proj(-3.2, -1.75, 0);
-  if (!CROWD3D && L0.y < H * 1.2) drawOnPlane(c, L0, Lx, Ly, 340, 110, function (cc) { cc.globalAlpha = 0.5; drawLogo(cc, 8, 100, 100, 'PADEL', '#c9ccd2'); cc.globalAlpha = 1; });
-}
-/* afgeronde tribunehoek in het vaste beeld: rijen in een boog, iedereen kijkt naar het veld */
-function standArc2D(c, E, rnd, sd) {
-  var N = 10, fz = sd.front[2], seatCol = E.stand === 'rainbow' ? null : E.stand, acc = accHex(E);
-  function P(t, d, z) { var p = segPt(sd, t, d); return proj(p[0], p[1], z); }
-  function band(d0, d1, z0, z1, fill) { c.fillStyle = fill; for (var i = 0; i < N; i++) { var t0 = i / N, t1 = (i + 1) / N; quad(c, P(t0, d0, z0), P(t1 + 0.004, d0, z0), P(t1 + 0.004, d1, z1), P(t0, d1, z1)); c.fill(); } }
-  band(0, 0, 0, fz, '#121418');
-  if (fz > 1) { c.globalAlpha = 0.55; band(0, 0, 0.75, fz, E.accent && E.accent.charAt(0) === '#' ? E.accent : acc); c.globalAlpha = 1; }
-  function rowsOf(d0, z0, count, rise) {
-    for (var r = 0; r < count; r++) {
-      var rowCol = seatCol ? shadeHex(seatCol, r % 2 ? 0.78 : 0.92) : shadeHex(envColorAt('rainbow', Math.floor(r / 2)), 0.55);
-      band(d0 + r * sd.step, d0 + (r + 1) * sd.step, z0 + r * rise, z0 + (r + 1) * rise, rowCol);
-      var dm = d0 + r * sd.step + sd.step * 0.55, n = Math.max(1, Math.round(segLen(sd, dm) / 0.72));
-      if (E.neon) { var sl = P(0.5, d0 + (r + 0.92) * sd.step, z0 + (r + 1) * rise); c.fillStyle = acc; c.fillRect(sl.x - 2, sl.y - 1, 4, 1.5); }
-      if (CROWD3D) continue;
-      for (var k = 0; k < n; k++) {
-        var q = P((k + 0.5) / n, dm, z0 + (r + 0.55) * rise), s = Math.max(1, q.s * 0.36);
-        if (rnd() < E.crowd) { c.fillStyle = CROWD[Math.floor(rnd() * CROWD.length)]; c.fillRect(q.x - s * 0.45, q.y - s * 0.95, s * 0.9, s * 0.95); c.fillStyle = SKIN[Math.floor(rnd() * SKIN.length)]; c.fillRect(q.x - s * 0.24, q.y - s * 1.45, s * 0.48, s * 0.48); }
-      }
-    }
-  }
-  rowsOf(0, fz, sd.rows, sd.rise);
-  if (!sd.upper) return;
-  var dTop = sd.rows * sd.step, topZ = fz + sd.rows * sd.rise;
-  band(dTop, dTop + 1.6, topZ, topZ, '#1a1c21');
-  band(dTop + 1.6, dTop + 1.6, topZ, topZ + 2.2, '#0d0f13');
-  for (var wi = 0; wi < N * 2; wi++) {                                       // loges met warm licht
-    var t0 = (wi + 0.12) / (N * 2), t1 = (wi + 0.88) / (N * 2);
-    quad(c, P(t0, dTop + 1.6, topZ + 0.5), P(t1, dTop + 1.6, topZ + 0.5), P(t1, dTop + 1.6, topZ + 1.7), P(t0, dTop + 1.6, topZ + 1.7));
-    c.fillStyle = rnd() < 0.75 ? 'rgba(255,214,150,.55)' : 'rgba(120,150,190,.4)'; c.fill();
-  }
-  band(dTop + 1.6, dTop + 2.9, topZ + 2.2, topZ + 2.2, '#14171d');
-  rowsOf(dTop + 2.9, topZ + 2.2, 11, 0.48 * 1.15);
-}
-function drawEnvironment(c, E) {
-  var C = court(), hw = C.Wd / 2, L = C.L, m = 3.2, far = 300;
-  // lucht of hal
-  var g = c.createLinearGradient(0, 0, 0, H * 0.62);
-  g.addColorStop(0, E.sky[0]); g.addColorStop(1, E.sky[1]);
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  var hz = proj(0, L + far, 0).y; // horizon
-  var deco = E.deco || [], has = function (d) { return deco.indexOf(d) >= 0; }, rnd = mulberry(hashStr(E.city + E.venue));
 
-  // decor in de verte
-  if (has('sunset') || has('sun')) {
-    var sx = W * (has('sun') ? 0.78 : 0.62), sy = has('sun') ? H * 0.06 : hz - H * 0.02;
-    glow(c, sx, sy, H * 0.35, has('sun') ? 'rgba(255,240,200,.9)' : 'rgba(255,170,90,.85)');
-    c.fillStyle = has('sun') ? '#fffbe8' : '#ffd08a'; c.beginPath(); c.arc(sx, sy, H * 0.03, 0, Math.PI * 2); c.fill();
-  }
-  if (E.outdoor && E.sky !== NIGHT && E.sky[0] !== '#04060c' && E.sky[0] !== '#08041a') {
-    // zachte wolken
-    for (var cl = 0; cl < 9; cl++) {
-      var cxp = rnd() * W, cyp = rnd() * hz * 0.75, cw2 = W * (0.06 + rnd() * 0.09);
-      for (var pf = 0; pf < 5; pf++) { c.fillStyle = 'rgba(255,255,255,' + (0.18 + rnd() * 0.14) + ')'; c.beginPath(); c.ellipse(cxp + (rnd() - 0.5) * cw2, cyp + (rnd() - 0.5) * cw2 * 0.25, cw2 * (0.4 + rnd() * 0.4), cw2 * (0.15 + rnd() * 0.12), 0, 0, Math.PI * 2); c.fill(); }
-    }
-  }
-  if (E.outdoor && E.sky === NIGHT) for (var st = 0; st < 60; st++) { c.fillStyle = 'rgba(255,255,255,' + (0.3 + rnd() * 0.5) + ')'; c.fillRect(rnd() * W, rnd() * hz * 0.9, 1.5, 1.5); }
-  if (has('mountains') || has('hills')) {
-    c.beginPath(); c.moveTo(0, hz);
-    for (var mx = -200; mx <= 200; mx += 20) { var p = proj(mx, L + 240, (has('hills') ? 18 : 35) * (0.5 + 0.5 * Math.abs(Math.sin(mx * 0.05 + 1.3)))); c.lineTo(p.x, p.y); }
-    c.lineTo(W, hz); c.closePath(); c.fillStyle = has('hills') ? '#5a7a6a' : (E.mtn || '#8a6a6a'); c.fill();
-  }
-  if (has('sea')) { var s1 = proj(0, L + 200, 0).y; c.fillStyle = '#2a6aa8'; c.fillRect(0, s1 - H * 0.025, W, H * 0.03); c.fillStyle = 'rgba(255,255,255,.25)'; for (var w2 = 0; w2 < 30; w2++) c.fillRect(rnd() * W, s1 - H * 0.02 + rnd() * H * 0.02, 12, 1); }
-  if (has('skyline')) {
-    for (var b = -14; b <= 14; b++) {
-      var bh = 20 + rnd() * 60, bx = b * 9, p0 = proj(bx - 3.5, L + 160, 0), p1 = proj(bx + 3.5, L + 160, bh);
-      c.fillStyle = E.sky === NIGHT || E.outdoor === undefined ? '#0d1220' : '#5a6a80'; c.fillRect(p0.x, p1.y, p1.x - p0.x, p0.y - p1.y);
-      c.fillStyle = 'rgba(255,220,140,.6)';
-      for (var wy = p1.y + 3; wy < p0.y - 3; wy += 5) for (var wx = p0.x + 2; wx < p1.x - 2; wx += 4) if (rnd() < 0.35) c.fillRect(wx, wy, 1.5, 2);
-    }
-  }
-  if (has('pyramids')) {
-    [[-95, 230, 30], [10, 260, 38], [110, 240, 26]].forEach(function (py) {
-      var base = 1.6 * py[2], A = proj(py[0] - base, L + py[1], 0), B = proj(py[0] + base, L + py[1], 0), T = proj(py[0], L + py[1], py[2] * 1.4);
-      var gp = c.createLinearGradient(A.x, 0, B.x, 0); gp.addColorStop(0, '#c99a52'); gp.addColorStop(0.55, '#8a6234'); gp.addColorStop(1, '#4a3420');
-      c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(T.x, T.y); c.lineTo(B.x, B.y); c.closePath(); c.fillStyle = gp; c.fill();
-      glow(c, T.x, (T.y + A.y) / 2, (B.x - A.x) * 0.6, 'rgba(255,200,120,.18)');
-    });
-  }
-  if (has('facade')) {
-    var f0 = proj(-70, L + 60, 0), f1 = proj(70, L + 60, 20);
-    c.fillStyle = '#c4703a'; c.fillRect(f0.x, f1.y, f1.x - f0.x, f0.y - f1.y);
-    c.fillStyle = '#f2e6d0';
-    for (var fy = 0; fy < 4; fy++) for (var fx = -66; fx <= 66; fx += 6) { var wq = proj(fx, L + 60, 3 + fy * 4.2), wq2 = proj(fx + 2.2, L + 60, 5.5 + fy * 4.2); c.fillRect(wq.x, wq2.y, wq2.x - wq.x, wq.y - wq2.y); }
-    var t0 = proj(-6, L + 60, 20), t1 = proj(6, L + 60, 36); c.fillStyle = '#e8dcc4'; c.fillRect(t0.x, t1.y, t1.x - t0.x, t0.y - t1.y);
-    var ck = proj(0, L + 60, 30); c.fillStyle = '#fff'; c.beginPath(); c.arc(ck.x, ck.y, Math.max(3, (t1.x - t0.x) * 0.22), 0, Math.PI * 2); c.fill();
-  }
-  if (has('alps')) {
-    // groene bergen met wat sneeuw op de toppen
-    [[230, 55, '#3f6a3a'], [180, 38, E.mtn || '#4f7f45']].forEach(function (lay) {
-      c.beginPath(); var first = true;
-      for (var ax = -260; ax <= 260; ax += 13) {
-        var ah = lay[1] * (0.45 + 0.55 * Math.abs(Math.sin(ax * 0.021 + lay[1]))), ap = proj(ax, L + lay[0], ah);
-        if (first) { c.moveTo(ap.x, hz + 2); first = false; } c.lineTo(ap.x, ap.y);
-      }
-      c.lineTo(W + 10, hz + 2); c.closePath(); c.fillStyle = lay[2]; c.fill();
-    });
-    for (var sp2 = -2; sp2 <= 2; sp2++) { var spk = proj(sp2 * 70 + 20, L + 230, 55 * (0.45 + 0.55 * Math.abs(Math.sin((sp2 * 70 + 20) * 0.021 + 55)))); c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.moveTo(spk.x - 9, spk.y + 6); c.lineTo(spk.x, spk.y); c.lineTo(spk.x + 9, spk.y + 6); c.closePath(); c.fill(); }
-  }
-  if (has('chalets')) {
-    for (var ch = -5; ch <= 5; ch++) {
-      var cx0 = ch * 15 + (rnd() - 0.5) * 4, cy0 = L + 34 + rnd() * 8, cw = 5 + rnd() * 3, chh = 7 + rnd() * 4;
-      var q0 = proj(cx0 - cw, cy0, 0), q1 = proj(cx0 + cw, cy0, chh), qr = proj(cx0, cy0, chh + cw * 0.7);
-      c.fillStyle = '#6a4428'; c.fillRect(q0.x, q1.y, q1.x - q0.x, q0.y - q1.y);
-      c.fillStyle = '#3a2618'; c.beginPath(); c.moveTo(q0.x - 3, q1.y); c.lineTo(qr.x, qr.y); c.lineTo(q1.x + 3, q1.y); c.closePath(); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.75)'; for (var bl = 1; bl <= 2; bl++) { var by = q1.y + (q0.y - q1.y) * bl / 3; c.fillRect(q0.x, by, q1.x - q0.x, Math.max(1, (q0.y - q1.y) * 0.04)); }
-    }
-  }
-  if (has('hotel')) {
-    var ho0 = proj(-95, L + 70, 6), ho1 = proj(-45, L + 70, 22);
-    c.fillStyle = '#c87a4a'; c.fillRect(ho0.x, ho1.y, ho1.x - ho0.x, ho0.y - ho1.y);
-    c.fillStyle = '#f0dcc4'; for (var hy = 0; hy < 4; hy++) for (var hx = -92; hx <= -48; hx += 4) { var hq = proj(hx, L + 70, 8 + hy * 3.6), hq2 = proj(hx + 1.6, L + 70, 9.8 + hy * 3.6); c.fillRect(hq.x, hq2.y, hq2.x - hq.x, hq.y - hq2.y); }
-  }
-  if (has('hillside')) { c.beginPath(); var hs0 = proj(-160, L + 90, 0); c.moveTo(hs0.x, hz + 4); for (var hx2 = -160; hx2 <= -20; hx2 += 10) { var hp = proj(hx2, L + 90, 14 * (1 - (hx2 + 160) / 140) + 3); c.lineTo(hp.x, hp.y); } var hs1 = proj(-20, L + 90, 0); c.lineTo(hs1.x, hz + 4); c.closePath(); c.fillStyle = '#3f5f3a'; c.fill(); }
-  if (has('clubhouse')) {
-    var cb0 = proj(-40, L + 30, 0), cb1 = proj(10, L + 30, 11), crf = proj(-15, L + 30, 15);
-    c.fillStyle = '#9a4a32'; c.fillRect(cb0.x, cb1.y, cb1.x - cb0.x, cb0.y - cb1.y);
-    c.fillStyle = '#5a3a2a'; c.beginPath(); c.moveTo(cb0.x - 4, cb1.y); c.lineTo(crf.x, crf.y); c.lineTo(cb1.x + 4, cb1.y); c.closePath(); c.fill();
-    c.fillStyle = '#f2ecd8'; for (var wy2 = 0; wy2 < 2; wy2++) for (var wx2 = -37; wx2 <= 6; wx2 += 5) { var cw0 = proj(wx2, L + 30, 2.5 + wy2 * 4), cw1 = proj(wx2 + 2, L + 30, 5 + wy2 * 4); c.fillRect(cw0.x, cw1.y, cw1.x - cw0.x, cw0.y - cw1.y); }
-    var cb2 = proj(15, L + 30, 0), cb3 = proj(60, L + 30, 8); c.fillStyle = '#7a3a28'; c.fillRect(cb2.x, cb3.y, cb3.x - cb2.x, cb2.y - cb3.y);
-  }
-  if (has('flats')) for (var fl2 = -4; fl2 <= 4; fl2++) { var fa = proj(fl2 * 18 - 4, L + 55, 0), fb2 = proj(fl2 * 18 + 6, L + 55, 14 + (fl2 % 3) * 5); c.fillStyle = ['#d8b48a', '#e8d8c0', '#c89a72'][(fl2 + 9) % 3]; c.fillRect(fa.x, fb2.y, fb2.x - fa.x, fa.y - fb2.y); c.fillStyle = 'rgba(60,50,40,.35)'; for (var fw = fb2.y + 3; fw < fa.y - 2; fw += 5) c.fillRect(fa.x + 2, fw, fb2.x - fa.x - 4, 1.2); }
-  if (has('whiteroof')) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 3; c.beginPath(); for (var wr = 0; wr <= 30; wr++) { var wa = wr / 30, wq3 = proj(-40 + 80 * wa, L + 110, 16 + Math.sin(wa * Math.PI) * 3); if (wr) c.lineTo(wq3.x, wq3.y); else c.moveTo(wq3.x, wq3.y); } c.stroke(); c.lineWidth = 1; for (var wr2 = 0; wr2 <= 12; wr2++) { var wb = proj(-40 + wr2 * 80 / 12, L + 110, 10), wt = proj(-40 + wr2 * 80 / 12, L + 110, 16 + Math.sin(wr2 / 12 * Math.PI) * 3); c.beginPath(); c.moveTo(wb.x, wb.y); c.lineTo(wt.x, wt.y); c.stroke(); } }
-  if (has('cranes')) { c.strokeStyle = '#c43b3b'; c.lineWidth = 3; var cr0 = proj(-60, L + 60, 0), cr1 = proj(-60, L + 60, 45), cr2 = proj(-20, L + 60, 45); c.beginPath(); c.moveTo(cr0.x, cr0.y); c.lineTo(cr1.x, cr1.y); c.lineTo(cr2.x, cr2.y); c.stroke(); }
-
-  // vloer rond het veld
-  var fl = [proj(-hw - 60, -8, 0), proj(hw + 60, -8, 0), proj(hw + 60, L + 30, 0), proj(-hw - 60, L + 30, 0)];
-  quad(c, fl[0], fl[1], fl[2], fl[3]); c.fillStyle = E.floor; c.fill();
-
-  // velden ernaast (trainingshallen en grote pickleballcomplexen)
-  if (has('multicourt')) {
-    var kc = E.kitchen || E.court, nYc = L / 2, offs = [-(C.Wd + 7), C.Wd + 7, -2 * (C.Wd + 7), 2 * (C.Wd + 7)];
-    offs.forEach(function (ox) {
-      [0, L + 6].forEach(function (oy) {
-        if (oy && Math.abs(ox) > C.Wd + 8) return;
-        var p0 = [[ox - hw - 1.5, oy - 1.5], [ox + hw + 1.5, oy - 1.5], [ox + hw + 1.5, oy + L + 1.5], [ox - hw - 1.5, oy + L + 1.5]].map(function (q) { return proj(q[0], q[1], 0.01); });
-        quad(c, p0[0], p0[1], p0[2], p0[3]); c.fillStyle = E.out; c.fill();
-        var p1 = [[ox - hw, oy], [ox + hw, oy], [ox + hw, oy + L], [ox - hw, oy + L]].map(function (q) { return proj(q[0], q[1], 0.02); });
-        quad(c, p1[0], p1[1], p1[2], p1[3]); c.fillStyle = E.court; c.fill();
-        var k1 = [[ox - hw, oy + nYc - 2.13], [ox + hw, oy + nYc - 2.13], [ox + hw, oy + nYc + 2.13], [ox - hw, oy + nYc + 2.13]].map(function (q) { return proj(q[0], q[1], 0.03); });
-        quad(c, k1[0], k1[1], k1[2], k1[3]); c.fillStyle = kc; c.fill();
-        c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1; quad(c, p1[0], p1[1], p1[2], p1[3]); c.stroke();
-        var n0 = proj(ox - hw - 0.3, oy + nYc, 0.9), n1 = proj(ox + hw + 0.3, oy + nYc, 0.9); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2; c.beginPath(); c.moveTo(n0.x, n0.y); c.lineTo(n1.x, n1.y); c.stroke();
-      });
-    });
-  }
-  if (has('tennisbg')) {
-    for (var tb = -2; tb <= 2; tb++) { var tq = [[tb * 14 - 5.5, L + 26], [tb * 14 + 5.5, L + 26], [tb * 14 + 5.5, L + 50], [tb * 14 - 5.5, L + 50]].map(function (q) { return proj(q[0], q[1], 0.01); }); quad(c, tq[0], tq[1], tq[2], tq[3]); c.fillStyle = '#4a7ac8'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1; c.stroke(); }
-    var fe0 = proj(-80, L + 24, 3), fe1 = proj(80, L + 24, 3), fe2 = proj(80, L + 24, 0), fe3 = proj(-80, L + 24, 0); quad(c, fe0, fe1, fe2, fe3); c.fillStyle = 'rgba(40,70,60,.55)'; c.fill();
-  }
-  if (has('tents')) [[-1, L + 14], [1, L + 18]].forEach(function (tp) { var tx3 = tp[0] * (hw + 18), a0 = proj(tx3 - 4, tp[1], 0), a1 = proj(tx3 + 4, tp[1], 2.6), ap = proj(tx3, tp[1], 4.2); c.fillStyle = '#f4f4f2'; c.fillRect(a0.x, a1.y, a1.x - a0.x, a0.y - a1.y); c.beginPath(); c.moveTo(a0.x - 3, a1.y); c.lineTo(ap.x, ap.y); c.lineTo(a1.x + 3, a1.y); c.closePath(); c.fill(); });
-  if (E.walls) {
-    // hal zonder tribunes: achtermuur en zijmuren
-    var wz = 9, wy = L + m + 9, wx = hw + m + 16;
-    var aw = [proj(-wx, wy, 0), proj(wx, wy, 0), proj(wx, wy, wz), proj(-wx, wy, wz)]; quad(c, aw[0], aw[1], aw[2], aw[3]); c.fillStyle = E.walls; c.fill();
-    [-1, 1].forEach(function (sd) { var sw = [proj(sd * wx, -6, 0), proj(sd * wx, wy, 0), proj(sd * wx, wy, wz), proj(sd * wx, -6, wz)]; quad(c, sw[0], sw[1], sw[2], sw[3]); c.fillStyle = shadeHex(E.walls.length === 7 ? E.walls : '#cccccc', 0.88); c.fill(); });
-    if (has('curtains')) { var cu = [proj(-wx, wy - 0.2, 0), proj(wx, wy - 0.2, 0), proj(wx, wy - 0.2, 3), proj(-wx, wy - 0.2, 3)]; quad(c, cu[0], cu[1], cu[2], cu[3]); c.fillStyle = '#111316'; c.fill(); [-1, 1].forEach(function (sd) { var cs = [proj(sd * (wx - 0.2), -6, 0), proj(sd * (wx - 0.2), wy, 0), proj(sd * (wx - 0.2), wy, 3), proj(sd * (wx - 0.2), -6, 3)]; quad(c, cs[0], cs[1], cs[2], cs[3]); c.fillStyle = '#16181c'; c.fill(); }); }
-  }
-  if (has('pillars')) for (var pl = 0; pl < 6; pl++) [-1, 1].forEach(function (sd) { var px2 = sd * (hw + 6), py2 = -2 + pl * 6.5, b0 = proj(px2 - 0.5, py2, 0), t1 = proj(px2 + 0.5, py2, 8); c.fillStyle = '#e8622a'; c.fillRect(b0.x, t1.y, t1.x - b0.x, b0.y - t1.y); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(b0.x + (t1.x - b0.x) * 0.6, t1.y, (t1.x - b0.x) * 0.4, b0.y - t1.y); });
-  if (has('bigscreen')) { var bs0 = proj(-8, L + m + 5, 1), bs1 = proj(8, L + m + 5, 6); c.fillStyle = '#10141c'; c.fillRect(bs0.x, bs1.y, bs1.x - bs0.x, bs0.y - bs1.y); c.fillStyle = '#e8f0ff'; for (var bl2 = 0; bl2 < 3; bl2++) c.fillRect(bs0.x + (bs1.x - bs0.x) * (0.3 + bl2 * 0.12), bs1.y + (bs0.y - bs1.y) * 0.25, (bs1.x - bs0.x) * 0.08, (bs0.y - bs1.y) * 0.5); glow(c, (bs0.x + bs1.x) / 2, (bs0.y + bs1.y) / 2, bs1.x - bs0.x, 'rgba(120,170,255,.25)'); }
-
-  // tribunes: achteraan en langs beide kanten (hoger bij grote stadions)
-  if (E.crowd === 0 && E.walls) { /* geen tribunes in deze hal */ } else {
-    var lay = standLayout(E), canopy = lay.upper && E.outdoor && has('bigstadium');
-    [0, 4, 5, 1, 2].forEach(function (si) {
-      var sd = lay.sides[si]; if (!sd) return;
-      if (sd.type === 'arc') { standArc2D(c, E, rnd, sd); return; }
-      var seats = Math.round(segLen(sd, 0) / 0.72);
-      if (lay.small) tier(c, E, rnd, [sd.front[0], sd.front[1], 0.3], [sd.back[0] * 0.9, sd.back[1] * 0.9, 0.3], [sd.side[0], sd.side[1], 0], 8, seats);
-      else grandstand(c, E, rnd, [sd.front[0], sd.front[1]], sd.back, [sd.side[0], sd.side[1], 0], 0, { upper: lay.upper, canopy: canopy, seats: seats });
-    });
-  }
-  if (has('redseats')) { var rs0 = proj(-hw - m - 6, L + m + 6, 2.2), rs1 = proj(hw + m + 6, L + m + 6, 2.2), rs2 = proj(hw + m + 6, L + m + 9, 3.3), rs3 = proj(-hw - m - 6, L + m + 9, 3.3); quad(c, rs0, rs1, rs2, rs3); c.fillStyle = 'rgba(200,40,50,.75)'; c.fill(); }
-  if (has('domes')) for (var dm = -2; dm <= 2; dm++) { var dc = proj(dm * 7, L + m + 16, 6.2), dr2 = Math.max(4, dc.s * 2.6); c.fillStyle = '#e8e6e0'; c.beginPath(); c.arc(dc.x, dc.y, dr2, Math.PI, 0); c.fill(); c.fillStyle = '#b8b4aa'; c.fillRect(dc.x - dr2, dc.y, dr2 * 2, Math.max(2, dr2 * 0.5)); }
-  if (has('statues')) {
-    // witte marmeren beelden op sokkels rond het veld
-    var spots = [];
-    [-1, 1].forEach(function (sd) { for (var sy3 = -2; sy3 <= L + 2; sy3 += 6) spots.push([sd * (hw + m + 2.2), sy3]); });
-    for (var sx3 = -hw - m; sx3 <= hw + m; sx3 += 5) spots.push([sx3, L + m + 1.6]);
-    spots.forEach(function (sp3) {
-      var pb = proj(sp3[0], sp3[1], 0), pt = proj(sp3[0], sp3[1], 1.2), hd = proj(sp3[0], sp3[1], 3.1), sw2 = Math.max(2, pb.s * 0.45);
-      c.fillStyle = '#cfccc4'; c.fillRect(pb.x - sw2, pt.y, sw2 * 2, pb.y - pt.y);
-      c.fillStyle = '#f2f0ea'; c.fillRect(pt.x - sw2 * 0.35, hd.y + sw2 * 0.6, sw2 * 0.7, pt.y - hd.y - sw2 * 0.6);
-      c.beginPath(); c.arc(hd.x, hd.y + sw2 * 0.35, sw2 * 0.35, 0, Math.PI * 2); c.fill();
-    });
-  }
-  if (has('secondcourt')) { var sc = [proj(hw + 4, 2, 0.02), proj(hw + 14, 2, 0.02), proj(hw + 14, L - 2, 0.02), proj(hw + 4, L - 2, 0.02)]; quad(c, sc[0], sc[1], sc[2], sc[3]); c.fillStyle = shadeHex(E.court, 0.85); c.fill(); }
-  if (has('trees') || has('pines') || has('palms') || has('ivy')) {
-    for (var tr = -8; tr <= 8; tr++) {
-      var tx = tr * 11 + (rnd() - 0.5) * 4, ty = L + 30 + rnd() * 12, th = 10 + rnd() * 7, base = proj(tx, ty, 0), topp = proj(tx, ty, th);
-      if (has('palms')) {
-        c.strokeStyle = '#3a2a1a'; c.lineWidth = Math.max(1, base.s * 0.3); c.beginPath(); c.moveTo(base.x, base.y); c.quadraticCurveTo(base.x + 4, (base.y + topp.y) / 2, topp.x, topp.y); c.stroke();
-        c.strokeStyle = '#1f4a2a'; c.lineWidth = Math.max(1, base.s * 0.25);
-        for (var fr = 0; fr < 7; fr++) { var an = fr / 7 * Math.PI * 2; c.beginPath(); c.moveTo(topp.x, topp.y); c.quadraticCurveTo(topp.x + Math.cos(an) * base.s * 2.2, topp.y - base.s * 1.2, topp.x + Math.cos(an) * base.s * 3.4, topp.y + Math.abs(Math.sin(an)) * base.s * 1.4); c.stroke(); }
-      } else if (has('ivy')) {
-        // klimop op de muren van een oud stadion
-      } else {
-        c.fillStyle = '#3a2a1a'; c.fillRect(base.x - 1, topp.y, 2, base.y - topp.y);
-        c.fillStyle = has('pines') ? '#24402a' : '#1d3a22';
-        c.beginPath(); c.ellipse(topp.x, topp.y, base.s * (has('pines') ? 3.4 : 2.6), base.s * (has('pines') ? 1.1 : 2.2), 0, 0, Math.PI * 2); c.fill();
-      }
-    }
-  }
-
-  // dak, lichten en schermen (binnen)
-  if (E.roof === 'truss' || E.roof === 'dome') {
-    c.strokeStyle = 'rgba(160,170,190,.25)'; c.lineWidth = 1.5;
-    for (var ty2 = 2; ty2 <= L + 30; ty2 += 5) { var a1 = proj(-hw - 40, ty2, 12.5), a2 = proj(hw + 40, ty2, 12.5); c.beginPath(); c.moveTo(a1.x, a1.y); c.lineTo(a2.x, a2.y); c.stroke(); }
-    for (var tx2 = -hw - 40; tx2 <= hw + 40; tx2 += 8) { var b1 = proj(tx2, 2, 12.5), b2 = proj(tx2, L + 30, 12.5); c.beginPath(); c.moveTo(b1.x, b1.y); c.lineTo(b2.x, b2.y); c.stroke(); }
-  }
-  if (E.roof === 'dome') { c.strokeStyle = 'rgba(200,200,220,.18)'; c.lineWidth = 2; for (var dr = 1; dr <= 4; dr++) { c.beginPath(); for (var da = 0; da <= 40; da++) { var aa = da / 40 * Math.PI, pp = proj(Math.cos(aa) * 40, L + 10 + dr * 6, 6 + Math.sin(aa) * 12); if (da) c.lineTo(pp.x, pp.y); else c.moveTo(pp.x, pp.y); } c.stroke(); } }
-  if (E.roof === 'arch') {
-    if (E.archFill) { var af = []; for (var k5 = 0; k5 <= 30; k5++) { var a5 = k5 / 30 * Math.PI; af.push(proj(Math.cos(a5) * 34, L + 40, 4 + Math.sin(a5) * 14)); } c.beginPath(); c.moveTo(0, 0); af.forEach(function (q) { c.lineTo(q.x, q.y); }); c.lineTo(W, 0); c.closePath(); var gf = c.createLinearGradient(0, 0, 0, H * 0.3); gf.addColorStop(0, '#f4efe4'); gf.addColorStop(1, '#ddd6c6'); c.fillStyle = gf; c.fill(); }
-    c.strokeStyle = E.archFill ? 'rgba(160,150,135,.8)' : 'rgba(220,210,255,.45)'; c.lineWidth = 3;
-    for (var ay = 2; ay <= L + 40; ay += 7) { c.beginPath(); for (var k2 = 0; k2 <= 40; k2++) { var a3 = k2 / 40 * Math.PI, q3 = proj(Math.cos(a3) * 34, ay, 4 + Math.sin(a3) * 14); if (k2) c.lineTo(q3.x, q3.y); else c.moveTo(q3.x, q3.y); } c.stroke(); }
-    c.strokeStyle = 'rgba(220,210,255,.2)'; c.lineWidth = 1;
-    for (var aa2 = 1; aa2 < 12; aa2++) { var an2 = aa2 / 12 * Math.PI; c.beginPath(); var s0 = proj(Math.cos(an2) * 34, 2, 4 + Math.sin(an2) * 14), s9 = proj(Math.cos(an2) * 34, L + 40, 4 + Math.sin(an2) * 14); c.moveTo(s0.x, s0.y); c.lineTo(s9.x, s9.y); c.stroke(); }
-  }
-  if (E.roof === 'steel') {
-    // stalen vakwerk zoals in een sporttent
-    c.strokeStyle = 'rgba(150,155,165,.8)'; c.lineWidth = 1.5;
-    for (var sy4 = 2; sy4 <= L + 30; sy4 += 6) {
-      var s1 = proj(-hw - 22, sy4, 0), s2 = proj(-hw - 22, sy4, 9), s3 = proj(0, sy4, 13), s4 = proj(hw + 22, sy4, 9), s5 = proj(hw + 22, sy4, 0);
-      c.beginPath(); c.moveTo(s1.x, s1.y); c.lineTo(s2.x, s2.y); c.lineTo(s3.x, s3.y); c.lineTo(s4.x, s4.y); c.lineTo(s5.x, s5.y); c.stroke();
-      var s2b = proj(-hw - 22, sy4 + 3, 9), s4b = proj(hw + 22, sy4 + 3, 9); c.beginPath(); c.moveTo(s2.x, s2.y); c.lineTo(s3.x, s3.y); c.lineTo(s4b.x, s4b.y); c.moveTo(s2b.x, s2b.y); c.lineTo(s3.x, s3.y); c.stroke();
-    }
-    for (var sl = 0; sl < 8; sl++) { var sq = proj(-hw - 12 + sl * ((2 * hw + 24) / 7), L * 0.6, 11.5); c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(sq.x - 8, sq.y - 1.5, 16, 3); }
-  }
-  if (E.roof === 'iron') {
-    c.strokeStyle = E.roofCol || 'rgba(40,30,22,.9)'; c.lineWidth = 4;
-    for (var iy = 2; iy <= L + 40; iy += 6) {
-      var c1 = proj(-hw - 22, iy, 0), c2 = proj(-hw - 22, iy, 9), c3 = proj(0, iy, 15), c4 = proj(hw + 22, iy, 9), c5 = proj(hw + 22, iy, 0);
-      c.beginPath(); c.moveTo(c1.x, c1.y); c.lineTo(c2.x, c2.y); c.lineTo(c3.x, c3.y); c.lineTo(c4.x, c4.y); c.lineTo(c5.x, c5.y); c.stroke();
-    }
-    if (has('skylight')) { var k1 = proj(-4, 2, 14.6), k3 = proj(4, 2, 14.6), k4 = proj(4, L + 40, 14.6), k5 = proj(-4, L + 40, 14.6); quad(c, k1, k3, k4, k5); c.fillStyle = 'rgba(255,240,210,.18)'; c.fill(); }
-  }
-  // lichten in de hal
-  var lightCol = has('yellowlights') ? '#ffe27a' : has('purplelights') ? '#c47aff' : has('cyanlights') ? '#7af0ff' : has('redlights') ? '#ff6a7a' : has('colorlights') ? null : '#e8f0ff';
-  if (E.roof && E.roof !== 'none') {
-    for (var li = 0; li < 18; li++) {
-      var lx = -hw - 22 + li * ((2 * hw + 44) / 17), ly = L * 0.35 + (li % 3) * L * 0.3, lq = proj(lx, ly, 12);
-      var col = lightCol || (li % 2 ? '#ff4a6a' : '#4a8aff');
-      glow(c, lq.x, lq.y, Math.max(6, lq.s * 1.6), col, 0.8); c.fillStyle = '#fff'; c.fillRect(lq.x - 1.5, lq.y - 1.5, 3, 3);
-    }
-  }
-  if (has('ringlights')) for (var rl = 0; rl < 40; rl++) { var ra = rl / 40 * Math.PI * 2, rq = proj(Math.cos(ra) * 22, L * 0.7 + Math.sin(ra) * 14, 11); glow(c, rq.x, rq.y, Math.max(4, rq.s * 1), E.accent, 0.7); }
-  if (has('lightstring')) { c.strokeStyle = 'rgba(255,220,140,.5)'; c.lineWidth = 1; for (var ls = -2; ls <= 2; ls++) { c.beginPath(); for (var lk = 0; lk <= 20; lk++) { var lq2 = proj(-hw - 30 + lk * (2 * hw + 60) / 20, L * 0.6 + ls * 8, 12 - Math.sin(lk / 20 * Math.PI) * 3); if (lk) c.lineTo(lq2.x, lq2.y); else c.moveTo(lq2.x, lq2.y); if (lk % 2 === 0) glow(c, lq2.x, lq2.y, 6, 'rgba(255,220,140,.9)', 0.8); } c.stroke(); } }
-  if (has('orangeglow')) glow(c, W / 2, hz + H * 0.05, W * 0.6, 'rgba(255,120,40,.22)');
-  if (has('floodlights')) [[-1, 2], [1, 2], [-1, L + 14], [1, L + 14]].forEach(function (fpos) { var fb = proj(fpos[0] * (hw + 20), fpos[1], 0), ft = proj(fpos[0] * (hw + 20), fpos[1], 16); c.strokeStyle = '#2a2d33'; c.lineWidth = 2; c.beginPath(); c.moveTo(fb.x, fb.y); c.lineTo(ft.x, ft.y); c.stroke(); glow(c, ft.x, ft.y, Math.max(10, ft.s * 4), 'rgba(255,255,240,.95)'); });
-  if (has('screens')) {
-    // scorebord boven het veld
-    var s0q = proj(-6, L + 10, 10.5), s1q = proj(6, L + 10, 7);
-    c.fillStyle = '#05070a'; c.fillRect(s0q.x, s0q.y, s1q.x - s0q.x, s1q.y - s0q.y);
-    c.fillStyle = shadeHex(E.accent.length === 7 ? E.accent : '#3ad0ff', 0.9);
-    for (var sr = 0; sr < 3; sr++) c.fillRect(s0q.x + (s1q.x - s0q.x) * 0.08, s0q.y + (s1q.y - s0q.y) * (0.2 + sr * 0.25), (s1q.x - s0q.x) * (0.4 + rnd() * 0.45), Math.max(2, (s1q.y - s0q.y) * 0.1));
-    glow(c, (s0q.x + s1q.x) / 2, (s0q.y + s1q.y) / 2, (s1q.x - s0q.x), E.accent, 0.15);
-  }
-  if (has('spotlight')) glow(c, proj(0, L / 2, 0).x, proj(0, L / 2, 0).y, W * 0.32, 'rgba(255,255,255,.12)');
-  if (!E.outdoor) {
-    // nevel in de hal: het licht hangt in de lucht
-    var hzG = c.createLinearGradient(0, 0, 0, H * 0.6); hzG.addColorStop(0, 'rgba(200,210,230,.10)'); hzG.addColorStop(1, 'rgba(200,210,230,0)');
-    c.fillStyle = hzG; c.fillRect(0, 0, W, H * 0.6);
-  }
-  if (E.neon) drawNeonArena(c, E, hw, L, m);
-  // ledborden rond het veld
-  var bh2 = 0.9, bd = [[-hw - m + 0.4, L + m - 0.4], [hw + m - 0.4, L + m - 0.4]];
-  var fb0 = proj(bd[0][0], bd[0][1], 0), fb1 = proj(bd[1][0], bd[1][1], 0), ft0 = proj(bd[0][0], bd[0][1], bh2), ft1 = proj(bd[1][0], bd[1][1], bh2);
-  quad(c, fb0, fb1, ft1, ft0); c.fillStyle = '#07090c'; c.fill();
-  if (E.neon) {
-    c.fillStyle = '#0b1222'; quad(c, fb0, fb1, ft1, ft0); c.fill();
-    for (var lg = 0; lg < 3; lg++) {
-      var ad = lg !== 1, wq = ad ? 3.4 : 2.2, lx0 = bd[0][0] + (bd[1][0] - bd[0][0]) * (0.2 + lg * 0.3) - wq / 2;
-      drawOnPlane(c, proj(lx0, bd[0][1], 0.12), proj(lx0 + wq, bd[0][1], 0.12), proj(lx0, bd[0][1], 0.78), wq * 100, 66, function (cc) { if (ad) drawSLAd(cc, 0, 62, 60); else drawLX(cc, 0, 33, 64); });
-    }
-    c.save(); c.shadowColor = accHex(E); c.shadowBlur = 10; c.strokeStyle = accHex(E); c.lineWidth = Math.max(1, (fb0.y - ft0.y) * 0.05); c.beginPath(); c.moveTo(ft0.x, ft0.y); c.lineTo(ft1.x, ft1.y); c.stroke(); c.restore();
-  } else {
-  c.fillStyle = E.accent; c.globalAlpha = 0.85;
-  for (var sg = 0; sg < 10; sg++) { var u0 = (sg + 0.15) / 10, u1 = (sg + 0.7) / 10; c.fillRect(fb0.x + (fb1.x - fb0.x) * u0, ft0.y + (fb0.y - ft0.y) * 0.35, (fb1.x - fb0.x) * (u1 - u0), Math.max(1.5, (fb0.y - ft0.y) * 0.3)); }
-  c.globalAlpha = 1;
-  }
-  [-1, 1].forEach(function (sd) {
-    var x = sd * (hw + m - 0.4), b0 = proj(x, -3, 0), b1 = proj(x, L + m - 0.4, 0), t0 = proj(x, -3, bh2), t1 = proj(x, L + m - 0.4, bh2);
-    quad(c, b0, b1, t1, t0); c.fillStyle = '#07090c'; c.fill();
-    c.strokeStyle = E.accent; c.globalAlpha = 0.7; c.lineWidth = Math.max(1, (b0.y - t0.y) * 0.25);
-    c.beginPath(); c.moveTo((b0.x + t0.x) / 2, (b0.y + t0.y) / 2); c.lineTo((b1.x + t1.x) / 2, (b1.y + t1.y) / 2); c.stroke(); c.globalAlpha = 1;
-  });
-}
-var fanList = null, CROWD3D = false;
-function drawEnvCached() {
-  var E = env();
-  if (!E) {
-    var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#05070A'); g.addColorStop(1, '#0B0F14');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); return;
-  }
-  CROWD3D = !!(USE3D && G3);
-  var key = E.city + E.venue + S.sport + '|' + W + 'x' + H + '|' + CAM.y.toFixed(2) + ',' + CAM.z.toFixed(2) + (CROWD3D ? (Math.abs(CAM.y - camTarget.y) + Math.abs(CAM.z - camTarget.z) < 0.02 ? '|3d' : '|3d~') : '|2d');
-  if (envCache.key !== key) {
-    if (!envCache.cv) envCache.cv = document.createElement('canvas');
-    var oc = envCache.cv; oc.width = cv.width; oc.height = cv.height;
-    var c2 = oc.getContext('2d'); c2.setTransform(DPR, 0, 0, DPR, 0, 0);
-    if (CROWD3D) { envCache.fans = null; bakDecor(E, c2); }   /* versie 135: één foto van het 3D-decor */
-    else {
-      fanList = []; drawEnvironment(c2, E); envCache.fans = fanList; fanList = null;
-      drawSurface(E, c2);   // de ondergrond hoort ook bij het vaste achtergrondbeeld
-    }
-    envCache.key = key;
-  }
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(envCache.cv, 0, 0); ctx.restore();
-  // bewegende lichtbundels
-  if ((E.deco || []).indexOf('beams') >= 0) {
-    var t = performance.now() / 1000, C = court(), hw = C.Wd / 2;
-    for (var i = 0; i < 6; i++) {
-      var bx = (i < 3 ? -1 : 1) * (hw + 10 + (i % 3) * 8), base = proj(bx, C.L + 6, 0);
-      var ang = -Math.PI / 2 + Math.sin(t * 0.5 + i * 1.7) * 0.45, len = H * 0.9, wdt = 0.06;
-      var gB = ctx.createLinearGradient(base.x, base.y, base.x + Math.cos(ang) * len, base.y + Math.sin(ang) * len);
-      gB.addColorStop(0, 'rgba(220,235,255,.22)'); gB.addColorStop(1, 'rgba(220,235,255,0)');
-      ctx.fillStyle = gB; ctx.beginPath(); ctx.moveTo(base.x, base.y);
-      ctx.lineTo(base.x + Math.cos(ang - wdt) * len, base.y + Math.sin(ang - wdt) * len); ctx.lineTo(base.x + Math.cos(ang + wdt) * len, base.y + Math.sin(ang + wdt) * len); ctx.closePath(); ctx.fill();
-    }
-  }
-}
-
-/* glans van de lampen op het veld, of de schaduw van een tribune in de zon */
-function courtLight(E, c, hw, L) {
-  var mid = proj(0, L * 0.45, 0), far = proj(0, L, 0);
-  if (!E.outdoor || E.sky === NIGHT || E.sky[0] === '#04060c' || E.sky[0] === '#08041a') {
-    var g = ctx.createRadialGradient(mid.x, mid.y, 0, mid.x, mid.y, (mid.y - far.y) * 3.2);
-    g.addColorStop(0, 'rgba(255,255,255,.13)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g; poly([[-hw, 0], [hw, 0], [hw, L], [-hw, L]], g);
-  } else if (E.sky !== DUSK) {
-    // de zon staat links: de tribune werpt een schaduw over een stuk van de baan
-    poly([[-hw - 3.2, -2], [-hw + 1.2, -2], [-hw + 2.6, L + 3.2], [-hw - 3.2, L + 3.2]], 'rgba(10,20,40,.22)');
-  }
-}
-function courtsideCamera(hw, L) {
-  var cx = hw + 2.2, cy = L + 2.2, cb = proj(cx, cy, 0), ch = proj(cx, cy, 1.6);
-  ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1, cb.s * 0.06); ctx.beginPath(); ctx.moveTo(cb.x - 3, cb.y); ctx.lineTo(ch.x, ch.y); ctx.moveTo(cb.x + 3, cb.y); ctx.lineTo(ch.x, ch.y); ctx.stroke();
-  ctx.fillStyle = '#1b1d22'; ctx.fillRect(ch.x - ch.s * 0.35, ch.y - ch.s * 0.25, ch.s * 0.7, ch.s * 0.3);
-}
-/* banken, scheidsrechtersstoel en een tv-camera: wat je naast een echt veld ziet */
-function courtside(E, c, hw, L) {
-  if (USE3D && G3 && G3.props) { courtsideCamera(hw, L); return; }   // banken, coaches en scheidsrechter staan dan in 3D
-  var nY = L / 2, sd = -1, x = sd * (hw + 1.9);
-  // spelersbanken
-  [nY - 2.2, nY + 1.2].forEach(function (y0) {
-    var a = proj(x - 0.35, y0, 0.45), b = proj(x + 0.35, y0 + 1.0, 0.45), a2 = proj(x - 0.35, y0, 0), bk = proj(x - 0.35, y0 + 1.0, 1.0);
-    ctx.fillStyle = '#20242b'; ctx.fillRect(Math.min(a.x, b.x), Math.min(a.y, bk.y), Math.abs(b.x - a.x) + 2, Math.abs(a2.y - bk.y));
-    ctx.fillStyle = E.accent; ctx.globalAlpha = 0.8; ctx.fillRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x) + 2, Math.max(2, a.s * 0.12)); ctx.globalAlpha = 1;
-  });
-  if (S.sport === 'tennis') {
-    // scheidsrechtersstoel aan het net
-    var ux = hw + 1.3, b0 = proj(ux, nY, 0), seat = proj(ux, nY, 2.1), head = proj(ux, nY, 2.75);
-    ctx.strokeStyle = '#2a2f36'; ctx.lineWidth = Math.max(2, b0.s * 0.12); ctx.beginPath(); ctx.moveTo(b0.x - b0.s * 0.25, b0.y); ctx.lineTo(seat.x, seat.y); ctx.moveTo(b0.x + b0.s * 0.25, b0.y); ctx.lineTo(seat.x, seat.y); ctx.stroke();
-    ctx.fillStyle = '#1d4f8a'; ctx.fillRect(seat.x - seat.s * 0.25, head.y + seat.s * 0.2, seat.s * 0.5, seat.y - head.y - seat.s * 0.2);
-    ctx.fillStyle = SKIN[1]; ctx.beginPath(); ctx.arc(head.x, head.y + seat.s * 0.08, seat.s * 0.14, 0, Math.PI * 2); ctx.fill();
-  }
-  // tv-camera achteraan in de hoek
-  var cx = hw + 2.2, cy = L + 2.2, cb = proj(cx, cy, 0), ch = proj(cx, cy, 1.6);
-  ctx.strokeStyle = '#111'; ctx.lineWidth = Math.max(1, cb.s * 0.06); ctx.beginPath(); ctx.moveTo(cb.x - 3, cb.y); ctx.lineTo(ch.x, ch.y); ctx.moveTo(cb.x + 3, cb.y); ctx.lineTo(ch.x, ch.y); ctx.stroke();
-  ctx.fillStyle = '#1b1d22'; ctx.fillRect(ch.x - ch.s * 0.35, ch.y - ch.s * 0.25, ch.s * 0.7, ch.s * 0.3);
-  ctx.fillStyle = '#c43b3b'; ctx.fillRect(ch.x + ch.s * 0.2, ch.y - ch.s * 0.22, 2, 2);
-}
-/* bewegende ledborden met de naam van de locatie, een scorebord met je echte score en flitsende camera's 's avonds */
-var ledOffset = 0;
-function liveDetails(E, now) {
-  var C = court(), hw = C.Wd / 2, L = C.L, m = 3.2;
-  var a = proj(-hw - m + 0.4, L + m - 0.4, 0.15), b = proj(hw + m - 0.4, L + m - 0.4, 0.75);
-  var bw = b.x - a.x, bh = a.y - b.y;
-  if (bh > 3) {
-    ledOffset = (now / 25) % 1000;
-    var txt = ('SWINGLAB  LINKWORX  ' + E.city.toUpperCase() + '  ' + E.venue.toUpperCase() + '  ').replace(/,/g, '');
-    ctx.save(); ctx.beginPath(); ctx.rect(a.x, b.y, bw, bh); ctx.clip();
-    ctx.font = '800 ' + Math.round(bh * 0.8) + 'px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.fillStyle = E.accent;
-    var tw = ctx.measureText(txt).width || 100, x0 = a.x - (ledOffset * bh * 0.08) % tw;
-    for (var x = x0; x < a.x + bw; x += tw) ctx.fillText(txt, x, b.y + bh / 2);
-    ctx.restore();
-  }
-  // scorebord (in de arena-stijl staat de stand op het grote scherm)
-  if (!E.walls && !(E.arena && USE3D && G3 && G3.arena)) {
-    var s0 = proj(-5, L + 12, 9.6), s1 = proj(5, L + 12, 6.8);
-    if (s1.y - s0.y > 8 && s0.y > H * 0.14) {
-      var w = s1.x - s0.x, hh = s1.y - s0.y;
-      ctx.fillStyle = 'rgba(6,8,12,.92)'; ctx.fillRect(s0.x, s0.y, w, hh);
-      ctx.strokeStyle = E.accent; ctx.lineWidth = 1.5; ctx.strokeRect(s0.x, s0.y, w, hh);
-      ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
-      if (MS) {
-        // wedstrijd: beide teams met games en punten
-        ctx.font = '700 ' + Math.round(hh * 0.22) + 'px system-ui, sans-serif';
-        [0, 1].forEach(function (t) {
-          var y = s0.y + hh * (t ? 0.7 : 0.3);
-          ctx.textAlign = 'left'; ctx.fillStyle = MS.server === t ? ACC() : '#fff';
-          ctx.fillText(teamName(t).toUpperCase().slice(0, 22), s0.x + w * 0.05, y);
-          ctx.textAlign = 'right'; ctx.fillStyle = '#fff';
-          ctx.fillText((S.sport === 'pickleball' ? '' : MS.games[t] + '   ') + pointText(t), s1.x - w * 0.05, y);
-        });
-        ctx.textAlign = 'left';
-      } else {
-      ctx.font = '700 ' + Math.round(hh * 0.24) + 'px system-ui, sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText((S.player || 'SWINGLAB').toUpperCase(), s0.x + w * 0.05, s0.y + hh * 0.3);
-      ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.font = '600 ' + Math.round(hh * 0.17) + 'px system-ui, sans-serif';
-      ctx.fillText(R ? 'BAL ' + R.balls + '/' + BALLS : E.city.toUpperCase(), s0.x + w * 0.05, s0.y + hh * 0.7);
-      ctx.textAlign = 'right'; ctx.fillStyle = ACC(); ctx.font = '800 ' + Math.round(hh * 0.42) + 'px system-ui, sans-serif';
-      ctx.fillText(R ? R.score.toLocaleString('nl-BE') : '0', s1.x - w * 0.05, s0.y + hh * 0.5);
-      ctx.textAlign = 'left';
-      }
-    }
-  }
-  // flitsende camera's en lichtjes in het publiek ('s avonds en binnen)
-  if (E.crowd > 0.3 && (!E.outdoor || E.sky === NIGHT || E.sky[0] === '#04060c' || E.sky[0] === '#08041a')) {
-    for (var i = 0; i < 3; i++) {
-      if (Math.random() > 0.25) continue;
-      var fx = (Math.random() * 2 - 1) * (hw + 20), fy = L + 7 + Math.random() * 9, fz = 1.5 + (fy - L - 7) * 0.48;
-      var fq = proj(fx, fy, fz); glow(ctx, fq.x, fq.y, Math.max(4, fq.s * 1.2), 'rgba(255,255,255,.95)');
-    }
-  }
-}
 /* ---------- Ondergrond: kunstgras met zand, gras met maaistroken, gravel met korrel of hardcourt ---------- */
-var surfCache = { key: '', cv: null };
 /* het terrein is overal hetzelfde per sport (zoals op de foto's); de omgeving eromheen verschilt per locatie */
 /* elke locatie heeft weer zijn eigen baan: kleur, rand, kitchen en bij tennis gras, gravel of hardcourt */
 var COURT_STYLE = { padel: {}, tennis: {}, pickleball: {} };   // leeg: de kleuren komen van de locatie zelf
@@ -1443,120 +863,21 @@ function surfaceType(E) {
   if (c[0] > 140 && c[0] > c[1] * 1.4 && c[0] > c[2] * 2) return 'clay';  // rood-oranje: gravel
   return 'hard';
 }
-function surfaceTexture(E) {
-  var c = court(), hw = c.Wd / 2, L = c.L, cc0 = courtCol(E), key = (E ? E.city + E.venue : 'x') + S.sport + 'v46' + cc0.court + cc0.out + cc0.kitchen + surfaceType(E);
-  if (surfCache.key === key && surfCache.cv) return surfCache.cv;
-  var ppm = 36, X0 = -hw - 3, X1 = hw + 3, Y0 = -2, Y1 = L + 3;
-  var cv2 = document.createElement('canvas'); cv2.width = Math.round((X1 - X0) * ppm); cv2.height = Math.round((Y1 - Y0) * ppm);
-  var t = cv2.getContext('2d'), type = surfaceType(E), rnd = mulberry(hashStr(key + 'surf'));
-  function X(x) { return (x - X0) * ppm; } function Y(y) { return (Y1 - y) * ppm; }
-  var cc = courtCol(E);
-  t.fillStyle = cc.out; t.fillRect(0, 0, cv2.width, cv2.height);
-  t.fillStyle = cc.court; t.fillRect(X(-hw), Y(L), 2 * hw * ppm, L * ppm);
-  if (cc.kitchen && S.sport === 'pickleball') { t.fillStyle = cc.kitchen; t.fillRect(X(-hw), Y(L / 2 + 2.13), 2 * hw * ppm, 4.26 * ppm); }
-  var Wp = cv2.width, Hp = cv2.height, i;
-  if (type === 'turf') {
-    // kunstgras: duizenden vezels en zand ertussen
-    for (i = 0; i < Wp * Hp / 18; i++) {
-      var x = rnd() * Wp, y = rnd() * Hp, l = 2 + rnd() * 3, a = -Math.PI / 2 + (rnd() - 0.5) * 0.9;
-      t.strokeStyle = rnd() < 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.09)'; t.lineWidth = 1;
-      t.beginPath(); t.moveTo(x, y); t.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); t.stroke();
-    }
-    for (i = 0; i < Wp * Hp / 60; i++) { t.fillStyle = 'rgba(230,210,170,' + (0.12 + rnd() * 0.18) + ')'; t.fillRect(rnd() * Wp, rnd() * Hp, 1.2, 1.2); }
-    for (i = 0; i < 40; i++) { t.fillStyle = 'rgba(230,210,170,.05)'; t.beginPath(); t.ellipse(rnd() * Wp, rnd() * Hp, 30 + rnd() * 80, 10 + rnd() * 30, rnd() * 3, 0, Math.PI * 2); t.fill(); }
-    // padel: platgetrapt kunstgras met zand tussen de servicelijn en het net, links en rechts, aan beide kanten
-    [L / 2 - 4.9, L / 2 + 4.9].forEach(function (cy) {
-      [-1, 1].forEach(function (sx) {
-        var gx = X(sx * hw * 0.5), gy = Y(cy), rg = t.createRadialGradient(gx, gy, 0, gx, gy, 1.9 * ppm);
-        rg.addColorStop(0, 'rgba(236,220,186,.045)'); rg.addColorStop(0.6, 'rgba(236,220,186,.02)'); rg.addColorStop(1, 'rgba(236,220,186,0)');
-        t.save(); t.translate(gx, gy); t.scale(1, 1.25); t.translate(-gx, -gy); t.fillStyle = rg; t.beginPath(); t.arc(gx, gy, 1.9 * ppm, 0, Math.PI * 2); t.fill(); t.restore();
-        for (var dk = 0; dk < 40; dk++) { t.fillStyle = 'rgba(0,0,0,' + (0.015 + rnd() * 0.02) + ')'; t.beginPath(); t.ellipse(X(sx * hw * 0.5 + (rnd() - 0.5) * 2.6), Y(cy + (rnd() - 0.5) * 3.2), (0.15 + rnd() * 0.35) * ppm, (0.08 + rnd() * 0.2) * ppm, rnd() * 3, 0, Math.PI * 2); t.fill(); }
-      });
-    });
-    [L / 2 - 4.9, L / 2 + 4.9].forEach(function (cy) {
-      [-1, 1].forEach(function (sx) {
-        for (var k = 0; k < 26; k++) { t.fillStyle = 'rgba(232,214,176,' + (0.015 + rnd() * 0.02) + ')'; t.beginPath(); t.ellipse(X(sx * hw * 0.5 + (rnd() - 0.5) * 2.4), Y(cy + (rnd() - 0.5) * 3.4), (0.45 + rnd() * 0.9) * ppm, (0.3 + rnd() * 0.6) * ppm, rnd() * 3, 0, Math.PI * 2); t.fill(); }
-        for (var f2 = 0; f2 < 900; f2++) { t.fillStyle = 'rgba(235,220,185,' + (0.03 + rnd() * 0.05) + ')'; var rr = Math.sqrt(rnd()), aa = rnd() * 6.283; t.fillRect(X(sx * hw * 0.5 + Math.cos(aa) * rr * 1.3), Y(cy + Math.sin(aa) * rr * 1.8), 1.4, 1.4); }
-      });
-    });
-  } else if (type === 'grass') {
-    // gras: maaistroken, sprietjes en slijtplekken achter de baselines
-    for (var sy = 0; sy * 1.5 < (Y1 - Y0); sy++) { t.fillStyle = sy % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.05)'; t.fillRect(0, sy * 1.5 * ppm, Wp, 1.5 * ppm); }
-    for (i = 0; i < Wp * Hp / 10; i++) { t.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.06)' : 'rgba(0,30,0,.08)'; t.fillRect(rnd() * Wp, rnd() * Hp, 1, 2); }
-    [[0, -1], [L, 1]].forEach(function (bl) {
-      // langs de hele baseline: bruine plekken, erachter het meest
-      for (var k = 0; k < 46; k++) { t.fillStyle = 'rgba(150,120,70,' + (0.025 + rnd() * 0.04) + ')'; t.beginPath(); t.ellipse(X((rnd() - 0.5) * 2 * hw * 0.92), Y(bl[0] + bl[1] * (rnd() * 1.6 - 0.5)), (0.5 + rnd()) * ppm, (0.25 + rnd() * 0.45) * ppm, 0, 0, Math.PI * 2); t.fill(); }
-    });
-  } else if (type === 'clay') {
-    // gravel: fijne korrel, vlekken en glijsporen
-    for (i = 0; i < Wp * Hp / 7; i++) { t.fillStyle = rnd() < 0.5 ? 'rgba(255,220,180,.07)' : 'rgba(90,30,10,.08)'; t.fillRect(rnd() * Wp, rnd() * Hp, 1.2, 1.2); }
-    for (i = 0; i < 60; i++) { t.fillStyle = 'rgba(120,40,10,.05)'; t.beginPath(); t.ellipse(rnd() * Wp, rnd() * Hp, 20 + rnd() * 60, 10 + rnd() * 30, rnd() * 3, 0, Math.PI * 2); t.fill(); }
-    [0, L].forEach(function (by) {
-      var sg = by ? 1 : -1;
-      // een lichtere, geschuurde band langs de baseline, en glijsporen over de hele breedte, ervoor en erachter
-      var gb = t.createLinearGradient(0, Y(by + sg * 1.8), 0, Y(by - sg * 0.9)); gb.addColorStop(0, 'rgba(255,215,170,0)'); gb.addColorStop(0.55, 'rgba(255,215,170,.07)'); gb.addColorStop(1, 'rgba(255,215,170,0)');
-      t.fillStyle = gb; t.fillRect(X(-hw - 0.4), Math.min(Y(by + sg * 1.8), Y(by - sg * 0.9)), (2 * hw + 0.8) * ppm, 2.7 * ppm);
-      for (var k2 = 0; k2 < 30; k2++) { var sx2 = X((rnd() - 0.5) * 2 * hw * 0.95), sy2 = Y(by + sg * (rnd() * 1.8 - 0.6)); t.strokeStyle = 'rgba(255,215,170,' + (0.05 + rnd() * 0.05) + ')'; t.lineWidth = 3 + rnd() * 4; t.beginPath(); t.moveTo(sx2, sy2); t.quadraticCurveTo(sx2 + (rnd() - 0.5) * 50, sy2 + (rnd() - 0.5) * 18, sx2 + (rnd() - 0.5) * 90, sy2 + (rnd() - 0.5) * 10); t.stroke(); }
-    });
-  } else {
-    // hardcourt: fijne korrel in de toplaag
-    for (i = 0; i < Wp * Hp / 9; i++) { t.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.05)'; t.fillRect(rnd() * Wp, rnd() * Hp, 1, 1); }
-    if (S.sport === 'tennis') [0, L].forEach(function (by) {
-      // tennis op hardcourt: donkere rubbersporen van schoenen langs de baseline (pickleball: geen slijtage)
-      var sg = by ? 1 : -1;
-      for (var k3 = 0; k3 < 34; k3++) { var x3 = X((rnd() - 0.5) * 2 * hw * 0.95), y3 = Y(by + sg * (rnd() * 1.7 - 0.5)); t.strokeStyle = 'rgba(0,0,0,' + (0.025 + rnd() * 0.03) + ')'; t.lineWidth = 2 + rnd() * 3; t.beginPath(); t.moveTo(x3, y3); t.quadraticCurveTo(x3 + (rnd() - 0.5) * 30, y3 + (rnd() - 0.5) * 12, x3 + (rnd() - 0.5) * 60, y3 + (rnd() - 0.5) * 8); t.stroke(); }
-    });
-  }
-  surfCache.key = key; surfCache.cv = cv2; surfCache.X0 = X0; surfCache.X1 = X1; surfCache.Y0 = Y0; surfCache.Y1 = Y1;
-  return cv2;
-}
-/* de textuur in perspectief op de grond leggen, in smalle horizontale stroken */
-function drawSurface(E, target) {
-  var ctx0 = ctx; if (target) ctx = target;
-  try { drawSurfaceInner(E); } finally { ctx = ctx0; }
-}
-function drawSurfaceInner(E) {
-  var tex = surfaceTexture(E), X0 = surfCache.X0, X1 = surfCache.X1, Y0 = surfCache.Y0, Y1 = surfCache.Y1;
-  var f = Math.min(H * 1.05, W * 0.6), hz = H * 0.3, th = tex.height, tw = tex.width;
-  var q0 = proj(X0, Y0, 0), q1 = proj(X1, Y0, 0), q2 = proj(X1, Y1, 0), q3 = proj(X0, Y1, 0);
-  ctx.save(); ctx.beginPath(); ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y); ctx.lineTo(q3.x, q3.y); ctx.closePath(); ctx.clip();
-  var yBot = Math.min(H + 2, q0.y), yTop = q3.y, step = 3;
-  for (var sy = yBot; sy > yTop; sy -= step) {
-    var ya = CAM.y + CAM.z * f / Math.max(0.5, sy - hz), yb = CAM.y + CAM.z * f / Math.max(0.5, sy - step - hz);
-    ya = clamp(ya, Y0, Y1); yb = clamp(yb, Y0, Y1); if (yb <= ya) continue;
-    var a = proj(X0, ya, 0), b = proj(X1, ya, 0);
-    var srcY = (Y1 - yb) / (Y1 - Y0) * th, srcH = Math.max(1, (yb - ya) / (Y1 - Y0) * th);
-    ctx.drawImage(tex, 0, srcY, tw, srcH, a.x, sy - step, b.x - a.x, step + 0.6);
-  }
-  ctx.restore();
-}
+/* ---------- Het decor ----------
+   Het veld en de tribunes zijn één foto van het 3D-stadion (bakDecor). Die opnieuw maken kost tijd, dus alleen als de camera, het veld of het scherm verandert. */
+var envCache = { cv: null, key: '' };
 function drawCourt() {
-  var c = court(), hw = c.Wd / 2, L = c.L, nY = L / 2, lw = 0.05, E = env();
-  drawEnvCached();
-  if (E && CROWD3D) return;   /* versie 135: lijnen, licht en banken zitten in het 3D-decor */
-  if (E) drawCheer(performance.now());
-  else drawSurface(E);
-  if (E) courtLight(E, c, hw, L);
-
-  // lijnen
-  line(-hw, 0, hw, 0, lw); line(-hw, L, hw, L, lw); line(-hw, 0, -hw, L, lw); line(hw, 0, hw, L, lw);
-  if (S.sport === 'padel') {
-    var sv = nY - 6.95;
-    line(-hw, sv, hw, sv, lw); line(-hw, L - sv, hw, L - sv, lw);
-    line(0, sv, 0, L - sv, lw);
-  } else if (S.sport === 'tennis') {
-    var sh = 4.115, sl = nY - 6.40;
-    line(-sh, 0, -sh, L, lw); line(sh, 0, sh, L, lw);
-    line(-sh, sl, sh, sl, lw); line(-sh, L - sl, sh, L - sl, lw);
-    line(0, sl, 0, L - sl, lw);
-  } else {
-    var k = nY - 2.13;
-    line(-hw, k, hw, k, lw); line(-hw, L - k, hw, L - k, lw);
-    line(0, 0, 0, k, lw); line(0, L - k, 0, L, lw);
+  if (!env()) pickVenue();
+  var E = env(); if (!E) { ctx.fillStyle = '#07080c'; ctx.fillRect(0, 0, W, H); return; }
+  var stil = Math.abs(CAM.y - camTarget.y) + Math.abs(CAM.z - camTarget.z) < 0.02;
+  var key = E.city + E.venue + S.sport + '|' + W + 'x' + H + '|' + CAM.y.toFixed(2) + ',' + CAM.z.toFixed(2) + (stil ? '' : '~');
+  if (envCache.key !== key) {
+    if (!envCache.cv) envCache.cv = document.createElement('canvas');
+    var oc = envCache.cv; oc.width = cv.width; oc.height = cv.height;
+    var c2 = oc.getContext('2d'); c2.setTransform(DPR, 0, 0, DPR, 0, 0);
+    bakDecor(E, c2); envCache.key = key;
   }
-
-  var E2 = env();
-  if (E2) { courtside(E2, c, hw, L); liveDetails(E2, performance.now()); }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(envCache.cv, 0, 0); ctx.restore();
 }
 
 /* hoogte van het net: in het midden iets lager dan aan de palen, zoals een echt gespannen net */
@@ -1577,80 +898,7 @@ function netOffset(x, z, now) {
   }
   return off;
 }
-function drawNet(now) {
-  now = now || performance.now();
-  netHits = netHits.filter(function (n) { return now - n.t < 2600; });
-  var c = court(), hw = c.Wd / 2 + 0.3, nY = c.L / 2, xs = [], i;
-  for (var x = -hw; x <= hw + 0.001; x += 0.25) xs.push(x);
-  function P(x, z) { var o = netOffset(x, z, now); return proj(x, nY + o, z - Math.abs(o) * 0.5 * Math.min(1, z / 0.9)); }
-  // het doek
-  ctx.beginPath();
-  xs.forEach(function (x, k) { var q = P(x, netTop(x)); if (k) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
-  for (i = xs.length - 1; i >= 0; i--) { var q2 = P(xs[i], 0.04); ctx.lineTo(q2.x, q2.y); }
-  ctx.closePath(); ctx.fillStyle = 'rgba(12,14,18,.30)'; ctx.fill();
-  // mazen
-  ctx.strokeStyle = 'rgba(235,240,245,.13)'; ctx.lineWidth = 1;
-  xs.forEach(function (x) { var a = P(x, 0.04), b = P(x, netTop(x)); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
-  for (var f = 0.15; f < 0.95; f += 0.15) {
-    ctx.beginPath(); xs.forEach(function (x, k) { var q3 = P(x, netTop(x) * f); if (k) ctx.lineTo(q3.x, q3.y); else ctx.moveTo(q3.x, q3.y); }); ctx.stroke();
-  }
-  // witte band bovenaan en kabel onderaan
-  ctx.beginPath(); xs.forEach(function (x, k) { var q4 = P(x, netTop(x)); if (k) ctx.lineTo(q4.x, q4.y); else ctx.moveTo(q4.x, q4.y); });
-  ctx.strokeStyle = '#f6f6f2'; ctx.lineWidth = Math.max(2, proj(0, nY, 1).s * 0.05); ctx.stroke();
-  // palen
-  [-hw, hw].forEach(function (px) { var p0 = proj(px, nY, 0), p1 = proj(px, nY, netTop(px) + 0.06); ctx.strokeStyle = '#2a2d33'; ctx.lineWidth = Math.max(3, p0.s * 0.09); ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke(); });
-}
 
-/* De padelkooi: glazen achterwanden met gaas erboven, getrapte glazen zijwanden, gaas met deuren bij het net, zwarte staanders */
-function cagePanel(x0, y0, x1, y1, z0, z1, kind, nearFade) {
-  var a = proj(x0, y0, z0), b = proj(x1, y1, z0), c2 = proj(x1, y1, z1), d = proj(x0, y0, z1);
-  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c2.x, c2.y); ctx.lineTo(d.x, d.y); ctx.closePath();
-  if (kind === 'glass') {
-    var g = ctx.createLinearGradient(d.x, d.y, a.x, a.y);
-    g.addColorStop(0, 'rgba(210,235,255,' + (0.10 * nearFade) + ')'); g.addColorStop(0.5, 'rgba(180,215,245,' + (0.05 * nearFade) + ')'); g.addColorStop(1, 'rgba(210,235,255,' + (0.09 * nearFade) + ')');
-    ctx.fillStyle = g; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,' + (0.22 * nearFade) + ')'; ctx.lineWidth = 1; ctx.stroke();
-    // lichtreflectie schuin over het glas
-    var r0 = proj(x0 + (x1 - x0) * 0.2, y0 + (y1 - y0) * 0.2, z1), r1 = proj(x0 + (x1 - x0) * 0.45, y0 + (y1 - y0) * 0.45, z0);
-    ctx.strokeStyle = 'rgba(255,255,255,' + (0.07 * nearFade) + ')'; ctx.lineWidth = Math.max(2, a.s * 0.12); ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.stroke();
-  } else {
-    ctx.fillStyle = 'rgba(20,24,30,' + (0.10 * nearFade) + ')'; ctx.fill();
-    ctx.strokeStyle = 'rgba(25,28,34,' + (0.42 * nearFade) + ')'; ctx.lineWidth = 1;
-    var len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(len / 0.5)), m = Math.max(1, Math.round((z1 - z0) / 0.5));
-    for (var i = 1; i < n; i++) { var t = i / n, p0 = proj(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0), p1 = proj(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z1); ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke(); }
-    for (var j = 1; j < m; j++) { var zz = z0 + (z1 - z0) * j / m, q0 = proj(x0, y0, zz), q1 = proj(x1, y1, zz); ctx.beginPath(); ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.stroke(); }
-  }
-}
-function cagePost(x, y, hgt, nearFade) {
-  var a = proj(x, y, 0), b = proj(x, y, hgt);
-  ctx.strokeStyle = 'rgba(18,20,24,' + (0.95 * nearFade) + ')'; ctx.lineWidth = Math.max(2, Math.min(a.s * 0.07, 9)); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-}
-function drawCage(part) {
-  var c = court(); if (!c.glass) return;
-  var hw = c.Wd / 2, L = c.L, nY = L / 2, far = part === 'far', fade = far ? 1 : 0.7;
-  var yb = far ? L : 0, dir = far ? -1 : 1;   // dir: van de achterwand naar het net
-  function Y(d) { return yb + dir * d; }
-  // achterwand: 3 m glas en 1 m gaas erboven
-  cagePanel(-hw, yb, hw, yb, 0, 3, 'glass', far ? 1 : 0.45);
-  cagePanel(-hw, yb, hw, yb, 3, 4, 'mesh', far ? 1 : 0.45);
-  for (var x = -hw; x <= hw + 0.01; x += 2) cagePost(x, yb, 4, far ? 1 : (Math.abs(x) > hw - 0.1 ? 0.5 : 0.12));
-  // zijwanden: 2 m glas van 3 m hoog, 2 m glas van 2 m hoog, dan gaas met een deur bij het net
-  [-hw, hw].forEach(function (xs) {
-    cagePanel(xs, Y(0), xs, Y(nY - 1.7), 0, 3, 'glass', fade);
-    cagePanel(xs, Y(0), xs, Y(2), 3, 4, 'mesh', fade);
-    cagePanel(xs, Y(nY - 0.9), xs, Y(nY), 0, 3, 'glass', fade);
-    cagePanel(xs, Y(nY - 1.7), xs, Y(nY - 0.9), 2.1, 3, 'glass', fade);   // boven de deur
-    [0, 2, 4, 6, 8, nY - 1.7, nY - 0.9].forEach(function (d) { if (d <= nY) cagePost(xs, Y(d), d < 2.01 ? 4 : 3, fade); });
-    var t0 = proj(xs, Y(0), 4), t1 = proj(xs, Y(2), 4), t2 = proj(xs, Y(2), 3), t3 = proj(xs, Y(nY), 3);
-    ctx.strokeStyle = 'rgba(18,20,24,' + (0.9 * fade) + ')'; ctx.lineWidth = Math.max(2, t0.s * 0.05);
-    ctx.beginPath(); ctx.moveTo(t0.x, t0.y); ctx.lineTo(t1.x, t1.y); ctx.lineTo(t2.x, t2.y); ctx.lineTo(t3.x, t3.y); ctx.stroke();
-  });
-}
-function drawNearGlass(now) {
-  var c = court(); if (!c.glass) return;
-  drawCage('near');
-  drawFlashes(now);
-}
 function drawFlashes(now) {
   var c = court(); if (!c.glass) return;
   flashes = flashes.filter(function (f) { return now - f.t < 400; });
@@ -1713,7 +961,7 @@ function streepPunten(b, now, p) {
   uit.dekking = clamp((som / STREEP.ms * 1000 - 3) / 4, 0, 1); if (uit.length < 3 || !uit.dekking) { uit.length = 0; return uit; }
   uit.forEach(function (x) { x.u = x.s / som; }); return uit;
 }
-function drawBall(b, now) {
+function volgBal(b, now) {
   var p = ballPos(b, now); balSpoor(b, now, p);
   if (b.kind === 'out' && b.sim && b.sim.wallHits && b.sim.wallHits.length) {
     var tt2 = (now - b.tr) / 1000; b.wallIdx = b.wallIdx || 0;
@@ -1734,191 +982,44 @@ function drawBall(b, now) {
     var tt = Math.max(0, (now - b.tr) / 1000);
     while (b.bounceIdx < b.sim.bounceTimes.length && tt >= b.sim.bounceTimes[b.bounceIdx]) { b.bounceIdx++; playBounce(b.bounceIdx === 1 ? 0.45 : 0.2); }
   }
-  if (USE3D) { b.p3 = p; return p; }   /* bal, schaduw en streep zitten in het 3D-beeld */
-  var sh = proj(p[0], p[1], 0), q = proj(p[0], p[1], p[2]), r = Math.max(4, 0.15 * q.s);
-  // licht op de grond rond de bal, zodat je hem altijd terugvindt
-  var lg = ctx.createRadialGradient(sh.x, sh.y, 0, sh.x, sh.y, r * 5);
-  lg.addColorStop(0, 'rgba(255,255,230,.22)'); lg.addColorStop(1, 'rgba(255,255,230,0)');
-  ctx.fillStyle = lg; ctx.beginPath(); ctx.ellipse(sh.x, sh.y, r * 5, r * 1.8, 0, 0, Math.PI * 2); ctx.fill();
-
-  ctx.beginPath(); ctx.ellipse(sh.x, sh.y, r * 1.1, r * 0.4, 0, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(0,0,0,' + clamp(0.5 - p[2] * 0.08, 0.15, 0.5) + ')'; ctx.fill();
-  // de streep: van de breedte van de bal tot een punt
-  var sp = streepPunten(b, now, p).map(function (x) { var z = proj(x.p[0], x.p[1], x.p[2]); return { x: z.x, y: z.y, w: r * 0.9 * (1 - x.u) }; });
-  if (sp.length) {
-    var eind = sp[sp.length - 1], li = [], re = [], dk = streepPunten(b, now, p).dekking, lg2 = ctx.createLinearGradient(q.x, q.y, eind.x, eind.y);
-    sp.forEach(function (z, i) { var a = sp[Math.max(0, i - 1)], c = sp[Math.min(sp.length - 1, i + 1)], dx = c.x - a.x, dy = c.y - a.y, n = Math.hypot(dx, dy) || 1; li.push([z.x - dy / n * z.w, z.y + dx / n * z.w]); re.unshift([z.x + dy / n * z.w, z.y - dx / n * z.w]); });
-    lg2.addColorStop(0, 'rgba(246,255,170,' + 0.85 * dk + ')'); lg2.addColorStop(1, 'rgba(246,255,170,0)');
-    ctx.fillStyle = lg2; ctx.beginPath(); li.concat(re).forEach(function (z, i) { if (i) ctx.lineTo(z[0], z[1]); else ctx.moveTo(z[0], z[1]); }); ctx.closePath(); ctx.fill();
-  }
-  var g = ctx.createRadialGradient(q.x - r * 0.35, q.y - r * 0.35, r * 0.1, q.x, q.y, r);
-  g.addColorStop(0, '#F2FF8A'); g.addColorStop(0.6, '#CFEA35'); g.addColorStop(1, '#93B812');
-  ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = 'rgba(20,30,0,.7)'; ctx.lineWidth = Math.max(1, r * 0.12); ctx.stroke();
-  if (r > 5) {
-    ctx.beginPath(); ctx.arc(q.x - r * 0.9, q.y, r * 0.85, -0.9, 0.9);
-    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = Math.max(1, r * 0.12); ctx.stroke();
-  }
-  return p;
+  b.p3 = p; return p;
 }
 
 /* ---------- Rackets ----------
-   Een spookracket op de plek waar je de bal moet raken, en je eigen racket dat meebeweegt met je telefoon. */
+   Een spookracket (stippellijn) op de plek waar je de bal moet raken, en een in de wachthouding. Het echte racket van de spelers is 3D. */
 function v3add(a, b, k) { return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; }
 function v3norm(a) { var n = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1; return [a[0] / n, a[1] / n, a[2] / n]; }
 function v3cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
 function v3dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
-/* Racketmodellen in echte maten (meter), in het vlak van het racket: x = breedte, y = lengte (+ = naar de kop).
-   De oorsprong is het midden van de kop. Elk model wordt met zijn dikte als 3D-vorm getekend. */
 function ellipsePts(cx, cy, a, b, n, fn) { var o = []; for (var i = 0; i < n; i++) { var t = i / n * Math.PI * 2, x = Math.cos(t), y = Math.sin(t); o.push(fn ? fn(x, y, a, b) : [cx + a * x, cy + b * y]); } return o; }
 function roundRect(x0, y0, x1, y1, r, n) {
   var o = [], cs = [[x1 - r, y1 - r, 0], [x0 + r, y1 - r, 90], [x0 + r, y0 + r, 180], [x1 - r, y0 + r, 270]];
   cs.forEach(function (c) { for (var i = 0; i <= n; i++) { var a = (c[2] + i / n * 90) * Math.PI / 180; o.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); } });
   return o;
 }
-var MODELS = (function () {
-  // padel: druppelvorm 26 x 30 cm, 3,8 cm dik, open hart in de hals, greep 13 cm
-  var padelHead = ellipsePts(0, 0, 0.13, 0.15, 40, function (x, y) { var yy = y > 0 ? 0.155 * y : 0.135 * y, k = y < 0 ? 1 - 0.22 * y * y : 1; return [0.13 * x * k, yy]; });
-  var padelHoles = [];
-  for (var r = -5; r <= 5; r++) for (var c = -5; c <= 5; c++) {
-    var hx = c * 0.022 + (r % 2 ? 0.011 : 0), hy = r * 0.021 + 0.01;
-    var nx = hx / 0.105, ny = hy > 0 ? hy / 0.125 : hy / 0.10;
-    if (nx * nx + ny * ny < 1) padelHoles.push([hx, hy]);
-  }
-  // tennis: ovale kop 25 x 32 cm, kader 1,3 cm breed en 2,4 cm dik, open V-hals, greep 20 cm
-  var tenOuter = ellipsePts(0, 0, 0.125, 0.16, 44), tenInner = ellipsePts(0, 0.004, 0.112, 0.146, 44);
-  // pickleball: afgeronde rechthoek 19 x 27 cm, 1,6 cm dik, greep 13 cm
-  var pickle = roundRect(-0.095, -0.135, 0.095, 0.135, 0.04, 6);
-  return {
-    padel: {
-      head: padelHead, t: 0.038, holes: padelHoles, holeR: 0.0065,
-      throat: { outer: [[-0.075, -0.112], [0.075, -0.112], [0.022, -0.2], [-0.022, -0.2]], hole: [[-0.034, -0.128], [0.034, -0.128], [0, -0.178]], t: 0.032 },
-      grip: { w: 0.035, y0: -0.2, y1: -0.33, t: 0.03 },
-      face: '#1f2226', faceHi: '#3a3f46', edge: '#0d0e10', accent: ACC()
-    },
-    tennis: {
-      head: tenOuter, inner: tenInner, t: 0.024, strings: true,
-      beams: [[[-0.07, -0.13], [-0.055, -0.14], [-0.009, -0.3], [-0.018, -0.3]], [[0.07, -0.13], [0.055, -0.14], [0.009, -0.3], [0.018, -0.3]]],
-      grip: { w: 0.03, y0: -0.3, y1: -0.5, t: 0.03 },
-      face: '#16181b', faceHi: '#4a4f57', edge: '#08090a', accent: ACC()
-    },
-    pickleball: {
-      head: pickle, t: 0.016, guard: true,
-      grip: { w: 0.034, y0: -0.135, y1: -0.265, t: 0.028 },
-      face: '#1a1c20', faceHi: '#2f343b', edge: '#0b0c0e', accent: ACC()
-    }
-  };
-})();
-var LIGHT = v3norm([-0.35, -0.55, 0.75]);
-function shade(hex, f) {
-  var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-  f = clamp(f, 0, 1.6);
-  return 'rgb(' + Math.round(clamp(r * f, 0, 255)) + ',' + Math.round(clamp(g * f, 0, 255)) + ',' + Math.round(clamp(b * f, 0, 255)) + ')';
-}
+/* de omtrek van het racket voor de stippellijn, in echte maten (meter): x = breedte, y = lengte (+ = naar de kop), het midden van de kop = 0. hals: de stukken tussen kop en greep, greep: begin en einde */
+var MODELS = {
+  padel: { head: ellipsePts(0, 0, 0.13, 0.15, 40, function (x, y) { return [0.13 * x * (y < 0 ? 1 - 0.22 * y * y : 1), (y > 0 ? 0.155 : 0.135) * y]; }),
+    hals: [[[-0.075, -0.112], [0.075, -0.112], [0.022, -0.2], [-0.022, -0.2]]], greep: [-0.2, -0.33] },
+  tennis: { head: ellipsePts(0, 0, 0.125, 0.16, 44),
+    hals: [[[-0.07, -0.13], [-0.055, -0.14], [-0.009, -0.3], [-0.018, -0.3]], [[0.07, -0.13], [0.055, -0.14], [0.009, -0.3], [0.018, -0.3]]], greep: [-0.3, -0.5] },
+  pickleball: { head: roundRect(-0.095, -0.135, 0.095, 0.135, 0.04, 6), greep: [-0.135, -0.265] }
+};
 function pathPts(pts) { ctx.moveTo(pts[0].x, pts[0].y); for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y); ctx.closePath(); }
-
-/* Tekent een vlakke vorm met dikte: achterkant, zijkanten en voorkant in de juiste volgorde */
-var RS_CUR = 2.5;
-function slab(F, outline, holes, t, col, detail) {
-  var k = RS_CUR, half = t * k / 2;
-  function P(q, side) { return v3add(v3add(v3add(F.H, F.x, q[0] * k), F.y, q[1] * k), F.z, side * half); }
-  var camDir = v3norm([CAM.x - F.H[0], CAM.y - F.H[1], CAM.z - F.H[2]]);
-  var front = v3dot(F.z, camDir) > 0 ? 1 : -1;               // de kant die naar de camera kijkt
-  var near = outline.map(function (q) { return proj.apply(null, P(q, front)); });
-  var far = outline.map(function (q) { return proj.apply(null, P(q, -front)); });
-  // zijkant: per randstuk, alleen wat naar de camera kijkt
-  var c3 = F.H;
-  for (var i = 0; i < outline.length; i++) {
-    var j = (i + 1) % outline.length, a = P(outline[i], 0), b = P(outline[j], 0);
-    var mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-    var out = v3norm(v3cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], F.z));
-    if (v3dot(out, [mid[0] - c3[0], mid[1] - c3[1], mid[2] - c3[2]]) < 0) out = [-out[0], -out[1], -out[2]];
-    if (v3dot(out, [CAM.x - mid[0], CAM.y - mid[1], CAM.z - mid[2]]) <= 0) continue;
-    ctx.beginPath(); ctx.moveTo(near[i].x, near[i].y); ctx.lineTo(near[j].x, near[j].y); ctx.lineTo(far[j].x, far[j].y); ctx.lineTo(far[i].x, far[i].y); ctx.closePath();
-    ctx.fillStyle = shade(col.edge, 1.6 + 1.4 * Math.max(0, v3dot(out, LIGHT))); ctx.fill();
-  }
-  // voorkant (met eventuele gaten als open ruimte)
-  var nf = front > 0 ? F.z : [-F.z[0], -F.z[1], -F.z[2]], lit = 0.55 + 0.6 * Math.max(0, v3dot(nf, LIGHT));
-  ctx.beginPath(); pathPts(near);
-  (holes || []).forEach(function (hl) { pathPts(hl.map(function (q) { return proj.apply(null, P(q, front)); })); });
-  var g = ctx.createLinearGradient(near[0].x, near[0].y, near[Math.floor(near.length / 2)].x, near[Math.floor(near.length / 2)].y);
-  g.addColorStop(0, shade(col.faceHi, lit)); g.addColorStop(1, shade(col.face, lit));
-  ctx.fillStyle = g; ctx.fill('evenodd');
-  ctx.strokeStyle = 'rgba(255,255,255,' + (0.1 + 0.25 * lit) + ')'; ctx.lineWidth = 1; ctx.stroke();
-  if (detail) detail(function (q) { return proj.apply(null, P(q, front)); }, near);
-}
-
-function drawRacket(H, yv, zv, mode, scale) {
+function drawRacket(H, yv, zv, hot) {
   yv = v3norm(yv);
   zv = v3norm(v3add(zv, yv, -v3dot(zv, yv)));
-  var xv = v3cross(yv, zv), F = { H: H, x: xv, y: yv, z: zv }, M = MODELS[S.sport] || MODELS.padel, k = scale || RACKET_SCALE;
-  RS_CUR = k;
+  var xv = v3cross(yv, zv), M = MODELS[S.sport] || MODELS.padel, k = RACKET_SCALE;
   function P2(q) { return proj.apply(null, v3add(v3add(H, xv, q[0] * k), yv, q[1] * k)); }
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-
-  if (mode === 'ghost' || mode === 'ghost-hot') {
-    var col = mode === 'ghost-hot' ? ACCA(.95) : 'rgba(255,255,255,.55)';
-    ctx.setLineDash([6, 6]); ctx.strokeStyle = col;
-    var head = M.head.map(P2), g0 = P2([0, M.grip.y0]), g1 = P2([0, M.grip.y1]);
-    ctx.lineWidth = Math.max(2.5, head[0].s * 0.03);
-    ctx.beginPath(); pathPts(head); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(g0.x, g0.y); ctx.lineTo(g1.x, g1.y); ctx.stroke();
-    if (M.throat) { var th = M.throat.outer.map(P2); ctx.beginPath(); pathPts(th); ctx.stroke(); }
-    if (M.beams) M.beams.forEach(function (bm) { var q = bm.map(P2); ctx.beginPath(); pathPts(q); ctx.stroke(); });
-    ctx.setLineDash([]);
-    return;
-  }
-
-  // schaduw op de baan
-  ctx.beginPath(); pathPts(M.head.map(function (q) { var w = v3add(v3add(H, xv, q[0] * k), yv, q[1] * k); return proj(w[0], w[1], 0); }));
-  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill();
-
-  var gr = M.grip, gripOutline = [[-gr.w / 2, gr.y0], [gr.w / 2, gr.y0], [gr.w / 2, gr.y1], [-gr.w / 2, gr.y1]];
-  var gripCol = { face: '#141414', faceHi: '#2b2b2b', edge: '#060606' };
-  function drawGrip() {
-    slab(F, gripOutline, null, gr.t, gripCol, function (Pf) {
-      ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1;
-      for (var i = 1; i < 7; i++) { var y = gr.y0 + (gr.y1 - gr.y0) * i / 7, a = Pf([-gr.w / 2, y]), b = Pf([gr.w / 2, y + 0.008]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-      var cap = Pf([0, gr.y1]); ctx.fillStyle = ACC(); ctx.beginPath(); ctx.arc(cap.x, cap.y, Math.max(1.5, cap.s * 0.012), 0, Math.PI * 2); ctx.fill();
-    });
-  }
-  function drawHead() {
-    if (M.throat) slab(F, M.throat.outer, [M.throat.hole], M.throat.t, M);
-    if (M.beams) M.beams.forEach(function (bm) { slab(F, bm, null, M.t, M); });
-    if (M.strings) {
-      // snaren in het midden van het kader
-      var inner = M.inner.map(P2);
-      ctx.save(); ctx.beginPath(); pathPts(inner); ctx.clip();
-      ctx.strokeStyle = 'rgba(225,228,232,.55)'; ctx.lineWidth = Math.max(0.7, inner[0].s * 0.0025);
-      for (var i = -8; i <= 8; i++) { var x = i * 0.0125, a = P2([x, -0.16]), b = P2([x, 0.17]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-      for (var j = -10; j <= 10; j++) { var y = j * 0.0135, a2 = P2([-0.13, y]), b2 = P2([0.13, y]); ctx.beginPath(); ctx.moveTo(a2.x, a2.y); ctx.lineTo(b2.x, b2.y); ctx.stroke(); }
-      ctx.restore();
-      slab(F, M.head, [M.inner], M.t, M);
-      return;
-    }
-    slab(F, M.head, null, M.t, M, function (Pf, near) {
-      var s0 = near[0].s;
-      if (M.holes && s0 > 25) {
-        ctx.fillStyle = 'rgba(0,0,0,.75)';
-        M.holes.forEach(function (c) {
-          var hx = []; for (var i = 0; i < 6; i++) { var a = i / 6 * Math.PI * 2; hx.push(Pf([c[0] + Math.cos(a) * M.holeR, c[1] + Math.sin(a) * M.holeR])); }
-          ctx.beginPath(); pathPts(hx); ctx.fill();
-        });
-      }
-      // SwingLab-accent: een groene boog bovenaan de kop
-      ctx.strokeStyle = ACC(); ctx.lineWidth = Math.max(1.5, s0 * 0.008);
-      ctx.beginPath();
-      for (var t = 0; t <= 20; t++) { var a3 = Math.PI * (0.2 + 0.6 * t / 20), q = Pf([Math.cos(a3) * 0.105 * (M.guard ? 0.82 : 1), (M.guard ? 0.1 : 0.12) * Math.sin(a3) + (M.guard ? 0.005 : 0)]); if (t) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
-      ctx.stroke();
-      if (M.guard) { ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = Math.max(1.5, s0 * 0.01); ctx.beginPath(); pathPts(near); ctx.stroke(); }
-    });
-  }
-  // wat het verst van de camera is eerst
-  var gc = v3add(H, yv, (gr.y0 + gr.y1) / 2 * k);
-  var dHead = v3dot([H[0] - CAM.x, H[1] - CAM.y, H[2] - CAM.z], [H[0] - CAM.x, H[1] - CAM.y, H[2] - CAM.z]);
-  var dGrip = v3dot([gc[0] - CAM.x, gc[1] - CAM.y, gc[2] - CAM.z], [gc[0] - CAM.x, gc[1] - CAM.y, gc[2] - CAM.z]);
-  if (dGrip > dHead) { drawGrip(); drawHead(); } else { drawHead(); drawGrip(); }
+  ctx.setLineDash([6, 6]); ctx.strokeStyle = hot ? ACCA(.95) : 'rgba(255,255,255,.55)';
+  var head = M.head.map(P2), g0 = P2([0, M.greep[0]]), g1 = P2([0, M.greep[1]]);
+  ctx.lineWidth = Math.max(2.5, head[0].s * 0.03);
+  ctx.beginPath(); pathPts(head); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(g0.x, g0.y); ctx.lineTo(g1.x, g1.y); ctx.stroke();
+  (M.hals || []).forEach(function (h) { ctx.beginPath(); pathPts(h.map(P2)); ctx.stroke(); });
+  ctx.setLineDash([]);
 }
 
 function drawGhost(now) {
@@ -1928,7 +1029,7 @@ function drawGhost(now) {
   if (left > 1.3 || left < -NA_MIN / 1000) return;
   var yv = b.dr.type === 'overhead' ? v3norm([0.25 * b.side, 0.15, 1]) : v3norm([b.side * 1, 0.28, 0.12]);
   var hot = Math.abs(left * 1000) <= winP();
-  drawRacket(b.c, yv, [0, 1, 0], hot ? 'ghost-hot' : 'ghost');
+  drawRacket(b.c, yv, [0, 1, 0], hot);
 }
 
 function drawReadyGhost(now) {
@@ -1938,13 +1039,13 @@ function drawReadyGhost(now) {
   if (!show) return;
   var hs = S.hand === 'left' ? -1 : 1, P = (b && !b.judged) ? b.c[1] : (curDrill().P || 1);
   var yv = v3norm([0, 0.95, 0.3]), Hc = [0, P - 0.6 + 0.95 * yv[1], 1.05 + 0.95 * yv[2]];
-  var hot = !!rkDraw && v3dot(rkDraw.y, yv) > 0.93;
+  var hot = !!S.rk && now - S.rk.t < 600 && v3dot(v3norm(S.rk.y), yv) > 0.93;
   // markering op de grond onder de plek waar de racketkop hoort, want van achteren zie je het racket op zijn kant
   var g = proj(Hc[0], Hc[1], 0);
   ctx.beginPath(); ctx.ellipse(g.x, g.y, 0.35 * g.s, 0.13 * g.s, 0, 0, Math.PI * 2);
   ctx.setLineDash([5, 5]); ctx.strokeStyle = hot ? ACCA(.9) : 'rgba(255,255,255,.55)'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.setLineDash([]);
   if (hot) { ctx.fillStyle = ACCA(.18); ctx.fill(); }
-  drawRacket(Hc, yv, [hs, 0, 0], hot ? 'ghost-hot' : 'ghost');
+  drawRacket(Hc, yv, [hs, 0, 0], hot);
   var q = proj(0, Hc[1] - 1.5, 0);
   ctx.font = '600 ' + Math.round(Math.max(13, q.s * 0.09)) + 'px system-ui, sans-serif';
   /* versie 115: op een donker vlakje, zodat je het ook op een lichte vloer leest */
@@ -1953,20 +1054,6 @@ function drawReadyGhost(now) {
   ctx.fillStyle = hot ? ACC() : 'rgba(12,16,26,.72)'; ctx.fill();
   ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
   ctx.fillText(wt, q.x, q.y);
-}
-var rkDraw = null;
-function drawLiveRacket(now) {
-  if (!S.rk || now - S.rk.t > 600 || S.demo || !(S.phase === 'play' || S.phase === 'countdown' || S.phase === 'done' || S.phase === 'connected')) { rkDraw = null; return; }
-  var ty = v3norm(S.rk.y), tz = v3norm(S.rk.z);
-  if (!rkDraw) rkDraw = { y: ty, z: tz };
-  // weinig afvlakking: het racket volgt je telefoon zo direct mogelijk
-  rkDraw.y = v3norm(v3add(rkDraw.y, [ty[0] - rkDraw.y[0], ty[1] - rkDraw.y[1], ty[2] - rkDraw.y[2]], 0.75));
-  rkDraw.z = v3norm(v3add(rkDraw.z, [tz[0] - rkDraw.z[0], tz[1] - rkDraw.z[1], tz[2] - rkDraw.z[2]], 0.75));
-  var off = S.rk.p || [0, 0, 0];
-  var bb = R && R.inc, P = (S.phase === 'play' && bb) ? bb.c[1] : (curDrill().P || 1);
-  var yv = rkDraw.y, pivot = [0.25 * yv[0] + off[0] * 2, P - 0.6 + off[1] * 2, 1.05 + off[2] * 2];
-  var H = v3add(pivot, yv, 0.95);
-  drawRacket(H, yv, rkDraw.z, 'live');
 }
 
 function drawParts(now) {
@@ -1997,12 +1084,6 @@ function shake(s) { var now = performance.now(), live = now - shakeS.t0 < 300 ? 
 function cameraMotion(now) {
   var el = document.getElementById('cv'); if (!el) return;
   var st = (now - shakeS.t0) / 1000;
-  if (!USE3D) {
-    // lichter beeld (zwakker toestel): geen doorlopende handcamera, alleen een korte schok bij een punt
-    if (st < 0.55 && shakeS.s) { var k0 = Math.exp(-st * 7) * shakeS.s; el.style.transform = 'translate3d(' + (Math.sin(st * 70) * 8 * k0).toFixed(1) + 'px,' + (Math.cos(st * 83) * 6 * k0).toFixed(1) + 'px,0)'; el._moved = true; }
-    else if (el._moved) { el.style.transform = ''; el._moved = false; }
-    return;
-  }
   el.style.willChange = 'transform'; el._moved = true;
   var t = now / 1000, dx = Math.sin(t * 0.7) * 2.2 + Math.sin(t * 1.9) * 0.8, dy = Math.cos(t * 0.55) * 1.6 + Math.sin(t * 2.3) * 0.6, rot = Math.sin(t * 0.43) * 0.12;
   if (st < 0.55 && shakeS.s) { var k = Math.exp(-st * 7) * shakeS.s; dx += Math.sin(st * 70) * 9 * k; dy += Math.cos(st * 83) * 7 * k; rot += Math.sin(st * 55) * 0.5 * k; }
@@ -2015,7 +1096,6 @@ var STUDIO_DEF = function () { return { anim: 'staan', rot: 0, zoom: 1, chars: [
   { label: 'Man', av: { gender: 'm', model: 'm_licht', skin: 's0', hair: 'eigen', hairCol: 'bruin', shirt: 'sport', shorts: 'zwart', shoes: 'wit', extra: 'geen', rok: false, body: JSON.parse(JSON.stringify(BODY.m)) } },
   { label: 'Vrouw', av: { gender: 'v', model: 'v_licht', skin: 's0', hair: 'eigen', hairCol: 'bruin', shirt: 'sport', shorts: 'zwart', shoes: 'wit', extra: 'geen', rok: false, body: JSON.parse(JSON.stringify(BODY.v)) } }] }; };
 function studioSetup() {
-  if (!G3) return false;
   if (STUDIO.wacht && performance.now() < STUDIO.wacht) return false;   /* versie 120: even wachten op jouw uiterlijk, anders laden we eerst een verkeerd model */
   if (!G3.studio) {
   var sc = new THREE.Scene(); sc.background = new THREE.Color('#141922');
@@ -2075,15 +1155,15 @@ function studioGrond() {
 }
 function renderStudio(now) {
   if (STUDIO.vriend && STUDIO.wacht > now) { studioGrond(); return; }   /* eerst weten welk racket */
-  if (STUDIO.solo && STUDIO.focus === 'racket' && G3 && USE3D) { renderRacketStudio(now); if (START.laadKlaar) START.laadKlaar(); return; }
-  if (G3 && G3.rkStudio) G3.rkStudio.sig = '';
+  if (STUDIO.solo && STUDIO.focus === 'racket') { renderRacketStudio(now); if (START.laadKlaar) START.laadKlaar(); return; }
+  if (G3.rkStudio) G3.rkStudio.sig = '';
   var donker = true; if (STUDIO.solo) donker = studioGrond(); else { ctx.fillStyle = '#141922'; ctx.fillRect(0, 0, W, H); }
   if (!studioSetup()) {
     /* versie 205: een laadbalk met het percentage van het model zelf (play.html). Lukt het niet, dan staat hier de tekst */
-    var ms = STUDIO.chars.map(function (c) { return PLAYERS3D[modelFor(c.av)]; }), mis = !USE3D || ms.some(function (M) { return M.failed; });
+    var ms = STUDIO.chars.map(function (c) { return PLAYERS3D[modelFor(c.av)]; }), mis = ms.some(function (M) { return M.failed; });
     if (START.laadSpeler) START.laadSpeler(mis ? -1 : ms.reduce(function (s, M) { return s + (M.ready ? 1 : M.deel || 0); }, 0) / ms.length);
     if (START.laadSpeler && !mis) return;
-    ctx.fillStyle = donker ? 'rgba(255,255,255,.8)' : 'rgba(20,28,40,.75)'; ctx.font = '600 22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(!USE3D ? 'De karakters hebben 3D nodig' : (STUDIO.chars.some(function (c) { return PLAYERS3D[modelFor(c.av)].failed; }) ? 'Een 3D-model kon niet geladen worden' : 'Karakters laden'), W / 2, H / 2); ctx.textAlign = 'left'; return; }
+    ctx.fillStyle = donker ? 'rgba(255,255,255,.8)' : 'rgba(20,28,40,.75)'; ctx.font = '600 22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(mis ? 'Je speler kon niet geladen worden' : 'Speler laden', W / 2, H / 2); ctx.textAlign = 'left'; return; }
   if (START.laadKlaar) START.laadKlaar();
   var st = G3.studio, dt = Math.min(0.05, Math.max(0, (now - (st.last || now)) / 1000)); st.last = now;
   var px = Math.min(DPR, 1.5); if (G3.w !== W || G3.h !== H || G3.px !== px) { G3.r.setPixelRatio(px); G3.r.setSize(W, H, false); G3.w = W; G3.h = H; G3.px = px; }
@@ -2135,7 +1215,7 @@ function drawFrame(now) {
   var fade = 0;
   if (S.tour) {
     var tu = (now - S.tour.t0) / S.tour.dur;
-    if (tu < 1 && USE3D) { if (tu < 0.9) { if (renderTour(now)) return; } else fade = (1 - tu) / 0.1; }
+    if (tu < 1) { if (tu < 0.9) { if (renderTour(now)) return; } else fade = (1 - tu) / 0.1; }
     else S.tour = null;
   }
   drawFrameMain(now);
@@ -2159,35 +1239,12 @@ function drawFrameMain(now) {
   });
 
   CAM.y += (camTarget.y - CAM.y) * 0.06; CAM.z += (camTarget.z - CAM.z) * 0.06;
-  var stadWas = G3 && G3.stadKey; drawCourt();
-  if (USE3D && G3 && G3.stadKey !== stadWas && bouwStap(0.45)) return;
-  if (USE3D) {
-    drawTarget(); drawZones(now);
-    balls.forEach(function (b) { drawBall(b, now); });
-    if (render3D(now)) {
-      drawGhost(now); drawReadyGhost(now); drawParts(now); drawFlashes(now);
-      var vg3 = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.5, W / 2, H * 0.55, H * 1.1);
-      vg3.addColorStop(0, 'rgba(0,0,0,0)'); vg3.addColorStop(1, 'rgba(0,0,0,.32)');
-      ctx.fillStyle = vg3; ctx.fillRect(0, 0, W, H);
-      return;
-    }
-  }
-  drawCage('far');
-  var nY = court().L / 2, far = [], near = [];
-  balls.forEach(function (b) { var p = ballPos(b, now); (p[1] > nY ? far : near).push(b); });
-  drawPlayers(now, true);
-  far.forEach(function (b) { drawBall(b, now); });
-  drawNet(now);
-  drawTarget();
-  drawZones(now);
-  drawGhost(now);
-  drawReadyGhost(now);
-  near.forEach(function (b) { drawBall(b, now); });
-  drawPlayers(now, false);
-  drawTrainingFigure(now);
-  if (!MS && !hostPlayer()) drawLiveRacket(now);
-  drawParts(now);
-  drawNearGlass(now);
+  var stadWas = G3.stadKey; drawCourt();
+  if (G3.stadKey !== stadWas && bouwStap(0.45)) return;
+  drawTarget(); drawZones(now);
+  balls.forEach(function (b) { volgBal(b, now); });
+  render3D(now);
+  drawGhost(now); drawReadyGhost(now); drawParts(now); drawFlashes(now);
   // donkere randen, zoals een echt camerabeeld
   var vg = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.5, W / 2, H * 0.55, H * 1.1);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.32)');
@@ -2353,7 +1410,7 @@ function handleData(m, pl) {
     if (S.phase !== 'play') { if (!env()) pickVenue(); setCamera(); }
     if (S.phase === 'done') $('doneAgain').textContent = isMatchMode() ? opnieuwTekst() : 'Volgende ronde: ' + curDrill().name.toLowerCase() + '. Zwaai om te starten.';
     if (S.phase === 'pair') { S.demo = false; setPhase('connected'); }
-    if (USE3D) voorladen();
+    voorladen();
     showConnectedMsg();
     lobbyMsg();
     send({ type: 'phase', phase: S.phase });
@@ -3341,33 +2398,17 @@ function bodyOf(av) {
   var base = BODY[av && av.gender === 'v' ? 'v' : 'm'], b = (av && av.body) || {}, o = {};
   Object.keys(base).forEach(function (k) { o[k] = typeof b[k] === 'number' ? b[k] : base[k]; }); return o;
 }
-function avSkin(k) { return AVC.skin[k] || '#e0ac85'; }
-function avShirt(av, hip, sh, s) {
-  if (av.shirt === 'goud') { var g = ctx.createLinearGradient(hip.x - s * 0.2, sh.y, hip.x + s * 0.2, hip.y); g.addColorStop(0, '#fff1a8'); g.addColorStop(0.5, '#e6b53a'); g.addColorStop(1, '#a8761a'); return g; }
-  if (av.shirt === 'regenboog') { var g2 = ctx.createLinearGradient(0, sh.y, 0, hip.y); ['#e53b3b', '#ff9a2a', '#ffd93a', '#3ac45a', '#2f7bff', '#8a3ac8'].forEach(function (c, i) { g2.addColorStop(i / 5, c); }); return g2; }
-  return { wit: '#f4f4f4', streep: '#f4f4f4', zwart: '#1b1d22', camo: '#4a5a32' }[av.shirt] || ACC();
-}
-/* in een training sta je zelf ook op de baan */
-function drawTrainingFigure(now) {
-  if (MS || S.demo || !(S.phase === 'play' || S.phase === 'countdown' || S.phase === 'done' || S.phase === 'connected')) return;
-  var hp = hostPlayer(); if (!hp) return;
-  var bb = R && R.inc, P = (S.phase === 'play' && bb) ? bb.c[1] : (curDrill().P || 1);
-  drawFigure({ x: 0.15, y: P - 0.5, team: 0, idx: 0, kind: 'human', name: hp.name, hand: hp.hand, av: hp.av || botAvatar({ name: hp.name, team: 0, idx: 0 }), p: hp, spd: 0 }, now, 0.6);
-}
 
-/* ---------- 3D: spelers, bal, rackets, net en padelkooi als echte 3D-objecten (WebGL met three.js) ----------
-   Het stadion en de baan blijven het vaste achtergrondbeeld. Alles wat beweegt, wordt in 3D getekend met licht en
-   schaduw, met een camera die exact samenvalt met die van het stadion. */
-var G3 = null, USE3D = false, WID = 0;
+/* ---------- 3D: het stadion, de spelers, de bal, de rackets, het net en de padelkooi (WebGL met three.js) ----------
+   Versie 225: er is alleen nog 3D, de oude getekende 2D-versie is weg (vraag van Victor). Lukt 3D niet of is het toestel te traag, dan toont play.html
+   een duidelijke melding (START.geen3D en START.traag). Het stadion en de baan zijn één foto; alles wat beweegt, wordt elk beeld getekend. */
+var G3 = null, WID = 0;
 function T3(v) { return new THREE.Vector3(v[0], v[2], -v[1]); }
 function M3(col, o) { return new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(col), roughness: 0.72, metalness: 0 }, o || {})); }
 function init3D() {
-  if (!window.THREE) return;
+  if (!window.THREE) return false;
   try {
     var r = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
-    // rekent dit toestel 3D enkel in software (geen grafische chip)? Dan meteen het lichtere beeld
-    try { var gl = r.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), rn = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
-      if (/swiftshader|llvmpipe|softpipe|software/i.test(rn) && !window.__keep3d) { if (window.console) console.warn('SwingLab: geen grafische chip (' + rn + '), lichter beeld'); r.dispose(); return null; } } catch (e) {}
     r.setClearColor(0x000000, 0); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     var scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
     var hemi = new THREE.HemisphereLight(0xdfeeff, 0x3a3a40, 0.9); scene.add(hemi);
@@ -3387,8 +2428,11 @@ function init3D() {
     G3 = { r: r, scene: scene, cam: cam, hemi: hemi, sun: sun, zon2: zon2, floods: floods, catcher: catcher, humans: [], balls: [], net: null, cage: null, sport: null, venue: null,
       geo: { cyl: new THREE.CylinderGeometry(0.82, 1, 1, 14, 1, true), sph: new THREE.SphereGeometry(1, 18, 12), box: new THREE.BoxGeometry(1, 1, 1),
              torso: new THREE.CylinderGeometry(1, 0.78, 1, 18), cap: new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), band: new THREE.TorusGeometry(1, 0.1, 6, 24) } };
-    USE3D = true;
-  } catch (e) { USE3D = false; G3 = null; }
+    /* valt het beeld weg (de grafische chip herstart, of een laptop die uit slaapstand komt), dan komt het meestal vanzelf terug: alles opnieuw opbouwen. Anders een melding */
+    r.domElement.addEventListener('webglcontextlost', function (e) { e.preventDefault(); var t = G3.weg = performance.now(); setTimeout(function () { if (G3.weg === t && START.geen3D) START.geen3D('weg'); }, 6000); });
+    r.domElement.addEventListener('webglcontextrestored', function () { G3.weg = 0; G3.pm = null; G3.venue = null; G3.stadKey = ''; G3.vast = 0; G3.rkStudio = null; envCache.key = ''; if (START.geen3D) START.geen3D(''); });
+    return true;
+  } catch (e) { G3 = null; return false; }
 }
 var _UP = null;
 function setLimb(m, a, b, r) {
@@ -4975,7 +4019,7 @@ function updateRigged(H3, w, now, live, dt) {
    foto van met de spelcamera (bakDecor) en gebruiken die als achtergrond. Zo mag het decor rijk zijn zonder dat het spel trager wordt.
    Per locatie (sport-*.js): licht (dag, goud, avond, hal), lucht (3 kleuren van boven naar de horizon), wolken (0-1), decor (lijst),
    uitzicht (lage tribune achteraan), ring (tweede ring), bord (kleuren van de borden), neon (ledlijnen), naam (stad op de vloer). */
-function sfeer(E) { return (E && E.licht) || (!E || !E.outdoor ? 'hal' : (E.sky === NIGHT ? 'avond' : E.sky === DUSK ? 'goud' : 'dag')); }
+function sfeer(E) { return E ? E.licht : 'hal'; }
 function isDonker(E) { var s = sfeer(E); return s === 'avond' || s === 'hal'; }
 function heeft(E, d) { return (E.decor || []).indexOf(d) >= 0; }
 function maakRuis(seed) {
@@ -5082,7 +4126,7 @@ function veldTextuur(E) {
 function zonRichting(E) { var L = court().L, p = { dag: [-20, L * 0.3, 17], goud: [-24, L + 16, 13], avond: [16, L + 60, 26], hal: [3, L * 0.35, 30] }[sfeer(E)]; return T3([p[0], p[1] - L / 2, p[2]]).normalize(); }
 function luchtTextuur(E) {
   var w = 1024, h = 256, cv2 = document.createElement('canvas'); cv2.width = w; cv2.height = h;
-  var c = cv2.getContext('2d'), im = c.createImageData(w, h), d = im.data, n = maakRuis(hashStr(E.venue + 'lucht')), k = (E.lucht || [E.sky[0], E.sky[1], E.sky[1]]).map(hexRgb), sf = sfeer(E), zon = zonRichting(E), i = 0;
+  var c = cv2.getContext('2d'), im = c.createImageData(w, h), d = im.data, n = maakRuis(hashStr(E.venue + 'lucht')), k = E.lucht.map(hexRgb), sf = sfeer(E), zon = zonRichting(E), i = 0;
   var wk = hexRgb(sf === 'goud' ? '#ffd9b8' : sf === 'avond' ? '#39455f' : '#ffffff'), ws = hexRgb(sf === 'goud' ? '#8a5f78' : sf === 'avond' ? '#0d1424' : '#a9bdd4'), gl = hexRgb(sf === 'avond' ? '#c8d8ff' : sf === 'goud' ? '#ffb765' : '#fff6e0');
   for (var y = 0; y < h; y++) {
     var el = (1 - (y + 0.5) / h) * Math.PI / 2, se = Math.sin(el), ce = Math.cos(el), t = el / (Math.PI / 2), a = t < 0.22 ? t / 0.22 : 1, b = t < 0.22 ? 0 : (t - 0.22) / 0.78, dd = 1.5 / (se + 0.07);
@@ -5749,7 +4793,7 @@ function buildStadium3D(E) {
   randWeg(); if (G3.stad) { G3.scene.remove(G3.stad); ruimOp(G3.stad); G3.stad = null; }
   if (!E) return;
   modelRust = Math.max(modelRust, performance.now() + 3000);   /* het bouwen duurt even: dat telt niet als haperen */
-  var c = court(), hw = c.Wd / 2, L = c.L, nY = L / 2, g = new THREE.Group(), lay = standLayout(E), sf = sfeer(E), rnd = mulberry(hashStr(E.venue + 'decor')), waas = (E.lucht || E.sky)[(E.lucht || E.sky).length - 1];
+  var c = court(), hw = c.Wd / 2, L = c.L, nY = L / 2, g = new THREE.Group(), lay = standLayout(E), sf = sfeer(E), rnd = mulberry(hashStr(E.venue + 'decor')), waas = E.lucht[2];
   /* lucht en grond */
   var sky = new THREE.Mesh(new THREE.SphereGeometry(330, 64, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ map: luchtTextuur(E), side: THREE.BackSide, depthWrite: false })); sky.position.copy(T3([0, nY, -6])); sky.renderOrder = -5; if (E.outdoor) g.add(sky); omgeving(E, E.outdoor ? sky.material.map : null);
   var aanZee = heeft(E, 'zee'), gl = aanZee ? L + 42 + 160 : 640, grond = new THREE.Mesh(new THREE.PlaneGeometry(640, gl), fijn(new THREE.MeshLambertMaterial({ map: grondTextuur(E) }), 'grond', 160, gl / 4, 0.7)); grond.rotation.x = -Math.PI / 2; grond.position.copy(T3([0, aanZee ? (L + 42 - 160) / 2 : nY, -0.04])); g.add(grond);
@@ -5810,8 +4854,7 @@ function bakDecor(E, c2) {
 }
 /* Indeling van de tribunes: dezelfde voor het speelbeeld, de vlucht en het 3D-publiek */
 function standLayout(E) {
-  var c = court(), hw = c.Wd / 2, L = c.L, m = 3.2, deco = E.deco || [];
-  function has(d) { return deco.indexOf(d) >= 0; }
+  var c = court(), hw = c.Wd / 2, L = c.L, m = 3.2;
   if (E.crowd === 0 && E.walls) return { sides: [], upper: false };
   var small = (E.standH || 1) < 0.8, upper = !small && !!E.ring;
   var X = hw + m + 3.5, Yf = L + m + 2.5, Yn = -4, R0 = 4;
@@ -6155,7 +5198,7 @@ function buildArena3D(E) {
 /* de vlucht: een ronde boven het stadion, dalend tot achter je baseline */
 var TOUR_MS = 6500;
 function startTour() {
-  if (!USE3D || !G3 || window.SWINGLAB_VIEWER_NOTOUR) return false;
+  if (window.SWINGLAB_VIEWER_NOTOUR) return false;
   S.tour = { t0: performance.now(), dur: window.__tourMs || TOUR_MS }; return true;
 }
 function renderTour(now, overlay) {
@@ -6342,7 +5385,7 @@ function makeBasket() {
   g.userData.balls = balls3; g.userData.sport = S.sport;
   G3.scene.add(g); return g;
 }
-function isTraining() { return !MS && !S.demo && (S.phase === 'countdown' || S.phase === 'play' || S.phase === 'done') && !S.tour && USE3D; }
+function isTraining() { return !MS && !S.demo && (S.phase === 'countdown' || S.phase === 'play' || S.phase === 'done') && !S.tour; }
 function updateTrainer(now, dt) {
   var training = isTraining();
   if (!training) {
@@ -6597,6 +5640,7 @@ function setLights3D(E) {
   });
   G3.sun.target.position.copy(T3([0, L / 2, 0])); G3.sun.target.updateMatrixWorld();
   var c = court(); G3.catcher.scale.set(c.Wd + 10, L + 12, 1); G3.catcher.position.copy(T3([0, L / 2, 0.003]));
+  lighter3D(perf3.q);   /* een zwakke laptop blijft licht, ook op een nieuw veld */
 }
 var trainW = null;
 function trainingParticipant(now) {
@@ -6629,14 +5673,16 @@ function liveOf(w, now) {
   s.z = v3norm([s.z[0] + (tz[0] - s.z[0]) * k, s.z[1] + (tz[1] - s.z[1]) * k, s.z[2] + (tz[2] - s.z[2]) * k]);
   return { y: s.y, z: s.z };
 }
-var perf3 = { t0: 0, n: 0, last: 0, q: 0 };
+/* q = hoe licht het beeld is: 0 = volledig, elke stap minder pixels, vanaf 2 minder schaduwen, LICHTST = zonder schaduwen van de spelers */
+var PX3 = [1, 0.75, 0.6, 0.5, 0.36], LICHTST = 4, perf3 = { t0: 0, n: 0, last: 0, q: 0 };
+/* een ander tabblad of een venster ervoor: de browser tekent dan bijna niets. Dat is geen trage laptop, dus opnieuw beginnen meten */
+document.addEventListener('visibilitychange', function () { perf3.t0 = perf3.n = perf3.last = perf3.traag = 0; perf3.spikes = []; });
 /* tekenprogramma's (shaders) nooit weggooien: anders moet elk volgend veld ze opnieuw maken, en dat hapert 1 tot 3 seconden */
 function houdVast() { var p = G3.r.info.programs, i; if (!p || p.length === G3.vast) return; for (i = 0; i < p.length; i++) if (!p[i].blijft) { p[i].blijft = true; p[i].usedTimes++; } G3.vast = p.length; }
 function lighter3D(q) {
-  if (!G3 || !G3.scene) return;
   G3.px = -1;                                       // pixelverhouding opnieuw instellen bij het volgende beeld
-  var first = true;
-  G3.scene.traverse(function (o) { if (o.isLight && o.castShadow) { if (q >= 2 && !(first && o.isDirectionalLight)) o.castShadow = false; if (o.isDirectionalLight) first = false; } });
+  if (q >= 2) G3.floods.forEach(function (s) { s.castShadow = false; });
+  if (q >= LICHTST) G3.sun.castShadow = false;
 }
 function contactBlob() {
   var m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: canvasTex('blob', 64, 64, function (c, w) { var g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(0.6, 'rgba(0,0,0,.25)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); }), transparent: true, depthWrite: false }));
@@ -6649,24 +5695,23 @@ function diagPaint() {
   el.hidden = false;
   var g = DIAG.gaps, avg = g.length ? Math.round(g.reduce(function (a, b) { return a + b; }, 0) / g.length) : 0, mx = g.length ? Math.max.apply(null, g) : 0;
   var d = DIAG.delays, dAvg = d.length ? Math.round(d.reduce(function (a, b) { return a + b; }, 0) / d.length) : null, dMx = d.length ? Math.max.apply(null, d) : null;
-  el.textContent = 'Beeld: ' + (avg ? Math.round(1000 / avg) : '-') + ' fps, traagste ' + mx + ' ms · kwaliteit ' + (perf3.q || 0) + '\nSlag aangekomen na: ' + (dAvg == null ? 'nog geen slag (klok wordt gelijkgezet)' : dAvg + ' ms gemiddeld, ' + dMx + ' ms traagste') + (DIAG.rtt != null ? ' · netwerk heen en terug ' + Math.round(DIAG.rtt) + ' ms' : '');
+  el.textContent = 'Beeld: ' + (avg ? Math.round(1000 / avg) : '-') + ' fps, traagste ' + mx + ' ms · kwaliteit ' + perf3.q + '\nSlag aangekomen na: ' + (dAvg == null ? 'nog geen slag (klok wordt gelijkgezet)' : dAvg + ' ms gemiddeld, ' + dMx + ' ms traagste') + (DIAG.rtt != null ? ' · netwerk heen en terug ' + Math.round(DIAG.rtt) + ' ms' : '');
 }
 setInterval(diagPaint, 500);
 addEventListener('keydown', function (e) { if ((e.key === 'd' || e.key === 'D') && !e.metaKey && !e.ctrlKey) { DIAG.on = !DIAG.on; diagPaint(); } });
 function render3D(now, tourCam) {
-  if (!USE3D) return false;
-  if (G3 && !tourCam) { G3.dtLast = clamp((now - (G3.tPrev || now)) / 1000, 0.001, 0.05); G3.tPrev = now; }
-  // te traag toestel? dan na een paar seconden automatisch terug naar het lichtere beeld, zodat de timing klopt
-  // te traag toestel? dan blijft het nieuwe stadion, maar renderen we lichter (minder pixels, minder schaduwen)
+  if (G3.weg) return false;
+  if (!tourCam) { G3.dtLast = clamp((now - (G3.tPrev || now)) / 1000, 0.001, 0.05); G3.tPrev = now; }
+  // te traag toestel? dan renderen we stap voor stap lichter (minder pixels, minder schaduwen). Helpt ook de lichtste stap niet, dan komt er een melding
   if (now < modelRust) { perf3.t0 = now; perf3.n = 0; perf3.spikes = []; }
   if (perf3.last && !window.__keep3d) { perf3.n++; if (!perf3.t0) perf3.t0 = now; if (now - perf3.t0 > 3000) { var avg = (now - perf3.t0) / perf3.n;
-    if (avg > (S.tour ? 90 : 45) && (perf3.q || 0) < 3) {   /* de vlucht toont het hele stadion en mag wat zwaarder zijn */ perf3.q = (perf3.q || 0) + 1; lighter3D(perf3.q); if (window.console) console.warn('SwingLab: 3D lichter gemaakt (stap ' + perf3.q + ', ' + Math.round(avg) + ' ms per beeld)'); }
-    else if (avg > 150 && perf3.q >= 3) { USE3D = false; if (window.console) console.warn('SwingLab: noodrem, dit toestel kan geen 3D aan (' + Math.round(avg) + ' ms per beeld)'); return false; }   // alleen als het echt onspeelbaar is
+    if (avg > (S.tour ? 90 : 45) && perf3.q < LICHTST) {   /* de vlucht toont het hele stadion en mag wat zwaarder zijn */ perf3.q++; lighter3D(perf3.q); if (window.console) console.warn('SwingLab: 3D lichter gemaakt (stap ' + perf3.q + ', ' + Math.round(avg) + ' ms per beeld)'); }
+    else if (START.traag && !S.tour) { perf3.traag = avg > 110 ? (perf3.traag || 0) + 1 : 0; START.traag(perf3.traag > 1); }   // onder de 9 beelden per seconde klopt de timing niet meer
     perf3.t0 = now; perf3.n = 0; } }
   if (perf3.last && !window.__keep3d) {
     var gap = now - perf3.last; DIAG.gaps.push(Math.round(gap)); if (DIAG.gaps.length > 90) DIAG.gaps.shift();
     if (gap > 250 && now >= modelRust) { perf3.spikes = (perf3.spikes || []).filter(function (t) { return now - t < 6000; }); perf3.spikes.push(now);
-      if (perf3.spikes.length >= 2 && (perf3.q || 0) < 3) { perf3.q = (perf3.q || 0) + 1; perf3.spikes = []; lighter3D(perf3.q); if (window.console) console.warn('SwingLab: haperingen, 3D lichter (stap ' + perf3.q + ')'); } }
+      if (perf3.spikes.length >= 2 && perf3.q < 3) { perf3.q++; perf3.spikes = []; lighter3D(perf3.q); if (window.console) console.warn('SwingLab: haperingen, 3D lichter (stap ' + perf3.q + ')'); } }
   }
   perf3.last = now;
   try {
@@ -6682,7 +5727,7 @@ function render3D(now, tourCam) {
     if ((built || !G3.compiled) && G3.r && G3.r.compile && G3.cam) { zorgBallen(2); try { G3.r.compile(G3.scene, G3.cam); } catch (e) {} G3.compiled = true; if (!tourCam && bouwStap(0.85)) return true; }
     updateCrowd(now, tourCam); updateCourtside(now, G3.dtLast || 0.016); randWerk(now); updateTrainer(now, G3.dtLast || 0.016);
     if (G3.cageNear) G3.cageNear.forEach(function (o) { var v = tourCam ? o.tour : o.play; if (o.m.opacity !== v) { o.m.opacity = v; o.m.depthWrite = v > 0.9; } });
-    var px = Math.min(DPR, 1.5) * ([1, 0.75, 0.6, 0.5])[perf3.q || 0];
+    var px = Math.min(DPR, 1.5) * PX3[perf3.q];
     if (G3.w !== W || G3.h !== H || G3.px !== px) { G3.r.setPixelRatio(px); G3.r.setSize(W, H, false); G3.w = W; G3.h = H; G3.px = px; }
     var f = Math.min(H * 1.05, W * 0.6), cam = G3.cam;
     if (!tourCam) {
@@ -6720,7 +5765,7 @@ function render3D(now, tourCam) {
 
     });
     updateNet3D(now);
-    G3.r.render(G3.scene, cam); houdVast();
+    G3.r.render(G3.scene, cam); houdVast(); G3.fout = 0;
     if (tourCam === true) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
     ctx.drawImage(G3.r.domElement, 0, 0, W, H);
     if (tourCam) return true;
@@ -6728,11 +5773,9 @@ function render3D(now, tourCam) {
     ctx.font = '700 ' + Math.round(Math.max(11, H * 0.018)) + 'px system-ui, sans-serif'; ctx.textAlign = 'center';
     // de namen staan nu op de rug van het shirt (geen zwevende naamplaatjes meer)
     return true;
-  } catch (e) { if (window.console) console.error('SwingLab 3D:', e); USE3D = false; return false; }
+  } catch (e) { G3.fout = (G3.fout || 0) + 1; if (G3.fout < 4 && window.console) console.error('SwingLab 3D:', e); if (G3.fout === 120 && START.geen3D) START.geen3D('weg'); return false; }   /* één mislukt beeld is niet erg, twee seconden na elkaar wel */
 }
 
-/* spelers op de baan: figuurtjes met naam, en het racket van wie met zijn telefoon speelt */
-function teamCol(t, human) { return t === 0 ? (human ? ACC() : ACCA(0.7)) : (human ? '#f2f2f2' : '#9aa3ad'); }
 /* ---------- Spelers als 3D-mensen ----------
    Elk figuur is een skelet: heupen, knieën, enkels, schouders, ellebogen, polsen en hoofd, in 3D berekend en in perspectief
    getekend met ronde, belichte ledematen. Lopen, wachthouding en slagbeweging, met het racket in de hand. */
@@ -6782,138 +5825,8 @@ function botAvatar(w) {
   w.av = { gender: fem ? 'v' : 'm', skin: pick(['s0', 's1', 's2', 's3', 's4', 's5']), hair: Math.random() < 0.08 && !fem ? 'kaal' : 'eigen', hairCol: pick(['zwart', 'bruin', 'bruin', 'blond', 'rood']),
     shirt: shirt, shorts: pick(Object.keys(AVC.shorts).concat('zijstreep', 'wit_streep')), shoes: pick(Object.keys(AVC.shoes).concat('sport', 'tweekleur', 'retro')), sokken: pick(['laag', 'laag', 'laagzwart', 'hoog', 'sport', 'strepen']),
     extra: kans(0.55, fem ? ['zweetband', 'zonneklep', 'petwit', 'haarband', 'pet'] : ['zweetband', 'petwit', 'pet', 'petachter', 'zweetbandwit']), bril: kans(0.18, ['zonnebril', 'sportbril', 'bril']), sieraad: kans(fem ? 0.5 : 0.08, fem ? ['oorstekers', 'oorbellen', 'ketting'] : ['ketting']), pols: kans(0.4, ['polsband', 'polsbandwit', 'horloge', 'polsbandzwart']) };
-  if (USE3D) zuinigAv(w.av);
+  zuinigAv(w.av);
   return w.av;
-}
-function limb(a, b, r0, r1, col) {
-  var A = proj(a[0], a[1], a[2]), B = proj(b[0], b[1], b[2]);
-  var wd = Math.max(1.4, (r0 * A.s + r1 * B.s));
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = shadeHex(col, 0.6); ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
-  ctx.strokeStyle = shadeHex(col, 1.12); ctx.lineWidth = wd * 0.5; var o = wd * 0.16;
-  ctx.beginPath(); ctx.moveTo(A.x - o, A.y - o); ctx.lineTo(B.x - o, B.y - o); ctx.stroke();
-}
-function drawHuman(w, now, alpha, live) {
-  var base = proj(w.x, w.y, 0); if (base.s < 1.2) return;
-  var fs = w.team === 0 ? 1 : -1, hs = w.hand === 'left' ? -1 : 1, av = botAvatar(w);
-  function Wd(l) { return [w.x + l[0] * fs, w.y + l[1] * fs, l[2]]; }
-  var skin = AVC.skin[av.skin] || '#e0ac85', shirt = av.shirt === 'sport' || av.shirt === 'pro' ? SPORT_HEX[S.sport] : (SHIRT_HEX[av.shirt] || SPORT_HEX[S.sport]);
-  var shorts = AVC.shorts[av.shorts] || '#16181c', shoe = AVC.shoes[av.shoes] || '#f4f4f4', hairC = AVC.hairCol[av.hairCol] || '#5a3a22';
-  var spd = w.spd || 0, running = spd > 0.6, cr = running ? 0.05 : 0.13, stride = clamp(spd / 5.5, 0, 1) * 0.62, ph = w.runPh || 0;
-  var p = live ? 0 : swingPhase(w, now), kind = w.sk || 'fh';
-  var tw = 0;
-  if (p > 0) { var back = p < 0.25 ? smooth01(p / 0.25) : 1 - smooth01((p - 0.25) / 0.75); tw = (kind === 'bh' ? 0.65 : -0.65) * hs * back + (p > 0.45 ? (kind === 'bh' ? -0.5 : 0.5) * hs * smooth01((p - 0.45) / 0.55) : 0); }
-  function rot(l) { var c = Math.cos(tw), s = Math.sin(tw); return [l[0] * c - l[1] * s, l[0] * s + l[1] * c, l[2]]; }
-  var items = [];
-  // benen
-  [-1, 1].forEach(function (sd) {
-    var pp = ph + (sd > 0 ? 0 : Math.PI), a = Math.sin(pp) * stride, lift = Math.max(0, Math.cos(pp)) * stride * 1.15, bk = cr * 2.5 + lift;
-    var hip = [sd * 0.1, 0, 0.94 - cr];
-    var knee = [sd * 0.115, Math.sin(a + bk * 0.45) * 0.44, hip[2] - Math.cos(a + bk * 0.45) * 0.44];
-    var ank = [sd * 0.12, knee[1] + Math.sin(a - bk * 0.55) * 0.44, Math.max(0.07, knee[2] - Math.cos(a - bk * 0.55) * 0.44)];
-    var toe = [ank[0], ank[1] + 0.16, Math.max(0.03, ank[2] - 0.05)];
-    var thighMid = lerp3(hip, knee, 0.45);
-    items.push({ k: 'limb', a: Wd(hip), b: Wd(thighMid), r0: 0.085, r1: 0.075, c: shorts });
-    items.push({ k: 'limb', a: Wd(thighMid), b: Wd(knee), r0: 0.07, r1: 0.055, c: skin });
-    items.push({ k: 'limb', a: Wd(knee), b: Wd(ank), r0: 0.055, r1: 0.04, c: skin });
-    items.push({ k: 'limb', a: Wd(ank), b: Wd(toe), r0: 0.05, r1: 0.045, c: shoe });
-  });
-  // romp, armen en hoofd
-  var pelvis = [0, 0, 0.94 - cr], chest = [0, 0.05, 1.4 - cr], head = [0, 0.07, 1.66 - cr];
-  var shR = rot([0.2, 0.02, 1.43 - cr]), shL = rot([-0.2, 0.02, 1.43 - cr]);
-  var domSh = hs > 0 ? shR : shL, offSh = hs > 0 ? shL : shR;
-  var wristW, racketY, racketZ;
-  if (live) {
-    racketY = v3norm(live.y); racketZ = v3norm(live.z);
-    var dir = v3norm([racketY[0], racketY[1], racketY[2] * 0.55 - 0.32]), S0 = Wd(domSh);
-    wristW = [S0[0] + dir[0] * 0.5, S0[1] + dir[1] * 0.5, S0[2] + dir[2] * 0.5];
-  } else {
-    var wl = p > 0 ? swingWrist(kind, p) : swingWrist(kind, 0);
-    wl = [wl[0] * hs, wl[1], wl[2] - (p > 0 ? 0 : cr * 0.5)];
-    wristW = Wd(wl);
-  }
-  var arm = armIK(Wd(domSh), wristW, 0.3, 0.28, [hs * fs * 0.6, 0, -0.8]);
-  wristW = arm.w;
-  if (!live) {
-    var eDir = v3norm([wristW[0] - arm.e[0], wristW[1] - arm.e[1], wristW[2] - arm.e[2]]);
-    racketY = v3norm([eDir[0], eDir[1], eDir[2] + (kind === 'over' && p > 0.1 ? 0.6 : 0.45)]);
-    racketZ = [0, fs, 0];
-  }
-  var offWl = (p < 0.3 && !live) ? [hs * -0.02, 0.4, 1.05 - cr] : [-hs * 0.42, 0.22, 1.2 - cr];
-  var offW = live ? Wd([-hs * 0.3, 0.3, 1.15 - cr]) : Wd(offWl);
-  var arm2 = armIK(Wd(offSh), offW, 0.3, 0.28, [-hs * fs * 0.6, 0, -0.8]);
-  items.push({ k: 'torso', a: Wd(shL), b: Wd(shR), pl: Wd([-0.16, 0, 0.98 - cr]), pr: Wd([0.16, 0, 0.98 - cr]), c: shirt });
-  items.push({ k: 'limb', a: Wd(domSh), b: lerp3(Wd(domSh), arm.e, 0.45), r0: 0.065, r1: 0.06, c: shirt });
-  items.push({ k: 'limb', a: lerp3(Wd(domSh), arm.e, 0.45), b: arm.e, r0: 0.05, r1: 0.045, c: skin });
-  items.push({ k: 'limb', a: arm.e, b: wristW, r0: 0.042, r1: 0.035, c: skin });
-  items.push({ k: 'limb', a: Wd(offSh), b: lerp3(Wd(offSh), arm2.e, 0.45), r0: 0.065, r1: 0.06, c: shirt });
-  items.push({ k: 'limb', a: lerp3(Wd(offSh), arm2.e, 0.45), b: arm2.e, r0: 0.05, r1: 0.045, c: skin });
-  items.push({ k: 'limb', a: arm2.e, b: arm2.w, r0: 0.042, r1: 0.035, c: skin });
-  items.push({ k: 'limb', a: Wd([0, 0.06, 1.47 - cr]), b: Wd([0, 0.07, 1.55 - cr]), r0: 0.05, r1: 0.05, c: skin });
-  items.push({ k: 'head', a: Wd(head) });
-  items.push({ k: 'racket', a: wristW });
-  items.forEach(function (it) { var pt = it.a; it.d = (pt[1] - CAM.y) + (it.k === 'head' ? -0.05 : 0); });
-  items.sort(function (a, b) { return b.d - a.d; });
-  ctx.save(); ctx.globalAlpha = alpha;
-  // schaduw
-  ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(base.x, base.y, base.s * 0.36, base.s * 0.11, 0, 0, Math.PI * 2); ctx.fill();
-  items.forEach(function (it) {
-    if (it.k === 'limb') limb(it.a, it.b, it.r0, it.r1, it.c);
-    else if (it.k === 'torso') {
-      var A = proj.apply(null, it.a), B = proj.apply(null, it.b), C = proj.apply(null, it.pr), D = proj.apply(null, it.pl);
-      var g = ctx.createLinearGradient(A.x, A.y, B.x, B.y); g.addColorStop(0, shadeHex(it.c, 1.15)); g.addColorStop(0.6, it.c); g.addColorStop(1, shadeHex(it.c, 0.62));
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.quadraticCurveTo((A.x + B.x) / 2, Math.min(A.y, B.y) - A.s * 0.03, B.x, B.y); ctx.lineTo(C.x, C.y); ctx.lineTo(D.x, D.y); ctx.closePath(); ctx.fill();
-      if (av.shirt === 'streep') { ctx.strokeStyle = SPORT_HEX[S.sport]; ctx.lineWidth = Math.max(1, A.s * 0.025); for (var st = 1; st <= 3; st++) { var f = st / 4; ctx.beginPath(); ctx.moveTo(A.x + (D.x - A.x) * f, A.y + (D.y - A.y) * f); ctx.lineTo(B.x + (C.x - B.x) * f, B.y + (C.y - B.y) * f); ctx.stroke(); } }
-      // broekrand
-      var p1 = proj.apply(null, Wd([-0.17, 0, 1.0 - cr])), p2 = proj.apply(null, Wd([0.17, 0, 1.0 - cr])), p3 = proj.apply(null, Wd([0.15, 0, 0.82 - cr])), p4 = proj.apply(null, Wd([-0.15, 0, 0.82 - cr]));
-      ctx.fillStyle = shorts; ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.closePath(); ctx.fill();
-    } else if (it.k === 'head') {
-      var Hq = proj.apply(null, it.a), r = Math.max(2, 0.115 * Hq.s);
-      var gh = ctx.createRadialGradient(Hq.x - r * 0.35, Hq.y - r * 0.35, r * 0.1, Hq.x, Hq.y, r); gh.addColorStop(0, shadeHex(skin, 1.12)); gh.addColorStop(1, shadeHex(skin, 0.72));
-      ctx.fillStyle = gh; ctx.beginPath(); ctx.arc(Hq.x, Hq.y, r, 0, Math.PI * 2); ctx.fill();
-      var facing = fs < 0;  // het verre team kijkt naar de camera
-      ctx.fillStyle = hairC;
-      if (av.hair !== 'kaal') {
-        ctx.beginPath();
-        if (facing) ctx.arc(Hq.x, Hq.y - r * 0.12, r * 1.02, Math.PI * 1.05, Math.PI * 1.95);
-        else ctx.ellipse(Hq.x, Hq.y - r * 0.08, r * 1.02, r * 0.95, 0, Math.PI * 0.95, Math.PI * 2.05);
-        ctx.fill();
-        if (av.hair === 'staart' || av.hair === 'lang') { ctx.beginPath(); ctx.ellipse(Hq.x, Hq.y + r * 0.9, r * 0.35, r * (av.hair === 'lang' ? 1.1 : 0.8), 0, 0, Math.PI * 2); ctx.fill(); }
-        if (av.hair === 'knot') { ctx.beginPath(); ctx.arc(Hq.x, Hq.y - r * 1.05, r * 0.42, 0, Math.PI * 2); ctx.fill(); }
-        if (av.hair === 'krullen') for (var kq = 0; kq < 7; kq++) { var aa = Math.PI * (1 + kq / 6); ctx.beginPath(); ctx.arc(Hq.x + Math.cos(aa) * r * 0.9, Hq.y - r * 0.1 + Math.sin(aa) * r * 0.9, r * 0.32, 0, Math.PI * 2); ctx.fill(); }
-      }
-      if (facing && r > 4) { ctx.fillStyle = '#1d1a17'; ctx.beginPath(); ctx.arc(Hq.x - r * 0.33, Hq.y + r * 0.08, r * 0.09, 0, Math.PI * 2); ctx.arc(Hq.x + r * 0.33, Hq.y + r * 0.08, r * 0.09, 0, Math.PI * 2); ctx.fill(); }
-      if (/^(pet|muts|kerstmuts|vissershoedje)/.test(av.extra)) { ctx.fillStyle = SPORT_HEX[S.sport]; ctx.beginPath(); ctx.arc(Hq.x, Hq.y - r * 0.15, r * 1.04, Math.PI, 0); ctx.fill(); }
-      if (/^(zweetband|haarband)/.test(av.extra)) { ctx.fillStyle = SPORT_HEX[S.sport]; ctx.fillRect(Hq.x - r, Hq.y - r * 0.45, r * 2, r * 0.28); }
-      if (/^(zonnebril|piloot|sportbril)$/.test(av.bril || av.extra) && facing) { ctx.fillStyle = '#111'; ctx.fillRect(Hq.x - r * 0.6, Hq.y, r * 1.2, r * 0.25); }
-      if (av.extra === 'kroon') { ctx.fillStyle = '#f2c230'; ctx.fillRect(Hq.x - r * 0.7, Hq.y - r * 1.4, r * 1.4, r * 0.4); }
-    } else if (it.k === 'racket') {
-      var M = MODELS[S.sport] || MODELS.padel, gm = (M.grip.y0 + M.grip.y1) / 2, ks = 1.25;
-      var Hh = [wristW[0] - racketY[0] * gm * ks, wristW[1] - racketY[1] * gm * ks, wristW[2] - racketY[2] * gm * ks];
-      drawRacket(Hh, racketY, racketZ, 'live', ks);
-    }
-  });
-  ctx.restore();
-  var top = proj(w.x, w.y, 2.0);
-  ctx.font = '700 ' + Math.round(Math.max(11, base.s * 0.17)) + 'px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillStyle = w.kind === 'human' ? '#fff' : 'rgba(255,255,255,.62)';
-}
-function drawFigure(w, now, alpha) {
-  var live = null;
-  if (w.kind === 'human' && w.p && w.p.rk && now - w.p.rk.t < 600) {
-    var ty = v3norm(w.p.rk.y), tz = v3norm(w.p.rk.z);
-    if (w.team === 1) { ty = [-ty[0], -ty[1], ty[2]]; tz = [-tz[0], -tz[1], tz[2]]; }
-    live = { y: ty, z: tz };
-  }
-  drawHuman(w, now, alpha, live);
-}
-function drawPlayers(now, farSide) {
-  if (!MS) return;
-  var nY = court().L / 2;
-  MS.who.forEach(function (w) {
-    if ((w.y > nY) !== farSide) return;
-    drawFigure(w, now, w.team === 0 ? 0.55 : 1);
-  });
 }
 
 /* ---------- Bediening op dit scherm ---------- */
@@ -6939,7 +5852,7 @@ document.addEventListener('keydown', function (e) {
 });
 
 setCamera();
-init3D();
+if (!init3D()) { START.geen3D('start'); return; }
 requestAnimationFrame(frame);
 try { logoImg('kleur'); } catch (e) {}
 var SOLO = START.solo;   // de telefoon toont hier jouw speler in 3D (geen koppeling, geen code)
@@ -6951,12 +5864,12 @@ START.spel = {
 };
 
 window.__view = {
-  VENUES: VENUES, COURT_STYLE: COURT_STYLE, skies: { DAY: DAY, DUSK: DUSK, NIGHT: NIGHT, HALL: HALL },
+  VENUES: VENUES, COURT_STYLE: COURT_STYLE,
   setVenue: function (sport, i) {
     handleData({ type: 'hello', sport: sport, hand: 'right', level: 'normaal', drill: 'basis' }, { host: true, name: 'Viewer', hand: 'right' });
     S.venue = VENUES[sport][i]; S.venueUsed = false; this.refresh();
   },
-  refresh: function () { envCache.key = ''; surfCache.key = ''; if (G3) { G3.venue = null; G3.stadKey = ''; if (G3.arena) G3.arena.key = ''; if (G3.crowd) G3.crowd.key = ''; } },
+  refresh: function () { envCache.key = ''; if (G3) { G3.venue = null; G3.stadKey = ''; if (G3.arena) G3.arena.key = ''; if (G3.crowd) G3.crowd.key = ''; } },
   surfaceType: function () { return surfaceType(env()); },
   studio: function (on, cfg) { STUDIO = on ? (cfg || STUDIO || STUDIO_DEF()) : null; document.body.classList.toggle('studio', !!STUDIO); envCache.key = ''; return STUDIO; },
   studioState: function () { return STUDIO; },
@@ -6967,7 +5880,6 @@ window.__view = {
   setCam: function (o) { camTarget = { x: o.x, y: o.y, z: o.z }; CAM = { x: o.x, y: o.y, z: o.z }; envCache.key = ''; },
   baseCam: function () { var c = camFor(1); return { x: 0, y: c.y, z: c.z }; },
   court: function () { return court(); },
-  set3d: function (v) { USE3D = !!v && !!G3; },
   has3d: function () { return !!G3; },
   bots: function (on) {
     if (on) { players.length = 0; S.mode = 'match'; S.botLevel = 'moeilijk'; S.length = 'lang'; startMatch(); }
@@ -6976,7 +5888,7 @@ window.__view = {
   cheer: function () { celebrate(1.2); },
   net: function () { netPulse((Math.random() - 0.5) * 3, 1, 0.24); },
   unlock: function () { try { unlockAudio(); } catch (e) {} },
-  tour: function () { if (USE3D && G3) S.tour = { t0: performance.now(), dur: TOUR_MS }; return !!S.tour; }
+  tour: function () { S.tour = { t0: performance.now(), dur: TOUR_MS }; return !!S.tour; }
 };
 window.__tv = { rig: function (H3, w, now, live, dt) { updateRigged(H3, w, now, live, dt); }, slag: function (k) { return SLAG[S.sport + '_' + k] || SLAG[k]; }, slagen: SLAG, fys: { schiet: schiet, mik: mik, mikLob: mikLob, uitSmash: uitSmash, eigenGlas: eigenGlas, omDePaal: omDePaal, botPlan: botPlan, planSim: planSim, misSlag: misSlag, paalX: paalX }, hud: function () { updateMatchHud(); }, bord: paintBoard, g3: function () { return G3; }, trainerObj: function () { return TRAINER; }, rand: function () { return RAND; }, geheugen: function () { return G3 ? JSON.parse(JSON.stringify(G3.r.info.memory)) : null; }, lateHit: function (lateMs) { var b = R && R.inc; if (!b || b.judged) return null; var pl = { clockOff: 0, rtt: 5, host: true }; var now = performance.now(); var tSwing = b.tContact; var m = { type: 'swing', speed: 80, dir: 'fh', lag: 10, tp: tSwing }; /* de slag gebeurde precies op het raakmoment, maar het bericht komt lateMs later aan */ var realNow = performance.now; performance.now = function () { return tSwing + lateMs; }; try { S.swingAt = swingTvTime(pl, m, tSwing + lateMs); onSwing(1, 80, 10, 5, 0); } finally { performance.now = realNow; S.swingAt = null; } return { geraakt: b.judged, vertrek_t_opzichte_van_slag_ms: b.tr != null ? Math.round(b.tr - tSwing) : null, kind: b.kind }; }, R: function () { return R; }, frameProbe: function (ms) { return new Promise(function (res) { var t0 = performance.now(), last = t0, gaps = []; function f(t) { gaps.push(Math.round(t - last)); last = t; if (t - t0 < ms) requestAnimationFrame(f); else res(gaps); } requestAnimationFrame(f); }); }, hitNow: function () { var b=R&&R.inc; if(!b||b.judged) return null; var now=performance.now(); var t0=now; onSwing(1, 90, 0, 5, 0); return { verwerkt_ms: Math.round((performance.now()-t0)*100)/100, tr_na_slag_ms: b.tr ? Math.round((b.tr-now)*100)/100 : null, kind: b.kind, judged: b.judged }; }, swingTiming: function (speed) { var now=performance.now(); R.phase='play'; S.phase='play'; var c=court(); R.inc={ kind:'in', judged:false, tContact: now, side:1, dr:{type:'ground'}, wps:[{p:[0,c.L*0.2,0.9],t:0},{p:[0,c.L/2+1,0.9],t:0.5}], c:[0,c.L/2+1], trail:[], cand:null }; var t0=performance.now(); onSwing(1, speed, 0, 5, 0); var dt=performance.now()-t0; return { ms: Math.round(dt*100)/100, judged: R.inc.judged, kind: R.inc.kind }; }, assistOf: function (p, kmh, el, az) { var sp = ballSpeed(kmh, null) * 3.6, s = mik(p, az, court().L * 0.8, sp, {}); return s.outcome; }, ballSpeedOf: function (k) { return ballSpeed(k, null); }, trainerDebug: function () { return { t0: Math.round(TRAINER.t0 || 0), on: TRAINER.on, training: isTraining(), propsId: G3.props ? (G3.props.__id || (G3.props.__id = Math.random().toString(36).slice(2, 7))) : null, coSame: TRAINER.co === (G3.props && G3.props.coaches[1]), now: Math.round(performance.now()) }; }, decalDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.decals ? M.decals.map(function (d) { return d.kind + ':' + (d.index.length / 3) + ' driehoeken'; }) : (M.ready ? 'geen' : '-'); }); return o; }, soloDebug: function () { var H = G3 && G3.studio && G3.studio.chars[0]; if (!H) return 'geen'; return { av: STUDIO.chars[0].av.hair, beard: STUDIO.chars[0].av.beard, extraKey: H.extraKey, extras: (H.extraMeshes || []).length, hairMeshes: H.cat.hairMesh.length, vis: H.cat.hairMesh.map(function (o) { return o.visible; }), glb: Object.keys(EXTRA_GLB).map(function (k) { return k + ':' + EXTRA_GLB[k].ready + '/' + EXTRA_GLB[k].failed; }) }; }, shirtUVDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.shirtUV ? { front: M.shirtUV.front && { u: +M.shirtUV.front.u.toFixed(3), v: +M.shirtUV.front.v.toFixed(3), A: M.shirtUV.front.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.front.mat }, back: M.shirtUV.back && { u: +M.shirtUV.back.u.toFixed(3), v: +M.shirtUV.back.v.toFixed(3), A: M.shirtUV.back.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.back.mat } } : (M.ready ? 'geen' : 'niet geladen'); }); o.logos = { wit: !!(LOGO_IMG.wit && LOGO_IMG.wit.ok), kleur: !!(LOGO_IMG.kleur && LOGO_IMG.kleur.ok) }; return o; }, shotChoicesOf: function () { var b = MS && MS.ball; return b && b.cands ? b.cands.map(function (c) { return { kind: c.kind, inMs: Math.round(c.t - performance.now()) }; }) : null; }, coachDebug: function () { var P = G3.props; return { trainerOn: TRAINER.on, coaches: P ? P.coaches.map(function (co) { return { team: co.team, heeftModel: !!co.H3, zichtbaar: co.H3 ? co.H3.g.visible : null, inScene: co.H3 ? co.H3.g.parent === G3.scene : null, pos: co.H3 ? [+co.H3.g.position.x.toFixed(1), +(-co.H3.g.position.z).toFixed(1), +co.H3.g.position.y.toFixed(2)] : null, isTrainer: co.H3 === TRAINER.H3 }; }) : null, MS: !!MS, phase: S.phase }; }, people: function () { var vis = 0, all = 0; G3.scene.children.forEach(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); if (has) { all++; if (c.visible) vis++; } }); return { zichtbaar: vis, totaal: all, waar: G3.scene.children.filter(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); return has && c.visible; }).map(function (c) { return [+c.position.x.toFixed(1), +(-c.position.z).toFixed(1)]; }) }; }, serveSpeedOf: function (k) { return serveSpeed(k); }, trainer: function () { return { on: TRAINER.on, arrived: !!TRAINER.arrived, pos: TRAINER.w ? [+TRAINER.w.x.toFixed(2), +TRAINER.w.y.toFixed(2)] : null, left: TRAINER.basket ? TRAINER.basket.userData.balls.filter(function (m) { return m.visible; }).length : null }; }, shirtInfo: function (id) { var M = PLAYERS3D[id], g = M.gltf; g.scene.updateMatrixWorld(true); var sp = findBone(g.scene, 'Spine2'), out = { spine2: wpos(sp).toArray().map(function (x) { return +x.toFixed(3); }), meshes: [] }; g.scene.traverse(function (o) { if (!o.isMesh) return; var nm = o.material.name || '', pa = o.geometry.attributes.position, v = new THREE.Vector3(), mn = [9, 9, 9], mx = [-9, -9, -9]; if (!/shirt|tank/i.test(nm)) return; for (var i = 0; i < pa.count; i += 7) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)]; } out.meshes.push({ nm: nm, skinned: !!o.isSkinnedMesh, min: mn.map(function (x) { return +x.toFixed(3); }), max: mx.map(function (x) { return +x.toFixed(3); }), norm: pa.normalized, type: pa.array.constructor.name }); }); return out; }, logoDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.logo ? { pos: M.logo.pos.toArray().map(function (x) { return +x.toFixed(3); }) } : null; }); var st = G3 && G3.studio; if (st && st.chars[0] && st.chars[0].logo) { var l = st.chars[0].logo, wp = new THREE.Vector3(), ws = new THREE.Vector3(); l.getWorldPosition(wp); l.getWorldScale(ws); o.wereld = wp.toArray().map(function (x) { return +x.toFixed(3); }); o.schaal = +ws.x.toFixed(3); o.zicht = l.visible; } return o; }, serveDebug: function (ph, speed) { var box = serviceBoxFor(ph[0]), tx = (box.x0 + box.x1) / 2, ty = box.y0 + (box.y1 - box.y0) * serveDepth(), az = Math.atan2(tx - ph[0], ty - ph[1]) * 180 / Math.PI, el = serveElevation(ph, speed, az, ty), s = simulateShot(ph, speed, el, az, null); return { box: box, el: el, az: az, outcome: s.outcome, land: s.land, netClear: s.netClear }; }, serverNow: function () { return serverNow(); }, pkCall: function () { return pkCall(); }, matchFormat: matchFormat, tour: function () { return !!S.tour; }, startTour: startTour, shake: shake, charInfo: function () { var M = PLAYERS3D.m_licht; return { h: M.height, foot: M.footY, clips: Object.keys(M.clips) }; }, charReady: function () { return CHAR.ready; }, modelsReady: function () { return Object.keys(PLAYERS3D).filter(function (k) { return PLAYERS3D[k].ready; }); }, blockPose: function (pl, mir) { return blockPose(pl, mir, performance.now()); }, use3d: function () { return USE3D; }, sim: function (a, b, c, d) { return simulateShot(a, b, c, d, null); }, netPulse: netPulse, celebrate: celebrate, surfaceType: function () { return surfaceType(env()); }, players: function () { return players; }, MS: function () { return MS; }, startMatch: startMatch, pointTo: function (t, r) { pointTo(t, r); }, VENUES: VENUES, pickVenue: pickVenue, env: function () { return env(); }, DRILLS: DRILLS, makeIncoming: makeIncoming, ballPos: ballPos, S: S, R: function () { return R; }, onData: onData, onSwing: onSwing, startCountdown: startCountdown };
 })();

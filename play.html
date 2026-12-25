@@ -207,10 +207,10 @@ body.match .hud-top{display:none!important}
 #pair .pairgrid>div:first-child,#pair .codebox{box-shadow:0 3vh 6vh -3vh rgba(20,24,32,.35)!important}
 #pair .steps li::before{color:var(--pk-inkt)}
 #pair .btn.primary{background:#B9E631!important;color:#14171c!important}
-#laad{z-index:40;background:#0c0e12;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--lime) 34%,#0c0e12) 0%,#0c0e12 70%)}
-#laad img{width:9vh;height:9vh;border-radius:2.2vh;margin-bottom:3vh}
-#laad h1{font-family:var(--num);font-variation-settings:"wdth" 118;font-weight:800;font-size:7vh;line-height:1;margin:0 0 1.6vh}
-#laad p{font-size:2.4vh;color:rgba(255,255,255,.75);margin:0 0 4vh}
+#laad,#geen3d{z-index:40;background:#0c0e12;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--lime) 34%,#0c0e12) 0%,#0c0e12 70%)}
+#laad img,#geen3d img{width:9vh;height:9vh;border-radius:2.2vh;margin-bottom:3vh}
+#laad h1,#geen3d h1{font-family:var(--num);font-variation-settings:"wdth" 118;font-weight:800;font-size:7vh;line-height:1;margin:0 0 1.6vh}
+#laad p,#geen3d p{font-size:2.4vh;color:rgba(255,255,255,.75);margin:0 0 4vh}
 /* versie 205: een laadbalk met het percentage ernaast, overal dezelfde (vraag van Victor) */
 .lb{display:grid;grid-template-columns:minmax(0,1fr) 2.7em;align-items:center;gap:.6em;text-align:left;font-variant-numeric:tabular-nums}
 .lb span{display:block;height:.5em;min-height:6px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,currentColor 18%,transparent)}
@@ -224,9 +224,18 @@ body.match .hud-top{display:none!important}
 #soloLaad{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:rgba(20,28,40,.8);font:600 14px/1.3 var(--ui);pointer-events:none;transition:opacity .2s}
 #soloLaad.weg{opacity:0}
 #soloLaad .lb{width:min(230px,70vw)}
-#soloLaad p{margin:0;width:min(230px,70vw)}
+#soloLaad p{margin:0;width:min(230px,70vw);text-align:center;text-wrap:balance}
 @media (prefers-color-scheme:dark){#soloLaad{color:rgba(255,255,255,.85)}}
 #laad .btn{margin-top:4vh}
+/* versie 225: er is alleen nog 3D. #geen3d dekt alles af (geen 3D of het beeld viel weg), #traag3d is een kaartje boven het spel */
+#geen3d{z-index:60;padding:0 6vw}
+#geen3d h1{font-size:min(6vh,7vw);line-height:1.1;text-wrap:balance}
+#geen3d p{font-size:max(15px,2.6vh);line-height:1.45;max-width:34em;text-wrap:balance}
+#traag3d{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:35;display:flex;align-items:center;gap:20px;width:max-content;max-width:min(92vw,44em);padding:14px 14px 14px 22px;border-radius:18px;background:rgba(16,19,26,.94);color:#fff;font:500 max(16px,2.3vh)/1.4 var(--ui)}
+#traag3d[hidden]{display:none}
+#traag3d p{margin:0}
+#traag3d .btn{flex:none}
+#geen3d .btn.primary{background:#B9E631!important;color:#14171c!important}
 
 /* ---------- VERSIE 124: het codescherm past in elk venster ----------
    --u is 1vh op een breed scherm en krimpt mee als het venster smaller is */
@@ -289,6 +298,14 @@ body.match .hud-top{display:none!important}
   <button type="button" class="btn primary" id="laadOpnieuw" hidden>Opnieuw proberen</button>
 </section>
 
+<section id="geen3d" class="layer" role="alert" hidden>
+  <img src="icon-192.png" alt="">
+  <h1 id="g3Titel"></h1>
+  <p id="g3Tekst"></p>
+  <button type="button" class="btn primary" id="g3Knop">Opnieuw proberen</button>
+</section>
+<div id="traag3d" role="status" hidden><p>Deze laptop is te traag voor het spel, dus de timing klopt niet. Sluit andere programma's of neem een andere laptop.</p><button type="button" class="btn" id="traagKnop">Sluiten</button></div>
+
 <section id="connected" class="layer topmsg" hidden>
   <div class="kaart">
     <h1 id="connectedTitle">Telefoon verbonden</h1>
@@ -340,7 +357,7 @@ body.match .hud-top{display:none!important}
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '224';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '225';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek);
 function $(id) { return document.getElementById(id); }
@@ -371,16 +388,42 @@ var B = window.SwingStart = {
   spelers: [],      /* de verbonden telefoons; het spel gebruikt dezelfde lijst */
   spel: null,       /* wordt ingevuld door spel.js */
   SPORT: {},        /* wordt ingevuld door sport-padel.js, sport-tennis.js en sport-pickleball.js */
-  LUCHT: { NIGHT: ['#03050a', '#0b1424'], HALL: ['#050608', '#0d1016'], DUSK: ['#1b2a52', '#f08a4b'], DAY: ['#5b9ce0', '#cfe4f7'] },
   metSport: metSport
 };
+
+/* ---------- Alleen nog 3D (versie 225) ----------
+   Kan dit toestel geen 3D, dan zeggen we dat meteen, nog vóór er een code staat. 'weg' = het beeld viel tijdens het spel weg, '' = het is er weer. */
+var zonder3D = false;
+/* streng = ook nee zonder grafische chip: dan rekent de processor alles uit, ongeveer 1 beeld per seconde (gemeten), en dat is niet te spelen */
+function kan3D(streng) {
+  try {
+    var c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return false;
+    var i = g.getExtension('WEBGL_debug_renderer_info'), n = i ? String(g.getParameter(i.UNMASKED_RENDERER_WEBGL)) : '', x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+    return !(streng && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n));
+  } catch (e) { return false; }
+}
+B.geen3D = function (r) {
+  if (!r && !zonder3D) $('geen3d').hidden = true;
+  if (!r || zonder3D) return;
+  if (r === 'start') { zonder3D = true; try { if (B.peer) B.peer.destroy(); } catch (e) {} }
+  if (SOLO) { if (r === 'start') { volgLijst = null; SOB.weg(); if (!/[?&](vriend|portrait)=1/.test(zoek)) { $('soloLaad').hidden = false; $('soloLaad').className = ''; $('soloLaad').querySelector('p').textContent = 'Je speler kan op dit toestel niet in 3D getoond worden.'; } } return; }
+  verberg(); $('traag3d').hidden = true; if (r === 'start') $('pair').hidden = true;
+  $('g3Titel').textContent = r === 'start' ? 'SwingLab heeft 3D nodig' : 'Het beeld is weggevallen';
+  $('g3Tekst').textContent = r === 'start' ? 'Deze browser toont nu geen vlotte 3D. Zet grafische versnelling aan in de instellingen van je browser, of open deze pagina op een andere laptop.' : 'Herlaad de pagina en koppel je telefoon opnieuw.';
+  $('g3Knop').textContent = r === 'start' ? 'Opnieuw proberen' : 'Herladen'; $('geen3d').hidden = false;
+};
+$('g3Knop').addEventListener('click', function () { location.reload(); });
+/* het spel meet zelf hoe vlot het loopt. Eén keer weggeklikt = niet meer tonen */
+var traagWeg = false;
+B.traag = function (ja) { if (!SOLO) $('traag3d').hidden = !ja || traagWeg; };
+$('traagKnop').addEventListener('click', function () { traagWeg = true; $('traag3d').hidden = true; });
 
 /* ---------- Laden op vraag ---------- */
 var KERN = ['three.min.js', 'three-extra.js', 'rackets3d.js', 'kleding3d.js', 'uitpak3d.js'], SPEL = 'spel.js?v=' + VERSIE;
 function sportBestand(sp) { return 'sport-' + sp + '.js?v=' + VERSIE; }
 /* versie 205: de bestanden zelf ophalen en de bytes tellen, zodat het percentage echt klopt. Daarna staat het bestand in de cache en voert de gewone <script> het uit.
    KB = ongeveer hoe groot elk bestand is. Klopt dat niet meer helemaal, dan loopt de balk iets sneller of trager, meer niet. */
-var KB = { 'three.min.js': 600, 'three-extra.js': 95, 'rackets3d.js': 40, 'kleding3d.js': 66, 'uitpak3d.js': 10, 'spel.js': 530 }, halen = {}, binnen = {}, volgLijst = null;
+var KB = { 'three.min.js': 600, 'three-extra.js': 95, 'rackets3d.js': 40, 'kleding3d.js': 66, 'uitpak3d.js': 10, 'spel.js': 555 }, halen = {}, binnen = {}, volgLijst = null;
 function kb(src) { return KB[src.split('?')[0]] || 4; }
 function ophalen(src, rustig) {
   if (halen[src]) return halen[src];
@@ -459,6 +502,7 @@ function laad(sp) {
   bouwVan = 0.15 + 0.5 * Math.min(1, rest / 600); gebouwd = false; volgLijst = { l: lijst, b: LAB, deel: bouwVan }; laadToon();
   reeks(lijst).then(function () {
     bezig = false; volgLijst = null; LAB.deel(bouwVan, bouwVan + 0.04);
+    if (zonder3D) return;
     if (!B.spel) { mislukt(sp); return; }
     B.spel.sport(sp);
     if (!B.spelers.length) { verberg(); document.body.removeAttribute('data-sport'); rij = []; return; }
@@ -468,6 +512,7 @@ function laad(sp) {
   }, function () { bezig = false; mislukt(sp); });
 }
 function mislukt(sp) {
+  if (zonder3D) return;
   if (!B.spelers.length) { verberg(); return; }
   LAB.weg(); volgLijst = null; $('laadTekst').textContent = 'Laden lukt niet. Controleer je internet.';
   var k = $('laadOpnieuw'); k.hidden = false; k.onclick = function () { laad(sp); };
@@ -599,8 +644,10 @@ if (SOLO) {   /* jouw speler in 3D, in een venster van de telefoon-app */
     if (soloStaat !== 'aan') return; soloStaat = 'weg'; B.solo2 = true; SOB.vol(); $('soloLaad').className = 'weg'; setTimeout(function () { if (soloStaat === 'weg') { $('soloLaad').hidden = true; SOB.weg(); } }, 260);
   };
   if (soloBeeld) { soloStaat = 'aan'; $('soloLaad').hidden = false; SOB.start(0.05); volgLijst = { l: soloLijst, b: SOB, deel: 0.45 }; }
-  reeks(soloLijst).then(function () { volgLijst = null; }, function () { volgLijst = null; SOB.weg(); $('soloLaad').querySelector('p').textContent = 'Laden lukt niet. Controleer je internet.'; });
-} else { if (KIJK) PB.weg(); else { WAB.weg(); status('Code aanmaken', false, [0.05, 0.35]); } haal('peerjs.min.js').then(function () {
+  if (!kan3D()) B.geen3D('start');
+  else reeks(soloLijst).then(function () { volgLijst = null; }, function () { volgLijst = null; SOB.weg(); $('soloLaad').querySelector('p').textContent = 'Laden lukt niet. Controleer je internet.'; });
+} else if (!KIJK && !kan3D(true)) { PB.weg(); B.geen3D('start'); }
+else { if (KIJK) PB.weg(); else { WAB.weg(); status('Code aanmaken', false, [0.05, 0.35]); } haal('peerjs.min.js').then(function () {
   if (KIJK) startWatch(KIJK);
   else { startPeer(); setTimeout(function () { haalVooraf(KERN.concat([SPEL])); }, 1500); }
 }, function () { status('Het koppelonderdeel kon niet laden. Herlaad de pagina.', true); }); }

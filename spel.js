@@ -3573,10 +3573,10 @@ function updateHuman3D(H3, w, now, live) {
    precies zoals jij je telefoon houdt. Is er geen model, dan blijven de zelfgebouwde figuren. */
 /* Realistische spelers (gemaakt met ara3d uit MakeHuman-gegevens, CC0): vier modellen, gekozen op man/vrouw en huidskleur */
 var PLAYERS3D = {
-  m_licht:  { file: 'speler-man-licht.glb', kb: 2035,   g: 'm', dark: false, label: 'Licht, kort haar' },
-  m_donker: { file: 'speler-man-donker.glb', kb: 2329,  g: 'm', dark: true,  label: 'Donker, buzzcut' },
-  v_licht:  { file: 'speler-vrouw-licht.glb', kb: 2085, g: 'v', dark: false, label: 'Licht, paardenstaart' },
-  v_donker: { file: 'speler-vrouw-donker.glb', kb: 1860, g: 'v', dark: true, label: 'Donker, vlechten' }
+  m_licht:  { file: 'speler3d/man-licht.glb', kb: 455,   g: 'm', dark: false, label: 'Licht, kort haar' },
+  m_donker: { file: 'speler3d/man-donker.glb', kb: 589,  g: 'm', dark: true,  label: 'Donker, buzzcut' },
+  v_licht:  { file: 'speler3d/vrouw-licht.glb', kb: 505, g: 'v', dark: false, label: 'Licht, paardenstaart' },
+  v_donker: { file: 'speler3d/vrouw-donker.glb', kb: 504, g: 'v', dark: true, label: 'Donker, vlechten' }
 };
 Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; M.id = k; M.ready = false; M.failed = false; M.loading = false; M.gltf = null; M.clips = {}; M.height = 1.8; M.footY = 0; });
 var CHAR = { ready: false, failed: false };   // "minstens een model geladen"
@@ -3633,9 +3633,9 @@ function loadModel(id) {
       for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
       // afbeeldingen als gewone afbeelding laden (geen netwerkverzoek, dat blokkeert een gepubliceerde pagina)
       var cib = window.createImageBitmap; try { window.createImageBitmap = undefined; } catch (e2) {}
-      try { new THREE.GLTFLoader().parse(buf.buffer, '', onGltf, onFail); } finally { try { window.createImageBitmap = cib; } catch (e3) {} }
+      try { new THREE.GLTFLoader().parse(SwingPak.open(buf.buffer), '', onGltf, onFail); } finally { try { window.createImageBitmap = cib; } catch (e3) {} }
     } catch (e) { onFail(e); }
-  } else new THREE.GLTFLoader().load(src, onGltf, function (e) { M.deel = Math.min(0.98, (e && e.loaded || 0) / 1024 / M.kb); }, onFail);
+  } else SwingPak.laad(src, onGltf, function (e) { M.deel = Math.min(0.98, (e && e.loaded || 0) / 1024 / M.kb); }, onFail);
 }
 /* versie 146: een stukje van het shirt zelf voor de naam, recht afgesneden, met eigen textuurcoördinaten.
    versie 214 (vraag van Victor): geen logo's van SwingLab en Linkworx meer op de shirts, ook niet bij de ballenkinderen. Alleen de naam op de rug. De logo's staan op de reclameborden */
@@ -3776,10 +3776,10 @@ function extraGLB(file) {
   var e = EXTRA_GLB[file]; if (e) return e;
   e = EXTRA_GLB[file] = { ready: false, failed: false, scene: null, naam: file };
   try {
-    var ld = new THREE.GLTFLoader(), done = function (g) { e.scene = g.scene; e.ready = true; }, fail = function () { e.failed = true; };
+    var done = function (g) { e.scene = g.scene; e.ready = true; }, fail = function () { e.failed = true; };
     var uri = window.SWINGLAB_EXTRA && window.SWINGLAB_EXTRA[file];
-    if (uri) { var bin = atob(uri.split(',')[1]), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); ld.parse(arr.buffer, '', done, fail); }
-    else ld.load(file, done, undefined, fail);
+    if (uri) { var bin = atob(uri.split(',')[1]), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); new THREE.GLTFLoader().parse(SwingPak.open(arr.buffer), '', done, fail); }
+    else SwingPak.laad('speler3d/' + file, done, undefined, fail);
   } catch (err) { e.failed = true; }
   return e;
 }
@@ -3813,10 +3813,22 @@ function syncHairExtras(H3, av) {
     });
   });
 }
+/* de kleur loopt door onder de doorzichtige randen: anders krijgt elk lokje een donker randje */
+function haarRand(tex) {
+  var t = tex; tex.userData = tex.userData || {};
+  try {
+    var img = tex.image, w = img.width, h = img.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h; var c = cv.getContext('2d'); c.drawImage(img, 0, 0);
+    var p = new Uint8Array(c.getImageData(0, 0, w, h).data.buffer), i, s = 0, n = 0; for (i = 0; i < p.length; i += 4) if (p[i + 3] > 127) { s += p[i]; n++; }
+    s = Math.round(s / Math.max(1, n)); for (i = 0; i < p.length; i += 4) if (p[i + 3] < 128) { var a = p[i + 3] / 128, v = p[i + 3] > 30 ? Math.round(s + (p[i] - s) * a) : s; p[i] = p[i + 1] = p[i + 2] = v; }
+    t = new THREE.DataTexture(p, w, h, THREE.RGBAFormat); t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.encoding = tex.encoding; t.anisotropy = 4; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  } catch (e) { t = tex; }
+  tex.userData.light = t; return t;
+}
 /* van een (donkere) haartextuur een lichte grijze maken: lokken en doorschijnende randen blijven, elke haarkleur werkt dan echt */
 function lightHairMap(tex) {
   if (!tex || !tex.image) return tex;
   if (tex.userData && tex.userData.light) return tex.userData.light;
+  if (tex.name === 'haar-klaar') return haarRand(tex);   /* versie 224: de kaart zit al klaar in het bestand */
   try {
     var img = tex.image, w = Math.min(512, img.width || 512), hh = Math.min(512, img.height || 512), cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
     var c = cv.getContext('2d'); c.drawImage(img, 0, 0, w, hh); var d = c.getImageData(0, 0, w, hh), px = d.data, lo = 255, hi = 0, i;

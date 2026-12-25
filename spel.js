@@ -4071,7 +4071,100 @@ function ikArm(A, Bn, C, target, pole) {
   var pb = pole.clone().sub(u.clone().multiplyScalar(pole.dot(u))); if (pb.lengthSq() < 1e-6) pb.set(0, -1, 0); pb.normalize();
   var e = a.clone().addScaledVector(u, x).addScaledVector(pb, hh);
   aimBone(A, b, e);
+  /* versie 220: een elleboog of knie is een scharnier. Eerst recht zetten, dan heel de bovenarm (of dij) draaien tot het scharnier de goede kant op plooit */
+  var sch = A.userData.sch; if (sch) { Bn.quaternion.copy(sch.q); rolBot(A, sch.as, e.clone().sub(a).normalize(), pb.negate()); }
   aimBone(Bn, wpos(C), t);
+}
+/* ---------- versie 220: elk gewricht zoals bij een echt lichaam ----------
+   Een elleboog en een knie zijn scharnieren: ze plooien maar in één richting. Daarom draait eerst de bovenarm (of de dij) om zijn eigen as tot het scharnier
+   goed staat (rolBot). Een pols kan niet om zijn as draaien, dat doet de onderarm (onderarmDraai). De schouder zit aan het sleutelbeen, dat mee omhoog en naar
+   voren gaat (sleutelbeen). De grenzen staan in graden en komen van een gewoon, lenig mens. */
+var GRAAD = Math.PI / 180;
+/* één keer aflezen in de rusthouding: welke kant plooit elk scharnier op, en hoe staan onderarm, scheen en hand dan? */
+function gewrichtRust(H3) {
+  var B = H3.B, gq = new THREE.Quaternion(), G = H3.gw = {}; H3.g.updateMatrixWorld(true); H3.g.getWorldQuaternion(gq);
+  var plaats = function (b, v) { var q = new THREE.Quaternion(); b.getWorldQuaternion(q); return v.clone().applyQuaternion(q.invert()).normalize(); }, voor = new THREE.Vector3(0, 0, 1).applyQuaternion(gq);
+  ['l', 'r'].forEach(function (s) {
+    var a = B[s + 'Arm'], f = B[s + 'Fore'], h = B[s + 'Hand'], d = B[s + 'Up'], k = B[s + 'Leg'];
+    if (a && f && h) { var u = wpos(f).sub(wpos(a)).normalize(), v = wpos(h).sub(wpos(f)).normalize(); v.addScaledVector(u, -v.dot(u)); if (v.length() < 0.17) v = voor.clone(); G[s + 'Arm'] = plaats(a, v); G[s + 'Fore'] = f.quaternion.clone(); G[s + 'Hand'] = h.quaternion.clone(); }
+    if (d && k) { G[s + 'Up'] = plaats(d, voor.clone().negate()); G[s + 'Leg'] = k.quaternion.clone(); }
+  });
+  [["lArm", "lFore"], ["rArm", "rFore"], ["lUp", "lLeg"], ["rUp", "rLeg"]].forEach(function (q) { if (G[q[0]]) B[q[0]].userData.sch = { as: G[q[0]], q: G[q[1]] }; });   /* ikArm gebruikt dit: een scharnier plooit maar één kant op */
+  if (B.head) G.head = plaats(B.head, voor); if (B.spine2) G.spine2 = plaats(B.spine2, voor);
+  G.oog = []; H3.model.traverse(function (o) { if (o.isBone && /(Left|Right)Eye$/.test(o.name)) G.oog.push(o); if (o.isBone && /Jaw$/.test(o.name)) G.kaak = o; });
+}
+/* draai een bot om zijn eigen as (u) tot de plooikant (as) naar 'wens' wijst */
+function rolBot(b, as, u, wens) {
+  var q = new THREE.Quaternion(), pq = new THREE.Quaternion(); b.getWorldQuaternion(q); b.parent.getWorldQuaternion(pq);
+  var n = as.clone().applyQuaternion(q), z = wens.clone(); n.addScaledVector(u, -n.dot(u)); z.addScaledVector(u, -z.dot(u)); if (n.lengthSq() < 1e-6 || z.lengthSq() < 1e-6) return;
+  var h = Math.atan2(new THREE.Vector3().crossVectors(n, z).dot(u), n.dot(z)); b.quaternion.copy(pq.invert().multiply(new THREE.Quaternion().setFromAxisAngle(u, h).multiply(q))); b.updateMatrixWorld(true);
+}
+/* hoeveel draait de hand om de onderarm (0 = duim boven, zoals bij handen schudden)? */
+function handDraai(hand, q0) {
+  var a = hand.position.clone().normalize(), d = hand.quaternion.clone().multiply(q0.clone().invert());
+  var t = 2 * Math.atan2(d.x * a.x + d.y * a.y + d.z * a.z, d.w); return t - Math.round(t / (2 * Math.PI)) * 2 * Math.PI;
+}
+/* de onderarm neemt het grootste deel van die draai over; de hand zelf blijft precies staan */
+function onderarmDraai(onder, hand, q0, st, dt) {
+  var t = handDraai(hand, q0); if (st.t != null) t += Math.round((st.t - t) / (2 * Math.PI)) * 2 * Math.PI; if (Math.abs(t) > 3.6) t -= Math.sign(t) * 2 * Math.PI; st.t = t;
+  var a = hand.position.clone().normalize(), k = clamp(t, -1.9, 1.9) * 0.6; if (st.k != null) k = st.k + clamp(k - st.k, -18 * dt, 18 * dt); st.k = k; onder.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(a, k)); hand.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(a, -k)); onder.updateMatrixWorld(true);
+}
+/* het sleutelbeen: omhoog als de arm omhoog gaat, naar voren als je reikt of voor je lichaam langs gaat, naar achteren bij het uithalen */
+function sleutelbeen(H3, s, doel, pool, st, k) {
+  var B = H3.B, sb = B[s + 'Sh'], A = B[s + 'Arm'], Bn = B[s + 'Fore'], C = B[s + 'Hand'], an = B[(s === 'l' ? 'r' : 'l') + 'Arm']; if (!sb || !A || !Bn || !C || !an || !B.neck || !B.spine1) return;
+  var a = wpos(A), up = wpos(B.neck).sub(wpos(B.spine1)).normalize(), uit = a.clone().sub(wpos(an)); uit.addScaledVector(up, -uit.dot(up)).normalize(); var voor = new THREE.Vector3().crossVectors(uit, up).multiplyScalar(s === 'l' ? 1 : -1);
+  if (H3.gw.spine2) { var q = new THREE.Quaternion(); B.spine2.getWorldQuaternion(q); if (H3.gw.spine2.clone().applyQuaternion(q).dot(voor) < 0) voor.negate(); }
+  /* de richting van de bovenarm, zoals ikArm hem straks zet */
+  var L1 = a.distanceTo(wpos(Bn)), L2 = wpos(Bn).distanceTo(wpos(C)), d = doel.clone().sub(a), l = d.length() || 0.001, ver = clamp(l / (L1 + L2), 0, 1.15); d.divideScalar(l); l = Math.min(l, (L1 + L2) * 0.995);
+  var x = (L1 * L1 - L2 * L2 + l * l) / (2 * l), hh = Math.sqrt(Math.max(0, L1 * L1 - x * x)), pb = pool.clone().addScaledVector(d, -pool.dot(d)); if (pb.lengthSq() < 1e-6) pb.set(0, -1, 0); pb.normalize();
+  var o = d.clone().multiplyScalar(x).addScaledVector(pb, hh).normalize(), hef = Math.acos(clamp(-o.dot(up), -1, 1)) / GRAAD, reik = smooth01((ver - 0.8) / 0.25);
+  var om = 26 * smooth01((hef - 30) / 125) + 6 * reik * clamp(d.dot(up) + 0.3, 0, 1) - 2 * reik * clamp(-d.dot(up), 0, 1), nv = clamp(o.dot(voor) * (o.dot(voor) > 0 ? 13 : 17) + clamp(-o.dot(uit), -0.2, 1) * 13 + reik * d.dot(voor) * 9, -17, 25);
+  st.o += (om - st.o) * k; st.v += (nv - st.v) * k;
+  var kant = s === 'l' ? 1 : -1, as1 = new THREE.Vector3().crossVectors(uit, up).normalize(), as2 = new THREE.Vector3().crossVectors(uit, voor).normalize();
+  rotBoneWorld(sb, new THREE.Quaternion().setFromAxisAngle(as1, st.o * GRAAD).multiply(new THREE.Quaternion().setFromAxisAngle(as2, st.v * GRAAD)));
+}
+/* een pols buigt niet verder dan 'gr' graden */
+function polsGrens(Fg, onder, gr) {
+  var W = wpos(Fg.hand), m = Fg.fingers[1][0]; if (!m) return; var f = wpos(m).sub(W).normalize(), o = W.clone().sub(wpos(onder)).normalize(), h = Math.acos(clamp(f.dot(o), -1, 1)) - gr * GRAAD; if (h <= 0) return;
+  var as = new THREE.Vector3().crossVectors(f, o); if (as.lengthSq() < 1e-8) return; rotBoneWorld(Fg.hand, new THREE.Quaternion().setFromAxisAngle(as.normalize(), h));
+}
+/* draait de onderarm verder dan hij kan, dan gaat de elleboog mee omhoog of omlaag, rond de lijn van schouder naar pols. Geeft de nieuwe kant van de elleboog */
+function elleboogBij(arm, q0, pool, st, gr) {
+  var t = handDraai(arm[2], q0); if (st.t != null) t += Math.round((st.t - t) / (2 * Math.PI)) * 2 * Math.PI; if (Math.abs(t) > 3.6) t -= Math.sign(t) * 2 * Math.PI;
+  var ov = t - clamp(t, -gr * GRAAD, gr * GRAAD); if (Math.abs(ov) < 0.01) return pool;
+  var a = wpos(arm[0]), c = wpos(arm[2]), w = c.clone().sub(a).normalize(), f = c.sub(wpos(arm[1])).normalize();
+  return pool.clone().applyAxisAngle(w, clamp(ov / Math.max(0.45, w.dot(f)), -1.15, 1.15));
+}
+/* de stand van het racket draait tussen twee houdingen over de kortste boog (vroeger rechtdoor gemengd: dan sloeg het halverwege plots om) */
+function standQ(r) {
+  var Y = new THREE.Vector3(r[3], r[4], r[5]), Z = new THREE.Vector3(r[6], r[7], r[8]); if (Y.lengthSq() < 1e-6) Y.set(0, 0, 1); Y.normalize(); Z.addScaledVector(Y, -Z.dot(Y)); if (Z.lengthSq() < 1e-6) Z.set(Y.z, Y.x, Y.y).addScaledVector(Y, -(Y.z * Y.x + Y.x * Y.y + Y.y * Y.z)); Z.normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y, Z), Y, Z));
+}
+function mengHouding(a, b, t) {
+  var r = mengRij(a, b, t), q = standQ(a).slerp(standQ(b), t), Y = new THREE.Vector3(0, 1, 0).applyQuaternion(q), Z = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+  r[3] = Y.x; r[4] = Y.y; r[5] = Y.z; r[6] = Z.x; r[7] = Z.y; r[8] = Z.z; return r;
+}
+/* een elleboog zwaait niet plots naar de andere kant: hij draait vlot maar gelijkmatig rond de lijn van schouder naar pols */
+function vloeiPool(arm, doel, pool, st, dt, vl) {
+  var w = doel.clone().sub(wpos(arm[0])).normalize(), p = pool.clone().normalize(); p.addScaledVector(w, -p.dot(w)); var l = p.length();
+  if (!st.e) { st.w = w.clone(); st.e = l > 1e-3 ? p.normalize().clone() : new THREE.Vector3(0, -1, 0); return pool; }
+  var e = st.e.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(st.w, w)); st.w = w.clone(); e.addScaledVector(w, -e.dot(w));   /* de elleboog draait mee met de arm, zo klapt hij nooit om */
+   if (e.lengthSq() < 1e-4) e.copy(p); e.normalize();
+  if (l > 1e-3) { p.divideScalar(l); var h = Math.atan2(new THREE.Vector3().crossVectors(e, p).dot(w), e.dot(p)), m = 15 * vl * dt; e.applyAxisAngle(w, clamp(h * (1 - Math.exp(-dt * 26 * vl)) * smooth01(l / 0.3), -m, m)); }
+  st.e = e.clone(); return e;
+}
+/* een hand draait niet sneller dan een echte pols en onderarm samen kunnen */
+function handTempo(hand, st, dt, gr) {
+  var q = new THREE.Quaternion(); hand.getWorldQuaternion(q); if (st.q) { var h = st.q.angleTo(q), m = gr * GRAAD * dt; if (h > m) { q.copy(st.q.clone().slerp(q, m / h)); var pq = new THREE.Quaternion(); hand.parent.getWorldQuaternion(pq); hand.quaternion.copy(pq.invert().multiply(q)); hand.updateMatrixWorld(true); } } st.q = q.clone();
+}
+/* verschuift het doel van de hand, dan schuift de kant van de elleboog netjes mee */
+function poolMee(arm, oud, nieuw, pool) {
+  var a = wpos(arm[0]), u = oud.clone().sub(a).normalize(), v = nieuw.clone().sub(a).normalize(); return pool.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(u, v));
+}
+/* een arm plooit niet helemaal dicht: de hand blijft een hand van de eigen schouder, en schuift anders naar voren (uit) */
+function nietDicht(arm, doel, uit) {
+  if (!arm[0] || !arm[1] || !arm[2]) return doel; var a = wpos(arm[0]), b = wpos(arm[1]), m = (a.distanceTo(b) + b.distanceTo(wpos(arm[2]))) * 0.33, d = doel.clone().sub(a), l = d.length(); if (l >= m) return doel;
+  d.divideScalar(m).addScaledVector(uit, 1.5 * (1 - l / m)); if (d.lengthSq() < 1e-6) d.copy(uit); return a.add(d.setLength(m));   /* aan de rand verandert er niets, zo is er nooit een sprong */
 }
 /* ---------- de hand omsluit het handvat ---------- */
 function rotBoneWorld(bone, qw) {
@@ -4087,9 +4180,16 @@ function handFrame(Fg) {
   return { W: W, f: f, s: s, n: n, len: M.distanceTo(W), chir: Math.sign(n.dot(new THREE.Vector3().crossVectors(f, s))) || 1 };
 }
 /* draai de hand zodat ze dwars om het handvat staat (wijsvingerkant naar het blad), met zo weinig mogelijk knik in de pols */
-function orientHand(Fg, Yr, fa) {
+function orientHand(Fg, Yr, fa, st) {
   var fr = handFrame(Fg); if (!fr) return null;
-  var ft = fr.f.clone().addScaledVector(Yr, -fr.f.dot(Yr)); if (ft.lengthSq() < 1e-6) ft = fr.n.clone(); ft.normalize();
+  var ft = fr.f.clone().addScaledVector(Yr, -fr.f.dot(Yr)); var lf = ft.length();
+  /* versie 220: wijst het racket in het verlengde van de onderarm, dan kantelt de pols naar de pinkkant (zoals bij een echte greep). Vroeger was de stand dan toeval */
+  if (lf < 0.6) { var kb = 1 - smooth01((lf - 0.3) / 0.3), boog = fr.f.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(fr.s, Yr)); ft.multiplyScalar(1 / Math.max(lf, 1e-3)).multiplyScalar(1 - kb).addScaledVector(boog, kb); lf = ft.length(); }
+  if (st && st.f) {   /* en ze draait vloeiend rond het handvat */
+    var vo = st.f.clone().addScaledVector(Yr, -st.f.dot(Yr));
+    if (vo.lengthSq() > 1e-3) { vo.normalize(); var hf = lf > 1e-3 ? Math.atan2(new THREE.Vector3().crossVectors(vo, ft).dot(Yr) / lf, clamp(vo.dot(ft) / lf, -1, 1)) : 0, mf = 22 * st.dt; ft = vo.applyAxisAngle(Yr, clamp(hf * (1 - Math.exp(-st.dt * 40)) * smooth01(lf / 0.3), -mf, mf)); }
+  }
+  if (ft.lengthSq() < 1e-6) ft = fr.n.clone(); ft.normalize();
   if (fa) {
     // een echte pols buigt maar zo'n 55 graden ten opzichte van de onderarm: verder draait de hand niet, het racket volgt dan de hand
     var lim = 55 * Math.PI / 180, ang = Math.acos(clamp(ft.dot(fa), -1, 1));
@@ -4139,19 +4239,35 @@ function organic(H3, w, now, dt, spd) {
   if (B.lSh) rotBoneWorld(B.lSh, new THREE.Quaternion().setFromAxisAngle(Fw, b * amp * 0.18));
   if (B.rSh) rotBoneWorld(B.rSh, new THREE.Quaternion().setFromAxisAngle(Fw, -b * amp * 0.18));
   if (B.neck) rotBoneWorld(B.neck, new THREE.Quaternion().setFromAxisAngle(Sd, b * amp * 0.5));
+  /* versie 220: wie hijgt, ademt door de mond, en bij een slag blaas je even uit */
+  if (H3.gw && H3.gw.kaak) { var kp = swingPhase(w, now), mond = 0.07 * H3.ex * inh + (kp > 0.38 && kp < 0.7 ? 0.09 * Math.sin((kp - 0.38) / 0.32 * Math.PI) : 0); if (mond > 0.004) rotBoneWorld(H3.gw.kaak, new THREE.Quaternion().setFromAxisAngle(Sd, -mond)); }
   /* de houding zelf (staan, klaar, lopen, slaan) zit sinds versie 146 in neemHouding */
 }
-/* het hoofd volgt de bal, binnen wat een nek kan */
-function lookAtBall(H3, w, now) {
-  var B = H3.B; if (!B.head || !B.neck) return;
-  var tgt = null;
+/* het hoofd volgt de bal, binnen wat een nek kan. Versie 220: ook omhoog en omlaag, vlot maar zacht. Het hoofd blijft stil tegenover het veld terwijl de romp
+   draait (zoals bij echte spelers), en de ogen gaan voor */
+function lookAtBall(H3, w, now, dt) {
+  var B = H3.B, G = H3.gw, tgt = null; if (!B.head || !B.neck || !G || !G.head || !G.spine2) return;
   for (var i = balls.length - 1; i >= 0; i--) { var bb = balls[i]; if (bb.held && !bb.tossT0) continue; var pp = ballPos(bb, now); if (pp) { tgt = pp; break; } }
-  if (!tgt) return;
-  var hp = wpos(B.head), d = T3(tgt).sub(hp); d.y = 0; if (d.lengthSq() < 0.04) return; d.normalize();
-  var fs = w.team === 0 ? 1 : -1, Fw = w.faceW || T3([0, fs, 0]).normalize(); Fw.y = 0; Fw.normalize();
-  var a = Math.atan2(new THREE.Vector3().crossVectors(Fw, d).y, Fw.dot(d)); a = clamp(a, -0.8, 0.8); if (H3.hz && H3.hz.wandel) a *= 1 - H3.hz.wandel * Math.min(1, Math.abs(H3.hz.kijk) * 1.5);   /* wie wandelt, kijkt waar hij loopt */
-  var up = new THREE.Vector3(0, 1, 0);
-  rotBoneWorld(B.neck, new THREE.Quaternion().setFromAxisAngle(up, a * 0.4)); rotBoneWorld(B.head, new THREE.Quaternion().setFromAxisAngle(up, a * 0.55));
+  if (!tgt && !H3.kop) return;
+  var V = THREE.Vector3, up = new V(0, 1, 0), q = new THREE.Quaternion(), hp = wpos(B.head); hp.y += 0.05;
+  B.spine2.getWorldQuaternion(q); var borst = G.spine2.clone().applyQuaternion(q); B.head.getWorldQuaternion(q); var kop = G.head.clone().applyQuaternion(q);
+  var ry = function (v) { return Math.atan2(v.x, v.z); }, by = ry(borst), ky = draaiHoek(ry(kop) - by), kp = Math.asin(clamp(kop.y, -1, 1)), K = H3.kop || (H3.kop = { y: ry(kop), p: kp, vy: 0, vp: 0, oy: 0, op: 0 });
+  var wy = ky, wq = kp, wa = H3.hz && H3.hz.wandel ? H3.hz.wandel : 0, p = swingPhase(w, now);
+  if (tgt) {
+    var d = T3(tgt).sub(hp), pl = Math.hypot(d.x, d.z), nu = draaiHoek(K.y - by); wy = pl > 0.25 ? draaiHoek(ry(d) - by) : nu;   /* vlak bij het hoofd is de bal niet meer te volgen */
+    if (Math.abs(wy) > 2.2) wy = Math.sign(nu || wy) * Math.min(Math.abs(wy), 1.2);   /* achter hem: over de schouder waar hij al keek */
+    wy = clamp(wy, -1.25, 1.25) * (1 - wa); wq = clamp(Math.atan2(d.y, Math.max(0.35, pl)), -0.62, 0.9) * (1 - wa) - 0.09 * wa;
+  }
+  /* net na het raken blijft het hoofd nog even stil */
+  var r = p > 0.45 && p < 0.6 ? 6 : 15, s = Math.min(dt || 0.016, 0.033), fy = draaiHoek(by + wy - K.y);
+  K.vy = clamp(K.vy + (fy * r * r - 2 * r * K.vy) * s, -7, 7); K.vp = clamp(K.vp + ((wq - K.p) * r * r - 2 * r * K.vp) * s, -6, 6); K.y += K.vy * s; K.p += K.vp * s;
+  var ny = clamp(draaiHoek(K.y - by), -1.35, 1.35), dy = ny - ky, dp = K.p - kp; K.y = by + ny; if (!tgt && Math.abs(dy) + Math.abs(dp) < 0.01) { H3.kop = null; return; }
+  rotBoneWorld(B.neck, new THREE.Quaternion().setFromAxisAngle(up, dy * 0.45)); rotBoneWorld(B.head, new THREE.Quaternion().setFromAxisAngle(up, dy * 0.55));
+  B.head.getWorldQuaternion(q); kop = G.head.clone().applyQuaternion(q); var zij = new V().crossVectors(kop, up); if (zij.lengthSq() < 1e-4) return; zij.normalize();
+  rotBoneWorld(B.neck, new THREE.Quaternion().setFromAxisAngle(zij, dp * 0.42)); rotBoneWorld(B.head, new THREE.Quaternion().setFromAxisAngle(zij, dp * 0.58));
+  /* de ogen */
+  var kk = 1 - Math.exp(-s * 40); K.oy += (clamp(wy - ny, -0.45, 0.45) - K.oy) * kk; K.op += (clamp(wq - K.p, -0.3, 0.3) - K.op) * kk;
+  if (Math.abs(K.oy) + Math.abs(K.op) > 0.01) G.oog.forEach(function (o) { rotBoneWorld(o, new THREE.Quaternion().setFromAxisAngle(up, K.oy).multiply(new THREE.Quaternion().setFromAxisAngle(zij, K.op))); });
 }
 /* alle botten terug naar hun rusthouding voor de animatie: zo kunnen kleine draaiingen (ademen, kijken) zich niet opstapelen */
 function restPose(H3) {
@@ -4366,7 +4482,7 @@ function slagErbij(id, sk, v, n, k, f, o) { SLAG[id] = Object.assign({ sk: sk, v
     h({ pols: [0.16, 0.36, 1.06], rkY: [-0.05, 0.75, 0.65], rkZ: [0.8, 0.3, -0.3], draai: -1.0, heup: -0.7, buig: 0.12, vrij: [-0.02, 0.44, 1.12], zak: 0.03, naar: -0.05, elb: E1 }, OV),
     h({ pols: [0.5, -0.2, 1.52], rkY: [-0.16, -0.12, 0.98], rkZ: [0.6, 0.75, 0.1], draai: -1.45, heup: -0.95, buig: -0.22, zij: 0.2, vrij: [-0.1, 0.34, 2.04], zak: 0.2, naar: 0.02, elb: O1, elbV: [0.7, 0.2, -0.4] }, OV),
     h({ pols: [0.4, -0.12, 1.64], rkY: [0.14, -0.45, -0.88], rkZ: [0.5, 0.7, -0.4], draai: -0.85, heup: -0.2, buig: -0.18, zij: 0.02, vrij: [-0.14, 0.42, 1.74], zak: 0.02, spr: 0.08, naar: 0.08, elb: [0.85, 0.1, 0.4], elbV: [0.7, 0.2, -0.4], hr: 0.1, hv: 0.05 }, OV),
-    h({ pols: [0.18, 0.3, 2.08], rkY: [0.06, 0.2, 0.98], rkZ: [0, 0.98, -0.2], draai: 0.1, heup: 0.15, buig: 0.08, zij: -0.22, vrij: [-0.24, 0.34, 1.25], zak: 0, spr: 0.2, naar: 0.18, elb: O2, vr: [0.2, -0.3, 0.7], vv: [-0.08, 0.16, 0.2], hr: 0.3, hv: 0.18 }),
+    h({ pols: [0.18, 0.3, 2.08], rkY: [0.06, 0.2, 0.98], rkZ: [0, 0.98, -0.2], draai: 0.1, heup: 0.15, buig: 0.08, zij: -0.22, vrij: [-0.24, 0.34, 1.25], zak: 0.02, spr: 0.07, naar: 0.04, elb: O2, vr: [0.2, -0.3, 0.7], vv: [-0.08, 0.16, 0.2], hr: 0.2, hv: 0.06 }),
     h({ pols: [-0.3, 0.42, 0.9], rkY: [-0.55, 0.1, -0.83], rkZ: [-0.7, 0.55, 0.3], draai: 0.95, heup: 0.6, buig: 0.5, vrij: [-0.36, 0.1, 1.05], zak: 0.12, naar: 0.4, elb: E2, elbV: V1, vr: [0.12, -0.2, 0.2], vv: [-0.08, 0.5, 0.1], hr: 0.42 }),
     h({ pols: [0.05, 0.6, 0.98], rkY: [-0.2, 0.7, 0.3], rkZ: [0.6, 0.6, 0], draai: 0.1, heup: 0, buig: 0.28, vrij: [-0.24, 0.55, 1.04], zak: 0.1, naar: 0.38, vr: [0.2, 0.6, 0.25], vv: [-0.18, 0.46, -0.2] })], [0.05, 0.24, 0.36, 0.45, 0.68, 1]);
   /* padel: de bal is je voorbij. Omdraaien en hem tegen je eigen glas slaan */
@@ -4383,16 +4499,23 @@ function slagRij(T, K, van, p) {
   var f = T.f, i = 0; while (i < f.length && p > f[i]) i++;
   if (i >= f.length) return K[K.length - 1];
   var t = (p - (i ? f[i - 1] : 0)) / (f[i] - (i ? f[i - 1] : 0));
-  return mengRij(i ? K[i - 1] : van, K[i], i === T.c ? Math.pow(t, 1.7) : i > T.c && i === f.length - 1 ? 1 - Math.pow(1 - t, 2.2) : i > T.c ? 1 - Math.pow(1 - t, 1.5) : smooth01(t));
+  t = i === T.c ? Math.pow(t, 1.7) : i > T.c && i === f.length - 1 ? 1 - Math.pow(1 - t, 2.2) : i > T.c ? 1 - Math.pow(1 - t, 1.5) : smooth01(t);
+  var r = mengHouding(i ? K[i - 1] : van, K[i], t);
+  /* versie 220: na een bal boven je hoofd zwaait de arm in een boog voor je uit naar beneden, niet rakelings langs de schouder */
+  if (i === T.c + 1 && !STUDIO) r[1] += 0.55 * clamp(K[T.c][2] - K[i][2] - 0.35, 0, 0.7) * Math.sin(Math.PI * t);
+  return r;
 }
 /* versie 194: de arm gaat naar de bal. De houding van de slag wordt verschoven tot het blad op het raakpunt zit (w.raak): door de knieën voor een lage bal, hoger voor een hoge */
 function raakRij(T, w, len, hs, fs) {
   if (!w.raak || STUDIO) return T.k;
   var x = (w.raak[0] - w.x) * fs * hs / len, y = (w.raak[1] - w.y) * fs / len, z = w.raak[2] / len, mee = clamp((2.1 - Math.hypot(x, y)) / 0.5, 0, 1); if (!mee) return T.k;
   var K = T.k.slice(), c = T.c, U = K[c - 1].slice(), A = K[c].slice(), d = (BLAD[S.sport] || 0.3) / len, n0 = v3norm([A[3], A[4], A[5]]); if (T.sk !== 'over') A[5] += clamp((z - A[2] - n0[2] * d) * 0.8, -0.9, 0.7);
-  var n = v3norm([A[3], A[4], A[5]]), dx = clamp(x - A[0] - n[0] * d, -0.45, 0.45) * mee, dy = clamp(y - A[1] - n[1] * d, -0.45, 0.45) * mee, dz = clamp(z - A[2] - n[2] * d, -0.85, 0.7) * mee;
+  /* versie 220: een bal recht boven je hoofd: het racket kantelt en je leunt eronder */
+  var bov = T.sk === 'over' ? clamp(x - A[0] - n0[0] * d + 0.15, -0.8, 0) * mee : 0; if (bov) { A[3] += bov * 0.95; A[11] += bov * 0.3; A[32] += bov * 0.35; U[11] += bov * 0.15; U[32] += bov * 0.15; }
+  var n = v3norm([A[3], A[4], A[5]]), dx = clamp(x - A[0] - n[0] * d, T.sk === 'over' ? -0.7 : -0.45, 0.45) * mee, dy = clamp(y - A[1] - n[1] * d, -0.45, 0.45) * mee, dz = clamp(z - A[2] - n[2] * d, -0.85, 0.7) * mee;
   if (T.sk === 'over' && dz > 0.12) { var op = Math.min(0.32, (dz - 0.12) * 0.9); A[33] += op; A[34] += op; A[35] += op; }   /* te hoog voor je arm: een sprongetje */
-  A[0] += dx; A[1] += dy; A[2] += dz; U[2] += dz * 0.45; if (dz < 0) { A[15] -= dz * 0.45; A[10] -= dz * 0.6; U[15] -= dz * 0.3; }
+  A[0] += dx; A[1] += dy; A[2] += dz; U[2] += dz * 0.45; if (dz < 0 && T.sk === 'over') { A[16] += dz * 0.7; [33, 34, 35].forEach(function (q) { A[q] = Math.max(0, A[q] + dz); }); }   /* te laag voor een gestrekte arm: niet springen, en iets achter de bal blijven */
+  if (dz < 0) { A[15] -= dz * 0.58; A[10] -= dz * (T.sk === 'over' ? 0.2 : 0.6); U[15] -= dz * 0.36; }
   A[32] += clamp(dx, -0.3, 0.3) * 0.4; A[16] += clamp(dy, -0.3, 0.3) * 0.3;   /* versie 218: het lichaam gaat een beetje mee naar de bal */
   K[c - 1] = U; K[c] = A; return K;
 }
@@ -4548,7 +4671,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
     }
     h.r = h.r ? mengRij(h.r, r, naar(11)) : r; for (i = 0; i < 9; i++) h.r[i] = r[i]; if (!(p > 0)) h.van = null; r = h.r;
   } else if (p > 0 && !w.cheer) { if (!h.van) h.van = h.r || rust; if (p <= 0.45 || !h.K || h.T !== T) h.K = raakRij(T, w, len, hs, fs); h.T = T; r = h.r = slagRij(T, h.K, h.van, p); }
-  else { h.van = h.K = null; r = h.r = h.r ? mengRij(h.r, rust, naar(w.cheer ? 10 : 7)) : rust; }
+  else { h.van = h.K = null; r = h.r = h.r ? mengHouding(h.r, rust, naar(w.cheer ? 10 : 7)) : rust; }
 
   /* de bal vasthouden voor de opslag */
   var hb = MS && (MS.state === 'serveWait' || MS.state === 'botServe') && MS.srvInfo && MS.srvInfo.w === w && MS.heldBall && !STUDIO ? MS.heldBall : null;
@@ -4584,6 +4707,8 @@ function neemHouding(H3, w, now, dt, live, spd) {
     var hg = Math.hypot(h.hel[0], h.hel[1]); if (hg > 0.002) H3.g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new V(-h.hel[1] / hg, 0, -h.hel[0] / hg), hg));
   }
   H3.g.updateMatrixWorld(true);
+  /* versie 220: een rug draait hooguit 55 graden tegenover de heupen; wat er meer nodig is, doen de heupen */
+  if (echt) { var rugD = tw - hp * st + h.kijk * h.c, rugO = rugD - clamp(rugD, -0.96, 0.96); if (rugO && st > 0.3) hp += rugO / st; }
   asDraai(B.hips, R, -buig * 0.45 * st); asDraai(B.hips, Up, hp * st);
   /* benen: voeten plat, op hun plek */
   var been = [[B.lUp, B.lLeg, B.lFoot, -1], [B.rUp, B.rLeg, B.rFoot, 1]];
@@ -4626,28 +4751,40 @@ function neemHouding(H3, w, now, dt, live, spd) {
 
   /* armen: bij het lopen zwaaien ze mee met de benen */
   var dom = hs > 0 ? [B.rArm, B.rFore, B.rHand] : [B.lArm, B.lFore, B.lHand], off = hs > 0 ? [B.lArm, B.lFore, B.lHand] : [B.rArm, B.rFore, B.rHand];
-  var los = p > 0 || live ? 0 : loopt, doelW = plek(r, 0), Yr = kant(r[3], r[4], r[5]), Zr = kant(r[6], r[7], r[8]); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr.copy(F); Zr.normalize();
+  h.los = (h.los || 0) + ((p > 0 || live ? 0 : loopt) - (h.los || 0)) * naar(p > 0 ? 14 : 7);   /* versie 220: van lopen naar slaan en terug zonder sprong in de arm */
+  var los = echt ? h.los * (1 - smooth01(p > 0 && p < 0.7 ? p / 0.35 : 0)) : p > 0 || live ? 0 : loopt, doelW = plek(r, 0), Yr = kant(r[3], r[4], r[5]), Zr = kant(r[6], r[7], r[8]); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr.copy(F); Zr.normalize();
   if (los && dom[2]) doelW.lerp(wpos(dom[2]).addScaledVector(F, 0.03).addScaledVector(R, 0.03 * hs), los * 0.8);
   var hl = (S.sport === 'tennis' ? 0.19 : S.sport === 'pickleball' ? 0.13 : 0.122) * 1.15, Fg = H3.fing && H3.fing[hs > 0 ? 'R' : 'L'], Fo = H3.fing && H3.fing[hs > 0 ? 'L' : 'R'], grip = null, fr = null, poleD = kant(r[19], r[20], r[21]);
   if (H3.fingRest) H3.fingRest.forEach(function (q) { q[0].quaternion.copy(q[1]); });          // vingers eerst in rust, dan opnieuw sluiten
-  var vrij0 = off[2] ? wpos(off[2]) : null;
-  ikArm(dom[0], dom[1], dom[2], doelW, poleD);
+  var vrij0 = off[2] ? wpos(off[2]) : null, gw = H3.gw || {}, kD = hs > 0 ? 'r' : 'l', kO = hs > 0 ? 'l' : 'r', stD = h.gD || (h.gD = { o: 0, v: 0, t: null }), stO = h.gO || (h.gO = { o: 0, v: 0, t: null }), kort = p > 0 && !live ? clamp(500 / (w.voor || 500), 1, 3) : 1;   /* een snelle volley: alles gaat vlugger */
+  if (h.gh !== hs) { h.gh = hs; stD.t = stO.t = stD.e = stO.e = stD.f = stD.q = stO.q = null; }
+  sleutelbeen(H3, kD, doelW, poleD, stD, naar(p > 0 || live ? 22 : 10));
+  var uit = kant(0.12, 0.98, 0.15); ikArm(dom[0], dom[1], dom[2], nietDicht(dom, doelW, uit), poleD);
   if (Fg) {
     // twee keer: hand om het handvat draaien, dan de arm zo bijsturen dat het handvat op de plek van de slag zit
     var fa = function () { return dom[1] && dom[2] ? wpos(dom[2]).sub(wpos(dom[1])).normalize() : null; };   // richting van de onderarm
-    fr = orientHand(Fg, Yr, fa());
-    if (fr) { grip = gripPoint(fr, fr.Y, hl); ikArm(dom[0], dom[1], dom[2], doelW.clone().sub(grip.clone().sub(fr.W)), poleD); fr = orientHand(Fg, Yr, fa()); }
+    stD.dt = Math.max(dt, 0.004); fr = orientHand(Fg, Yr, fa(), stD);
+    if (fr && gw[kD + "Hand"]) poleD = elleboogBij(dom, gw[kD + "Hand"], poleD, stD, 80);
+    var dg = nietDicht(dom, fr ? doelW.clone().sub(gripPoint(fr, fr.Y, hl).sub(fr.W)) : doelW, uit); poleD = vloeiPool(dom, dg, poleD, stD, dt, kort);
+    if (fr) { grip = gripPoint(fr, fr.Y, hl); ikArm(dom[0], dom[1], dom[2], nietDicht(dom, doelW.clone().sub(grip.clone().sub(fr.W)), uit), poleD); fr = orientHand(Fg, Yr, fa(), stD); }
     /* versie 195: de pols kan niet elke stand aan. Rond het raakmoment schuift de arm daarom bij tot het blad echt op de bal zit */
     var bij = fr && w.raak && !live && !STUDIO && p > 0.25 && p < 0.65 && Math.hypot(w.raak[0] - w.x, w.raak[1] - w.y) < 1.9 ? smooth01(1 - Math.abs(p - 0.45) / 0.2) : 0;
     if (bij > 0.01) {
       var rkP = T3(w.raak), hoe = doelW.clone().sub(gripPoint(fr, fr.Y, hl).sub(fr.W)), mis = new V();
-      for (var bi = 0; bi < 3 && fr; bi++) { mis.add(rkP.clone().sub(gripPoint(fr, fr.s, hl).addScaledVector(fr.s, BLAD[S.sport] || 0.3))).clampLength(0, 0.45); ikArm(dom[0], dom[1], dom[2], hoe.clone().addScaledVector(mis, bij), poleD); fr = orientHand(Fg, Yr, fa()); }
+      var na = p > 0.47 && h.mis && h.misT === w.cT; if (na) mis.copy(h.mis);   /* na de slag is de bal weg: dan zwaait de arm gewoon uit */
+      for (var bi = 0; bi < (na ? 1 : 6) && fr; bi++) { if (!na) { var nm = rkP.clone().sub(gripPoint(fr, fr.s, hl).addScaledVector(fr.s, BLAD[S.sport] || 0.3)); if (bi && nm.length() < 0.012) break; mis.add(nm).clampLength(0, 0.45); } var dn = nietDicht(dom, hoe.clone().addScaledVector(mis, bij), uit); ikArm(dom[0], dom[1], dom[2], dn, poolMee(dom, dg, dn, poleD)); fr = orientHand(Fg, Yr, fa(), stD); }
+      if (!na) { h.mis = mis.clone(); h.misT = w.cT; }
     }
+    if (fr && !live) { handTempo(dom[2], stD, dt, p > 0.3 && p < 0.55 ? 4200 : p > 0 && p < 0.2 ? 1500 * kort : 2000 * kort); fr = handFrame(Fg); } else stD.q = null;
+    if (fr) stD.f = fr.f.clone();
     if (fr) {
       // het racket ligt in de hand zoals die werkelijk staat (na de begrenzing van de pols)
       Yr = fr.s.clone(); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr = fr.n.clone(); Zr.normalize();
-      grip = gripPoint(fr, Yr, hl); curlFingers(Fg, fr, 1);
+      /* versie 220: los vast tussen twee ballen, stevig bij de slag */
+      h.knijp = (h.knijp == null ? 1 : h.knijp) + ((live || p > 0.1 && p < 0.75 ? 1.02 : 0.93 + 0.012 * Math.sin(now / 1000 * 1.3 + h.zw)) - (h.knijp == null ? 1 : h.knijp)) * naar(12);
+      grip = gripPoint(fr, Yr, hl); curlFingers(Fg, fr, STUDIO ? 1 : h.knijp);
     }
+    if (gw[kD + 'Hand']) onderarmDraai(dom[1], dom[2], gw[kD + "Hand"], stD, dt);
   }
   var hand = grip || (dom[2] ? wpos(dom[2]).addScaledVector(Yr, 0.04) : doelW);
   /* de vrije hand: aan de hals van het racket, de bal vast, of los in balans */
@@ -4660,10 +4797,20 @@ function neemHouding(H3, w, now, dt, live, spd) {
     var bereik = (wpos(off[0]).distanceTo(wpos(off[1])) + wpos(off[1]).distanceTo(wpos(off[2]))); steun *= clamp((bereik * 1.04 - wpos(off[0]).distanceTo(t2)) / 0.05, 0, 1);
     vd.lerp(t2, steun);
   } else steun = 0;
-  ikArm(off[0], off[1], off[2], vd, poleO);
+  if (echt && !w.cheer) { var vl = vd.clone().sub(O); if (h.vl && vl.distanceTo(h.vl) > (9 + 8 * steun) * dt) vl = h.vl.clone().add(vl.sub(h.vl).setLength((9 + 8 * steun) * dt)); h.vl = vl.clone(); vd = vl.add(O); } else h.vl = null;   /* de vrije hand schiet niet van de ene plek naar de andere */
+  sleutelbeen(H3, kO, vd, poleO, stO, naar(p > 0 || live ? 22 : 10));
+  vd = nietDicht(off, vd, kant(-0.12, 0.98, 0.15)); ikArm(off[0], off[1], off[2], vd, poleO);
   if (Fo) {
     var fv = null, voor = new THREE.Quaternion();
     if (steun > 0.02 || h.bal) { var oud = Fo.hand.quaternion.clone(); fv = h.bal ? zetHand(Fo, kant(0.2, 0.97, 0.05), Up) : zetHand(Fo, f, n); voor.copy(Fo.hand.quaternion); Fo.hand.quaternion.copy(oud).slerp(voor, h.bal ? 1 : steun); Fo.hand.updateMatrixWorld(true); krom = h.bal ? 0.35 : 0.3 + 0.3 * steun; }
+    if (gw[kO + 'Hand']) {
+      /* versie 220: ook hier gaat de elleboog mee als de onderarm niet verder kan; de hand zelf blijft staan */
+      var pO = elleboogBij(off, gw[kO + 'Hand'], poleO, stO, 80); pO = vloeiPool(off, vd, pO, stO, dt, kort); { var hq = new THREE.Quaternion(), pq2 = new THREE.Quaternion(); off[2].getWorldQuaternion(hq); ikArm(off[0], off[1], off[2], vd, pO); off[2].parent.getWorldQuaternion(pq2); off[2].quaternion.copy(pq2.invert().multiply(hq)); off[2].updateMatrixWorld(true); }
+      polsGrens(Fo, off[1], 60); handTempo(off[2], stO, dt, 1300 * kort); onderarmDraai(off[1], off[2], gw[kO + "Hand"], stO, dt);
+    }
+    /* de vrije hand gaat open bij een slag, en is een losse vuist bij het lopen; nooit met een schok */
+    if (echt && !w.cheer && !h.bal) krom += ((p > 0 ? 0.2 : 0.3 + 0.28 * loopt + 0.03 * Math.sin(now / 1000 * 0.9 + h.zw)) - krom) * (1 - steun);
+    h.krom = h.krom == null ? krom : h.krom + (krom - h.krom) * naar(12); krom = h.krom;
     try { curlFingers(Fo, handFrame(Fo), krom); } catch (e) {}
   }
   return { hand: hand, Yr: Yr, Zr: Zr, fs: fs };
@@ -4680,7 +4827,7 @@ function updateRigged(H3, w, now, live, dt) {
   if (H3.act.run) H3.act.run.setEffectiveWeight(H3.wr);
   var fn = w.first || (w.p && w.p.first) || String(w.name || '').trim().split(/\s+/)[0] || '';
   H3.shirtName = w.name === 'Trainer' ? 'COACH' : fn;
-  restPose(H3); applyBody(H3, bodyOf(av)); if (!H3.voet) voetRust(H3);
+  restPose(H3); applyBody(H3, bodyOf(av)); if (!H3.voet) { voetRust(H3); gewrichtRust(H3); }
   H3.mixer.update(dt); applyBody(H3, bodyOf(av));
   organic(H3, w, now, dt, spd);
   var q = neemHouding(H3, w, now, dt, live, spd);
@@ -4690,7 +4837,7 @@ function updateRigged(H3, w, now, live, dt) {
   setBasis(H3.racket, q.hand, new THREE.Vector3().crossVectors(q.Yr, q.Zr), q.Yr, q.Zr, 1.15, 1.15, 1.15);
   H3.racket.visible = true;
   H3.g.visible = true;
-  lookAtBall(H3, w, now);
+  lookAtBall(H3, w, now, dt);
   placeClothing(H3, q.fs);
   var hd = B.head ? wpos(B.head) : T3([w.x, w.y, 1.7]);
   H3.head2d = proj(hd.x, -hd.z, hd.y + 0.36);
@@ -6005,7 +6152,7 @@ function poseSeated(H3, o, ang, cheer, now, dt) {
   var B = H3.B, w = { x: o[0], y: o[1], team: 0, faceW: new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang)) };
   H3.g.position.copy(T3([o[0], o[1], o[2] || 0])); H3.g.rotation.set(0, ang, 0);
   if (H3.act.idle) H3.act.idle.setEffectiveWeight(1); if (H3.act.walk) H3.act.walk.setEffectiveWeight(0); if (H3.act.run) H3.act.run.setEffectiveWeight(0);
-  restPose(H3); applyBody(H3, bodyOf(H3.av)); if (!H3.voet) voetRust(H3); H3.mixer.update(dt); applyBody(H3, bodyOf(H3.av)); H3.g.updateMatrixWorld(true);
+  restPose(H3); applyBody(H3, bodyOf(H3.av)); if (!H3.voet) { voetRust(H3); gewrichtRust(H3); } H3.mixer.update(dt); applyBody(H3, bodyOf(H3.av)); H3.g.updateMatrixWorld(true);
   organic(H3, w, now, dt, 0);
   var F = w.faceW, Up = new THREE.Vector3(0, 1, 0), Sd = new THREE.Vector3().crossVectors(F, Up).normalize();
   if (!cheer) {
@@ -6015,6 +6162,7 @@ function poseSeated(H3, o, ang, cheer, now, dt) {
     [['lUp', 'lLeg', 'lFoot', -1, 0], ['rUp', 'rLeg', 'rFoot', 1, 1]].forEach(function (k) {
       var up = B[k[0]], kn = B[k[1]], ft = B[k[2]]; if (!up || !kn || !ft) return;
       var d1 = wpos(kn).sub(wpos(up)).normalize(); rotBoneWorld(up, new THREE.Quaternion().setFromUnitVectors(d1, F.clone().multiplyScalar(0.96).addScaledVector(Sd, k[3] * 0.2).add(new THREE.Vector3(0, -0.08, 0)).normalize()));
+      if (up.userData.sch) { kn.quaternion.copy(up.userData.sch.q); rolBot(up, up.userData.sch.as, wpos(kn).sub(wpos(up)).normalize(), new THREE.Vector3(0, -1, 0)); }   /* de knie plooit recht naar beneden */
       var d2 = wpos(ft).sub(wpos(kn)).normalize(); rotBoneWorld(kn, new THREE.Quaternion().setFromUnitVectors(d2, new THREE.Vector3(0, -1, 0).addScaledVector(F, k[4] ? 0.12 : -0.02).normalize()));
       if (H3.voet[k[4]]) { var fq = new THREE.Quaternion().setFromAxisAngle(Up, ang - k[3] * 0.22).multiply(H3.voet[k[4]].q), pq = new THREE.Quaternion(); ft.parent.getWorldQuaternion(pq); ft.quaternion.copy(pq.invert().multiply(fq)); ft.updateMatrixWorld(true); }
     });
@@ -6025,11 +6173,12 @@ function poseSeated(H3, o, ang, cheer, now, dt) {
   } else {
     var jj = Math.max(0, Math.sin(now / 1000 * 8 + o[1])) * 0.13; H3.g.position.y += jj; H3.g.position.addScaledVector(F, 0.5); H3.g.updateMatrixWorld(true);   /* recht voor zijn stoel */
     [['lArm', 'lFore', 'lHand', 1], ['rArm', 'rFore', 'rHand', -1]].forEach(function (k) {
-      if (!B[k[0]]) return; var sh = wpos(B[k[0]]); ikArm(B[k[0]], B[k[1]], B[k[2]], sh.clone().add(new THREE.Vector3(0, 0.55, 0)).addScaledVector(Sd, -k[3] * 0.16).addScaledVector(F, 0.06), Sd.clone().multiplyScalar(-k[3]).normalize());
+      if (!B[k[0]]) return; var sh = wpos(B[k[0]]), hg = sh.clone().add(new THREE.Vector3(0, 0.6, 0)).addScaledVector(Sd, -k[3] * 0.16).addScaledVector(F, 0.06), pl = Sd.clone().multiplyScalar(-k[3]).normalize();
+      if (H3.gw) sleutelbeen(H3, k[0].charAt(0), hg, pl, { o: 0, v: 0 }, 1); ikArm(B[k[0]], B[k[1]], B[k[2]], hg, pl);
     });
   }
   H3.g.visible = true; if (H3.racket) H3.racket.visible = false; if (H3.cloth) H3.cloth.g.visible = true;
-  lookAtBall(H3, w, now); placeClothing(H3, 1);
+  lookAtBall(H3, w, now, dt); placeClothing(H3, 1);
 }
 function updateCourtside(now, dt) {
   var Pp = G3.props; if (!Pp) return;

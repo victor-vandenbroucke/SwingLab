@@ -1696,3 +1696,49 @@ create index if not exists scores_user_idx           on public.scores (user_id, 
 create index if not exists challenges_challenger_idx on public.challenges (challenger);
 create index if not exists challenges_opponent_idx   on public.challenges (opponent);
 notify pgrst, 'reload schema';
+
+-- =====================================================================
+--  NA VERSIE 246 (26 december 2026): de score van een duel wordt nagerekend
+-- =====================================================================
+-- Kan deze ronde echt gespeeld zijn? Zelfde punten als resolveShot in spel.js: 20 ballen, 60 (goed) of 100 (perfect) per bal, plus de snelheid boven 30 km/u,
+-- plus hooguit 90 bonus, maal hooguit 2 voor een reeks. Een bal die uit gaat, geeft niets.
+-- Verander je de punten of het aantal ballen in spel.js, pas dit dan EERST aan, anders worden eerlijke duels geweigerd.
+create or replace function public.ronde_kan(p_score integer, p_perfect integer, p_good integer, p_miss integer, p_outs integer, p_best integer) returns boolean
+language sql immutable set search_path = '' as $f$
+  select coalesce(
+    least(p_perfect, p_good, p_miss, p_outs, p_best) >= 0
+    and p_perfect + p_good + p_miss = 20
+    and p_outs <= p_perfect + p_good
+    and p_best <= 230
+    and p_score >= 40 * (p_perfect + p_good - p_outs)
+    and p_score <= coalesce((
+      select sum((case when i > p_good - p_outs then 100 else 60 end + greatest(0, p_best - 30) + 90) * (1 + least(i - 1, 10) * 0.1) + 0.5)
+      from generate_series(1, p_perfect + p_good - p_outs) i), 0), false);
+$f$;
+revoke all on function public.ronde_kan(integer, integer, integer, integer, integer, integer) from public, anon, authenticated;
+
+-- Een duelscore telt enkel als ze hoort bij een ronde die de speler voor dit duel bewaarde, in dezelfde sport, training en tempo, en die echt kan.
+create or replace function public.submit_challenge_score(p_challenge uuid, p_score integer) returns public.challenges
+language plpgsql security definer set search_path = public as $f$
+declare me uuid := auth.uid(); c challenges;
+begin
+  if me is null then raise exception 'not_logged_in'; end if;
+  if p_score is null or p_score < 0 or p_score > 99999 then raise exception 'bad_score'; end if;
+  select * into c from challenges where id = p_challenge and status = 'open' and me in (challenger, opponent) for update;
+  if c.id is null then raise exception 'challenge_not_open'; end if;
+  if (case when c.challenger = me then c.challenger_score else c.opponent_score end) is not null then return c; end if;
+  if c.created_at > now() - interval '30 seconds' or not exists (
+    select 1 from scores s where s.user_id = me and s.challenge_id = c.id and s.sport = c.sport and s.drill = c.drill and s.level = c.level
+      and s.score = p_score and ronde_kan(s.score, s.perfect, s.good, s.miss, s.outs, s.best_speed)) then raise exception 'bad_score'; end if;
+  update challenges set
+    challenger_score = case when challenger = me then p_score else challenger_score end,
+    opponent_score   = case when opponent   = me then p_score else opponent_score end
+  where id = c.id returning * into c;
+  if c.challenger_score is not null and c.opponent_score is not null then
+    update challenges set status = 'done' where id = c.id returning * into c;
+  end if;
+  return c;
+end $f$;
+revoke all on function public.submit_challenge_score(uuid, integer) from public, anon;
+grant execute on function public.submit_challenge_score(uuid, integer) to authenticated;
+notify pgrst, 'reload schema';

@@ -282,7 +282,7 @@ function setPhase(p) {
   $('countdown').hidden = p !== 'countdown';
   $('hud').hidden = !(p === 'play' || p === 'countdown');
   $('done').hidden = p !== 'done';
-  $('demoHint').hidden = !(S.demo && p === 'play');
+  $('demoHint').hidden = !(S.demo && p === 'play'); toonTelt();
   broadcast({ type: 'phase', phase: p });   /* versie 115: alle telefoons volgen dezelfde stand, niet alleen de gastheer */
 }
 
@@ -1345,7 +1345,7 @@ function removePlayer(pl) {
   });
   if (pl.host && players.length) { players[0].host = true; conn = players[0].conn; }
   if (!players.length) { phoneGone(); kijkersStand('pauze'); return; }
-  lobbyMsg();
+  lobbyMsg(); toonTelt();
   if (MS && MS.winner == null) updateMatchHud();
   if (S.phase === 'done' && isMatchMode()) $('doneAgain').textContent = opnieuwTekst();
   if (S.phase === 'connected') showConnectedMsg();
@@ -1504,6 +1504,8 @@ function handleData(m, pl) {
     if (S.phase === 'done') startCountdown();
   } else if (m.type === 'toss') {
     if (pl && MS && MS.state === 'serveWait' && MS.srvInfo && MS.srvInfo.w.p === pl && MS.heldBall) { if (!MS.heldBall.tossT0) { MS.heldBall.tossT0 = performance.now(); MS.srvInfo.t0 = performance.now(); } }
+  } else if (m.type === 'telt') {
+    pl.telt = { n: clamp(m.n | 0, 0, 99999), w: clamp(m.w | 0, 0, 99999), net: m.net !== false, vol: !!m.vol, uit: !!m.uit }; toonTelt();
   } else if (m.type === 'clock') {
     if (pl && typeof m.off === 'number' && (+m.rtt || 0) < 600) { pl.clockOff = m.off; pl.rtt = +m.rtt || 0; }
   } else if (m.type === 'swing') {
@@ -1539,6 +1541,20 @@ function showConnectedMsg() {
   $('connectedMsg').textContent = S.step === 'ready'
     ? 'Racket op navelhoogte, recht naar het scherm. Tik dan op je telefoon.'
     : 'Kies op je telefoon je sport, training en tempo. Nu: ' + what;
+}
+/* versie 250: rechtsboven staat hoeveel goede slagen al meetellen in het klassement. De gsm meldt het (telt): n = geteld, w = wachten nog, net = internet.
+   Zo zie je meteen dat er niets verloren gaat als het internet wegvalt. Wie niet in het klassement staat of geen account heeft, staat er gewoon niet bij. */
+function toonTelt() {
+  var vak = $('telt'), maak = function (soort, tekst, in_) { var e = document.createElement(soort); e.textContent = tekst; if (in_) in_.appendChild(e); return e; }, getal = function (n) { return n.toLocaleString('nl-BE'); };
+  var l = S.phase === 'pair' ? [] : players.filter(function (q) { return q.telt && !q.telt.uit && (q.telt.n || q.telt.w || !q.telt.net); }), weg = l.filter(function (q) { return !q.telt.net; });
+  vak.hidden = !l.length; if (!l.length) return;
+  vak.textContent = ''; maak('h2', 'Telt mee in het klassement', vak);
+  l.forEach(function (q) {
+    var rij = maak('div', '', vak); maak('span', players.length > 1 ? q.name : q.telt.n + q.telt.w === 1 ? 'goede slag' : 'goede slagen', rij);
+    var b = maak('b', getal(q.telt.n), rij); if (q.telt.w && !q.telt.vol) maak('small', '+' + getal(q.telt.w), b);
+  });
+  if (weg.length) maak('p', 'Geen internet' + (weg.length < players.length ? ' bij ' + weg.map(function (q) { return q.name; }).join(' en ') : '') + (weg.length < players.length ? '. De' : '. Je') + ' slagen zijn bewaard en tellen later mee.', vak);
+  else if (l.some(function (q) { return q.telt.vol && q.telt.w; })) maak('p', 'Maximum voor vandaag bereikt.', vak);
 }
 function phoneGone() {
   conn = null; MS = null; players.length = 0; S.wilStart = false; S.step = ''; document.body.classList.remove('match'); $('matchBoard').hidden = true; $('pauseTimer').hidden = true;

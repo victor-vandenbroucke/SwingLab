@@ -260,6 +260,18 @@ body.match .hud-top{display:none!important}
   #pair .pairgrid{grid-template-columns:minmax(0,1fr);gap:calc(5*var(--u));max-width:calc(95*var(--u))}
   #pair .codebox{order:-1}
 }
+
+/* ---------- VERSIE 250: hoeveel goede slagen al meetellen in het klassement (vraag van Victor) ----------
+   Rechtsboven, tegenover de stand. Blijft staan op "Ronde klaar", daarom boven de lagen. */
+#telt{position:fixed;right:3vh;top:3vh;z-index:20;min-width:24vh;max-width:min(38vh,34vw);padding:1.5vh 2.2vh 1.6vh;border-radius:2vh;color:#fff;font-size:1.8vh;line-height:1.3;pointer-events:none;
+  background:rgba(16,20,30,.6);border:1px solid rgba(255,255,255,.08);box-shadow:0 1.6vh 3.4vh -1.8vh rgba(0,0,0,.7);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
+#telt[hidden],body.studio #telt{display:none}
+#telt h2{margin:0 0 .5vh;font:600 1.6vh/1.3 var(--ui);color:rgba(255,255,255,.75)}
+#telt div{display:flex;align-items:baseline;justify-content:space-between;gap:2vh;padding:.25vh 0}
+#telt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#telt b{flex:none;font-family:var(--num);font-weight:800;font-size:2.4vh;font-variant-numeric:tabular-nums}
+#telt b small{margin-left:.8vh;font-size:1.6vh;font-weight:700;color:var(--amber)}
+#telt p{margin:.8vh 0 0;padding-top:.9vh;border-top:1px solid rgba(255,255,255,.12);font-size:1.7vh;line-height:1.35;text-wrap:balance}
 </style>
 <script>/* versie 238: een oudere Safari kent de gemengde kleuren niet, oud.js rekent ze om */
 if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blue)')))document.write('<script src="oud.js"><\/script>')</script>
@@ -338,6 +350,8 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <div class="demo" id="demoHint" hidden>Oefenmodus: pijltje links of rechts om te slaan, met Shift erbij voor een lob. Esc om te stoppen.</div>
 </section>
 
+<div id="telt" role="status" hidden></div>
+
 <section id="done" class="layer dim" hidden>
   <h1>Ronde klaar</h1>
   <p class="again" id="doneDrill" style="margin:-1vh 0 2vh"></p>
@@ -360,7 +374,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '249';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '250';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek);
 function $(id) { return document.getElementById(id); }

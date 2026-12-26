@@ -1810,3 +1810,169 @@ revoke all on function public.cijfers_guard() from public, anon, authenticated;
 drop trigger if exists cijfers_guard on public.device_stats;
 create trigger cijfers_guard before insert or update of stats on public.device_stats for each row execute function public.cijfers_guard();
 notify pgrst, 'reload schema';
+
+-- =====================================================================
+--  VERSIE 250: SLAGEN TELLEN LIVE MEE VOOR HET KLASSEMENT
+--  Vroeger zei een gsm achteraf hoeveel slagen er waren, en geloofde de server dat. Nu meldt de gsm zich tijdens het spelen (slag_tel) en telt de server zelf:
+--  hooguit 90 goede slagen per minuut dat hij je echt zag spelen, en 3000 per dag. Viel het internet weg, dan komt wat je intussen sloeg er later bij (tot 10 minuten speeltijd per onderbreking).
+--  Een beheerder ziet verdachte cijfers (admin_klassement) en kan een speler uit het klassement halen (admin_klassement_zet).
+-- =====================================================================
+create table if not exists public.dag_slagen (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  dag date not null,
+  user_naam text,
+  goed integer not null default 0 check (goed between 0 and 3000),
+  tijd numeric not null default 0,               -- seconden dat de server deze speler zag spelen
+  laatst timestamptz not null default now(),
+  primary key (user_id, dag)
+);
+create table if not exists public.speelbeurten (
+  id uuid primary key,                           -- een training of een keer spelen met de laptop, de gsm kiest het nummer
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  user_naam text,
+  sport text,
+  dag date not null,
+  begon timestamptz not null default now(),
+  laatst timestamptz not null default now(),
+  gevraagd integer not null default 0,           -- wat de gsm telde
+  geteld integer not null default 0,             -- wat de server liet meetellen
+  sprong integer not null default 0              -- hoeveel er in een keer te veel binnenkwam
+);
+create index if not exists speelbeurten_user_idx on public.speelbeurten (user_id, begon);
+alter table public.dag_slagen enable row level security;
+alter table public.speelbeurten enable row level security;
+revoke all on public.dag_slagen, public.speelbeurten from anon, authenticated;
+grant select on public.dag_slagen to authenticated;      -- schrijven kan alleen via slag_tel
+drop policy if exists dag_slagen_read on public.dag_slagen;       create policy dag_slagen_read on public.dag_slagen for select to authenticated using (user_id = (select auth.uid()) or public.can_see_stats(user_id));
+drop policy if exists dag_slagen_admin_read on public.dag_slagen; create policy dag_slagen_admin_read on public.dag_slagen for select to authenticated using ((select public.is_admin()));
+
+drop trigger if exists naam_erbij on public.dag_slagen;   create trigger naam_erbij before insert or update of user_id, user_naam on public.dag_slagen for each row execute function public.naam_erbij();
+drop trigger if exists naam_erbij on public.speelbeurten; create trigger naam_erbij before insert or update of user_id, user_naam on public.speelbeurten for each row execute function public.naam_erbij();
+
+-- een naam bij elke user id, ook in de nieuwe tabellen
+create or replace function public.naam_erbij() returns trigger language plpgsql security definer set search_path to '' as $f$
+begin
+  begin
+    if tg_table_name in ('device_stats', 'scores', 'beheer_berichten', 'dag_slagen', 'speelbeurten') then new.user_naam := public.naam_van(new.user_id);
+    elsif tg_table_name = 'friendships' then new.requester_naam := public.naam_van(new.requester); new.addressee_naam := public.naam_van(new.addressee);
+    elsif tg_table_name = 'challenges' then new.challenger_naam := public.naam_van(new.challenger); new.opponent_naam := public.naam_van(new.opponent);
+    elsif tg_table_name = 'invites' then new.from_user_naam := public.naam_van(new.from_user); new.to_user_naam := public.naam_van(new.to_user);
+    elsif tg_table_name = 'blokkades' then new.blocker_naam := public.naam_van(new.blocker); new.blocked_naam := public.naam_van(new.blocked);
+    elsif tg_table_name = 'groups' then new.created_by_naam := public.naam_van(new.created_by);
+    elsif tg_table_name = 'group_members' then new.user_naam := public.naam_van(new.user_id); new.group_naam := (select g.name from public.groups g where g.id = new.group_id);
+    elsif tg_table_name = 'rooms' then new.host_naam := public.naam_van(new.host);
+    end if;
+  exception when others then null;
+  end;
+  return new;
+end $f$;
+
+create or replace function public.naam_volgt() returns trigger language plpgsql security definer set search_path to '' as $f$
+begin
+  begin
+    if tg_table_name = 'groups' then update public.group_members set group_naam = new.name where group_id = new.id; return null; end if;
+    update public.device_stats set user_naam = new.display_name where user_id = new.id;
+    update public.scores set user_naam = new.display_name where user_id = new.id;
+    update public.dag_slagen set user_naam = new.display_name where user_id = new.id;
+    update public.speelbeurten set user_naam = new.display_name where user_id = new.id;
+    update public.beheer_berichten set user_naam = new.display_name where user_id = new.id;
+    update public.friendships set requester_naam = requester_naam where new.id in (requester, addressee);
+    update public.challenges set challenger_naam = challenger_naam where new.id in (challenger, opponent);
+    update public.invites set from_user_naam = from_user_naam where new.id in (from_user, to_user);
+    update public.blokkades set blocker_naam = blocker_naam where new.id in (blocker, blocked);
+    update public.groups set created_by_naam = new.display_name where created_by = new.id;
+    update public.group_members set user_naam = new.display_name where user_id = new.id;
+    update public.rooms set host_naam = new.display_name where host = new.id;
+  exception when others then null;
+  end;
+  return null;
+end $f$;
+
+create or replace function public.slag_tel(p_beurt uuid, p_goed integer, p_sport text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $f$
+declare me uuid := auth.uid(); nu timestamptz := clock_timestamp(); b public.speelbeurten; d public.dag_slagen; g integer := least(greatest(coalesce(p_goed, 0), 0), 100000); t numeric; open integer; erbij integer; nieuw integer;
+begin
+  if me is null then raise exception 'not_logged_in'; end if;
+  if p_beurt is null then raise exception 'bad_beurt'; end if;
+  insert into public.speelbeurten (id, user_id, sport, dag, begon, laatst)
+    values (p_beurt, me, case when p_sport in ('padel', 'tennis', 'pickleball') then p_sport end, (nu at time zone 'Europe/Brussels')::date, nu, nu) on conflict (id) do nothing;
+  get diagnostics nieuw = row_count;
+  if nieuw = 1 then delete from public.speelbeurten where user_id = me and begon < nu - interval '8 days'; end if;
+  select * into b from public.speelbeurten where id = p_beurt and user_id = me for update;
+  if not found or b.begon < nu - interval '7 days' then raise exception 'bad_beurt'; end if;
+  insert into public.dag_slagen (user_id, dag, laatst) values (me, b.dag, nu) on conflict (user_id, dag) do nothing;
+  select * into d from public.dag_slagen where user_id = me and dag = b.dag for update;
+  -- speeltijd die nog niet geteld was. Twee toestellen tegelijk geven dus geen dubbele tijd
+  t := d.tijd + least(600, greatest(0, extract(epoch from nu - greatest(b.laatst, d.laatst))));
+  open := greatest(g - b.geteld, 0);
+  erbij := greatest(0, least(open, floor(5 + 1.5 * t)::integer - d.goed, 3000 - d.goed));
+  update public.speelbeurten set laatst = nu, gevraagd = greatest(gevraagd, g), geteld = geteld + erbij, sprong = greatest(sprong, open - erbij) where id = b.id;
+  update public.dag_slagen set laatst = nu, tijd = t, goed = goed + erbij where user_id = me and dag = b.dag;
+  return jsonb_build_object('geteld', b.geteld + erbij, 'vandaag', d.goed + erbij, 'vol', d.goed + erbij >= 3000,
+    'uit', (select p.klassement_uit from public.profiles p where p.id = me));
+end $f$;
+
+-- een speler uit het klassement halen: alleen een beheerder
+alter table public.profiles add column if not exists klassement_uit boolean not null default false;
+create or replace function public.klassement_guard() returns trigger language plpgsql security definer set search_path = '' as $f$
+begin
+  if auth.uid() is not null and not public.is_admin() then new.klassement_uit := old.klassement_uit; end if;
+  return new;
+end $f$;
+drop trigger if exists klassement_guard on public.profiles;
+create trigger klassement_guard before update on public.profiles for each row when (new.klassement_uit is distinct from old.klassement_uit) execute function public.klassement_guard();
+
+create or replace function public.admin_klassement_zet(p_id uuid, p_uit boolean) returns void language plpgsql security definer set search_path = '' as $f$
+begin
+  if not public.is_admin() then raise exception 'Alleen voor de beheerder'; end if;
+  update public.profiles set klassement_uit = coalesce(p_uit, false) where id = p_id and klassement_uit is distinct from coalesce(p_uit, false);
+  if found then insert into public.beheer_berichten (user_id, wat) values (p_id, jsonb_build_object('klas', not coalesce(p_uit, false))); end if;
+end $f$;
+
+-- voor Beheer: per speler de cijfers van de laatste 14 dagen die iets zeggen over vals spelen
+create or replace function public.admin_klassement(p_id uuid default null) returns table (user_id uuid, week integer, top integer, vlug integer, vlug_min integer, sprong integer, score integer)
+language plpgsql stable security definer set search_path = '' as $f$
+begin
+  if not public.is_admin() then raise exception 'Alleen voor de beheerder'; end if;
+  return query
+    with d as (select x.user_id as u, x.dag, x.goed, x.tijd, case when x.tijd >= 60 then round(x.goed * 60 / x.tijd) else 0 end as pm from public.dag_slagen x
+        where x.dag > (now() at time zone 'Europe/Brussels')::date - 14 and (p_id is null or x.user_id = p_id)),
+      a as (select d.u, sum(d.goed) filter (where d.dag >= date_trunc('week', now() at time zone 'Europe/Brussels')::date) as w, max(d.goed) as t,
+        (array_agg(d.pm order by d.pm desc) filter (where d.goed >= 300))[1] as v, (array_agg(d.tijd / 60 order by d.pm desc) filter (where d.goed >= 300))[1] as m from d group by d.u),
+      b as (select s.user_id as u, max(s.sprong) as s from public.speelbeurten s where s.begon > now() - interval '14 days' and (p_id is null or s.user_id = p_id) group by s.user_id),
+      c as (select s.user_id as u, max(s.score) as sc from public.scores s where s.created_at > now() - interval '14 days' and (p_id is null or s.user_id = p_id) group by s.user_id)
+    select p.id, coalesce(a.w, 0)::integer, coalesce(a.t, 0)::integer, coalesce(a.v, 0)::integer, coalesce(a.m, 0)::integer, coalesce(b.s, 0)::integer, coalesce(c.sc, 0)::integer
+    from public.profiles p left join a on a.u = p.id left join b on b.u = p.id left join c on c.u = p.id where p_id is null or p.id = p_id;
+end $f$;
+
+-- Overgang: wie nog met een versie tot 249 speelt, meldt zich niet live. Zijn slagen van deze week blijven meetellen tot maandag 4 januari 2027 of tot hij bijwerkt. Daarna telt alleen wat live geteld is.
+-- En wie alles wist (stats.wis), begint ook in het klassement opnieuw.
+create or replace function public.slagen_volgen() returns trigger language plpgsql security definer set search_path = '' as $f$
+declare w numeric := case when jsonb_typeof(new.stats->'wis') = 'number' then (new.stats->>'wis')::numeric else 0 end; o numeric := 0;
+begin
+  if tg_op = 'UPDATE' and jsonb_typeof(old.stats->'wis') = 'number' then o := (old.stats->>'wis')::numeric; end if;
+  if w > o then delete from public.dag_slagen where user_id = new.user_id and laatst <= to_timestamp(least(w, 4102444800000) / 1000); end if;
+  if w = 0 and now() < '2027-01-04 00:00:00+01' and not exists (select 1 from public.speelbeurten s where s.user_id = new.user_id) then
+    insert into public.dag_slagen as x (user_id, dag, goed, tijd)
+      select new.user_id, e.key::date, least(3000, sum((e.value->>'h')::numeric))::integer, least(3000, sum((e.value->>'h')::numeric))
+      from public.device_stats d, jsonb_each(case when jsonb_typeof(d.stats->'days') = 'object' then d.stats->'days' else '{}'::jsonb end) e
+      where d.user_id = new.user_id and e.key ~ '^2026-12-(2[1-9]|3[01])$|^2027-01-0[1-3]$' and jsonb_typeof(e.value->'h') = 'number' and (e.value->>'h')::numeric > 0
+      group by e.key
+    on conflict (user_id, dag) do update set goed = greatest(x.goed, excluded.goed), tijd = greatest(x.tijd, excluded.tijd) where excluded.goed > x.goed;
+  end if;
+  return null;
+exception when others then return null;   -- het bewaren van je eigen cijfers mag hier nooit op vastlopen
+end $f$;
+drop trigger if exists slagen_volgen on public.device_stats;
+create trigger slagen_volgen after insert or update of stats on public.device_stats for each row execute function public.slagen_volgen();
+insert into public.dag_slagen as x (user_id, dag, goed, tijd)
+  select d.user_id, e.key::date, least(3000, sum((e.value->>'h')::numeric))::integer, least(3000, sum((e.value->>'h')::numeric))
+  from public.device_stats d, jsonb_each(case when jsonb_typeof(d.stats->'days') = 'object' then d.stats->'days' else '{}'::jsonb end) e
+  where now() < '2027-01-04 00:00:00+01' and e.key ~ '^2026-12-(2[1-9]|3[01])$|^2027-01-0[1-3]$' and jsonb_typeof(e.value->'h') = 'number' and (e.value->>'h')::numeric > 0
+    and not exists (select 1 from public.speelbeurten s where s.user_id = d.user_id) and not exists (select 1 from public.device_stats w where w.user_id = d.user_id and coalesce(w.stats->>'wis', '0') <> '0')
+  group by d.user_id, e.key
+on conflict (user_id, dag) do update set goed = greatest(x.goed, excluded.goed), tijd = greatest(x.tijd, excluded.tijd) where excluded.goed > x.goed;
+
+revoke all on function public.slag_tel(uuid, integer, text), public.klassement_guard(), public.admin_klassement_zet(uuid, boolean), public.admin_klassement(uuid), public.slagen_volgen() from public, anon, authenticated;
+grant execute on function public.slag_tel(uuid, integer, text), public.admin_klassement_zet(uuid, boolean), public.admin_klassement(uuid) to authenticated;
+notify pgrst, 'reload schema';

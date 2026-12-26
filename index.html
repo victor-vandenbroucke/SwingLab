@@ -2584,7 +2584,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 242</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 243</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -5378,7 +5378,7 @@ function loadPlaying() {
   }
   if (!ids.length) { PLAYING.map = {}; showLive(); return; }
   var nu = Date.now(), nr, me = ME; if (ZIEN.rust || nu - PLAYING.at < 1000) return; PLAYING.at = nu + 8000; nr = ++PLAYING.nr;   /* versie 205: wachten op het antwoord, en een laat antwoord overschrijft nooit een nieuwer */
-  q(SB.from('rooms').select('code, host, created_at').in('host', ids).gte('created_at', new Date(nu - 75000).toISOString())).then(function (rows) {
+  perStuk(ids, function (d) { return SB.from('rooms').select('code, host, created_at').in('host', d).gte('created_at', new Date(nu - 75000).toISOString()); }).then(function (rows) {
     if (ME !== me || nr < PLAYING.klaar) return; PLAYING.klaar = nr; PLAYING.at = Math.min(PLAYING.at, nu);
     var m = {}; (rows || []).forEach(function (r) { if (!(PR.weg[r.host] && Date.parse(r.created_at) < PR.weg[r.host] + 500)) m[r.host] = r.code; }); var changed = JSON.stringify(m) !== JSON.stringify(PLAYING.map);
     PLAYING.map = m; showLive(); if (changed) { inZeg(); zienTeken(); }
@@ -6900,24 +6900,31 @@ function cloudPushSettings() {
 var cloudTimer = 0;
 function cloudSoon() { if (!ME) return; clearTimeout(cloudTimer); cloudTimer = setTimeout(function () { cloudPushStats(); }, 2500); }
 
+/* versie 243: een lange lijst spelers of clubs vragen we in stukken van 100. Vanaf ongeveer 600 is het adres van de vraag te lang en weigert de server ze (code 400).
+   Komen er 1000 rijen terug, dan vragen we verder: meer geeft de server nooit in een keer. Kunnen het er meer dan 1000 zijn, geef vraag(stuk) dan altijd een vaste volgorde. */
+function alleRijen(vraag, al) { al = al || []; return q(vraag().range(al.length, al.length + 999)).then(function (l) { al = al.concat(l || []); return (l || []).length < 1000 ? al : alleRijen(vraag, al); }); }
+function perStuk(ids, vraag) {
+  var deel = []; for (var i = 0; i < ids.length; i += 100) deel.push(ids.slice(i, i + 100));
+  return Promise.all(deel.map(function (d) { return alleRijen(function () { return vraag(d); }); })).then(function (r) { return [].concat.apply([], r); });
+}
 function cloudLoadSocial() {
   var me = ME, n = 0, wie = {}, prof = []; lbDeel(CLOUD.lb, .55, .65);
   var stap = function (r) { n++; lbDeel(CLOUD.lb, .65 + .05 * n, .67 + .05 * n); return r; };
   /* versie 242: alleen de profielen van je eigen mensen (vrienden, verzoeken, duels, clubgenoten). Vroeger vroeg de app alle profielen op en zocht de database per speler uit
      wie je mag zien: met 1000 spelers 290 ms per keer in plaats van 1, en een beheerder kreeg er hooguit 1000, dus misschien niet eens zijn eigen vrienden. */
   var haal = function (ids) {
-    var nieuw = ids.filter(function (id) { if (!id || wie[id]) return false; wie[id] = 1; return true; }), deel = [];
-    for (var i = 0; i < nieuw.length; i += 100) deel.push(nieuw.slice(i, i + 100));   /* per 100, anders wordt het adres van de vraag te lang */
-    return Promise.all(deel.map(function (d) { return q(SB.from('profiles').select('id, display_name, username, avatar_version, friend_code, swing_points, division, trofeeen').in('id', d)).then(function (l) { prof = prof.concat(l || []); }); })).then(stap);
+    var nieuw = ids.filter(function (id) { if (!id || wie[id]) return false; wie[id] = 1; return true; });
+    return perStuk(nieuw, function (d) { return SB.from('profiles').select('id, display_name, username, avatar_version, friend_code, swing_points, division, trofeeen').in('id', d); }).then(function (l) { prof = prof.concat(l); }).then(stap);
   };
   var vrienden = q(SB.from('friendships').select('requester, addressee, status, created_at').or('requester.eq.' + me.id + ',addressee.eq.' + me.id)).then(stap);
   var duels = q(SB.from('challenges').select('*').or('challenger.eq.' + me.id + ',opponent.eq.' + me.id).order('created_at', { ascending: false }).limit(30)).then(stap);
   /* versie 115: alleen wat van jou is (een beheerder mag alles lezen en zag anders ook de vrienden van anderen) */
   var clubs = q(SB.from('group_members').select('group_id').eq('user_id', me.id)).then(function (mijn) {
     var gids = (mijn || []).map(function (g) { return g.group_id; });
+    var haalClubs = function () { return perStuk(gids, function (d) { return SB.from('groups').select(CLOUD.geenSchild ? 'id, name, code, created_by' : 'id, name, code, created_by, schild').in('id', d); }); };
     return !gids.length ? [[], []] : Promise.all([
-      q(SB.from('groups').select(CLOUD.geenSchild ? 'id, name, code, created_by' : 'id, name, code, created_by, schild').in('id', gids)).then(null, function (e) { if (!/schild/.test(String(e && e.message))) throw e; CLOUD.geenSchild = true; return q(SB.from('groups').select('id, name, code, created_by').in('id', gids)); }),
-      q(SB.from('group_members').select('group_id, user_id').in('group_id', gids))
+      haalClubs().then(null, function (e) { if (!/schild/.test(String(e && e.message))) throw e; CLOUD.geenSchild = true; return haalClubs(); }),
+      perStuk(gids, function (d) { return SB.from('group_members').select('group_id, user_id').in('group_id', d).order('group_id').order('user_id'); })
     ]);
   }).then(stap);
   return Promise.all([vrienden, clubs, duels,
@@ -7860,7 +7867,7 @@ function zienHaal(ook) {
   if (!loggedIn() || document.hidden || ZIEN.rust || Date.now() - ZIEN.at < (PR.aan ? 2300 : 1000) || !(ook === true || zienKijkt())) return;
   var me = ME, ids = zienIds(); prStart();
   if (!ids.length) return; var nu = Date.now(); ZIEN.at = nu + 8000;   /* pas opnieuw vragen als het antwoord er is, of na een storing een tijdje later */
-  q(SB.from('device_stats').select('user_id, updated_at').in('user_id', ids)).then(function (rijen) {
+  perStuk(ids, function (d) { return SB.from('device_stats').select('user_id, updated_at').in('user_id', d).order('user_id').order('device_id'); }).then(function (rijen) {
     if (ME !== me) return; ZIEN.at = Math.min(ZIEN.at, nu);
     var m = {}; (rijen || []).forEach(function (r) { m[r.user_id] = Math.max(m[r.user_id] || 0, Date.parse(r.updated_at) || 0); });
     ZIEN.map = m; ZIEN.van = me.id; zienAnders(ids);
@@ -8177,7 +8184,7 @@ function csWillekeurig(n) {
   return [v, p, CS_KLEUR[a][0], CS_KLEUR[b][0], s].join('.');
 }
 /* de kaart van een club: kleur van het schild, wat jullie samen sloegen en de top 3. Bewust anders dan Vrienden (personen, een tegen een) */
-var CL = { at: 0, van: '', map: null, bezig: false }, SE = { id: '', code: '', was: '', tab: 'vorm' };
+var CL = { at: 0, van: '', map: null, per: {}, vol: {}, lijst: 0, bezig: false, lb: false }, SE = { id: '', code: '', was: '', tab: 'vorm' };
 function clubIds(g) { return CLOUD.members.filter(function (m) { return m.group_id === g.id; }).map(function (m) { return m.user_id; }); }
 /* alleen de maker past de club aan (de database controleert dat ook, en geeft de club door als de maker weggaat) */
 function clubMaker(g) { return g.created_by === ME.id; }
@@ -8187,21 +8194,41 @@ function clubGrond(g) { return kaartKleur(csVind(CS_KLEUR, csVoor(g).split('.')[
 /* achtergrond in een kleur waar tekst goed leesbaar op is: donker met witte tekst, of (' licht') de kleur zelf met donkere tekst */
 function kaartKleur(k) { var p = .1, d; if (clubLicht(k) > .33) return [k, csMeng(k, '#0a0f1c', .16), ' licht'];   /* gele club: gele kaart met donkere tekst, anders wordt het bruin */
   d = csMeng(k, '#0a0f1c', p); while (clubLicht(d) > .15 && p < .9) { p += .06; d = csMeng(k, '#0a0f1c', p); } return [d, csMeng(k, '#0a0f1c', Math.min(.92, p + .3)), '']; }
-/* de cijfers van elk lid: pas ophalen als Mijn club of een clubpagina open is, hooguit een keer per minuut */
+/* de cijfers van je clubs, hooguit een keer per minuut. Versie 243: op de pagina van een club alles van haar leden (clubVol, CL.per), in de lijst Mijn club alleen de dagen van deze week van iedereen (clubLijst, CL.map).
+   Vroeger vroeg de app altijd alles van iedereen: bij 100 clubs met samen 1000 leden was die vraag te lang voor de server en laadde geen enkele club nog. */
 function clubWeek() {
-  if (!ME || !SB || CL.bezig || !CLOUD.groups.length || (!$('dGroups').open && !CP.id) || (CL.van === ME.id && Date.now() - CL.at < 60000)) return;
-  var me = ME, ids = [], ws = weekStart(); CLOUD.members.forEach(function (m) { if (ids.indexOf(m.user_id) < 0) ids.push(m.user_id); }); CL.bezig = true; CL.fout = false;
-  var L = lbStart('cl');
-  q(SB.from('device_stats').select('user_id, stats, updated_at').in('user_id', ids)).then(function (rows) {
-    CL.bezig = false; if (ME !== me) return;
-    var tot = {}, per = {}, bij = {}; (rows || []).forEach(function (r) { var b = bij[r.user_id] || (bij[r.user_id] = { l: [], t: 0 }); if (isObj(r.stats)) b.l.push(r.stats); b.t = Math.max(b.t, Date.parse(r.updated_at) || 0); });
+  if (!ME || !SB || !CLOUD.groups.length) return;
+  if (CL.van !== ME.id) { CL.van = ME.id; CL.at = 0; CL.map = null; CL.per = {}; CL.vol = {}; }
+  if (!CL.at) { CL.at = 1; CL.lijst = 0; Object.keys(CL.vol).forEach(function (k) { CL.vol[k] = 1; }); }   /* er is iets veranderd: opnieuw ophalen, intussen blijft staan wat er stond */
+  var g = CP.id && cpClub(), nu = Date.now();
+  if (g) { if (!CL.bezig && nu - (CL.vol[g.id] || 0) >= 60000) clubVol(g); }
+  else if ($('dGroups').open && !CL.lb && nu - CL.lijst >= 60000) clubLijst();
+}
+function clubVol(g) {
+  var me = ME, ws = weekStart(), L = lbStart('cl'); CL.bezig = true; CL.fout = false;
+  perStuk(clubIds(g), function (d) { return SB.from('device_stats').select('user_id, stats, updated_at').in('user_id', d).order('user_id').order('device_id'); }).then(function (rows) {
+    CL.bezig = false; if (ME !== me || CL.van !== me.id) { lbKlaar(L); return; }
+    var bij = {}; rows.forEach(function (r) { var b = bij[r.user_id] || (bij[r.user_id] = { l: [], t: 0 }); if (isObj(r.stats)) b.l.push(r.stats); b.t = Math.max(b.t, Date.parse(r.updated_at) || 0); });
     Object.keys(bij).forEach(function (id) {
-      var s = combineStats(bij[id].l), dag = [0, 0, 0, 0, 0, 0, 0]; tot[id] = 0;
-      Object.keys(s.days).forEach(function (k) { var d = keyToDate(k), h = +s.days[k].h || 0; if (d >= ws) { tot[id] += h; dag[(d.getDay() + 6) % 7] += h; } });
-      per[id] = { t: bij[id].t, dag: dag, hits: s.hits, ms: s.timeMs, top: vpTop(s), winst: +(isObj(s.tel) && s.tel.winst) || 0, reeks: streaks(s.days).longest, tro: trLijst(id, bij[id].l).filter(function (m) { return m.niv; }).length };
+      var s = combineStats(bij[id].l), dag = [0, 0, 0, 0, 0, 0, 0], p = CL.per[id] = { t: bij[id].t, dag: dag, hits: s.hits, ms: s.timeMs, top: vpTop(s), winst: +(isObj(s.tel) && s.tel.winst) || 0, reeks: streaks(s.days).longest, tro: trLijst(id, bij[id].l).filter(function (m) { return m.niv; }).length };
+      Object.keys(s.days).forEach(function (k) { var d = keyToDate(k); if (d >= ws) dag[(d.getDay() + 6) % 7] += +s.days[k].h || 0; });
+      p.week = dag.reduce(function (a, b) { return a + b; }, 0); if (CL.map) CL.map[id] = p.week;
     });
-    CL.at = Date.now(); CL.van = me.id; CL.map = tot; CL.per = per; lbKlaar(L, renderGroups);
+    CL.vol[g.id] = Date.now(); lbKlaar(L, renderGroups);
   }).then(null, function () { CL.bezig = false; lbKlaar(L); if (ME === me) { CL.fout = true; cpTeken(); } });
+}
+/* per speler enkel de zeven dagen van deze week; van wie ooit zijn slagen wiste het hele verhaal (zie naWis) */
+function clubLijst() {
+  var me = ME, ids = [], had = {}, ma = weekStart(), dagen = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return dayKey(addDays(ma, i)); }), bed = function (qb) { return qb.order('user_id').order('device_id'); };
+  CL.lb = true; CLOUD.members.forEach(function (m) { if (!had[m.user_id]) { had[m.user_id] = 1; ids.push(m.user_id); } });
+  perStuk(ids, function (d) { return bed(SB.from('device_stats').select('user_id, wis:stats->wis, ' + dagen.map(function (k, i) { return 'd' + i + ':stats->days->"' + k + '"->h'; }).join(', ')).in('user_id', d)); }).then(function (rows) {
+    var tot = {}, wis = {}; rows.forEach(function (r) { if (+r.wis) wis[r.user_id] = 1; else tot[r.user_id] = dagen.reduce(function (a, k, i) { return a + (+r['d' + i] || 0); }, tot[r.user_id] || 0); });
+    return perStuk(Object.keys(wis), function (d) { return bed(SB.from('device_stats').select('user_id, stats').in('user_id', d)); }).then(function (l) {
+      var bij = {}; l.forEach(function (r) { if (isObj(r.stats)) (bij[r.user_id] = bij[r.user_id] || []).push(r.stats); });
+      Object.keys(bij).forEach(function (id) { var s = combineStats(bij[id]); tot[id] = dagen.reduce(function (a, k) { return a + (s.days[k] ? +s.days[k].h || 0 : 0); }, 0); });
+      CL.lb = false; if (ME !== me || CL.van !== me.id) return; CL.map = tot; CL.lijst = Date.now(); renderGroups();
+    });
+  }).then(null, function () { CL.lb = false; CL.lijst = Date.now() - 45000; });   /* mislukt: over een kwart minuut opnieuw */
 }
 function clubLeden(n) { return n + (n === 1 ? ' lid' : ' leden'); }
 function renderGroups() {
@@ -8225,11 +8252,11 @@ function cpOpen(id) {
   CP.tab = 'week'; CP.alles = false; ['cpHeld', 'cpDoe', 'cpIn'].forEach(function (x) { $(x).bdHtml = null; });
   $('clubSheet').hidden = false; cpTeken(); $('cpIn').parentNode.scrollTop = 0; $('cpX').focus({ preventScroll: true }); clubWeek();
 }
-function cpSluit() { CP.id = ''; $('clubSheet').hidden = true; }
+function cpSluit() { CP.id = ''; $('clubSheet').hidden = true; clubWeek(); }
 function cpZien(id) { var p = CL.van === ME.id && CL.per && CL.per[id]; return id === ME.id ? ['aan', 'Online'] : CLOUD.friends.indexOf(id) >= 0 && zienStand(id) || (p ? zienStand(id, Math.max(p.t, ZIEN.van === ME.id && ZIEN.map && ZIEN.map[id] || 0)) : null); }
 function cpTeken() {
   if (!CP.id) return; var g = ME && cpClub(); if (!g) { cpSluit(); return; }
-  var ids = clubIds(g), per = CL.van === ME.id && CL.per, mag = clubMag(g), svg = csSVG(csVoor(g), g.name), aan = ids.filter(function (id) { var z = cpZien(id); return z && z[0] === 'aan'; }).length;
+  var ids = clubIds(g), per = CL.van === ME.id && CL.vol[g.id] && CL.per, mag = clubMag(g), svg = csSVG(csVoor(g), g.name), aan = ids.filter(function (id) { var z = cpZien(id); return z && z[0] === 'aan'; }).length;
   bdZet('cpHeld', '<div class="cp-held">' + (mag ? '<button type="button" class="cp-schild" data-cp="schild" aria-label="Clubschild aanpassen">' + svg + '<em><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.200 6.800a2.800 2.800 0 0 0-4-4L3.800 16.200a2 2 0 0 0-.5.8L2 21.400a.5.5 0 0 0 .6.6l4.400-1.300a2 2 0 0 0 .8-.5z"/></svg></em></button>' : '<span class="cp-schild">' + svg + '</span>') +
     '<h2 id="cpTitel" lang="nl">' + esc(g.name) + '</h2><p><span>' + clubLeden(ids.length) + '</span>' + (per ? '<span class="zien aan"><i></i>' + aan + ' online</span>' : '') + '</p>' + (ids.indexOf(g.created_by) >= 0 ? '<p class="cp-door">Gemaakt door ' + (clubMaker(g) ? 'jou' : esc(nameOf(g.created_by))) + '</p>' : '') + '</div>');
   $('cpBh').hidden = !clubMaker(g); if (CP.tab === 'beheer' && !clubMaker(g)) CP.tab = 'week';
@@ -8239,7 +8266,7 @@ function cpTeken() {
   bdZet('cpIn', CP.tab === 'beheer' ? cpBeheer(g, ids) : CP.tab === 'leden' ? cpLeden(g, ids) : per ? (CP.tab === 'records' ? cpRecords(ids, per) : cpWeek(ids, per)) : '<div class="vp-leeg">' + (CL.fout ? 'De cijfers laden lukt nu niet.<button type="button" class="vk-b stil" data-cp="weer">Probeer opnieuw</button>' : lbHTML('cl', 'Cijfers laden')) + '</div>', [g.id, CP.tab, !!per].join());
 }
 function cpWeek(ids, per) {
-  var dag = [0, 0, 0, 0, 0, 0, 0], nu = (new Date().getDay() + 6) % 7, tot = 0, w = function (id) { return CL.map[id] || 0; };
+  var dag = [0, 0, 0, 0, 0, 0, 0], nu = (new Date().getDay() + 6) % 7, tot = 0, w = function (id) { return per[id] ? per[id].week : 0; };
   ids.forEach(function (id) { tot += w(id); if (per[id]) per[id].dag.forEach(function (h, i) { dag[i] += h; }); });
   var top = Math.max.apply(null, dag.concat(1)), l = ids.slice().sort(function (a, b) { return w(b) - w(a) || nameOf(a).localeCompare(nameOf(b)); }), max = Math.max(1, w(l[0]));
   var rij = l.map(function (id) { var v = w(id), pl = l.filter(function (x) { return w(x) > v; }).length + 1; return '<div class="cp-lid' + (v ? '' : ' nul') + '"><i>' + (v ? pl : '') + '</i>' + pfFoto(id) + '<span><b>' + esc(id === ME.id ? 'Jij' : nameOf(id)) + '</b>' + (v ? '<u style="--w:' + Math.max(3, Math.round(v / max * 100)) + '%"></u>' : '<small>Nog niet gespeeld</small>') + '</span><strong>' + (v ? fmtPts(v) : '') + '</strong></div>'; });
@@ -8492,7 +8519,7 @@ function loadBoard() {
   var fout = function (e) { if (seq === boardSeq) { lbKlaar(L); vak.classList.remove('laadt'); bdZet('bdPodium', ''); bdZet('bdIk', ''); bdZet('bdList', '<div class="empty">' + esc(cloudErr(e)) + '</div>'); } };
   if (!tv) {
     var ws = weekStart();
-    q(SB.from('device_stats').select('user_id, stats').in('user_id', ids)).then(function (rows) {
+    perStuk(ids, function (d) { return SB.from('device_stats').select('user_id, stats').in('user_id', d).order('user_id').order('device_id'); }).then(function (rows) {
       var tot = {}, gewist = {}; ids.forEach(function (id) { tot[id] = 0; });
       (rows || []).forEach(function (r) { gewist[r.user_id] = Math.max(gewist[r.user_id] || 0, laatstGewist([r.stats])); });
       (rows || []).forEach(function (r) {
@@ -8503,11 +8530,13 @@ function loadBoard() {
     }).then(null, fout);
     return;
   }
-  var qb = SB.from('scores').select('user_id, score').eq('sport', $('bdSport').value).in('user_id', ids);
-  if ($('bdDrill').value) qb = qb.eq('drill', $('bdDrill').value);
-  if ($('bdLevel').value) qb = qb.eq('level', $('bdLevel').value);
-  if ($('bdPeriod').value === 'week') qb = qb.gte('created_at', weekStart().toISOString());
-  q(qb.order('score', { ascending: false }).limit(1000)).then(function (rows) {
+  var deel = [], bv = [$('bdSport').value, $('bdDrill').value, $('bdLevel').value, $('bdPeriod').value]; for (var i = 0; i < ids.length; i += 100) deel.push(ids.slice(i, i + 100));
+  Promise.all(deel.map(function (d) {
+    var qb = SB.from('scores').select('user_id, score').eq('sport', bv[0]).in('user_id', d);
+    if (bv[1]) qb = qb.eq('drill', bv[1]); if (bv[2]) qb = qb.eq('level', bv[2]); if (bv[3] === 'week') qb = qb.gte('created_at', weekStart().toISOString());
+    return q(qb.order('score', { ascending: false }).limit(1000));
+  })).then(function (l) {
+    var rows = [].concat.apply([], l.map(function (x) { return x || []; }));
     var best = {};
     (rows || []).forEach(function (r) { if (!(r.user_id in best) || r.score > best[r.user_id]) best[r.user_id] = r.score; });
     klaar(ids.map(function (id) { return { id: id, v: id in best ? best[id] : null }; }));
@@ -8996,7 +9025,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 242, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 243, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

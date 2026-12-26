@@ -1342,3 +1342,136 @@ create policy zien_lezen on realtime.messages for select to authenticated using 
 drop policy if exists zien_zetten on realtime.messages;
 create policy zien_zetten on realtime.messages for insert to authenticated with check (
   extension = 'presence' and (select realtime.topic()) = 'zien:' || (select auth.uid())::text);
+
+-- =====================================================================
+--  VERSIE 232: BIJ ELKE USER ID OOK DE PROFIELNAAM, EN LEESBARE LIJSTEN
+-- =====================================================================
+-- De database vult de naam zelf in en houdt hem bij; een speler kan hem niet zelf kiezen. De app leest deze velden niet.
+alter table public.device_stats     add column if not exists user_naam text;
+alter table public.scores           add column if not exists user_naam text;
+alter table public.beheer_berichten add column if not exists user_naam text;
+alter table public.friendships      add column if not exists requester_naam text, add column if not exists addressee_naam text;
+alter table public.challenges       add column if not exists challenger_naam text, add column if not exists opponent_naam text;
+alter table public.invites          add column if not exists from_user_naam text, add column if not exists to_user_naam text;
+alter table public.groups           add column if not exists created_by_naam text;
+alter table public.group_members    add column if not exists user_naam text, add column if not exists group_naam text;
+alter table public.rooms            add column if not exists host_naam text;
+
+create or replace function public.naam_van(p uuid) returns text language sql stable security definer set search_path to '' as $$ select display_name from public.profiles where id = p $$;
+
+create or replace function public.naam_erbij() returns trigger language plpgsql security definer set search_path to '' as $$
+begin
+  begin
+    if tg_table_name in ('device_stats', 'scores', 'beheer_berichten') then new.user_naam := public.naam_van(new.user_id);
+    elsif tg_table_name = 'friendships' then new.requester_naam := public.naam_van(new.requester); new.addressee_naam := public.naam_van(new.addressee);
+    elsif tg_table_name = 'challenges' then new.challenger_naam := public.naam_van(new.challenger); new.opponent_naam := public.naam_van(new.opponent);
+    elsif tg_table_name = 'invites' then new.from_user_naam := public.naam_van(new.from_user); new.to_user_naam := public.naam_van(new.to_user);
+    elsif tg_table_name = 'groups' then new.created_by_naam := public.naam_van(new.created_by);
+    elsif tg_table_name = 'group_members' then new.user_naam := public.naam_van(new.user_id); new.group_naam := (select g.name from public.groups g where g.id = new.group_id);
+    elsif tg_table_name = 'rooms' then new.host_naam := public.naam_van(new.host);
+    end if;
+  exception when others then null;   -- een naam mag nooit een slag, bericht of duel tegenhouden
+  end;
+  return new;
+end $$;
+
+-- enkel als de code of de naam zelf geschreven wordt: het bijwerken van "laatst gezien" kost dus niets extra
+drop trigger if exists naam_erbij on public.device_stats;     create trigger naam_erbij before insert or update of user_id, user_naam on public.device_stats for each row execute function public.naam_erbij();
+drop trigger if exists naam_erbij on public.scores;           create trigger naam_erbij before insert or update of user_id, user_naam on public.scores for each row execute function public.naam_erbij();
+drop trigger if exists naam_erbij on public.beheer_berichten; create trigger naam_erbij before insert or update of user_id, user_naam on public.beheer_berichten for each row execute function public.naam_erbij();
+drop trigger if exists naam_erbij on public.friendships;      create trigger naam_erbij before insert or update of requester, addressee, requester_naam, addressee_naam on public.friendships for each row execute function public.naam_erbij();
+drop trigger if exists naam_erbij on public.challenges;       create trigger naam_erbij before insert or update of challenger, opponent, challenger_naam, opponent_naam on public.challenges for each row execute function public.naam_erbij();
+drop trigger if exists naam_erbij on public.invites;          create trigger naam_erbij before insert or update of from_user, to_user, from_user_naam, to_user_naam on public.invites for each row execute function public.naam_erbij();
+drop trigger if exists naam_erbij on public.groups;           create trigger naam_erbij before insert or update of created_by, created_by_naam on public.groups for each row execute function public.naam_erbij();
+drop trigger if exists naam_erbij on public.group_members;    create trigger naam_erbij before insert or update of user_id, group_id, user_naam, group_naam on public.group_members for each row execute function public.naam_erbij();
+drop trigger if exists naam_erbij on public.rooms;            create trigger naam_erbij before insert or update of host, host_naam on public.rooms for each row execute function public.naam_erbij();
+
+-- verandert een speler of een club van naam, dan volgt de naam overal
+create or replace function public.naam_volgt() returns trigger language plpgsql security definer set search_path to '' as $$
+begin
+  begin
+    if tg_table_name = 'groups' then update public.group_members set group_naam = new.name where group_id = new.id; return null; end if;
+    update public.device_stats set user_naam = new.display_name where user_id = new.id;
+    update public.scores set user_naam = new.display_name where user_id = new.id;
+    update public.beheer_berichten set user_naam = new.display_name where user_id = new.id;
+    update public.friendships set requester_naam = requester_naam where new.id in (requester, addressee);
+    update public.challenges set challenger_naam = challenger_naam where new.id in (challenger, opponent);
+    update public.invites set from_user_naam = from_user_naam where new.id in (from_user, to_user);
+    update public.groups set created_by_naam = new.display_name where created_by = new.id;
+    update public.group_members set user_naam = new.display_name where user_id = new.id;
+    update public.rooms set host_naam = new.display_name where host = new.id;
+  exception when others then null;
+  end;
+  return null;
+end $$;
+drop trigger if exists naam_volgt on public.profiles; create trigger naam_volgt after update on public.profiles for each row when (old.display_name is distinct from new.display_name) execute function public.naam_volgt();
+drop trigger if exists naam_volgt on public.groups;   create trigger naam_volgt after update on public.groups for each row when (old.name is distinct from new.name) execute function public.naam_volgt();
+revoke all on function public.naam_van(uuid), public.naam_erbij(), public.naam_volgt() from public, anon, authenticated;
+
+-- wat er al staat invullen, alleen waar de naam nog niet klopt
+update public.device_stats set user_naam = '' where user_naam is distinct from public.naam_van(user_id);
+update public.scores set user_naam = '' where user_naam is distinct from public.naam_van(user_id);
+update public.beheer_berichten set user_naam = '' where user_naam is distinct from public.naam_van(user_id);
+update public.friendships set requester_naam = '' where requester_naam is distinct from public.naam_van(requester) or addressee_naam is distinct from public.naam_van(addressee);
+update public.challenges set challenger_naam = '' where challenger_naam is distinct from public.naam_van(challenger) or opponent_naam is distinct from public.naam_van(opponent);
+update public.invites set from_user_naam = '' where from_user_naam is distinct from public.naam_van(from_user) or to_user_naam is distinct from public.naam_van(to_user);
+update public.groups set created_by_naam = '' where created_by_naam is distinct from public.naam_van(created_by);
+update public.group_members m set user_naam = '' where m.user_naam is distinct from public.naam_van(m.user_id) or m.group_naam is distinct from (select g.name from public.groups g where g.id = m.group_id);
+update public.rooms set host_naam = '' where host_naam is distinct from public.naam_van(host);
+
+-- Acht lijsten om te kijken: in de Table Editor linksboven het schema overzicht kiezen. Spelers en de app kunnen er niet bij.
+create schema if not exists overzicht;
+revoke all on schema overzicht from public, anon, authenticated;
+
+create or replace view overzicht."1 Spelers" as
+select p.display_name as "Naam",
+  date_trunc('minute', timezone('Europe/Brussels', d.gezien)) as "Laatst in de app",
+  coalesce(d.slagen, 0) as "Slagen", coalesce(d.goed, 0) as "Goede slagen",
+  p.coins as "Winkelpunten", p.swing_points as "SwingPoints", p.division as "Divisie", p.title as "Titel",
+  (select count(*) from public.friendships f where f.status = 'accepted' and p.id in (f.requester, f.addressee)) as "Vrienden",
+  (select string_agg(g.name, ', ' order by g.name) from public.group_members m join public.groups g on g.id = m.group_id where m.user_id = p.id) as "Clubs",
+  p.friend_code as "Vriendcode", timezone('Europe/Brussels', p.created_at)::date as "Lid sinds", p.is_admin as "Beheerder"
+from public.profiles p
+left join (select user_id, max(updated_at) gezien, sum((stats->>'total')::numeric)::int slagen, sum((stats->>'hits')::numeric)::int goed from public.device_stats group by user_id) d on d.user_id = p.id
+order by d.gezien desc nulls last;
+
+create or replace view overzicht."2 Records per sport" as
+select p.display_name as "Speler", initcap(s.sport) as "Sport", s.goed as "Goede slagen", s.snelst as "Hardste slag (km/u)"
+from (select d.user_id, k.sport, sum(coalesce((d.stats->'perSport'->>k.sport)::numeric, 0))::int goed, round(max(coalesce((d.stats->'best'->>k.sport)::numeric, 0)))::int snelst
+  from public.device_stats d cross join (values ('padel'), ('tennis'), ('pickleball')) k(sport) group by 1, 2) s
+join public.profiles p on p.id = s.user_id where s.goed > 0 or s.snelst > 0 order by 1, 3 desc;
+
+create or replace view overzicht."3 Trainingen" as
+select date_trunc('minute', timezone('Europe/Brussels', s.created_at)) as "Wanneer", p.display_name as "Speler", initcap(s.sport) as "Sport",
+  case s.drill when 'basis' then 'Slagen vanaf achter' when 'volley' then 'Volleys' when 'bandeja' then 'Bandeja en smash' when 'glas' then 'Spelen met het glas' when 'kort' then 'Korte ballen'
+    when 'opslag' then 'Opslag' when 'smash' then 'Smash' when 'return' then 'Return' when 'dink' then 'Dinks' when 'mix' then 'Mix van alles' else s.drill end as "Training",
+  initcap(s.level) as "Tempo", s.score as "Score", s.perfect as "Perfect", s.good as "Goed", s.miss as "Gemist", s.outs as "Uit", s.best_speed as "Hardste slag (km/u)", s.challenge_id is not null as "Voor een duel"
+from public.scores s left join public.profiles p on p.id = s.user_id order by s.created_at desc;
+
+create or replace view overzicht."4 Vrienden" as
+select a.display_name as "Speler", b.display_name as "Vriend", case f.status when 'accepted' then 'Vrienden' else 'Verzoek nog open' end as "Stand", timezone('Europe/Brussels', f.created_at)::date as "Sinds"
+from public.friendships f left join public.profiles a on a.id = f.requester left join public.profiles b on b.id = f.addressee order by f.created_at desc;
+
+create or replace view overzicht."5 Clubs" as
+select g.name as "Club", p.display_name as "Lid", m.user_id = g.created_by as "Maker", timezone('Europe/Brussels', m.joined_at)::date as "Lid sinds", g.code as "Clubcode"
+from public.groups g left join public.group_members m on m.group_id = g.id left join public.profiles p on p.id = m.user_id order by g.name, 3 desc nulls last, m.joined_at;
+
+create or replace view overzicht."6 Duels" as
+select date_trunc('minute', timezone('Europe/Brussels', c.created_at)) as "Gestart", a.display_name as "Uitdager", c.challenger_score as "Score uitdager", b.display_name as "Tegenstander", c.opponent_score as "Score tegenstander",
+  case when c.status = 'open' then 'Nog bezig' when c.status = 'declined' then 'Geweigerd' when c.challenger_score > c.opponent_score then a.display_name || ' wint' when c.challenger_score < c.opponent_score then b.display_name || ' wint' else 'Gelijk' end as "Stand", initcap(c.sport) as "Sport"
+from public.challenges c left join public.profiles a on a.id = c.challenger left join public.profiles b on b.id = c.opponent order by c.created_at desc;
+
+create or replace view overzicht."7 Berichten" as
+select date_trunc('minute', timezone('Europe/Brussels', i.created_at)) as "Wanneer", a.display_name as "Van", b.display_name as "Aan",
+  case when i.sport like 'chat:%' then 'Snelchat' when i.sport like 'club:%' then 'Club ' || split_part(i.sport, ':', 5) else initcap(split_part(i.sport, ':', 1)) end as "Waarover",
+  case when i.sport like 'chat:%' then '' else case split_part(i.sport, ':', 2) when 'vraag' then 'Uitnodiging' when 'ja' then 'Zegt ja' when 'nee' then 'Zegt nee' else 'Code om mee te spelen' end end as "Soort",
+  case i.stand when 2 then 'Gelezen' when 1 then 'Afgeleverd' else 'Nog niet afgeleverd' end as "Stand"
+from public.invites i left join public.profiles a on a.id = i.from_user left join public.profiles b on b.id = i.to_user order by i.created_at desc;
+
+create or replace view overzicht."8 Winkel" as
+select case split_part(s.id, ':', 1) when 'shirt' then 'Shirt' when 'shorts' then 'Broek of rok' when 'shoes' then 'Schoenen' when 'sokken' then 'Sokken' when 'hair' then 'Kapsel' when 'hairCol' then 'Haarkleur' when 'beard' then 'Baard' when 'extra' then 'Extra'
+    when 'rkshape' then 'Racket: vorm' when 'rkcol' then 'Racket: kleur' when 'rkprint' then 'Racket: patroon' when 'rkwrap' then 'Racket: grip' else split_part(s.id, ':', 1) end as "Soort",
+  initcap(replace(substr(s.id, strpos(s.id, ':') + 1), ':', ' ')) as "Wat", s.price as "Prijs", (select count(*) from public.profiles p where s.id = any(p.unlocked_items)) as "Aantal keer gekocht"
+from public.shop_items s order by 1, 3, 2;
+
+revoke all on all tables in schema overzicht from public, anon, authenticated;

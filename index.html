@@ -2414,6 +2414,42 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
 #tvplay:has(#tvSetup:not([hidden])) .t-head{max-width:400px}
 @media (orientation:landscape) and (max-height:500px){#tvplay:has(#tvSetup:not([hidden])) .t-head{max-width:760px}#tvSetup{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:32px;max-width:760px}.kp-link .sm-ic{display:none}.kp-link{padding:9px 14px 9px 16px}#tvBusy{align-self:center;margin-top:0}.kp-mid{grid-column:1}.kp-onder{grid-area:1/2/3/3;align-self:center}.kp-toets button{height:clamp(44px,14vh,60px)}}
 @media (prefers-reduced-motion:reduce){.kp-vak,.kp-vak span,.kp-vak .next::after{animation:none!important}}
+/* ===== VERSIE 232: zelf je pronkstuk kiezen ===== */
+.tr-pronk>.tr-vak{width:100%}
+.tr-pronk .tr-vak+*{margin:-4px auto 22px}
+.tr-kies{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:99px;font-size:15px;font-weight:650;color:#fff;background:rgba(255,255,255,.13)}
+.tr-kies .li{width:18px;height:18px}
+.tr-kies:focus-visible,.kz-vak:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
+.tr-tip{max-width:270px;font-size:14px;line-height:1.35;color:#a4aec0;text-align:center}
+.tr-pronk.nieuw .tr-nis img{animation:trNieuw .6s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes trNieuw{from{opacity:0;transform:translate(-50%,-34px) scale(.9)}}
+#gkPronk{width:100%;margin-top:14px}
+#gkPronk[hidden]{display:none}
+#gkPronk:disabled{opacity:1;background:color-mix(in srgb,var(--lime) 30%,transparent)}
+.gal-kies{position:absolute;inset:0;z-index:6;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(180deg,transparent env(safe-area-inset-top),rgba(5,8,13,.74) calc(env(safe-area-inset-top) + 130px));animation:galIn .2s ease both}
+.gal-kies[hidden]{display:none}
+.kz-blad{display:flex;flex-direction:column;width:100%;max-width:520px;max-height:min(76%,640px);margin:0 12px calc(var(--sab) + 14px);padding:18px 14px 0;border-radius:28px;overflow:hidden;background:#1b2230;box-shadow:0 14px 40px rgba(0,0,0,.6);animation:galKaart .34s cubic-bezier(.2,.9,.3,1.1) both}
+.kz-blad header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 4px}
+.kz-blad h3{margin:0;font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:22px;color:#fff}
+.kz-blad p{flex:none;margin:4px 4px 14px;font-size:15px;color:#b4bdcc}
+#kzRek{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:3px 3px 16px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+#kzRek::-webkit-scrollbar{display:none}
+.kz-vak{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:8px 4px 11px;border-radius:20px;color:#fff;background:radial-gradient(90% 60% at 50% 40%,#33405a,#222b3c 85%)}
+.kz-vak img{width:min(88%,104px);height:auto;-webkit-user-drag:none}
+.kz-vak>.li{width:44px;height:44px;margin:34px 0;color:#a4aec0}
+.kz-vak span{margin-top:7px;font-size:13.5px;font-weight:650;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.kz-vak.nu{box-shadow:0 0 0 2.5px var(--lime)}
+.kz-vak i{position:absolute;top:7px;right:7px;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--lime);color:var(--lime-ink)}
+.kz-vak i .li{width:16px;height:16px;stroke-width:3}
+.vp-pronk{margin:0 0 14px;border-radius:26px;box-shadow:none}
+.vp-pronk .tr-nis{height:236px}
+.vp-pronk .tr-nis img{height:200px}
+.vp-pronk .tr-lamp{width:120px;height:13px;margin-left:-60px}
+.vp-pronk .tr-licht{width:214px;margin-left:-107px}
+.vp-pronk .tr-plek{width:210px;margin-left:-105px}
+@media (max-width:359px){.kz-vak span{font-size:12.5px}.kz-blad h3{font-size:20px}}
+@media (max-height:640px){.gal-kaart #gkPronk{margin-top:10px;min-height:40px}}
+@media (prefers-reduced-motion:reduce){.gal-kies,.kz-blad,.tr-pronk.nieuw .tr-nis img{animation:none!important}}
 </style>
 </head>
 <body>
@@ -2516,7 +2552,7 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 231</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 232</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2927,7 +2963,11 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
   <div class="gal-kaart" id="galKaart" role="dialog" aria-labelledby="gkNaam" hidden>
     <button type="button" class="rk-x" id="gkDicht" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     <div id="gkMed"></div><div class="gk-info"><h3 id="gkNaam"></h3><p id="gkUit"></p><ol id="gkNiv"></ol>
-    <div class="vg-balk" id="gkBalk"><i></i></div><div class="gk-voet"><span id="gkNu"></span><b id="gkNog"></b></div><div id="gkWie" hidden></div></div>
+    <div class="vg-balk" id="gkBalk"><i></i></div><div class="gk-voet"><span id="gkNu"></span><b id="gkNog"></b></div><button type="button" class="tr-kies" id="gkPronk" hidden></button><div id="gkWie" hidden></div></div>
+  </div>
+  <div class="gal-kies" id="galKies" role="dialog" aria-modal="true" aria-labelledby="kzTitel" hidden>
+    <div class="kz-blad"><header><h3 id="kzTitel">Kies je pronkstuk</h3><button type="button" class="rk-x" id="kzDicht" data-kies="dicht" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+    <p>Uit de trofeeën die je 100% voltooid hebt.</p><div id="kzRek"></div></div>
   </div>
 </div>
 <div class="backdrop" id="rankSheet" hidden>
@@ -3074,7 +3114,7 @@ function clone(o) { return JSON.parse(JSON.stringify(o)); }
 function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
 
 var DEFAULTS = {
-  settings: { points: 0, owned: [], avatars: {}, career: {}, sport: 'padel', mode: 'power', goal: 100, sound: true, vibrate: true, onboarded: false, hand: 'right', level: 'normaal', drills: { padel: 'basis', tennis: 'basis', pickleball: 'basis' }, match: { mode: 'train', team: 'samen', bots: 'normaal', length: 'kort', tennis: 'enkel', deuce: 'golden' }, solo: { vorm: 'opdracht', stem: true }, thresholds: clone(DEFAULT_THRESHOLDS) },
+  settings: { points: 0, owned: [], avatars: {}, career: {}, sport: 'padel', pronk: '', mode: 'power', goal: 100, sound: true, vibrate: true, onboarded: false, hand: 'right', level: 'normaal', drills: { padel: 'basis', tennis: 'basis', pickleball: 'basis' }, match: { mode: 'train', team: 'samen', bots: 'normaal', length: 'kort', tennis: 'enkel', deuce: 'golden' }, solo: { vorm: 'opdracht', stem: true }, thresholds: clone(DEFAULT_THRESHOLDS) },
   meta: { settingsAt: 0 },
   stats: { total: 0, hits: 0, timeMs: 0, perSport: { padel: 0, tennis: 0, pickleball: 0 }, best: { padel: 0, tennis: 0, pickleball: 0 }, days: {}, sessions: [] }
 };
@@ -3534,12 +3574,43 @@ function medLijst() {
 }
 var GAL = { lijst: [], terug: null, nr: 0 };
 var TR_LICHT = '<span class="tr-licht"></span><span class="tr-lamp"></span>';
+/* ---------- versie 232: je kiest zelf je pronkstuk (data.settings.pronk), alleen uit de trofeeën die je 100% voltooid hebt ----------
+   Nog niets gekozen, of weggenomen door een beheerder: de beste die voltooid is. Nog niets voltooid: gewoon je beste trofee. */
+function trPronk(l, keuze) {
+  var vol = l.filter(function (m) { return m.vol; });
+  return { vol: vol, m: vol.filter(function (m) { return m.id === keuze; })[0] || (vol.length ? vol : l).slice().sort(function (a, b) { return b.niv - a.niv || b.pct - a.pct; })[0] };
+}
+function trPronkVak(m, onder) { return '<span class="tr-nis">' + TR_LICHT + '<span class="tr-plek"></span>' + trBeeld(m, m.niv) + '</span><span class="tr-voet"><b>' + m.naam + '</b><small>' + onder + '</small></span>'; }
+function trPronkHTML(l) {
+  var p = trPronk(l, data.settings.pronk), m = p.m; if (!m || !m.niv) return '';
+  return '<section class="tr-pronk" id="galPronk"><button type="button" class="tr-vak heeft" data-med="' + m.id + '" style="--w:60ms">' + trPronkVak(m, m.vol ? 'Je pronkstuk, voltooid' : 'Je beste trofee, niveau ' + m.niv) + '</button>' +
+    (p.vol.length ? '<button type="button" class="tr-kies" data-kies="open"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg>Kies je pronkstuk</button>' : '<p class="tr-tip">Voltooi een trofee, dan kun je hem als pronkstuk kiezen.</p>') + '</section>';
+}
+function trKies(open) {
+  var el = $('galKies'); if (el.hidden === !open) return;
+  el.hidden = !open; $('galRol').inert = $('galKop').inert = open;
+  if (!open) { $('kzRek').innerHTML = ''; var k = $('galRek').querySelector('.tr-kies'); if (k) k.focus({ preventScroll: true }); return; }
+  var p = trPronk(GAL.lijst, data.settings.pronk);
+  $('kzRek').innerHTML = p.vol.map(function (m) {
+    var nu = m === p.m; return '<button type="button" class="kz-vak' + (nu ? ' nu' : '') + '" data-pronk="' + m.id + '" aria-pressed="' + nu + '">' + trBeeld(m, m.niv) + (nu ? '<i>' + vgIc('vink') + '</i>' : '') + '<span>' + m.naam + '</span></button>';
+  }).join('');
+  $('kzRek').scrollTop = 0; $('kzDicht').focus({ preventScroll: true });
+}
+/* bewaren en het vak bovenaan meteen vernieuwen, de rest van de hal blijft staan */
+function trPronkZet(id) {
+  var m = trPronk(GAL.lijst, id).m, oud = $('galPronk'); if (!m || !m.vol || m.id !== id) return;
+  data.settings.pronk = id; save();
+  if (oud) { oud.outerHTML = trPronkHTML(GAL.lijst); $('galPronk').classList.add('nieuw'); }
+}
+/* onder een voltooide trofee van dichtbij */
+function trPronkKnop(m) {
+  var b = $('gkPronk'), nu = m.vol && trPronk(GAL.lijst, data.settings.pronk).m === m; b.hidden = !m.vol; b.disabled = nu;
+  b.innerHTML = nu ? vgIc('vink') + 'Dit is je pronkstuk' : vgIc('ster') + 'Maak dit je pronkstuk'; b.setAttribute('data-pronk', m.id);
+}
 function openGalerij() {
   var l = GAL.lijst = medLijst(), n = l.filter(function (m) { return m.niv; }).length;
-  /* het pronkstuk is de trofee met het hoogste niveau, bij gelijke stand die waar je het verst in bent */
-  var top = l.slice().sort(function (a, b) { return b.niv - a.niv || b.pct - a.pct; })[0];
   $('galRek').innerHTML = '<div class="tr-telt" id="galTel"><span><b>' + n + '</b> van ' + l.length + ' behaald</span><i style="--pct:' + Math.round(n / l.length * 100) + '%"></i></div>' +
-    (top.niv ? '<button type="button" class="tr-vak tr-pronk heeft" data-med="' + top.id + '" style="--w:60ms"><span class="tr-nis">' + TR_LICHT + '<span class="tr-plek"></span>' + trBeeld(top, top.niv) + '</span><span class="tr-voet"><b>' + top.naam + '</b><small>Je pronkstuk, ' + (top.vol ? 'voltooid' : 'niveau ' + top.niv) + '</small></span></button>' : '') +
+    trPronkHTML(l) +
     VG_REK.map(function (naam, r) {
       var rij = l.filter(function (m) { return m.rek === r; });
       return '<section class="tr-rek" aria-label="' + naam + '"><div class="tr-kop"><h3>' + naam + '</h3><span>' + rij.filter(function (m) { return m.niv; }).length + ' van ' + rij.length + '</span></div><div class="tr-wand"><div class="tr-rij">' + rij.map(function (m, i) {
@@ -3547,10 +3618,10 @@ function openGalerij() {
           m.n.map(function (x, k) { return '<i' + (k < m.niv ? ' class="ok" style="--mk:' + MED_KL[k][1] + ';--ml:' + MED_KL[k][2] + '"' : '') + '></i>'; }).join('') + '</span></span></button>';
       }).join('') + '</div></div></section>';
     }).join('');
-  medKaart(null); $('galerij').hidden = false; setTopColor(); $('galRol').scrollTop = 0; $('galDicht').focus({ preventScroll: true });
+  trKies(false); medKaart(null); $('galerij').hidden = false; setTopColor(); $('galRol').scrollTop = 0; $('galDicht').focus({ preventScroll: true });
 }
 function sluitGalerij() {
-  medKaart(null); $('galerij').hidden = true; setTopColor(); if (window.SwingKijk) SwingKijk.stop();
+  trKies(false); medKaart(null); $('galerij').hidden = true; setTopColor(); if (window.SwingKijk) SwingKijk.stop();
   var t = $('view-stats').querySelector('[data-vgmeds]'); if (t) t.focus({ preventScroll: true });
 }
 /* de 3D-kijker wordt pas geladen als je een trofee van dichtbij bekijkt */
@@ -3625,7 +3696,7 @@ function medKaart(id) {
   }).join('');
   $('gkBalk').hidden = m.volg >= m.n.length; $('gkBalk').firstChild.style.width = m.pct + '%';
   $('gkNog').textContent = medNog(m); $('gkNu').textContent = (m.nu !== m.v ? 'Beste: ' : 'Nu: ') + fmt(m.v) + (m.eenheid || '');
-  trWieHaal(); trWie(m);
+  trPronkKnop(m); trWieHaal(); trWie(m);
   GAL.nu = m; trToon(m, m.niv); trVlieg(); $('gkDicht').focus({ preventScroll: true });
 }
 /* alleen de trofee komt van het schap naar je toe: het schap, de lamp en de naam blijven staan */
@@ -3637,12 +3708,15 @@ function trVlieg() {
 }
 function bindGalerij() {
   $('galerij').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
+    var b = e.target.closest('button'); if (e.target === $('galKies')) trKies(false); if (!b) return;
     if (b.id === 'galDicht') sluitGalerij(); else if (b.id === 'gkDicht') medKaart(null);
+    else if (b.getAttribute('data-kies')) trKies(b.getAttribute('data-kies') === 'open');
+    else if (b.id === 'gkPronk') { trPronkZet(b.getAttribute('data-pronk')); trPronkKnop(GAL.nu); $('gkDicht').focus({ preventScroll: true }); }
+    else if (b.getAttribute('data-pronk')) { trPronkZet(b.getAttribute('data-pronk')); $('galRol').scrollTop = 0; trKies(false); }
     else if (b.getAttribute('data-trniv')) trToon(GAL.nu, +b.getAttribute('data-trniv'));
     else if (b.getAttribute('data-med')) { GAL.terug = b; medKaart(b.getAttribute('data-med')); }
   });
-  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || $('galerij').hidden) return; if (!$('galKaart').hidden) medKaart(null); else sluitGalerij(); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || $('galerij').hidden) return; if (!$('galKies').hidden) trKies(false); else if (!$('galKaart').hidden) medKaart(null); else sluitGalerij(); });
 }
 function vgWanneer(t) {
   var d = new Date(t), k = dayKey(d), nu = new Date();
@@ -3805,6 +3879,7 @@ var HP = { cat: '', lijst: [
     ['Wat zijn SwingPoints?', ['Die win je alleen in <b>Ranking</b>, tegen een tegenstander op jouw niveau.', 'Winst geeft 25, of 30 tegen een sterkere. Verlies kost 12.', 'Je kunt er niets mee kopen.']],
     ['Welke divisies zijn er?', ['Brons, Zilver (300), Goud (700), Platina (1.200), Diamant (1.800), Pro (2.500) en Legende (3.500).']],
     ['Hoe win ik trofeeën?', ['Gewoon door te spelen: ze komen vanzelf.', 'Bij <b>Voortgang</b> zie je wat je nog nodig hebt.']],
+    ['Hoe kies ik mijn pronkstuk?', ['Open <b>Bekijk alle trofeeën</b> bij Voortgang en tik op <b>Kies je pronkstuk</b>.', 'Je kunt alleen een trofee kiezen die je 100% voltooid hebt.', 'Je vrienden zien je pronkstuk op jouw pagina.']],
     ['Hoe houd ik mijn reeks?', ['Speel elke dag minstens één keer.']]
   ]],
   ['vrienden', 'Vrienden', [
@@ -7754,11 +7829,11 @@ window.addEventListener('message', function (e) {
 function vpHaal() {
   var id = VP.id, me = ME, oud = VP.data[id]; if (oud && oud.van === me.id && Date.now() - oud.at < 60000) return;
   VP.fout = false;
-  var A = lbAlles('vp', [q(SB.from('device_stats').select('stats').eq('user_id', id)), q(SB.from('profiles').select('av:settings->avatar, sport:settings->>sport').eq('id', id).maybeSingle())]);
+  var A = lbAlles('vp', [q(SB.from('device_stats').select('stats').eq('user_id', id)), q(SB.from('profiles').select('av:settings->avatar, sport:settings->>sport, pronk:settings->>pronk').eq('id', id).maybeSingle())]);
   A.p.then(function (r) {
     if (ME !== me) return;
     var l = (r[0] || []).map(function (x) { return x.stats; }).filter(isObj), s = combineStats(l), p = r[1] || {}, fav = vpFav(s);
-    VP.data[id] = { at: Date.now(), van: me.id, s: s, av: isObj(p.av) ? p.av : null, sport: fav || (SPORTS[p.sport] ? p.sport : 'padel'), sp: +(CLOUD.profiles[id] || {}).swing_points || 0, reeks: streaks(s.days), tro: trLijst(id, l).filter(function (m) { return m.niv; }).sort(function (a, b) { return b.niv - a.niv || b.pct - a.pct; }) };
+    VP.data[id] = { at: Date.now(), van: me.id, s: s, av: isObj(p.av) ? p.av : null, pronk: p.pronk || '', sport: fav || (SPORTS[p.sport] ? p.sport : 'padel'), sp: +(CLOUD.profiles[id] || {}).swing_points || 0, reeks: streaks(s.days), tro: trLijst(id, l).filter(function (m) { return m.niv; }).sort(function (a, b) { return b.niv - a.niv || b.pct - a.pct; }) };
   }).then(function () { lbKlaar(A.L, function () { vpTeken(); vpPodium(); }); }, function () { lbKlaar(A.L); VP.fout = true; vpTeken(); });
 }
 /* de sport met de meeste slagen */
@@ -7792,7 +7867,8 @@ function vpTwee(id, v, sp) {
 function vpTrofee(id, v) {
   var alle = medLijst().length;
   if (!v.tro.length) return '<p class="vp-leeg">' + esc(voornaam(id)) + ' heeft nog geen trofeeën.</p>';
-  return '<section class="ad-kaart vp-blok"><h3>Verzameld<span>' + v.tro.length + ' van ' + alle + '</span></h3><div class="vp-tro">' + v.tro.map(function (m) { var k = MED_KL[m.niv - 1]; return '<div style="--md:' + k[0] + ';--mk:' + k[1] + ';--ml:' + k[2] + '"><i>' + vgIc(m.ic) + '<em>' + m.niv + '</em></i><span>' + m.naam + '</span></div>'; }).join('') + '</div></section>';
+  var p = trPronk(v.tro, v.pronk);   /* alleen een trofee die echt voltooid is, net als bij jezelf */
+  return (p.vol.length ? '<section class="tr-pronk vp-pronk"><div class="tr-vak heeft" style="--w:60ms">' + trPronkVak(p.m, 'Pronkstuk van ' + esc(voornaam(id))) + '</div></section>' : '') + '<section class="ad-kaart vp-blok"><h3>Verzameld<span>' + v.tro.length + ' van ' + alle + '</span></h3><div class="vp-tro">' + v.tro.map(function (m) { var k = MED_KL[m.niv - 1]; return '<div style="--md:' + k[0] + ';--mk:' + k[1] + ';--ml:' + k[2] + '"><i>' + vgIc(m.ic) + '<em>' + m.niv + '</em></i><span>' + m.naam + '</span></div>'; }).join('') + '</div></section>';
 }
 function vpDuels(id) {
   var l = CLOUD.challenges.map(chStand).filter(function (r) { return r.wie === id; }), n = function (s) { return l.filter(function (r) { return r.st === s; }).length; }, g = n('gewonnen'), v = n('verloren'), wie = esc(voornaam(id)), orde = { beurt: 0, wacht: 1 };
@@ -8747,7 +8823,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 231, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 232, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

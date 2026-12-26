@@ -2729,6 +2729,8 @@ function findBone(root, name) {
   root.traverse(function (o) { if (!f && o.isBone && (o.name === 'mixamorig:' + name || o.name === 'mixamorig' + name || o.name === name || /[:_]/.test(o.name) && o.name.split(/[:_]/).pop() === name)) f = o; });
   return f;
 }
+/* versie 231: de stof van een nieuwe speler klaarzetten duurt de allereerste keer even: dat telt niet als een trage laptop (anders wordt het beeld voorgoed lichter gemaakt) */
+function stofRust() { modelRust = Math.max(modelRust, performance.now() + 4000); }
 function makeRigged(av) {
   var id = modelFor(av), M = PLAYERS3D[id]; if (!M || !M.ready) return null;
   if (!M.gedeeld) { M.gedeeld = true; M.gltf.scene.traverse(function (o) { if (o.geometry) o.geometry.userData.gedeeld = true; }); }
@@ -2740,7 +2742,7 @@ function makeRigged(av) {
     o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
     var list = [].concat(o.material).map(function (m0) {
       var m = m0.clone(), n = m.name || ''; m.userData.map0 = m.map; m.userData.r0 = m.roughness; mats.push(m);
-      if (/jersey number/i.test(n) || (id === 'm_donker' && /^skin details$/i.test(n)) || /drawstring|elastic waistband/i.test(n)) { o.visible = false; o.userData.hideAlways = true; }   /* versie 144: dat laagje maakte het haar van de donkere man wit */
+      if (/jersey number/i.test(n) || (id === 'm_donker' && /^skin details$/i.test(n)) || /drawstring|elastic waistband|gathered stitching/i.test(n)) { o.visible = false; o.userData.hideAlways = true; }   /* versie 144: dat laagje maakte het haar van de donkere man wit */
       else if (/collar|cuffs/i.test(n)) cat.boord.push(m);
       else if (/waistband|gathered/i.test(n)) cat.band.push(m);
       else if (/midsole|outsole|laces/i.test(n)) cat.zool.push(m);
@@ -2753,8 +2755,8 @@ function makeRigged(av) {
     });
     o.material = Array.isArray(o.material) ? list : list[0];
   });
-  cat.shirt.concat(cat.boord).forEach(function (m) { m.side = THREE.DoubleSide; m.shadowSide = THREE.BackSide; });   /* stof heeft ook een binnenkant: anders kijk je door de hals of de mouw heen */
-  if (M.kl) { cat.shirt.forEach(function (m) { SwingKleding.stof(m, M.kl, 'shirt'); }); cat.bottom.forEach(function (m) { SwingKleding.stof(m, M.kl, 'broek'); }); cat.shoes.forEach(function (m) { SwingKleding.stof(m, M.kl, 'schoen'); }); cat.hair.forEach(function (m) { SwingKleding.haar(m); }); if (M.kl.g === 'v') cat.skin.forEach(function (m) { SwingKleding.broekje(m, M.kl); }); }
+  cat.shirt.concat(cat.boord, cat.bottom).forEach(function (m) { m.side = THREE.DoubleSide; m.shadowSide = cat.bottom.indexOf(m) < 0 ? THREE.BackSide : THREE.DoubleSide; });   /* stof heeft ook een binnenkant: anders kijk je door de hals of de mouw heen */
+  if (M.kl) { cat.shirt.forEach(function (m) { SwingKleding.stof(m, M.kl, 'shirt'); }); cat.boord.forEach(function (m) { SwingKleding.stof(m, M.kl, 'boord'); }); cat.bottom.forEach(function (m) { SwingKleding.stof(m, M.kl, 'broek'); }); cat.shoes.forEach(function (m) { SwingKleding.stof(m, M.kl, 'schoen'); }); cat.hair.forEach(function (m) { SwingKleding.haar(m); }); if (M.kl.g === 'v') cat.skin.forEach(function (m) { SwingKleding.broekje(m, M.kl); }); }
   var B = {}; Object.keys(BONE).forEach(function (k) { B[k] = findBone(model, BONE[k]); });
   var base = {}; ['lArm', 'rArm', 'lUp', 'rUp'].forEach(function (k) { if (B[k]) base[k] = B[k].position.clone(); });
   // vingers per hand, met hun rusthouding (om elk beeld opnieuw te kunnen sluiten)
@@ -2928,9 +2930,9 @@ function realLook(H3, av, sport) {
   var C = H3.cat, sc = SPORT_HEX[sport];
   var o = kledij(av, sport), glans = SwingKleding.glans();
   paintDecals(H3, av, o.shirt.logo || o.shirt.k[0], !!o.shirt.p);
-  function verf(l, x) { l.forEach(function (m) { if (!m.userData.kl) { m.color.set(x.k[0]); return; } SwingKleding.patroon(m, x.p, x.k[0], x.k[1], x.k[2]); m.map = m.userData.map0; m.color.set('#ffffff'); m.metalness = x.metaal || 0; m.roughness = x.metaal ? 0.34 : m.userData.r0; m.envMap = x.metaal ? glans : null; m.envMapIntensity = 0.65; m.needsUpdate = true; }); }
+  function verf(l, x) { l.forEach(function (m) { if (!m.userData.kl) { m.color.set(x.k[0]); return; } SwingKleding.patroon(m, x.p, x.k[0], x.k[1], x.k[2]); m.map = window.GEENPLOOI ? m.userData.map0 : null; m.color.set('#ffffff'); m.metalness = x.metaal || 0; m.roughness = x.metaal ? 0.34 : m.userData.r0; m.envMap = x.metaal ? glans : null; m.envMapIntensity = 0.65; m.needsUpdate = true; }); }
   verf(C.shirt, o.shirt); verf(C.bottom, o.broek); verf(C.shoes, o.schoen);
-  C.boord.forEach(function (m) { m.color.set(o.shirt.boord || o.shirt.k[0]); m.metalness = o.shirt.metaal || 0; m.roughness = o.shirt.metaal ? 0.34 : 0.8; m.envMap = o.shirt.metaal ? glans : null; m.needsUpdate = true; });
+  C.boord.forEach(function (m) { var bk = o.shirt.boord || o.shirt.k[0]; if (m.userData.kl) { SwingKleding.patroon(m, '', bk); m.map = null; m.color.set('#ffffff'); } else m.color.set(bk); m.metalness = o.shirt.metaal || 0; m.roughness = o.shirt.metaal ? 0.34 : 0.8; m.envMap = o.shirt.metaal ? glans : null; m.needsUpdate = true; });
   C.skin.forEach(function (m) { if (m.userData.broekje) m.userData.broekje.value.set(o.broek.k[0]).multiplyScalar(0.8); });
   C.band.forEach(function (m) { m.color.set(o.broek.k[0]); m.roughness = 0.9; });
   C.zool.forEach(function (m) { m.color.set(/midsole/i.test(m.name) ? o.schoen.zool || '#f3f3ef' : /laces/i.test(m.name) ? o.schoen.veter || '#f0f0ee' : o.schoen.onder || '#8d8a84'); });
@@ -4335,6 +4337,7 @@ function updateRigged(H3, w, now, live, dt) {
   if (H3.act.run) H3.act.run.setEffectiveWeight(H3.wr);
   var fn = w.first || (w.p && w.p.first) || String(w.name || '').trim().split(/\s+/)[0] || '';
   H3.shirtName = w.name === 'Trainer' ? 'COACH' : fn;
+  SwingKleding.wacht = B.hips;   /* het rokje rekent pas als de houding klaar is */
   restPose(H3); applyBody(H3, bodyOf(av)); if (!H3.voet) { voetRust(H3); gewrichtRust(H3); }
   H3.mixer.update(dt); applyBody(H3, bodyOf(av));
   organic(H3, w, now, dt, spd);
@@ -4349,6 +4352,7 @@ function updateRigged(H3, w, now, live, dt) {
   placeClothing(H3, q.fs);
   var hd = B.head ? wpos(B.head) : T3([w.x, w.y, 1.7]);
   H3.head2d = proj(hd.x, -hd.z, hd.y + 0.36);
+  SwingKleding.leef(H3, dt);
 }
 
 /* ---------- VERSIE 135: velden en stadions ----------
@@ -6084,9 +6088,9 @@ function render3D(now, tourCam) {
       if (!Mw.ready) loadModel(want);
       if (H3 && Mw.ready && (!H3.real || H3.modelId !== want)) {   // het echte model is geladen of het uiterlijk is veranderd: vervangen
         G3.scene.remove(H3.g); ruimOp(H3.g); if (H3.cloth) { G3.scene.remove(H3.cloth.g); ruimOp(H3.cloth.g); } if (H3.racket) { G3.scene.remove(H3.racket); if (H3.g) H3.g.remove(H3.racket); } if (H3.blob) G3.scene.remove(H3.blob);
-        var ix = G3.humans.indexOf(H3); H3 = makeRigged(avw); G3.humans[ix] = H3;
+        var ix = G3.humans.indexOf(H3); H3 = makeRigged(avw); G3.humans[ix] = H3; stofRust();
       }
-      if (!H3) { H3 = Mw.ready ? makeRigged(avw) : makeHuman3D(); G3.humans.push(H3); }
+      if (!H3) { H3 = Mw.ready ? makeRigged(avw) : makeHuman3D(); G3.humans.push(H3); stofRust(); }
       H3.wid = w._wid; H3.used = true; H3.w = w;
       if (!H3.blob) H3.blob = contactBlob();
       H3.blob.visible = true; H3.blob.position.copy(T3([w.x, w.y, 0.006])); H3.blob.scale.set(0.95, 0.95, 1);

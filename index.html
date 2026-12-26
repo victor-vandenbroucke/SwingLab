@@ -2492,6 +2492,11 @@ html.gat body{position:relative;height:var(--gat)!important}
 .vp-stand p{overflow-wrap:anywhere}
 #gkWie li{width:68px}
 @media (max-width:359px){.dl-wie{grid-template-columns:repeat(3,minmax(0,1fr))}.cp-lid .zien{font-size:0;gap:0}}
+/* ===== VERSIE 249: het inlogscherm heeft een eigen kleur, geen van de drie sporten, ook na uitloggen (vraag van Victor: "doe het in de kleur van die knop van op de computer", dus #pair .btn.primary in play.html; zelfde kleur in setTopColor) ===== */
+body.gated{--lime:#b9e631;--lime-ink:#14171c}
+.gate .linkbtn{color:#4a6200}
+.gate input:focus-visible,.gate button:focus-visible,.gate a:focus-visible{outline-color:#7d9c14}
+@media (prefers-color-scheme:dark){.gate{--ink2:rgba(255,255,255,.74)}.gate .linkbtn{color:#b9e631}.gate input:focus-visible,.gate button:focus-visible,.gate a:focus-visible{outline-color:#b9e631}}
 .vp-wie h2,.cp-held h2,.pf-name,#view-profile .pf-name,.ad-held b,.du-rij b,.md-t b,.meld.half .md-t b,.gp-club strong{overflow-wrap:break-word;-webkit-hyphens:manual;hyphens:manual}
 </style>
 <script>/* versie 238: een oudere Safari (iOS 15) kent de gemengde kleuren niet; oud.js rekent ze om voor er iets getekend is */
@@ -2597,7 +2602,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 248</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 249</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -6480,7 +6485,8 @@ if (screen.orientation && screen.orientation.addEventListener) screen.orientatio
 function setTopColor() {
   try {
     var dark = matchMedia('(prefers-color-scheme: dark)').matches, base = dark ? [11, 13, 16] : [236, 239, 241];
-    var hex = (typeof SPORT_COL !== 'undefined' && SPORT_COL[data.settings.sport]) || '#2f7bff', m = /^#?([0-9a-f]{6})$/i.exec(hex);
+    var inlog = document.body.classList.contains('gated');   /* versie 249: het inlogscherm heeft de geelgroene kleur van de knop op het codescherm van de computer, los van de laatst gekozen sport (CSS "VERSIE 249") */
+    var hex = inlog ? '#b9e631' : (typeof SPORT_COL !== 'undefined' && SPORT_COL[data.settings.sport]) || '#2f7bff', m = /^#?([0-9a-f]{6})$/i.exec(hex);
     var c = m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)] : base, k = dark ? 0.16 : 0.13;
     var hx = function (arr) { return '#' + arr.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); };
     var mix = base.map(function (v, i) { return v * (1 - k) + c[i] * k; }), out = hx(mix);
@@ -6488,7 +6494,7 @@ function setTopColor() {
     document.documentElement.style.setProperty('--band', band);
     if ($('galerij') && !$('galerij').hidden) band = '#0d121b';   /* versie 149: de trofeehal is donker tot helemaal bovenaan (--hal) */
     else if ($('chatSheet') && !$('chatSheet').hidden) band = dark ? '#0c1422' : hx([238, 240, 243].map(function (v, i) { return v * .91 + c[i] * .09; }));   /* versie 215: een gesprek heeft bovenaan zijn eigen kleur (--veld) */
-    var ACC2 = { padel: '#00c8ff', tennis: '#ffc23a', pickleball: '#7de3b0' }; document.documentElement.style.setProperty('--acc2', ACC2[data.settings.sport] || '#00c8ff');
+    var ACC2 = { padel: '#00c8ff', tennis: '#ffc23a', pickleball: '#7de3b0' }; document.documentElement.style.setProperty('--acc2', inlog ? '#dff56b' : ACC2[data.settings.sport] || '#00c8ff');
     document.documentElement.style.setProperty('--topc', out); document.documentElement.style.setProperty('--topk', hex); document.documentElement.style.setProperty('--topband', band);
     ['themeLight', 'themeDark'].forEach(function (id) { var t = document.getElementById(id); if (t) t.setAttribute('content', band); });
   } catch (e) {}
@@ -6697,7 +6703,7 @@ function sbInit() {
 }
 /* ---------- eerst inloggen ---------- */
 var GATE = { poll: 0, email: '', pass: '' };
-function gateShow(on) { var g = $('authGate'); if (!g) return; g.hidden = !on; document.body.classList.toggle('gated', !!on); if (!on && GATE.poll) { clearInterval(GATE.poll); GATE.poll = 0; } }
+function gateShow(on) { var g = $('authGate'); if (!g) return; g.hidden = !on; document.body.classList.toggle('gated', !!on); setTopColor(); if (!on && GATE.poll) { clearInterval(GATE.poll); GATE.poll = 0; } }
 /* versie 180: na het inloggen blijft er geen wachtwoord in de velden staan */
 function gateLeeg() { $('gPass').value = ''; $('gSPass').value = ''; GATE.pass = ''; var b = $('gSignupBtn'); if (b.classList.contains('done')) { b.classList.remove('done'); b.textContent = 'Account aanmaken'; } b.disabled = false; $('gSignHint').hidden = true; }
 function gatePage(signup) { $('gateLogin').hidden = !!signup; $('gateSignup').hidden = !signup; }
@@ -9112,7 +9118,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 248, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 249, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

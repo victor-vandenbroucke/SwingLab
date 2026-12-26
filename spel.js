@@ -1550,7 +1550,14 @@ function moveRunner(w, tx, ty, dt, now) {
   else if (haast) {
     var moet = d / Math.max(0.12, tl), max = w.kind === 'bot' ? loopMax(w) + 0.8 : 8.5, langs = d > 0.01 ? (vx * dx + vy * dy) / d : 0; want = Math.min(max, Math.max(moet * 1.15, Math.min(4.4, 1 + 1.5 * d)));
     op = clamp(2.6 * (d - langs * tl) / Math.max(0.03, tl * tl), 7, 34); af = Math.max(9, op * 0.8);   /* genoeg tijd: gewoon vertrekken; weinig tijd: sprinten */
-  } else { want = Math.min(4.3, 0.9 + 1.35 * d) * A.t; op = 6; af = 5; }
+  } else {
+    want = Math.min(4.3, 0.9 + 1.35 * d) * A.t; op = 6; af = 5;
+    /* versie 237: op het moment dat de tegenstander slaat, komt iedereen bijna tot stilstand met de voeten naast elkaar (split step), en pas daarna gaat hij verder. Wie nog ver moet, loopt tot dan wat harder door */
+    if (MS && MS.state === 'rally' && MS.receiver && MS.receiver.team !== w.team && MS.ball && !MS.ball.judged) {
+      var nogT = (MS.ball.tContact - now) / 1000; if (nogT > 0.45) want = Math.max(want, Math.min(4.6, d / (nogT - 0.2)) * A.t);
+      if (nogT > -0.12 && nogT < 0.5) { want = Math.min(want, 0.55 + 7.5 * Math.max(0, nogT - 0.06)); af = 6.5; }
+    }
+  }
   want = Math.min(want, Math.sqrt(2 * af * d) * 0.95); if (d < 0.03) want = 0;
   /* zonder haast loop je met een lichte bocht */
   var hk = haast || d < 0.8 ? 0 : (w.b || 0) * smooth01((d - 0.8) / 2), ux = d > 0.01 ? dx / d : 0, uy = d > 0.01 ? dy / d : 0, c = Math.cos(hk), s = Math.sin(hk);
@@ -1575,7 +1582,40 @@ function zoneY(team, zone) {
   return team === 0 ? y : L - y;
 }
 function setZone(team, zone) { MS.teams[team].forEach(function (w) { w.zone = zone; }); }
-function goHome(w) { w.tx = w.x0; w.ty = zoneY(w.team, w.zone); }
+/* ---------- VERSIE 237: waar hoort iemand te staan? ----------
+   Nagemeten bij echte wedstrijden (padel, tennis, pickleball). Niemand heeft een vaste plek: je schuift mee met de bal en met je partner.
+   Alles is gerekend vanaf de speler zelf: x = rechts, y = 0 op zijn eigen achterlijn, het net op nY. MS.nu = de bal die nu onderweg is (waar en door wie hij geraakt wordt).
+   net = afstand tot het net, achter = plaats achteraan, br en brA = hoe breed een ploeg staat (voor en achter), mee = hoeveel het midden van de ploeg met de bal meeschuift */
+var PLEK = {
+  padel: { net: 3.2, achter: 1.6, br: 3.35, brA: 3.9, mee: 0.3 },
+  tennis: { net: 2.9, achter: -1, br: 4.6, brA: 5, mee: 0.2 },
+  pickleball: { net: 2.4, achter: -0.6, br: 2.35, brA: 2.75, mee: 0.32 }
+};
+function plek(w) {
+  var sp = S.sport, P = PLEK[sp], nY = court().L / 2, hw = court().Wd / 2, N = MS.nu, voor = w.zone === 'net', k = (w.team ? -w.x0 : w.x0) >= 0 ? 1 : -1, x, y = voor ? nY - P.net : P.achter;
+  if (!N) return [(w.team ? -w.x0 : w.x0), y];
+  var c = eigen(w, N.c), bx = clamp(c[0], -hw, hw), wij = N.recv.team === w.team, ver = Math.abs(c[1] - nY), nood = smooth01((N.haast - 0.6) / 0.3);
+  if (MS.teams[w.team].length < 2) {
+    /* alleen: achteraan schuin tegenover de slager (het midden van alles wat hij kan slaan), aan het net aan de kant van de bal */
+    if (voor) return [bx * 0.32, y + 0.4 * nood - (N.overhead ? 1 : 0)];
+    return [sp === 'padel' ? bx * 0.12 : -bx * (sp === 'tennis' ? 0.22 : 0.14), y + (sp === 'tennis' ? 0.6 * nood - 0.7 * smooth01((8 - ver) / 4) : 0.2 * nood)];
+  }
+  /* met twee: het midden van de ploeg schuift mee, alsof er een touw tussen de spelers zit */
+  x = bx * P.mee * (voor ? 1 : 0.8) + k * (voor ? P.br : P.brA) / 2;
+  var balkant = k * bx > 0.4 ? 1 : k * bx < -0.4 ? -1 : 0;
+  if (!wij) {
+    if (voor) {   /* de andere ploeg slaat: dichter bij het net als ze in nood zijn, achteruit bij een smash. Wie aan de kant van de bal staat, staat iets verder vooraan */
+      y += (sp === 'pickleball' ? 0.1 : 0.45) * nood + balkant * (sp === 'pickleball' ? 0.06 : 0.22);
+      if (N.overhead) y -= sp === 'pickleball' ? 0.7 : 1; else if (sp === 'padel' && ver > 7 && N.haast < 0.5) y -= 0.2;   /* tijd genoeg achteraan: daar komt vaak een lob uit */
+    } else if (sp === 'pickleball') y = MS.shotNo < 2 ? -0.9 : y; else y += balkant * 0.2;
+  } else {
+    /* je partner slaat: blijf naast hem. Gaat hij achteruit voor een hoge bal, zet dan een stap mee terug. Staat hij midden in het veld, kom dan mee */
+    if (voor) { if (N.overhead && ver > P.net + 1.2) y -= sp === 'pickleball' ? 0.4 : 0.8; }
+    else y += (clamp(c[1], y, nY - P.net) - y) * 0.6 + (sp === 'padel' ? 0.5 : 0);
+  }
+  return [x, y];
+}
+function goHome(w) { var p = eigen(w, plek(w).concat(0)); w.tx = inCageX(p[0]); w.ty = p[1]; }
 /* wedstrijdformaten uit de reglementen van Tennis Vlaanderen, Padel Vlaanderen en de pickleballregels */
 function matchFormat(sport, len) {
   len = len || 'kort';
@@ -1680,7 +1720,8 @@ function serviceSpot() {
   return 2.13 + (nY - 2.13) * 0.55;
 }
 function nearestOf(team, x) {
-  var best = null; MS.teams[team].forEach(function (w) { if (!best || Math.abs(w.x0 - x) < Math.abs(best.x0 - x)) best = w; }); return best;
+  /* versie 237: tijdens een punt schuift een ploeg mee met de bal, dus telt waar iemand nu staat en naartoe loopt; bij de opslag zijn vaste kant */
+  var nu = !!MS.nu, best = null, bd = 0; MS.teams[team].forEach(function (w) { var d = Math.abs((nu ? (w.x + w.tx) / 2 : w.x0) - x); if (!best || d < bd) { best = w; bd = d; } }); return best;
 }
 /* bouwt een baan: van de slag, via de stuits, naar het raakpunt van de ontvanger */
 function inCageX(v) { var C = court(), lim = C.glass ? C.Wd / 2 - 0.35 : MS.hwIn + 0.6; return clamp(v, -lim, lim); }
@@ -1761,6 +1802,7 @@ function launchShot(hitter, baan, recv, now, kind) {
   wps = baanPunten(baan, tc); glass = wps.some(function (q) { return q.kind === 'wall' && q.t > (baan.bounceTimes[0] || 0); });
   var eind = wps[wps.length - 1].p; cx = eind[0]; cy = eind[1]; cz = eind[2];
   if (window.__shotLog) window.__shotLog.push({ overhead: overhead, kind: kind, volley: volley, glass: glass, recvZone: recv.zone, recvTeam: recv.team, hitter: hitter.name });  // alleen voor tests
+  MS.nu = { c: [cx, cy, cz], recv: recv, haast: loopSnelheid(recv, [cx, cy], tc) / loopMax(recv), overhead: overhead };
   MS.who.forEach(function (o) { if (o !== recv) goHome(o); });
   var Tf = tc, b = { kind: 'in', baan: baan, match: true, dr: { type: overhead ? 'overhead' : (volley ? 'volley' : 'ground'), P: cy }, side: 1, anySide: false, t0: now, Tf: Tf, wps: wps, evIdx: 1,
     moetStuiten: twoBounce || kind === 'serve', c: [cx, cy, cz], tContact: now + Tf * 1000, judged: false, wrong: false, cand: null, hitter: hitter, recv: recv, shot: kind, volley: volley || overhead, overhead: overhead, viaGlass: glass };
@@ -1823,12 +1865,13 @@ var BLAD = { padel: 0.3, tennis: 0.52, pickleball: 0.25 };   /* van de hand tot 
 /* versie 194: iedereen naar zijn plek voor de volgende opslag. Dat gebeurt lopend, tijdens de pauze na een punt; vroeger sprongen de spelers er in een beeld naartoe */
 function opstelling() {
   var C = court(), L = C.L, hw = C.Wd / 2, sn = serverNow(), st = sn.st, srv = sn.srv;
-  setZone(0, 'back'); setZone(1, 'back'); MS.opg = true;
+  setZone(0, 'back'); setZone(1, 'back'); MS.opg = true; MS.nu = null;
   if (S.sport === 'pickleball' && MS.dbl) {
     // wie rechts staat volgens de pickleballrotatie
     [0, 1].forEach(function (ti) { MS.teams[ti].forEach(function (w, k) { var isRight = k === MS.pk.right[ti]; w.x0 = (ti === 0 ? 1 : -1) * (isRight ? 1 : -1) * hw * 0.45; }); });
   }
-  var sx = (st === 0 ? 1 : -1) * (sn.right ? 1 : -1) * Math.min(MS.hwIn, hw) * 0.4;
+  /* versie 237: zoals bij echte wedstrijden serveer je dicht bij het midden (tennis dubbel breder) */
+  var sx = (st === 0 ? 1 : -1) * (sn.right ? 1 : -1) * (S.sport === 'padel' ? 0.7 : S.sport === 'tennis' ? (MS.dbl ? 2.2 : 1.2) : 0.7);
   /* versie 181: bij dubbel staat de partner aan de andere kant dan wie opslaat; de ontvangers houden hun eigen kant */
   if (S.sport !== 'pickleball' && MS.dbl) MS.who.forEach(function (w) {
     if (w.huis == null) w.huis = w.x0;
@@ -1840,9 +1883,15 @@ function opstelling() {
   if (MS.dbl) MS.teams[S.sport === 'pickleball' ? 1 - st : st].forEach(function (w) { if (w !== srv && w !== recv) w.zone = 'net'; });
   MS.who.forEach(function (w) { goHome(w); w.cT = 0; w.raak = null; w.voor = 0; w.slag = ''; });
   // padel: de serveerder staat achter de servicelijn (niet achter het glas); tennis en pickleball achter de baseline
-  var baseY = S.sport === 'padel' ? 2.2 : -0.3;
+  var baseY = S.sport === 'padel' ? 1.9 : S.sport === 'tennis' ? -0.3 : -0.45;
+  if (MS.dbl) MS.who.forEach(function (w) {   /* versie 237: de wachtplekken bij de opslag */
+    if (w === srv) return; var e = eigen(w, [w.tx, w.ty, 0]), nY = L / 2;
+    if (S.sport === 'padel') { if (w.team === st) e = [e[0] * 0.8, nY - 3.9]; else if (w !== recv) e[1] = 2.4; }   /* de partner van de serveerder wacht iets verder van het net en stapt in */
+    else if (S.sport === 'pickleball') { if (w.team === st) e = [e[0] * 1.45, -1]; else if (w === recv) e[1] = -1; else e = [e[0] * 0.85, nY - 2.8]; }
+    e = eigen(w, e.concat(0)); w.tx = e[0]; w.ty = e[1];
+  });
   srv.tx = sx; srv.ty = st === 0 ? baseY : L - baseY;
-  if (!MS.dbl) recv.tx = -sx * (S.sport === 'tennis' ? 1.5 : 1.2);   /* in het enkel wacht de ontvanger schuin tegenover de opslag */
+  if (!MS.dbl) { recv.tx = -sx * (S.sport === 'tennis' ? 2.5 : 1.7); recv.ty = eigen(recv, [0, S.sport === 'tennis' ? -1.4 : S.sport === 'padel' ? 1.6 : -0.9, 0])[1]; }   /* in het enkel wacht de ontvanger schuin tegenover de opslag */
   return { sn: sn, sx: sx, recv: recv };
 }
 function opZijnPlek() { return MS.who.every(function (w) { return dist2([w.x, w.y], [w.tx, w.ty]) < 0.35; }); }
@@ -3989,12 +4038,19 @@ function loopRichting(H3, w, h, dt, p, spelen) {
     if (h.s < 0.5) h.terug = Math.abs(a) > 1.95 && over < 3; else if (Math.abs(a) < 1.6) h.terug = false; else if (Math.abs(a) > 2.2 && over < 2.4) h.terug = true;
     doel = h.terug ? draaiHoek(a - Math.PI) * 0.45 * ren : clamp(a, -2, 2) * ren; if (p > 0.03) { doel *= 0.2 + 0.4 * smooth01((h.s - 1.5) / 1.2); if (h.r) doel = clamp(doel - h.r[25] * (w.hand === 'left' ? -1 : 1) * (1 - h.stil), -1.25, 1.25); }   /* versie 228: wie nog loopt, draait voeten en heupen al mee met de uithaal */   /* 227: snel opzij = de heupen draaien mee, anders kruisen de benen te ver */
   }
+  /* versie 237: ver achteruit (een lob, een bal via het glas) loopt niemand met zijn borst naar het net. Je draait je meteen opzij, kruist je voeten en kijkt over je schouder naar de bal */
+  if (w.doelX != null && !wandel) {
+    var bx = (w.doelX - w.x) * fs, by = -(w.doelY - w.y) * fs, hsZ = w.hand === 'left' ? -1 : 1, bal = MS && MS.ball && MS.ball.c, mijn = MS && MS.receiver === w && w.cT > 0;
+    if (!h.zk) { if (by > 1.25 && by > Math.abs(bx) * 0.6) h.zk = mijn && w.sk === 'over' ? hsZ : Math.abs(bx) > by * 0.7 ? (bx > 0 ? 1 : -1) : mijn ? (w.sk === 'bh' ? -hsZ : hsZ) : bal && Math.abs((bal[0] - w.x) * fs) > 0.5 ? ((bal[0] - w.x) * fs > 0 ? 1 : -1) : hsZ; }
+    else if (by < 0.3) h.zk = 0;
+  } else h.zk = 0;
+  h.zij = (h.zij || 0) + ((h.zk ? 1 : 0) - (h.zij || 0)) * naar(h.zk ? 12 : 5); if (h.zk) { var zd = h.zk * (1.3 + 0.45 * smooth01((h.s - 2.8) / 1.3)); doel += (zd * (p > 0.03 ? 0.75 : 1) - doel) * h.zij; h.terug = false; }
   h.ren = (h.ren || 0) + (ren - (h.ren || 0)) * naar(8);
   /* draaien met een veer: rustig op gang en zacht tot stilstand */
   var kr = wandel ? 5.5 : p > 0.03 ? 18 : 9, mis = wandel ? draaiHoek(doel - h.kijk) : doel - h.kijk; h.kv = (h.kv || 0) + (mis * kr * kr - 2 * kr * (h.kv || 0)) * Math.min(dt, 0.03); h.kv = clamp(h.kv, wandel ? -4.2 : -9, wandel ? 4.2 : 9);
   h.kijk += h.kv * dt; if (wandel || Math.abs(h.kijk) > 3.3) h.kijk = draaiHoek(h.kijk);
   /* de borst blijft naar het net, behalve bij het echte lopen en het wandelen */
-  var c = wandel ? 0 : p > 0.03 ? 1 : 0.88 - 0.4 * h.ren; h.c = h.c == null ? c : h.c + (c - h.c) * naar(p > 0.03 ? 14 : 6);
+  var c = wandel ? 0 : p > 0.03 ? 1 : (0.88 - 0.4 * h.ren) * (1 - h.zij) + 0.42 * h.zij; h.c = h.c == null ? c : h.c + (c - h.c) * naar(p > 0.03 ? 14 : 6);
   h.borst = h.kijk * (1 - h.c); w.kijk = h.kijk;
   var vr = smooth01((h.s - 0.5) / 0.9) * smooth01((Math.cos(a - h.kijk) - 0.35) / 0.45); h.vr = (h.vr || 0) + (vr - (h.vr || 0)) * naar(8);
 }
@@ -4181,6 +4237,17 @@ function neemHouding(H3, w, now, dt, live, spd) {
   var lv = STUDIO && !STUDIO.portrait && !live ? stilStaan(H3, w, h, now, dt) : null, lk = lv ? lv.k : 0; if (lv && !STUDIO.klaar) rust = mengHouding(rust, lv.r, lv.k);
   if (w.cheer) rust = HOUD['juich' + h.jui];
   if (h.loop > 0.01) { var ls = loopt * (1 - h.klaar * 0.35); rust = mengRij(rust, rust, 0); rust[17] *= 1 - loopt; [0.02, 0.8, 0.6].forEach(function (q, i) { rust[3 + i] += ((h.klaar > 0.5 || spd > 2.5 ? [0.02, 0.75, 0.62][i] : rust[3 + i]) - rust[3 + i]) * ls; }); rust[10] += (0.06 + 0.12 * h.klaar - rust[10]) * h.loop; }
+  /* versie 237: zodra je ziet dat de bal naar jou komt, draaien je schouders al mee; bij een hoge bal gaat het racket ook meteen omhoog (nagekeken bij echte wedstrijden) */
+  if (echt) {
+    var mb = MS && MS.state === 'rally' && MS.receiver === w && MS.ball, nogV = mb && w.raak ? w.cT - now - (w.voor || T.v) : -1, wilV = !mb || w.cheer || nogV < 0 && p <= 0 || nogV > 1300 || now - mb.t0 < 160 ? 0 : T === SLAG.eig ? 0 : T.sk === 'over' ? 0.92 : S.sport === 'pickleball' ? 0.3 : 0.5;
+    h.vk = (h.vk || 0) + ((p > 0 ? 0 : wilV) - (h.vk || 0)) * naar(p > 0 ? 4 : 6); if (h.vk > 0.01 && p <= 0 && !live) {
+      if (T.sk === 'over') rust = mengHouding(rust, T.k[0], h.vk);
+      else {   /* schouders, armen en racket draaien als één geheel: zo gaat er niets door het lichaam */
+        var k0 = T.k[0], dv = clamp(k0[9] - rust[9], -1, 1) * h.vk, cv = Math.cos(dv), sv = -Math.sin(dv); rust = rust.slice(); rust[9] += dv; [10, 15, 16, 18, 25, 26, 27, 28, 29, 30, 31, 32].forEach(function (i) { rust[i] += (k0[i] - rust[i]) * h.vk; });
+        [0, 3, 6, 12, 19, 22].forEach(function (i) { var x = rust[i], y = rust[i + 1]; rust[i] = x * cv + y * sv; rust[i + 1] = y * cv - x * sv; });
+      }
+    }
+  }
   var r;
   if (live) {
     /* jouw echte racket: de arm volgt je telefoon, het lichaam draait mee */
@@ -4197,6 +4264,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
       var op = smooth01((r[2] - 1.25) / 0.3); r[19] = 0.55 + 0.35 * op; r[20] = -0.4 + 0.4 * op - 0.4 * neer; r[21] = -0.75 + 0.5 * op;
       var zw = clamp(az / 1.2, -1, 1) * plat, zl = Math.max(0, -zw); r[12] = -0.27 + 0.05 * Math.max(0, zw) - 0.17 * zl; r[13] = 0.43 + 0.08 * Math.max(0, zw) - 0.27 * zl; r[14] = 1.1 + 0.05 * zw; r[22] = 0.75; r[23] = -0.3; r[24] = -0.6;   /* de vrije hand hangt los voor je, niet tegen je buik */
       /* versie 218: je arm volgt je gsm, je benen en heupen doen de stap, de uitval of de sprong van de slag */
+      if (echt && h.vk > 0.01) { r[9] += (clamp(T.k[0][9], -1, 1) - r[9]) * h.vk * 0.6; r[25] += (T.k[0][25] - r[25]) * h.vk * 0.6; }
       if (p > 0) {
         if (!h.van) h.van = h.r || rust; if (p <= 0.45 || !h.K) h.K = raakRij(T, w, len, hs, fs);
         var sl = slagRij(T, h.K, h.van, p), mm = smooth01(p / 0.2) * (1 - smooth01((p - 0.75) / 0.25)); r[9] += (clamp(sl[9], -1.45, 1.45) - r[9]) * mm * 0.85; r[11] += sl[11] * mm;

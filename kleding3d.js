@@ -802,9 +802,8 @@ var GLSL = [
 '  }',
 '  if (m.x > 0.) h = mix(h, kV(vec3(w.x * 24. + a * 9. + k, a * 8., w.z * 24.)) * .0062 + kV(vec3(w.x * 44. + k, a * 14., w.z * 44. + a * 14.)) * .0018, m.x);',
 ' } else if (uSoort == 3) {',
-'  vec2 v = vec2(abs(p.x) - .012, p.y - uKr.y + .065); float R = length(v), t = atan(v.y, v.x), lx = abs(p.x) - uKr.x - (uKr.y - p.y) * .14, lz = p.z - uKr.z, d = uKr.y - p.y;',
-'  h = kV(vec3(t * 2.5 + k, R * 5., zz > 0. ? 2. : 9.)) * exp(-R * R * 60.) * smoothstep(0., .03, R) * smoothstep(0., .03, abs(zz)) * .0095;',
-'  h += kV(vec3(lx * 16. + d * 2. + k, d * 3.8, lz * 16. - d * 2.)) * smoothstep(-.06, .16, d) * .0105 + kV(vec3(lx * 32. + k, d * 8., lz * 32.)) * smoothstep(0., .2, d) * .0024;',
+'  float lx = abs(p.x) - uKr.x - (uKr.y - p.y) * .14, lz = p.z - uKr.z, d = uKr.y - p.y;',
+'  h = kV(vec3(lx * 16. + d * 2. + k, d * 3.8, lz * 16. - d * 2.)) * smoothstep(-.06, .16, d) * .0105 + kV(vec3(lx * 32. + k, d * 8., lz * 32.)) * smoothstep(0., .2, d) * .0024;',
 ' } else if (uSoort == 4) h = kV(vec3(p.x * 9., p.y * 9. + 3., zz * 9.)) * .0016;',
 ' return uSoort < 5 ? h * (.4 + .6 * smoothstep(.004, .045, vZoom)) : 0.; }',
 'float kSt(float t){ return step(.34, fract(t * 240.)); }',   /* steekjes van 4 mm */
@@ -831,7 +830,7 @@ var GLSL = [
 '  k *= 1. - .5 * smoothstep(uHem - .045, uHem + .006, p.y);',   /* schaduw van het shirt erboven */
 '  if (uSoort == 3) { float s = (p.z - uKr.z - .004); bool zij = abs(p.x) > uKr.x + .02; if (zij) { diep = max(diep, kD(s, .001)); lijn = max(lijn, kD(s - .006, .0005) * kSt(p.y)); float y = uKr.y + .02 - p.y; vec2 b = vec2(s - .012 - max(y, 0.) * .16, y); if (y > -.06 && y < .1) { diep = max(diep, kD(b.x, .0016)); lijn = max(lijn, kD(b.x - .006, .0005) * kSt(p.y)); } }',
 '   if (abs(p.x) < .03) { diep = max(diep, kD(p.x, .001) * step(uKr.y - .1, p.y)); if (zz > 0.) lijn = max(lijn, kD(p.x - .006, .0005) * kSt(p.y) * step(uKr.y - .06, p.y)); }',
-'   vec2 v = vec2(p.x, p.y - uKr.y + .1); k *= 1. - .3 * exp(-dot(v, v) * 330.); }',
+'   }',   /* versie 234 (vraag van Victor): geen ster van kreukels en geen donkere vlek aan het kruis */
 '  if (uSoort == 4) { float f = fract(ks * 36. + 36.), v = smoothstep(uKr.y + .03, uKr.y - .12, p.y); k *= 1. - v * (.34 * smoothstep(.78, .9, f) * (1. - smoothstep(.96, 1., f)) + .13 * smoothstep(.22, 0., f)); k *= 1. + v * .05 * smoothstep(.4, .75, f); }',
 '  if (vZoom < .03 && p.y < uKr.y) lijn = max(lijn, max(kD(vZoom - .0195, .0005), kD(vZoom - .0165, .0005)) * kSt(uSoort == 3 ? atan(p.z - uKr.z, abs(p.x) - uKr.x - .04) * .11 : ks * 1.1));',
 '  if (uHem > 5.) { float t = uM.y - p.y; if (t < .034) k *= .9 + .14 * smoothstep(-.6, .6, sin(p.y * 1500.)) * step(.004, t); diep = max(diep, kD(t - .035, .0012)); lijn = max(lijn, kD(t - .0385, .0005) * kSt(atan(zz, p.x) * .15)); }',   /* tailleband: alleen op de fotootjes te zien (kledijfoto.js), anders hangt het shirt erover */
@@ -1099,7 +1098,7 @@ function haal(k, slot, id, sc) {
   return (k.geo[s] = r);
 }
 K.haal = haal;
-var OORUIT = { bob: 0.028, lang: 0.02, vlecht: 0.016, boxbraids: 0.02 };
+var OORUIT = { bob: 0.035, lang: 0.02, vlecht: 0.016, boxbraids: 0.02 };
 function oorUit(H, k, av) { var h = av.hair || 'eigen', m = k.g !== 'v' ? 0 : h === 'eigen' ? (k.donker ? 0.013 : 0) : OORUIT[h] ? OORUIT[h] + (k.donker ? 0.009 : 0) : 0; if (m && av.sieraad === 'oorstekers') m += 0.006; return 1 + m / k.kop.oor.lel[0]; }
 function weg(l) { (l || []).forEach(function (m) { if (m.parent) m.parent.remove(m); m.material.dispose(); }); }
 /* alles aandoen wat bij dit uiterlijk hoort; teken(wit) geeft het SwingLab-teken als canvas */
@@ -1128,5 +1127,5 @@ K.kleed = function (H, av, sc, teken) {
   (H.cat.hairMesh || []).concat(H.extraMeshes || []).forEach(function (o) { o.castShadow = !hoedje; });
 };
 K.zool = function (H, a, b) { if (H.los && H.los.zool) H.los.zool.l.forEach(function (m) { m.material.color.set(m.userData.zool === 'zool' ? a : b); }); };
-K._ = { rand: rand, Vorm: Vorm, snijd: snijd, velGeo: velGeo, omArm: omArm, langs: langs, breed: breed, kl: kl, v3: v3, klem: klem, trap: trap, huidBij: huidBij };
+K._ = { rand: rand, Vorm: Vorm, snijd: snijd, velGeo: velGeo, omArm: omArm, langs: langs, breed: breed, kl: kl, v3: v3, klem: klem, trap: trap, huidBij: huidBij, ruis: ruisKaart };
 })();

@@ -2819,7 +2819,8 @@ function paintDecals(H3, av, shirtCol, druk) {
     d.tex.needsUpdate = true; d.mesh.visible = true;
   });
 }
-var HAIR_EXTRA = { m: { kort: 'short03', buzz: 'buzz', afro: 'afro01', hanenkam: 'mohawk', cornrows: 'cornrows' }, v: { bob: 'bob01', lang: 'long01', vlecht: 'braid01', boxbraids: 'box_braids', afro: 'afro01' } };
+/* versie 234: de meeste kapsels groeien nu op het hoofd zelf (kapsel3d.js); enkel deze komen nog uit een bestand */
+var HAIR_EXTRA = { m: {}, v: { lang: 'long01', vlecht: 'braid01' } };
 var BEARD_EXTRA = { sik: 'goatee', kort: 'short_beard', vol: 'full_beard' };
 var EXTRA_GLB = {};
 function extraGLB(file) {
@@ -2837,7 +2838,7 @@ function extraGLB(file) {
 function syncHairExtras(H3, av) {
   var g = PLAYERS3D[H3.modelId].g, hs = HAIR_EXTRA[g] && HAIR_EXTRA[g][av.hair], bd = g === 'm' && BEARD_EXTRA[av.beard];
   var files = []; if (hs) files.push('haar-' + g + '-' + hs + '.glb'); if (bd) files.push('baard-m-' + bd + '.glb');
-  var key = files.join('|') + '|' + av.hairCol;
+  var eigenMaak = H3.kl && SwingKapsel.heeft(g, av.hair) ? av.hair : hs && SwingKapsel.ONDER[av.hair] && H3.kl ? 'onder' : '', key = files.join('|') + '|' + eigenMaak + '|' + av.hairCol;
   H3.cat.hairMesh.forEach(function (o) { o.visible = av.hair === 'eigen'; });
   if (H3.extraKey === key) return;
   var all = files.map(extraGLB);
@@ -2846,6 +2847,9 @@ function syncHairExtras(H3, av) {
   H3.extraMeshes = []; H3.extraKey = key;
   var bones = {}, parent = null; H3.model.traverse(function (o) { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh && !parent) parent = o.parent; });
   var hc = AVC.hairCol[av.hairCol] || '#5a3a22';
+  if (eigenMaak && H3.B.head) try {
+    SwingKapsel.maak(H3.kl, eigenMaak, !STUDIO).forEach(function (q) { var mat = q[1](), m = new THREE.Mesh(q[0], mat); mat.color.set(hc); m.matrixAutoUpdate = false; m.matrix.copy(H3.kl.inv.Head); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.userData.rust = new THREE.Matrix4(); m.userData.baard = false; H3.B.head.add(m); H3.extraMeshes.push(m); });
+  } catch (e) { if (window.console) console.warn('SwingLab kapsel', av.hair, e); }
   all.forEach(function (e) {
     if (!e.ready) return;
     e.scene.traverse(function (o) {
@@ -2858,7 +2862,8 @@ function syncHairExtras(H3, av) {
       var m = new THREE.SkinnedMesh(o.geometry, mat); m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale);
       m.bind(sk, o.bindMatrix.clone()); m.frustumCulled = false; m.castShadow = true; m.userData.baard = /beard|goatee/i.test(e.naam || '');
       /* van de maten van dit bestand naar die van het lichaam (nodig om haar onder een hoed weg te laten) */
-      if (H3.kl) bs.forEach(function (b, j) { if (b === H3.B.head) m.userData.rust = H3.kl.inv.Head.clone().invert().multiply(o.skeleton.boneInverses[j]).multiply(o.bindMatrix); });
+      if (H3.kl) bs.forEach(function (b, j) { if (b === H3.B.head) m.userData.rust = H3.kl.inv.Head.clone().invert().multiply(sk.boneInverses[j]).multiply(o.bindMatrix); });
+      if (hs && m.userData.rust) m.geometry = SwingKapsel.pony(H3.kl, hs, o.geometry, m.userData.rust);   /* versie 234: de pony van de vlecht hing voor een oog */
       (parent || H3.model).add(m); H3.extraMeshes.push(m);
     });
   });

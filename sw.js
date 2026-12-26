@@ -1,15 +1,15 @@
 /* SwingLab service worker: werkt offline na het eerste bezoek.
    Verhoog CACHE bij elke nieuwe versie zodat oude bestanden opgeruimd worden. */
-const V = '233';
-const CACHE = 'swinglab-v233';
+const V = '234';
+const CACHE = 'swinglab-v234';
 // De 3D-spelers en kapsels (samen 4 MB, 2 MB onderweg) veranderen bijna nooit: ze worden pas bewaard als je ze nodig hebt, en blijven staan bij een nieuwe versie.
 // Verandert er toch een .glb-bestand, verhoog dan dit nummer.
 const VAST = 'swinglab-3d-2';
 // Hetzelfde voor de foto's van de trofeeën (trofeeen/*.webp, samen 3 MB). Maak je ze opnieuw, verhoog dan dit nummer en de ?3 in trBeeld (index.html).
 const TROF = 'swinglab-trofee-3';
 // En voor de fotootjes in Jouw speler (speler/*.webp, samen 2,5 MB, ze laden pas als je ze ziet).
-const SPEL = 'swinglab-speler-4';
-const ASSETS = ['./', './index.html', './play.html', './tv.html', './privacy.html', './linkworx-kleur.png', './manifest.webmanifest', './letters/archivo.css', './letters/archivo-latin.woff2', './letters/archivo-latin-ext.woff2', './letters/archivo-vietnamese.woff2', './peerjs.min.js', './three.min.js', './three-extra.js', './rackets3d.js', './kleding3d.js', './uitpak3d.js', './racketfoto.html', './trofeeen3d.js', './trofeekijk.js', './trofeeen/licht.webp', './spel.js?v=' + V, './sport-padel.js?v=' + V, './sport-tennis.js?v=' + V, './sport-pickleball.js?v=' + V, './supabase.js', './omweg.js', './591.supabase.js',
+const SPEL = 'swinglab-speler-5';
+const ASSETS = ['./', './index.html', './play.html', './tv.html', './privacy.html', './linkworx-kleur.png', './manifest.webmanifest', './letters/archivo.css', './letters/archivo-latin.woff2', './letters/archivo-latin-ext.woff2', './letters/archivo-vietnamese.woff2', './peerjs.min.js', './three.min.js', './three-extra.js', './rackets3d.js', './kleding3d.js', './kapsel3d.js', './uitpak3d.js', './racketfoto.html', './trofeeen3d.js', './trofeekijk.js', './trofeeen/licht.webp', './spel.js?v=' + V, './sport-padel.js?v=' + V, './sport-tennis.js?v=' + V, './sport-pickleball.js?v=' + V, './supabase.js', './omweg.js', './591.supabase.js',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
 
 // Een nieuwe versie wacht tot de gebruiker in de app op "Activeren" tikt (zie index.html)

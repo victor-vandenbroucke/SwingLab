@@ -2558,7 +2558,7 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 234</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 235</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -5857,7 +5857,7 @@ function rankListHTML(rows) {
 var AV = {
   gender: [['m', 'Man', 0], ['v', 'Vrouw', 0]],
   skin: [['s0', 'Licht', 0, '#f1c9a5'], ['s1', 'Getint', 0, '#e0ac85'], ['s2', 'Midden', 0, '#c68863'], ['s3', 'Bruin', 0, '#8d5a3b'], ['s4', 'Donker', 0, '#5c3a26'], ['s5', 'Bleek', 0, '#f6d7bd']],
-  hair: [['eigen', 'Eigen kapsel', 0], ['kaal', 'Kaal', 0], ['kort', 'Kort', 3000, null, null, 'm'], ['buzz', 'Buzzcut', 3000, null, null, 'm'], ['afro', 'Afro', 6000], ['hanenkam', 'Hanenkam', 15000, null, null, 'm'], ['cornrows', 'Cornrows', 8000], ['krullen', 'Krullen', 0], ['dreads', 'Dreads', 0], ['knot', 'Knot', 0], ['fade', 'Fade', 0, null, null, 'm'], ['kuif', 'Kuif', 0, null, null, 'm'],
+  hair: [['eigen', 'Sportief', 0], ['kaal', 'Kaal', 0], ['kort', 'Kort', 3000, null, null, 'm'], ['buzz', 'Buzzcut', 3000, null, null, 'm'], ['afro', 'Afro', 6000], ['hanenkam', 'Hanenkam', 15000, null, null, 'm'], ['cornrows', 'Cornrows', 8000], ['krullen', 'Krullen', 0], ['dreads', 'Dreads', 0], ['knot', 'Knot', 0], ['fade', 'Fade', 0, null, null, 'm'], ['kuif', 'Kuif', 0, null, null, 'm'],
     ['bob', 'Bob', 3000, null, null, 'v'], ['lang', 'Lang', 5000, null, null, 'v'], ['vlecht', 'Vlecht', 6000, null, null, 'v'], ['boxbraids', 'Box braids', 12000, null, null, 'v'], ['knotjes', 'Twee knotjes', 0, null, null, 'v'], ['puf', 'Afropuf', 0, null, null, 'v']],
   beard: [['geen', 'Geen', 0], ['sik', 'Sik', 4000], ['kort', 'Korte baard', 6000], ['vol', 'Volle baard', 9000]],
   hairCol: [['zwart', 'Zwart', 0, '#1d1a17'], ['bruin', 'Bruin', 0, '#5a3a22'], ['blond', 'Blond', 0, '#d8b25a'], ['rood', 'Rood', 0, '#a8452a'], ['grijs', 'Grijs', 0, '#9a9a9a'], ['blauw', 'Blauw', 12000, '#2f7bff'], ['roze', 'Roze', 12000, '#ff5aa8']],
@@ -8810,7 +8810,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 234, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 235, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

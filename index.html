@@ -1670,9 +1670,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
 .spl-knop{position:absolute;bottom:10px;z-index:4;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 15px 0 12px;border-radius:99px;background:rgba(255,255,255,.88);color:#151b25;font-size:14px;font-weight:700;box-shadow:0 5px 14px -6px rgba(10,20,40,.5)}
 .spl-knop[hidden]{display:none}
 .spl-knop .li{width:19px;height:19px}
-.spl-terug{left:10px}.spl-dobbel{right:10px}
-.spl-dobbel.rol .li{animation:splRol .55s cubic-bezier(.3,1.3,.5,1)}
-@keyframes splRol{from{transform:rotate(-200deg) scale(.7)}}
+.spl-terug{left:10px}
 .spl-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;flex:none;margin:0 0 8px}
 .spl-tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 7px;border-radius:16px;color:var(--ink2);font-size:13px;font-weight:600}
 .spl-tabs .li{width:24px;height:24px}
@@ -1754,7 +1752,7 @@ button.bd-tr.leeg>b{color:var(--ink);font-weight:700}
   .spl img.spl-kleed{background:linear-gradient(#7c8aa3,#56637c)}
   .spl-bar{background:#05080d;box-shadow:0 14px 30px -8px rgba(0,0,0,.85)}
 }
-@media (prefers-reduced-motion:reduce){.spl-bar,.spl-dobbel.rol .li{animation:none}.spl button>em{transition:none}}
+@media (prefers-reduced-motion:reduce){.spl-bar{animation:none}.spl button>em{transition:none}}
 
 /* =================== VERSIE 145: MELDINGEN =================== */
 .meld[hidden]{display:none}
@@ -2558,7 +2556,7 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 235</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 236</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -3018,8 +3016,7 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
     <div class="av-top"><h2 id="avTitle">Jouw speler</h2><span class="coinchip av-coins" aria-label="punten"><i></i><b id="avCoins">0</b></span><button type="button" class="donebtn" id="avX">Klaar</button></div>
     <div class="seg avpart" role="group" aria-label="Wat pas je aan" id="avPart"><button type="button" data-part="karakter">Karakter</button><button type="button" data-part="racket">Racket</button></div>
     <div class="avstage"><iframe id="avFrame" title="Jouw speler in 3D" loading="lazy"></iframe><div class="avrk" id="avRkPrev" hidden></div><span class="avhint" id="avHint">Sleep om te draaien</span>
-      <button type="button" class="spl-knop spl-terug" id="splTerug" hidden><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 4 9.500l4.500 4.500M4.500 9.500H14a5.500 5.500 0 0 1 0 11h-3"/></svg>Terug</button>
-      <button type="button" class="spl-knop spl-dobbel" id="splDobbel"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.500"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" stroke-width="2.400"/></svg>Verras me</button></div>
+      <button type="button" class="spl-knop spl-terug" id="splTerug" hidden><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 4 9.500l4.500 4.500M4.500 9.500H14a5.500 5.500 0 0 1 0 11h-3"/></svg>Terug</button></div>
     <div class="spl-tabs" role="group" aria-label="Onderdeel" id="avTabs"></div>
     <div class="spl-sub" role="group" aria-label="Keuze" id="avSub" hidden></div>
     <div class="spl" id="avItems"></div>
@@ -6511,15 +6508,6 @@ function splKoop() {
   data.settings.points -= x.prijs; data.settings.owned.push(x.key); klaar();
 }
 function splTerug() { if (!SPL.terug.length || SPL.bezig) return; SPL.pas = null; data.settings.avatar = JSON.parse(SPL.terug.pop()); lookChanged(); }
-/* Verras me: een willekeurige look uit wat al van jou is. Wie je bent en je huid blijven zoals ze zijn */
-function splDobbel() {
-  if (SPL.bezig) return; SPL.pas = null; splOnthoud();
-  var av = myAv(), rk = SPL.part === 'racket', oud = JSON.stringify(av), n = 0;
-  var cats = rk ? ['rk:shape', 'rk:frame', 'rk:face', 'rk:print', 'rk:grip', 'rk:wrap'].concat(data.settings.sport === 'tennis' ? ['rk:strings'] : []) : ['hair', 'hairCol', 'shirt', 'shorts', 'shoes', 'sokken', 'extra', 'bril', 'sieraad', 'pols'].concat(av.gender === 'm' ? ['beard'] : []);
-  do { cats.forEach(function (c) { var l = splLijst(c).filter(function (it) { return splItem(c, it[0]).own; }); splZet(av, c, l[Math.floor(Math.random() * l.length)][0]); }); } while (JSON.stringify(av) === oud && ++n < 8);
-  lookChanged(); if (!rk) sendFocus('body');
-  var d = $('splDobbel'); d.classList.remove('rol'); void d.offsetWidth; d.classList.add('rol');
-}
 function splBind() {
   $('avPart').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; SPL.part = b.getAttribute('data-part'); SPL.pas = null; renderAvatarSheet(); });
   $('avTabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; SPL.tab[SPL.part] = b.getAttribute('data-tab'); SPL.pas = null; renderAvatarSheet(); });
@@ -6527,7 +6515,6 @@ function splBind() {
   $('avItems').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) splKies(b.getAttribute('data-cat'), b.getAttribute('data-id')); });
   $('splBar').addEventListener('click', function (e) { var b = e.target.closest('[data-bar]'); if (!b || SPL.bezig) return; if (b.getAttribute('data-bar') === 'koop') splKoop(); else { SPL.pas = null; renderAvatarSheet(); } });
   $('splTerug').addEventListener('click', splTerug);
-  $('splDobbel').addEventListener('click', splDobbel);
 }
 
 /* ---------- Accounts (Supabase) ----------
@@ -8810,7 +8797,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 235, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 236, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

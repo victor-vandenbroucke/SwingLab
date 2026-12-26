@@ -11,16 +11,40 @@ function mix(a, b, t) { return a + (b - a) * t; }
 function v3(x, y, z) { return new T.Vector3(x, y, z); }
 function toeval(z) { return function () { z = z + 0x6D2B79F5 | 0; var t = Math.imul(z ^ z >>> 15, 1 | z); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
+/* ---------- het oor: de echte omtrek, van opzij gezien (versie 236) ---------- */
+/* De huid rond het oor geeft een vlakke wang (vlak); wat er minstens 2,5 mm uitsteekt is oor. Alles ten opzichte van het punt dat het verst uitsteekt: z naar voor, y omhoog */
+function oorMaat(c) {
+  var E = c.oor.uit, Q = [], M = [], i, j, q, C = [0.010, -0.014], NR = 36, R = [], oor = [], K;
+  function rho(z, y) { return Math.hypot((z - C[0]) / 0.019, (y - C[1]) / 0.030); }
+  function rij(z, y) { z *= 25; y *= 25; return [1, z, y, z * z, z * y, y * y]; }
+  c.p.forEach(function (p) { var z = p[2] - E[2], y = p[1] - E[1], x = Math.abs(p[0]); if (Math.abs(z - 0.01) < 0.06 && y > -0.05 && y < 0.06 && x > 0.045) Q.push([z, y, x]); });
+  for (i = 0; i < 6; i++) M.push([0, 0, 0, 0, 0, 0, 0]);
+  Q.forEach(function (p) { var r = rho(p[0], p[1]); if (r < 1.3 || r > 2.5) return; var b = rij(p[0], p[1]); for (i = 0; i < 6; i++) { for (j = 0; j < 6; j++) M[i][j] += b[i] * b[j]; M[i][6] += b[i] * p[2]; } });
+  for (i = 0; i < 6; i++) { q = i; for (j = i + 1; j < 6; j++) if (Math.abs(M[j][i]) > Math.abs(M[q][i])) q = j; K = M[i]; M[i] = M[q]; M[q] = K; for (j = 0; j < 6; j++) if (j !== i) { var d = M[j][i] / (M[i][i] || 1e-9); for (q = i; q < 7; q++) M[j][q] -= d * M[i][q]; } }
+  function vlak(z, y) { var b = rij(z, y), s = 0; for (var n = 0; n < 6; n++) s += b[n] * M[n][6] / (M[n][n] || 1e-9); return s; }
+  Q.forEach(function (p) { if (rho(p[0], p[1]) < 1.6 && p[2] - vlak(p[0], p[1]) > 0.0025) oor.push(p); });
+  /* omtrek: per richting het verste punt van het oor */
+  for (i = 0; i < NR; i++) { var h = i / NR * 2 * PI, ver = 0; oor.forEach(function (p) { var z = p[0] - C[0], y = p[1] - C[1], a = Math.atan2(y, z) - h; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); if (a < 0.2) ver = Math.max(ver, Math.hypot(z, y) * Math.cos(a)); }); R.push(ver); }
+  for (i = 0; i < NR; i++) if (!R[i]) { for (j = 1; j < NR / 2; j++) { var l = R[(i + NR - j) % NR], r = R[(i + j) % NR]; if (l || r) { R[i] = l && r ? (l + r) / 2 : l || r; break; } } if (!R[i]) R[i] = 0.02; }
+  R = R.map(function (x, n) { return (R[(n + NR - 1) % NR] + 2 * x + R[(n + 1) % NR]) / 4; });
+  var L = R.map(function (r, n) { var a = n / NR * 2 * PI; return [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r]; }), O = { L: L, C: C, vlak: vlak, zb: 9, zf: -9, top: -9, topz: 0 };
+  L.forEach(function (p) { O.zb = Math.min(O.zb, p[0]); O.zf = Math.max(O.zf, p[0]); if (p[1] > O.top) { O.top = p[1]; O.topz = p[0]; } });
+  O.binnen = function (z, y, m) { var a = Math.atan2(y - C[1], z - C[0]) / (2 * PI) * NR; a = (a + NR) % NR; var n = Math.floor(a), f = a - n; return Math.hypot(z - C[0], y - C[1]) < mix(R[n % NR], R[(n + 1) % NR], f) + (m || 0); };
+  /* de bovenrand van het oor op plaats z */
+  O.boven = function (z) { var y = -9; for (var n = 0; n < NR; n++) { var a = L[n], b = L[(n + 1) % NR]; if ((a[0] - z) * (b[0] - z) <= 0 && a[0] !== b[0]) y = Math.max(y, mix(a[1], b[1], (z - a[0]) / (b[0] - a[0]))); } return y; };
+  return O;
+}
+
 /* ---------- de schedel: hoe ver is de huid in elke richting, zonder de oren ---------- */
 var NA = 72, NE = 36;
 function schedel(k) {
   if (k.schil) return k.schil;
-  var c = k.kop, E = c.oor.uit, bov = [0, c.oy, 0], zv = -9, za = 9, b0 = 0, i, j, q; c.schedel.forEach(function (p) { if (p[1] < c.oy + 0.06) { zv = Math.max(zv, p[2]); za = Math.min(za, p[2]); } });
-  c.p.forEach(function (p) { if (Math.abs(p[1] - c.oy - 0.037) < 0.008 && Math.abs(p[2] - E[2]) < 0.025) b0 = Math.max(b0, Math.abs(p[0])); });
-  /* bovenkant van het oor: het hoogste punt dat nog buiten de schedel steekt */
-  c.p.forEach(function (p) { if (p[1] > bov[1] && p[1] < c.oy + 0.03 && Math.abs(p[2] - E[2]) < 0.032 && Math.abs(p[0]) > b0 + 0.0035) bov = p; });
-  var m = v3(0, c.oy + 0.02, (zv + za) / 2), R = new Float32Array(NA * (NE + 1)), P = [];
-  c.p.forEach(function (p) { if (Math.abs(p[2] - E[2]) < 0.036 && p[1] < bov[1] + 0.003 && p[1] > c.oor.lel[1] - 0.004 && Math.abs(p[0]) > b0 + 0.0005) return; var x = p[0] - m.x, y = p[1] - m.y, z = p[2] - m.z, r = Math.hypot(x, y, z) || 1; if (r < 0.05) return; P.push(x / r, y / r, z / r, r); });
+  var c = k.kop, E = c.oor.uit, oor = oorMaat(c), zv = -9, za = 9, i, j, q; c.schedel.forEach(function (p) { if (p[1] < c.oy + 0.06) { zv = Math.max(zv, p[2]); za = Math.min(za, p[2]); } });
+  var m = v3(0, c.oy + 0.02, (zv + za) / 2), R = new Float32Array(NA * (NE + 1)), P = [], bov = [E[0], E[1] + oor.top, E[2] + oor.topz];
+  function punt(X, Y, Z) { var x = X - m.x, y = Y - m.y, z = Z - m.z, r = Math.hypot(x, y, z) || 1; if (r > 0.05) P.push(x / r, y / r, z / r, r); }
+  /* het oor zelf telt niet mee: daar komt de vlakke huid eronder */
+  c.p.forEach(function (p) { if (Math.abs(p[0]) > 0.045 && oor.binnen(p[2] - E[2], p[1] - E[1], 0.002)) return; punt(p[0], p[1], p[2]); });
+  for (i = -0.02; i < 0.045; i += 0.005) for (j = -0.05; j < 0.03; j += 0.005) if (oor.binnen(i, j, 0.002)) { q = oor.vlak(i, j); punt(q, E[1] + j, E[2] + i); punt(-q, E[1] + j, E[2] + i); }
   for (j = 0; j <= NE; j++) for (i = 0; i < NA; i++) {
     var a = i / NA * 2 * PI, e = j / NE * PI - PI / 2, dx = Math.sin(a) * Math.cos(e), dy = Math.sin(e), dz = Math.cos(a) * Math.cos(e), s = 0.0028, w = 0, som = 0;
     for (var n = 0; n < 5 && w < 0.4; n++, s *= 3) { w = som = 0; for (q = 0; q < P.length; q += 4) { var t = 1 - (P[q] * dx + P[q + 1] * dy + P[q + 2] * dz); if (t < s * 5) { t = Math.exp(-t / s); w += t; som += t * P[q + 3]; } } }
@@ -29,7 +53,7 @@ function schedel(k) {
   }
   /* een keer glad strijken, maar nooit onder de huid */
   var R1 = R.slice(); for (j = 1; j < NE; j++) for (i = 0; i < NA; i++) { var l = (i + NA - 1) % NA, r1 = (i + 1) % NA; R[j * NA + i] = Math.max(R1[j * NA + i], (R1[j * NA + i] * 2 + R1[j * NA + l] + R1[j * NA + r1] + R1[(j - 1) * NA + i] + R1[(j + 1) * NA + i]) / 6); }
-  var S = k.schil = { m: m, oy: c.oy, top: c.top, hoog: c.top - c.oy, E: E, bov: bov, lel: c.oor.lel, aE: Math.atan2(E[0], E[2] - m.z), v: k.g === 'v', zv: zv, za: za };
+  var S = k.schil = { m: m, oy: c.oy, top: c.top, hoog: c.top - c.oy, E: E, bov: bov, lel: c.oor.lel, aE: Math.atan2(E[0], E[2] - m.z), oor: oor, v: k.g === 'v', zv: zv, za: za };
   S.r = function (a, e) { a = a / (2 * PI); a = (a - Math.floor(a)) * NA; e = klem((e + PI / 2) / PI, 0, 1) * NE; var i0 = Math.floor(a), j0 = Math.min(NE - 1, Math.floor(e)), f = a - i0, g = e - j0, i1 = (i0 + 1) % NA; i0 %= NA; return mix(mix(R[j0 * NA + i0], R[j0 * NA + i1], f), mix(R[(j0 + 1) * NA + i0], R[(j0 + 1) * NA + i1], f), g); };
   S.d = function (a, e) { return v3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); };
   S.op = function (a, e, dik) { return S.d(a, e).multiplyScalar(S.r(a, e) + (dik || 0)).add(m); };
@@ -37,9 +61,20 @@ function schedel(k) {
   /* richting loodrecht op de schedel */
   S.n = function (a, e) { var h = 0.06; if (e > 1.45) return v3(0, 1, 0); var u = S.op(a + h, e).sub(S.op(a - h, e)), w = S.op(a, Math.min(e + h, 1.5)).sub(S.op(a, e - h)); return w.cross(u).negate().normalize(); };
   /* de haarlijn: hoogte per richting (0 = voorhoofd, pi = nek), rond het oor heen */
-  var H = S.hoog, vr = S.v, L = [[0, c.oy + H * 0.63], [0.3, c.oy + H * 0.64], [0.66, c.oy + H * (vr ? 0.60 : 0.655)], [S.aE - 0.62, c.oy + H * (vr ? 0.36 : 0.40)], [S.aE - 0.42, c.oy + H * 0.10], [S.aE - 0.32, c.oy - (vr ? 0.004 : 0.018)], [S.aE - 0.2, c.oy - (vr ? 0.008 : 0.022)], [S.aE - 0.1, bov[1] + 0.001], [S.aE + 0.14, bov[1] + 0.003], [S.aE + 0.34, c.oy - 0.018], [S.aE + 0.62, c.oy - 0.058], [PI + 0.01, c.oy - 0.074]];
-  S.lijn = function (a) { a = Math.abs(a); if (a > PI) a = 2 * PI - a; for (var i = 1; i < L.length; i++) if (a <= L[i][0]) return mix(L[i - 1][1], L[i][1], trap(0, 1, (a - L[i - 1][0]) / (L[i][0] - L[i - 1][0]))); return L[L.length - 1][1]; };
+  var H = S.hoog, vr = S.v, xs = oor.vlak(0.008, 0.008), sb = E[1] + oor.boven(oor.zf - 0.0015) - (vr ? 0.003 : 0.013);   /* onderkant van de bakkebaard */
+  function hoekZ(z) { return Math.atan2(xs, E[2] + z - m.z); }   /* richting van een plaats naast het oor */
+  var aF = S.aF = hoekZ(oor.zf + 0.0005), aB = S.aB = hoekZ(oor.zb + 0.0015), L = [[0, c.oy + H * 0.63], [0.3, c.oy + H * 0.64], [0.66, c.oy + H * (vr ? 0.60 : 0.655)], [aF - 0.36, c.oy + H * (vr ? 0.36 : 0.40)], [aF - 0.2, c.oy + H * 0.10], [aF - 0.11, sb], [aF, sb]];
+  /* rond het oor: tegen de bovenrand, achteraan net onder de rand, en dan meteen naar beneden tot bij de oorlel */
+  for (i = 1; i < 14; i++) { var zo = mix(oor.zf + 0.0005, oor.zb + 0.0015, i / 14); L.push([hoekZ(zo), Math.max(i < 3 ? sb : -9, E[1] + oor.boven(zo) + mix(0.0012, -0.0015, i / 14))]); }
+  L.push([aB, E[1] + oor.boven(oor.zb + 0.0015) - 0.002], [aB + 0.035, c.oy - (vr ? 0.034 : 0.042)], [aB + 0.32, c.oy - (vr ? 0.052 : 0.058)], [PI + 0.01, c.oy - 0.074]);
+  S.lijn = function (a) { a = Math.abs(a); if (a > PI) a = 2 * PI - a; for (var i = 1; i < L.length; i++) if (a <= L[i][0]) { var t = (a - L[i - 1][0]) / (L[i][0] - L[i - 1][0] || 1); return mix(L[i - 1][1], L[i][1], a > aF && a < aB ? t : trap(0, 1, t)); } return L[L.length - 1][1]; };
   S.eLijn = function (a, op) { var y = S.lijn(a) + (op || 0), lo = -1.2, hi = 1.5; for (var i = 0; i < 18; i++) { var e = (lo + hi) / 2; if (S.op(a, e).y < y) lo = e; else hi = e; } return (lo + hi) / 2; };
+  /* hoe dik het laagje onder Sportief is (STIJL.onder): alleen rond het oor */
+  S.onderDik = function (a, y) { a = Math.abs(a); var y0 = E[1] + oor.top; return mix(vr ? 0.0018 : 0.0024, 0.0006, Math.max(trap(y0 - 0.004, y0 + 0.02, y), trap(aB + 0.3, aB + 0.6, a), trap(aF - 0.2, aF - 0.35, a))); };
+  /* nu richtingen rond het hoofd, dichter bij elkaar waar de haarlijn rond het oor draait */
+  S.rond = function (nu) { var n = nu / 2, som = [0], M = 720, i, U = [], j = 0; function w(a) { return 1 + 1.6 * trap(aF - 0.3, aF - 0.05, a) * trap(aB + 0.3, aB + 0.08, a) + 3 * Math.exp(-Math.pow((a - aB - 0.01) / 0.05, 2)) + 1.5 * Math.exp(-Math.pow((a - aF) / 0.05, 2)); } for (i = 0; i < M; i++) som.push(som[i] + w((i + 0.5) / M * PI)); for (i = 0; i <= n; i++) { var d = som[M] * i / n; while (j < M - 1 && som[j + 1] < d) j++; U.push(klem((j + (d - som[j]) / (som[j + 1] - som[j])) / M, 0, 1) * PI); } for (i = n - 1; i > 0; i--) U.push(2 * PI - U[i]); return U; };
+  /* hoort dit stuk haarlijn bij het oor? daar staat het haar meteen vol, elders loopt het zacht uit */
+  S.bijOor = function (a) { a = Math.abs(a); if (a > PI) a = 2 * PI - a; return trap(aF - 0.06, aF, a) * trap(aB + 0.22, aB + 0.06, a); };
   return S;
 }
 
@@ -84,9 +119,13 @@ function vacht(P, O, nu, nv, lagen, o) {
 }
 /* het haarveld van een hoofd: rooster van de haarlijn tot de kruin. a = richting, e = hoogtehoek, d = afstand tot de haarlijn (m) */
 function veld(S, nu, nv, op) {
-  var F = { nu: nu, nv: nv, P: [], a: [], e: [], d: [], n: [] }, i, j, E0 = [];
-  for (i = 0; i < nu; i++) E0.push(S.eLijn(i / nu * 2 * PI, op));
-  for (j = 0; j < nv; j++) for (i = 0; i < nu; i++) { var a = i / nu * 2 * PI, t = Math.pow(j / (nv - 1), 1.25), e = mix(E0[i], PI / 2, t), r = S.r(a, e); if (a > PI) a -= 2 * PI; F.P.push(S.op(a, e, 0.0015)); F.a.push(a); F.e.push(e); F.d.push((e - E0[i]) * r); F.n.push(S.n(a, e)); }
+  var F = { nu: nu, nv: nv, P: [], a: [], e: [], d: [], n: [], o: [] }, i, j, E0 = [], A = S.rond(nu), H = [], q, x = v3(0, 0, 0), y = v3(0, 0, 0);
+  for (i = 0; i < nu; i++) { E0.push(S.eLijn(A[i], op)); H.push(S.op(A[i], E0[i], 0.0015)); }
+  for (j = 0; j < nv; j++) for (i = 0; i < nu; i++) {
+    var a = A[i], t = Math.pow(j / (nv - 1), 1.25), e = mix(E0[i], PI / 2, t), p = S.op(a, e, 0.0015), d = 9, o = 0; F.P.push(p); F.e.push(e); F.n.push(S.n(a, e)); F.a.push(a > PI ? a - 2 * PI : a);
+    /* echte afstand tot de haarlijn, niet alleen naar beneden: anders is het haar vlak achter het oor meteen dik */
+    for (q = -16; q < 16; q++) { var u = (i + q + nu) % nu, h = H[u], h1 = H[(u + 1) % nu]; x.subVectors(h1, h); y.subVectors(p, h); var f = klem(y.dot(x) / (x.lengthSq() || 1), 0, 1), r = y.addScaledVector(x, -f).length(); if (r < d) { d = r; o = S.bijOor(mix(A[u], u === nu - 1 ? 2 * PI : A[u + 1], f)); } } F.d.push(d); F.o.push(o);
+  }
   return F;
 }
 function lagen(van, tot, n) { var l = [], i; if (LICHT) n = Math.max(3, Math.round(n * 0.6)); for (i = 0; i < n; i++) l.push(mix(van, tot, i / (n - 1))); return l; }
@@ -137,10 +176,10 @@ function naarBuiten(S) { return function (p) { return v3(p.x - S.m.x, (p.y - S.m
 /* glad naar achteren gekamd haar, met lijnen naar een knot. doel(P) = het punt waar het haar van P naartoe loopt */
 function gekamd(S, doel, o) {
   o = o || {}; var F = veld(S, 72, 24, o.op), P = F.P, O = [], i, C = [], n = P.length;
-  for (i = 0; i < n; i++) { var D = doel(P[i]), as = D.clone().sub(S.m).normalize(), r = P[i].clone().sub(S.m), x = v3(1, 0, 0).cross(as).normalize(), y = as.clone().cross(x), w = Math.atan2(r.dot(y), r.dot(x)), dik = 0.0006 + (o.dik || 0.007) * trap(0, 0.034, F.d[i]) + 0.0012 * Math.sin(w * 21) * trap(0.004, 0.03, F.d[i]); O.push(P[i].clone().addScaledVector(F.n[i], dik)); C.push([w, P[i].distanceTo(D)]); }
+  for (i = 0; i < n; i++) { var D = doel(P[i]), as = D.clone().sub(S.m).normalize(), r = P[i].clone().sub(S.m), x = v3(1, 0, 0).cross(as).normalize(), y = as.clone().cross(x), w = Math.atan2(r.dot(y), r.dot(x)), dik = o.dikte ? o.dikte(F, i) : 0.0006 + (o.dik || 0.007) * trap(0, 0.034, F.d[i]) + 0.0012 * Math.sin(w * 21) * trap(0.004, 0.03, F.d[i]); O.push(P[i].clone().addScaledVector(F.n[i], dik)); C.push([w, P[i].distanceTo(D)]); }
   var g = vacht(P, O, F.nu, F.nv, [1], { schaduw: function (i) { return mix(0.72, 1, trap(0, 0.03, F.d[i])); } }), h = g.attributes.aH, cc = g.attributes.color, nr = v3(0, 0, 0);
   /* als lok getekend: lijnen langs de kam richting. Punten op de naad (hoek springt) zijn klein genoeg om niet op te vallen */
-  for (i = 0; i < n; i++) { h.setXYZW(i, C[i][0] / (2 * PI), C[i][1], 0, 0); cc.setXY(i, mix(0.74, 1, trap(0, 0.03, F.d[i])), klem(mix(0.12, 1.02, trap(0, 0.012, F.d[i])), 0, 1)); } return g;
+  for (i = 0; i < n; i++) { h.setXYZW(i, C[i][0] / (2 * PI), C[i][1], 0, 0); cc.setXY(i, mix(0.74, 1, trap(0, 0.03, F.d[i])) * (o.tint || 1), klem(mix(0.12, 1.02, trap(0, 0.012, F.d[i] + 0.012 * F.o[i])), 0, 1) * (o.dicht ? o.dicht(F, i) : 1)); } return g;
 }
 /* een knot: brede lokken die rond een bol draaien */
 function knot(LK, c, as, R, o) {
@@ -153,6 +192,11 @@ function knot(LK, c, as, R, o) {
 
 /* ---------- de kapsels ---------- */
 var STIJL = {
+  /* onder Sportief: vol en tegen het oor aan, hogerop flinterdun (dan vult het enkel de gaatjes), en niets waar het voorhoofd bloot hoort te zijn */
+  onder: function (S) {
+    var D = S.op(PI, S.v ? 0.42 : 0.95, 0.004); function dicht(F, i) { var a = Math.abs(F.a[i]); return Math.max(trap(0.016, 0.028, F.d[i]) * (a < S.aF - 0.2 ? 1 : 0), trap(S.aF - (S.v ? 0.02 : 0.24), S.aF - (S.v ? 0 : 0.14), a)) * Math.max(trap(S.aB + 0.42, S.aB + 0.3, a), trap(0.02, 0.03, F.d[i])); }
+    return [[gekamd(S, function () { return D; }, { dikte: function (F, i) { return S.onderDik(F.a[i], F.P[i].y); }, dicht: dicht, tint: S.v ? 0.62 : 0.6 }), stof('lok', { fr: S.v ? 40 : 64, ruw: S.v ? 0.62 : 0.85, bult: 0.0005 })]];
+  },
   afro: function (S) {
     var F = veld(S, 72, 30, 0), v = S.v, c = S.m.clone().add(v3(0, v ? 0.012 : 0.012, v ? -0.012 : -0.008)), R = v ? [0.142, 0.150, 0.146] : [0.120, 0.127, 0.128], O = F.P.map(function (p, i) {
       var d = p.clone().sub(c).normalize(), r = 1 / Math.hypot(d.x / R[0], d.y / R[1], d.z / R[2]), b = 1 + 0.02 * Math.sin(F.a[i] * 4 + F.e[i] * 3) + 0.018 * Math.sin(F.a[i] * 7 - F.e[i] * 6), uit = c.clone().addScaledVector(d, r * b), q = klem(F.d[i] / (v ? 0.062 : 0.052), 0, 1); q = Math.sqrt(1 - (1 - q) * (1 - q)); return p.clone().lerp(uit, 0.03 + 0.97 * q); });
@@ -273,11 +317,11 @@ var STIJL = {
 function stof(soort, o) { return function () { return KAP.stof(soort, o); }; }
 function stoppels(S, dik, vol) {
   var F = veld(S, 64, 24, 0.001), O = F.P.map(function (p, i) { return p.clone().addScaledVector(F.n[i], dik); });
-  return [[vacht(F.P, O, F.nu, F.nv, lagen(0.02, 1, 5), { dicht: function (i) { return vol * mix(0.62, 1.02, trap(0, 0.022, F.d[i])); } }), stof('vacht', { fr: 760, dr: [0.16, 0.5], ruw: 0.95, bult: 0.0006 })]];
+  return [[vacht(F.P, O, F.nu, F.nv, lagen(0.02, 1, 5), { dicht: function (i) { return vol * mix(0.62, 1.02, trap(0, 0.022, F.d[i] + 0.022 * F.o[i])); } }), stof('vacht', { fr: 760, dr: [0.16, 0.5], ruw: 0.95, bult: 0.0006 })]];
 }
 KAP.LIJST = { m: ['kort', 'afro', 'buzz', 'hanenkam', 'cornrows', 'fade', 'krullen', 'kuif', 'dreads', 'knot'], v: ['bob', 'afro', 'cornrows', 'krullen', 'dreads', 'knot', 'knotjes', 'puf', 'boxbraids'] };
-/* onder deze kapsels uit een bestand zag je de blote hoofdhuid: daar komen stoppels onder */
-KAP.ONDER = {};
+/* onder deze kapsels uit een bestand komt een dun laagje eigen haar (STIJL.onder), enkel bij de lichte modellen: hun haar stopte voor en achter het oor te vroeg */
+KAP.ONDER = { eigen: 1 };
 /* Lang en Vlecht komen uit een bestand. Bij de vlecht hing de pony voor een oog: die gaat nu opzij. rust = van de maten van het bestand naar die van het lichaam */
 KAP.pony = function (k, naam, geo, rust) {
   T = window.THREE; if (naam !== 'braid01' && naam !== 'long01') return geo; k.pony = k.pony || {}; if (k.pony[naam]) return k.pony[naam];
@@ -292,9 +336,15 @@ KAP.pony = function (k, naam, geo, rust) {
   }
   g.setAttribute('position', a); g.userData.gedeeld = true; return (k.pony[naam] = g);
 };
+/* het eigen haar van het model (Sportief) net boven dat laagje houden. Eén keer per model */
+KAP.til = function (k, geo, rust) {
+  if (geo.userData.getild) return; geo.userData.getild = true; T = window.THREE; var S = schedel(k), P = geo.attributes.position, a = new T.BufferAttribute(new Float32Array(P.count * 3), 3), t = rust.clone().invert(), v = v3(0, 0, 0), i;
+  for (i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); var o = v.clone(); v.applyMatrix4(rust); var q = S.hoek(v), r = S.r(q[0], q[1]) + 0.0024 + S.onderDik(q[0], v.y); if (v.y > S.oy - 0.07 && q[2] < r) o.copy(S.d(q[0], q[1]).multiplyScalar(r).add(S.m)).applyMatrix4(t); a.setXYZ(i, o.x, o.y, o.z); }
+  geo.setAttribute('position', a);
+};
 KAP.heeft = function (g, id) { return (KAP.LIJST[g] || []).indexOf(id) >= 0; };
 KAP.maak = function (k, id, licht) {
-  T = window.THREE; k.kapsel = k.kapsel || {}; var s = id + (licht ? '-' : ''); if (!k.kapsel[s]) { var S = schedel(k); LICHT = !!licht; try { k.kapsel[s] = id === 'onder' ? stoppels(S, 0.0022, 1) : STIJL[id](S); } finally { LICHT = false; } } return k.kapsel[s];
+  T = window.THREE; k.kapsel = k.kapsel || {}; var s = id + (licht ? '-' : ''); if (!k.kapsel[s]) { var S = schedel(k); LICHT = !!licht; try { k.kapsel[s] = STIJL[id](S); } finally { LICHT = false; } } return k.kapsel[s];
 };
 KAP._ = { schedel: schedel, STIJL: STIJL };
 })();

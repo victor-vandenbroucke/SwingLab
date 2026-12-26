@@ -213,7 +213,7 @@ body.match .hud-top{display:none!important}
 #laad p,#geen3d p{font-size:2.4vh;color:rgba(255,255,255,.75);margin:0 0 4vh}
 /* versie 205: een laadbalk met het percentage ernaast, overal dezelfde (vraag van Victor) */
 .lb{display:grid;grid-template-columns:minmax(0,1fr) 2.7em;align-items:center;gap:.6em;text-align:left;font-variant-numeric:tabular-nums}
-.lb span{display:block;height:.5em;min-height:6px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,currentColor 18%,transparent)}
+.lb span{display:block;height:.5em;min-height:6px;border-radius:99px;overflow:hidden;background:rgba(128,128,128,.28);background:color-mix(in srgb,currentColor 18%,transparent)}
 .lb i{display:block;height:100%;border-radius:99px;background:var(--lime);transform:translateX(-100%)}   /* versie 214: geen eigen beweging, anders loopt de balk achter op het getal zodra de gsm het druk heeft */
 .lb b{font-weight:700;text-align:right}
 #laad .lb{width:54vh;max-width:80vw;font-size:2.4vh}
@@ -260,6 +260,8 @@ body.match .hud-top{display:none!important}
   #pair .codebox{order:-1}
 }
 </style>
+<script>/* versie 238: een oudere Safari kent de gemengde kleuren niet, oud.js rekent ze om */
+if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blue)')))document.write('<script src="oud.js"><\/script>')</script>
 </head>
 <body>
 <canvas id="cv" aria-hidden="true"></canvas>
@@ -357,7 +359,7 @@ body.match .hud-top{display:none!important}
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '237';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '238';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek);
 function $(id) { return document.getElementById(id); }

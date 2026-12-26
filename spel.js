@@ -179,7 +179,7 @@ resize();
 var camTarget = { y: -12, z: 7 };
 function camFor(P) { var k = court().L / 20; return { y: -10 * k + (P - 1) * 0.85, z: 4.6 * k }; }
 function setCamera() {
-  var d = curDrill(), P = d.type === 'mix' ? 1 : d.P;
+  var P = oefNu().y + 0.45;
   camTarget = camFor(P);
   CAM = { x: 0, y: camTarget.y, z: camTarget.z };
 }
@@ -302,6 +302,7 @@ function startCountdown() {
   $('vName').textContent = E ? E.venue : '';
   balls = []; parts = [];
   R = { balls: 0, score: 0, streak: 0, perfect: 0, good: 0, miss: 0, outs: 0, best: 0, inc: null, nextLaunch: 0, lastJudge: 0, endAt: 0, pending: 0 };
+  if (!MS) { oefVast = null; R.volg = oefPlan(R, 0); }
   updateHud();
   $('hudDrill').textContent = (env() ? env().city + '\n' : '') + SPORTNAME() + ', ' + curDrill().name.toLowerCase() + playerLine();
   $('hudSpeed').textContent = ''; $('hudSpeedLbl').textContent = '';
@@ -344,54 +345,115 @@ function dist2(a, b) { return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - 
 
 /* Bouwt de baan van een inkomende bal als een reeks punten (lancering, stuits, wand, raakpunt).
    Tussen twee punten vliegt de bal in een rechte lijn over de grond en een paraboolboog in de hoogte. */
-function makeIncoming(dr, side, now) {
-  var c = court(), L = c.L, nY = L / 2, hw = c.Wd / 2, lf = LF[S.level] || 1, fh = sideFor('fh');
-  var rx = (Math.random() * 2 - 1) * hw * 0.4, P = dr.P, cx = 1.2 * side, anySide = false, fo = feedOrigin();
-  if (dr.type === 'serveown') {
-    /* je eigen opslag: afwisselend van rechts en van links, met de bal opgegooid (tennis) of gestuit (padel, pickleball) */
-    var sxs = ((R && R.balls) % 2 === 0 ? 1 : -1) * Math.min(hw, 4.115) * 0.4, wps;
-    side = fh; anySide = true; cx = sxs + 0.25 * fh;
-    if (S.sport === 'tennis') wps = [{ p: [sxs, P, 1.2], kind: '', t: 0 }, { p: [cx, P + 0.2, 2.6], kind: '', t: 1.05 * lf }];
-    else wps = [{ p: [sxs, P + 0.2, 1.0], kind: '', t: 0 }, { p: [sxs + 0.1 * fh, P + 0.3, 0], kind: 'ground', t: 0.22 }, { p: [cx, P + 0.4, 0.75], kind: '', t: 0.22 + 0.5 * lf }];
-    for (var i = 0; i < wps.length - 1; i++) { var T = wps[i + 1].t - wps[i].t; wps[i].vz = (wps[i + 1].p[2] - wps[i].p[2] + G / 2 * T * T) / T; }
-    var Ts = wps[wps.length - 1].t;
-    return { kind: 'in', dr: dr, side: side, anySide: anySide, t0: now, Tf: Ts, wps: wps, evIdx: 1, fromTrainer: !!fo, c: wps[wps.length - 1].p.slice(), tContact: now + Ts * 1000, judged: false, wrong: false, cand: null };
+function makeIncoming(pl, now) {
+  var dr = pl.dr, side = pl.side, c = court(), L = c.L, nY = L / 2, hw = c.Wd / 2, lf = LF[S.level] || 1, fo = feedOrigin(), q = slagPlek(pl.slag), los = function (m) { return (Math.random() * 2 - 1) * m; };
+  /* waar je de bal raakt: op armlengte van waar je speler al staat. Elke bal een klein beetje anders, zoals bij een echte trainer */
+  var doel = [pl.x + side * Math.abs(q[0]) + los(0.13), pl.y + q[1] + los(0.08), slagHoogte(pl.slag)];
+  function klaar(o) {
+    o.kind = 'in'; o.dr = dr; o.side = side; o.anySide = dr.type === 'serveown' || dr.type === 'overhead'; o.t0 = now; o.evIdx = 1; o.fromTrainer = !!fo; o.tContact = now + o.Tf * 1000; o.judged = o.wrong = false; o.cand = null;
+    o.plan = pl; o.slag = pl.slag; o.sta = [o.c[0] - side * Math.abs(q[0]), o.c[1] - q[1]]; return o;
   }
-  /* versie 119: de trainer speelt een echte bal. We zoeken de aanspeelbal die op jouw plek het mooist te raken is */
-  var van = dr.type === 'overhead' ? [rx, L - 2, 0.8] : dr.type === 'serve' ? [rx * 0.3 + (Math.random() < 0.5 ? -1.5 : 1.5), L + 0.3, 2.7] : dr.type === 'dink' ? [rx * 0.6, nY + 2.0, 0.6] : [rx, L - 1.5, 1.0];
+  if (dr.type === 'serveown') {
+    /* je eigen opslag: de bal gaat uit je vrije hand omhoog (tennis) of je laat hem stuiten (padel, pickleball) */
+    var van0 = opslagHand(pl.x, pl.y), wps; doel[0] = pl.x + side * Math.abs(q[0]); doel[1] = pl.y + q[1];
+    if (S.sport === 'tennis') wps = [{ p: van0, kind: '', t: 0 }, { p: [doel[0], doel[1], 2.55], kind: '', t: 1.05 * lf }];
+    else wps = [{ p: van0, kind: '', t: 0 }, { p: [van0[0] + (doel[0] - van0[0]) * 0.4, van0[1] + (doel[1] - van0[1]) * 0.4, 0], kind: 'ground', t: 0.313 }, { p: [doel[0], doel[1], 0.8], kind: '', t: 0.313 + 0.45 * lf }];
+    for (var i = 0; i < wps.length - 1; i++) { var T = wps[i + 1].t - wps[i].t; wps[i].vz = (wps[i + 1].p[2] - wps[i].p[2] + G / 2 * T * T) / T; }
+    return klaar({ opgooi: S.sport === 'tennis', Tf: wps[wps.length - 1].t, wps: wps, c: wps[wps.length - 1].p.slice() });
+  }
+  /* versie 240: de trainer speelt een echte bal die precies op die plek uitkomt. Volley en lob gaan rechtstreeks, de andere ballen botsen eerst */
+  var rx = los(hw * 0.3), van = dr.type === 'overhead' ? [rx, L - 2, 0.8] : dr.type === 'serve' ? [-0.8, L + 0.3, 2.6] : dr.type === 'dink' ? [rx * 0.6, nY + 2.0, 0.6] : [rx, L - 1.5, 1.0];
   if (fo) van = fo.slice();
-  var snel = { padel: 54, tennis: 74, pickleball: 44 }[S.sport], T0 = { volley: { v: 0.85, d: [P - 2, P - 3, P - 4.2, P - 5.5], z: 1.2 }, overhead: { lob: 1, d: [P - 0.6, P - 1.1, P - 1.7, P - 2.3], z: 2.4 }, glass: { v: 1, d: [2, 2.8, 3.6, 4.4], z: 1, glas: 1 },
-    serve: { v: fo ? 1 : 1.3, d: [nY - 6.1, nY - 5.4, nY - 4.6], z: 1.1 }, 'short': { v: 0.6, d: [P + 0.7, P + 1.2, P + 1.7], z: 0.7 }, dink: { v: 0.5, d: [P + 0.8, P + 1.2, P + 1.6], z: 0.5 }, ground: { v: 1, d: [P + 2, P + 3, P + 4, P + 5, P + 6], z: 1 } };
-  var o = T0[dr.type] || T0.ground, best = null, bc = 1e9, vp = [-van[0], L - van[1], van[2]];
-  if (dr.type === 'overhead') { side = fh; anySide = true; cx = 0.45 * fh; }
-  if (dr.type === 'short' || dr.type === 'dink') cx *= 0.8;
-  o.d.forEach(function (dy) {
-    dy = clamp(dy, 0.4, nY - 0.5); var az = Math.atan2(-cx - vp[0], L - P - vp[1]) * 180 / Math.PI, ty = L - dy;
-    var sim = spiegel(o.lob ? mikLob(vp, az, ty, 50, 0) : mik(vp, az, ty, snel * o.v / lf, { rpm: dr.type === 'dink' ? 0 : 200, max: 900, vrij: dr.type === 'dink' ? 0.12 : 0.3 })); if (sim.outcome !== 'in') return;
-    var t1 = sim.bounceTimes[0], t2 = sim.bounceTimes[1] || 9, lucht = dr.type === 'volley' || o.lob, tg = sim.wallHits.length ? sim.wallHits[0].t : 9;
-    for (var i = 6; i < sim.pts.length - 1; i++) {
-      var t = i * sim.dt, q = sim.pts[i]; if (lucht ? t > t1 - 0.04 : t > t2 - 0.03) break;
-      if (!lucht && t < t1 + 0.07) continue; if (o.glas && t < tg + 0.05) continue; if (o.lob && sim.pts[i + 1][2] > q[2]) continue;
-      if (q[1] > nY - 0.5 || (c.glass && (q[1] < 0.3 || Math.abs(q[0]) > hw - 0.25))) continue;
-      var k = Math.abs(q[2] - o.z) * 1.5 + Math.abs(q[1] - P) * (o.glas ? 0.3 : 0.6) + (t - (lucht ? 0 : t1)) * 0.3; if (k < bc) { bc = k; best = { sim: sim, t: t }; }
+  var vp = [-van[0], L - van[1], van[2]], cp = [-doel[0], L - doel[1], doel[2]], N = null, n;
+  if (dr.type === 'volley' || dr.type === 'overhead') {
+    var Tv = (dr.type === 'overhead' ? { padel: 1.4, tennis: 1.45, pickleball: 1.3 } : { padel: 0.86, tennis: 0.92, pickleball: 0.78 })[S.sport] * (1 + (lf - 1) * 0.6) * (1 + los(0.04));
+    for (n = 0; n < 7 && !N; n++, Tv *= 1.07) { N = baanNaar(vp, [(cp[0] - vp[0]) / Tv, (cp[1] - vp[1]) / Tv, (cp[2] - vp[2]) / Tv + G / 2 * Tv], [0, 0, 0], Tv, cp); if (N && (N.bounceTimes[0] < N.Tn || N.netClear == null || N.netClear < 0.2)) N = null; }
+  } else {
+    var glas = dr.type === 'glass', snel = { padel: 54, tennis: 74, pickleball: 44 }[S.sport] / lf * (1 + los(0.04)), P = doel[1];
+    var K = { glass: { v: [1, 0.85], d: [2, 2.8, 3.6, 4.4], h: [0.3] }, serve: { v: [1.35, 1.15], d: [nY - 6.1, nY - 5.4, nY - 4.6], h: [0.2] }, 'short': { v: [0.6], d: [P + 0.7, P + 1.2, P + 1.7], h: [0.3, 0.8] }, dink: { v: [0.5], d: [P + 0.8, P + 1.2, P + 1.6], h: [0.12, 0.35] } }[dr.type] || { v: [0.95, 0.75], d: [P + 2, P + 3.2, P + 4.4, P + 5.6], h: [0.35, 1] };
+    var az = Math.atan2(cp[0] - vp[0], (glas ? 2 * L - cp[1] : cp[1]) - vp[1]) * 180 / Math.PI, best = null, bc = 1e9;
+    K.v.forEach(function (kv) { K.h.forEach(function (kh) { K.d.forEach(function (dy) {
+      var sim = mik(vp, az, L - clamp(dy, 0.4, nY - 0.5), snel * kv, { rpm: dr.type === 'dink' ? 0 : 200, max: 900, vrij: kh }); if (sim.outcome !== 'in') return;
+      var t1 = sim.bounceTimes[0], t2 = sim.bounceTimes[1] || 9, tg = sim.wallHits.length ? sim.wallHits[0].t : 9;
+      for (var i = Math.ceil(t1 / sim.dt) + 6; i < sim.pts.length - 1; i += 2) {
+        var t = i * sim.dt, s = sim.pts[i]; if (t > t2 - 0.03) break; if (glas ? t < tg + 0.05 : t > tg) continue;
+        var k = Math.abs(s[2] - cp[2]) * 1.5 + Math.abs(s[1] - cp[1]) * 0.8 + (t - t1) * 0.3; if (k < bc) { bc = k; best = { sim: sim, t: t }; }
+      }
+    }); }); });
+    if (best) {
+      var e = best.sim.el * Math.PI / 180, a = best.sim.az * Math.PI / 180, w = best.sim.rpm * RPM, v0 = [best.sim.v * Math.cos(e) * Math.sin(a), best.sim.v * Math.cos(e) * Math.cos(a), best.sim.v * Math.sin(e)];
+      N = baanNaar(vp, v0, [-w * Math.cos(a), w * Math.sin(a), 0], best.t, cp);
+      if (N && !(N.outcome === 'in' && N.netClear > 0.05 && N.bounceTimes[0] < N.Tn - 0.04 && !(N.bounceTimes[1] < N.Tn) && (N.wallHits.length && N.wallHits[0].t < N.Tn) === glas)) N = null;
+      if (!N) { N = best.sim; N.Tn = best.t; }   /* precies daar lukt niet: dan de mooiste bal in de buurt, en je speler zet een stapje */
     }
-  });
-  if (!best) { var sv = spiegel(mik(vp, 0, L - Math.max(2, P), snel, {})); best = { sim: sv, t: (sv.bounceTimes[0] || 1) + 0.3 }; }
-  var punt = langs(best.sim, best.t);
-  if (!anySide && Math.abs(punt[0]) > 0.15) side = punt[0] >= 0 ? 1 : -1;
-  return { kind: 'in', baan: best.sim, dr: dr, side: side, anySide: anySide, t0: now, Tf: best.t, wps: baanPunten(best.sim, best.t), evIdx: 1, fromTrainer: !!fo,
-           c: punt, tContact: now + best.t * 1000, judged: false, wrong: false, cand: null };
+  }
+  if (!N) { N = mik(vp, 0, L - Math.max(2, doel[1]), { padel: 54, tennis: 74, pickleball: 44 }[S.sport], {}); N.Tn = (N.bounceTimes[0] || 1) + 0.3; }
+  var sp = spiegel(N); return klaar({ baan: sp, Tf: N.Tn, wps: baanPunten(sp, N.Tn), c: langs(sp, N.Tn) });
+}
+/* de baan die na T seconden door c gaat: telkens het verschil bijsturen (ook na een bots of het glas). Geeft null als het niet lukt */
+function baanNaar(p, v, w, T, c) {
+  var s, q, f = function (y, z, max) { s = vlucht(p, [v[0], v[1] + y, v[2] + z], w, max || T + 0.05, true); return langs(s, T); };
+  for (var n = 0; n < 8; n++) {
+    q = f(0, 0); var ex = c[0] - q[0], ey = c[1] - q[1], ez = c[2] - q[2]; if (Math.abs(ex) + Math.abs(ey) + Math.abs(ez) < 0.02) break; if (n === 7) return null;
+    var a = f(0.12, 0), b = f(0, 0.12), yy = (a[1] - q[1]) / 0.12, zy = (a[2] - q[2]) / 0.12, yz = (b[1] - q[1]) / 0.12, zz = (b[2] - q[2]) / 0.12, det = yy * zz - yz * zy; if (Math.abs(det) < 1e-4) return null;
+    v = [v[0] + ex / T, v[1] + clamp((ey * zz - ez * yz) / det, -1.5, 1.5), v[2] + clamp((ez * yy - ey * zy) / det, -1.5, 1.5)];
+  }
+  f(0, 0, 5); s.Tn = T; s.v = Math.hypot(v[0], v[1], v[2]); return s;
 }
 
+/* ---------- versie 240: hoe een training verloopt ----------
+   Vraag van Victor: je speler mag niet zelf kiezen of nog naar zijn plek moeten lopen, en de ballen moeten goed gegeven worden.
+   Voor elke bal staat vooraf een plan vast (R.volg): welke oefening, welke kant, welke slag en waar je speler staat. Hij gaat daar meteen na de vorige bal heen,
+   en de trainer geeft pas aan als hij er staat (oefTik). Tijdens de bal verandert er niets meer aan de slag. */
+var OEFY = { ground: { padel: 1.5, tennis: -0.6, pickleball: -0.4 }, serve: { tennis: -0.9 }, serveown: { padel: 1.9, tennis: -0.3, pickleball: -0.45 } };
+function oefY(dr) { var y = (OEFY[dr.type] || {})[S.sport]; return y == null ? (dr.P || 1) - 0.45 : y; }
+function slagHoogte(k) { var T = SLAG[S.sport + '_' + k] || SLAG[k] || SLAG.fh, A = T.k[T.c], n = v3norm([A[3], A[4], A[5]]); return A[2] + n[2] * (BLAD[S.sport] || 0.3); }
+/* de bal in je vrije hand, klaar voor je opslag */
+function opslagHand(x, y) { return [x + 0.06 * (S.hand === 'left' ? -1 : 1), y + 0.4, S.sport === 'tennis' ? 1.25 : 0.95]; }
+/* de mix: een stuk vanaf achter, een korte bal, een stuk aan het net, en dan opnieuw. Zo loop je zoals in een echt punt, en niet na elke bal heen en weer */
+function oefMix(Q, i) {
+  if (!Q.mix || Q.mix.sport !== S.sport) {
+    var nY = court().L / 2, A = [], N = [], K = [], u = []; drillList().forEach(function (d) { if (d.type === 'short') K.push(d); else if (['mix', 'serveown', 'serve'].indexOf(d.type) < 0) (d.P < nY * 0.45 ? A : N).push(d); });
+    var blok = function (l, n) { var z = [], v = null; for (var j = 0; j < n; j++) { if (!z.length) { z = l.slice().sort(function () { return Math.random() - 0.5; }); if (z.length > 1 && z[0] === v) z.reverse(); } v = z.shift(); u.push(v); } };
+    while (u.length < BALLS) { blok(A, 4); blok(K, 1); blok(N, 5); } Q.mix = u; Q.mix.sport = S.sport;
+  }
+  return Q.mix[i % Q.mix.length];
+}
+function oefPlan(Q, i) {
+  var dr = curDrill(), fh = sideFor('fh'), x = 0, l = Q.kant || (Q.kant = []), side; if (dr.type === 'mix') dr = oefMix(Q, i);
+  side = Math.random() < 0.5 ? -1 : 1; if (l.length > 1 && l[l.length - 1] === side && l[l.length - 2] === side) side = -side;   /* niet 3x dezelfde kant */
+  if (dr.type === 'serveown') { side = fh; x = (i < BALLS / 2 ? 1 : -1) * Math.min(court().Wd / 2, 4.115) * 0.4; }   /* eerst een reeks van rechts, dan een reeks van links */
+  else if (dr.type === 'overhead') side = fh;
+  else { l.push(side); if (dr.type === 'serve') x = 1.8; }
+  var tk = side === fh ? 'fh' : 'bh', slag = dr.type === 'serveown' ? OPSLAG[S.sport] : dr.type === 'overhead' ? (S.sport === 'padel' ? 'band' : 'over') : ({ volley: 'v', glass: 'g', dink: 'd' }[dr.type] || '') + tk;
+  return { drill: S.drill, sport: S.sport, hand: S.hand, dr: dr, side: side, slag: slag, x: x, y: oefY(dr) };
+}
+var oefVast = null;
+function oefGeldig(pl) { return pl && pl.drill === S.drill && pl.sport === S.sport && pl.hand === S.hand; }
+/* het plan van nu: de bal die komt, de volgende bal, of (voor de ronde begint) waar je straks begint */
+function oefNu() {
+  if (R && !MS && (S.phase === 'play' || S.phase === 'countdown')) { if (R.inc && !R.inc.judged && R.inc.plan) return R.inc.plan; if (oefGeldig(R.volg)) return R.volg; if (R.inc && R.inc.plan) return R.inc.plan; }
+  if (!oefGeldig(oefVast)) oefVast = oefPlan({}, 0); return oefVast;
+}
+function oefTik(now) {
+  if (R.balls >= BALLS || (R.inc && !R.inc.judged)) return;
+  if (!oefGeldig(R.volg)) { R.volg = oefPlan(R, R.balls); R.volgT = now; R.klaarT = 0; } if (!R.volgT) R.volgT = now;
+  if (R.klaarT) return;
+  var own = R.volg.dr.type === 'serveown', voor = own ? 850 : TRAINER.on ? FEED.voor : 0, staat = !trainW || S.demo || (dist2([trainW.x, trainW.y], [inCageXT(R.volg.x), R.volg.y]) < 0.35 && (trainW.spd || 0) < 0.7);
+  R.nextLaunch = Math.max(R.nextLaunch, now + voor);
+  if ((staat && (own || !TRAINER.on || TRAINER.arrived)) || now - R.volgT > 9000) R.klaarT = now;
+}
+function losBal(p, now) { return { kind: 'out', held: true, sim: { pts: [p], dt: 1, bounceTimes: [], wallHits: [], outcome: 'in', tEvent: 99, apex: 1 }, tr: now, bounceIdx: 0, dr: { type: 'ground' } }; }
+/* een bal die iemand vasthoudt: tonen op p, of weghalen als p leeg is */
+function toonVast(naam, p, now, los) {
+  var b = R && R[naam]; if (!p) { if (b) { balls = balls.filter(function (x) { return x !== b; }); R[naam] = null; } return; }
+  if (!b) { b = R[naam] = losBal(p, now); balls.push(b); } b.sim.pts[0] = p; b.los = !!los;
+}
 
 function launchBall(now) {
-  var last = balls.filter(function (b) { return b.kind === 'in'; }).slice(-2);
-  var dr = curDrill();
-  if (dr.type === 'mix') { var opts = drillList().filter(function (d) { return d.type !== 'mix' && d.type !== 'serveown'; }); dr = opts[Math.floor(Math.random() * opts.length)]; }
-  var side = Math.random() < 0.5 ? -1 : 1;
-  if (last.length === 2 && last[0].side === last[1].side && last[1].side === side) side = -side; // niet 3x dezelfde kant
-  var b = makeIncoming(dr, side, now);
-  camTarget = camFor(dr.P);
+  var pl = oefGeldig(R.volg) ? R.volg : oefPlan(R, R.balls), b = makeIncoming(pl, now); R.volg = null; R.volgT = R.klaarT = 0;
+  toonVast('aan', null); toonVast('vast', null);
+  camTarget = camFor(pl.y + 0.45);
   balls.push(b);
   R.inc = b; R.balls++;
   $('hudSpeed').textContent = ''; $('hudSpeedLbl').textContent = '';   /* versie 115: niet de snelheid van de vorige bal */
@@ -399,11 +461,14 @@ function launchBall(now) {
   updateHud();
 }
 
+/* versie 240: opgooien zoals een mens: de eerste kwart seconde draagt je hand de bal omhoog, dan laat ze los. T = moment van de slag (s), z1 = hoogte op dat moment */
+var OPDRAAG = 0.25;
+function opgooi(t, T, z1) { var u0 = T - OPDRAAG, v = (z1 - 1.25 + G / 2 * u0 * u0) / (OPDRAAG / 2 + u0), u = t - OPDRAAG; return t <= 0 ? 1.25 : u < 0 ? 1.25 + v * t * t / (2 * OPDRAAG) : 1.25 + v * OPDRAAG / 2 + v * u - G / 2 * u * u; }
 function tossPos(b, now) {
   var t = (now - b.tossT0) / 1000, p0 = b.sim.pts[0];
   /* versie 194: slaat de computer op, dan gaat de bal opzij naar de plek waar het racket hem raakt */
   var px = p0[0], py = p0[1], nr = b.naar; if (nr) { var kn = clamp(t * 1000 / TOSS[S.sport].ideal, 0, 1); px += (nr[0] - px) * kn; py += (nr[1] - py) * kn; }
-  if (S.sport === 'tennis') { var z = 1.25 + 5.6 * t - 4.9 * t * t; return [px, py, Math.max(0.03, z)]; }   /* versie 194: omhoog tot 2,85 m, en op het slagmoment op 2,55 m. Vroeger was hij dan al gezakt tot 1,7 m en sprong hij omhoog */
+  if (S.sport === 'tennis') { var z = opgooi(t, TOSS.tennis.ideal / 1000, 2.55); return [px, py, Math.max(0.03, z)]; }   /* versie 194: omhoog tot 2,85 m, en op het slagmoment op 2,55 m. Vroeger was hij dan al gezakt tot 1,7 m en sprong hij omhoog */
   /* padel en pickleball: de bal licht naar beneden duwen, één stuit, en weer omhoog tot bijna je heup (0,86 m). Vroeger kwam hij maar 37 cm hoog */
   var tb = 0.313, z2;
   if (t < tb) z2 = 0.95 - 1.5 * t - 4.9 * t * t; else { var u = t - tb; z2 = 4.1 * u - 4.9 * u * u; }
@@ -418,7 +483,7 @@ function ballPos(b, now) {
     while (i < w.length - 2 && t > w[i + 1].t) i++;
     var a = w[i], e = w[i + 1], T = e.t - a.t, u = t - a.t;
     var x = a.p[0] + (e.p[0] - a.p[0]) * u / T, y = a.p[1] + (e.p[1] - a.p[1]) * u / T;
-    var z = a.p[2] + a.vz * u - G / 2 * u * u;
+    var z = b.opgooi ? opgooi(t, b.Tf, b.c[2]) : a.p[2] + a.vz * u - G / 2 * u * u;
     if (z < 0) z = -z * 0.3; // na het raakpunt gemist: zacht nastuitsen
     var Cg = court();
     if (Cg.glass) {
@@ -918,9 +983,9 @@ function drawTarget() {
   poly([[t.x0 * hw, y0], [t.x1 * hw, y0], [t.x1 * hw, y1], [t.x0 * hw, y1]], ACCA(.13), ACCA(.45), 1.5);
 }
 function drawZones(now) {
-  var bb = R && R.inc, P = bb ? bb.c[1] : (curDrill().P || 1);
-  [-1, 1].forEach(function (side) {
-    var q = proj(1.2 * side, P, 0);
+  var pl = MS ? { x: 0, y: 0.5, side: 1, slag: 'fh' } : oefNu(), vk = slagPlek(pl.slag), P = pl.y + vk[1], een = pl.dr && (pl.dr.type === 'serveown' || pl.dr.type === 'overhead');
+  (een ? [pl.side] : [-1, 1]).forEach(function (side) {
+    var q = proj(pl.x + Math.abs(vk[0]) * side, P, 0);
     ctx.beginPath(); ctx.ellipse(q.x, q.y, 0.45 * q.s, 0.16 * q.s, 0, 0, Math.PI * 2);
     ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; ctx.stroke();
   });
@@ -1037,8 +1102,8 @@ function drawReadyGhost(now) {
   var b = R && R.inc, show = (S.phase === 'connected' && S.step === 'ready') || S.phase === 'countdown' ||
     (S.phase === 'play' && (!b || b.judged || (b.tContact - now) / 1000 > 1.1));
   if (!show) return;
-  var hs = S.hand === 'left' ? -1 : 1, P = (b && !b.judged) ? b.c[1] : (curDrill().P || 1);
-  var yv = v3norm([0, 0.95, 0.3]), Hc = [0, P - 0.6 + 0.95 * yv[1], 1.05 + 0.95 * yv[2]];
+  var pl = isMatchMode() ? null : oefNu(), hs = S.hand === 'left' ? -1 : 1, P = pl ? pl.y + 0.45 : curDrill().P || 1, px = pl ? pl.x : 0;
+  var yv = v3norm([0, 0.95, 0.3]), Hc = [px, P - 0.6 + 0.95 * yv[1], 1.05 + 0.95 * yv[2]];
   var hot = !!S.rk && now - S.rk.t < 600 && v3dot(v3norm(S.rk.y), yv) > 0.93;
   // markering op de grond onder de plek waar de racketkop hoort, want van achteren zie je het racket op zijn kant
   var g = proj(Hc[0], Hc[1], 0);
@@ -1046,7 +1111,7 @@ function drawReadyGhost(now) {
   ctx.setLineDash([5, 5]); ctx.strokeStyle = hot ? ACCA(.9) : 'rgba(255,255,255,.55)'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.setLineDash([]);
   if (hot) { ctx.fillStyle = ACCA(.18); ctx.fill(); }
   drawRacket(Hc, yv, [hs, 0, 0], hot);
-  var q = proj(0, Hc[1] - 1.5, 0);
+  var q = proj(px, Hc[1] - 1.5, 0);
   ctx.font = '600 ' + Math.round(Math.max(13, q.s * 0.09)) + 'px system-ui, sans-serif';
   /* versie 115: op een donker vlakje, zodat je het ook op een lichte vloer leest */
   var wt = hot ? 'Wachthouding' : 'Terug naar de wachthouding', wf = Math.round(Math.max(13, q.s * 0.09)), ww = ctx.measureText(wt).width / 2 + wf * 0.9, wh = wf * 1.9, wr = wh / 2, wy = q.y - wf * 0.35 - wh / 2;
@@ -1225,7 +1290,7 @@ function drawFrame(now) {
 function drawFrameMain(now) {
   if (MS) matchTick(now);
   else if (R && S.phase === 'play') {
-    if (R.balls < BALLS && (!R.inc || R.inc.judged) && now >= R.nextLaunch) launchBall(now);
+    oefTik(now); if (R.balls < BALLS && (!R.inc || R.inc.judged) && now >= R.nextLaunch) launchBall(now);
     var b = R.inc;
     if (b && !b.judged && isBlockable(b) && now >= b.tContact - 30) tryBlockTraining(b, now);
     if (b && !b.judged && b.kind === 'in' && now > b.tContact + 45) continueBall(b, now);
@@ -1234,7 +1299,7 @@ function drawFrameMain(now) {
   }
   // ballen opruimen
   balls = balls.filter(function (b) {
-    if (b.held) return true;                       // de bal in je hand bij je opslag blijft tot je serveert
+    if (b.held) return !!MS || !!R && (b === R.vast || b === R.aan) && (S.phase === 'play' || S.phase === 'countdown');   // de bal in je hand (of die van de trainer) blijft tot hij vertrekt
     if (b.kind === 'in') return now < b.t0 + b.Tf * 1000 + 900;
     return now < b.tr + (b.sim.pts.length * b.sim.dt + 0.4) * 1000;
   });
@@ -1541,20 +1606,25 @@ function moveRunner(w, tx, ty, dt, now) {
   if (Math.hypot(tx - w.doelX, ty - w.doelY) > 0.3 && (!w.nx || Math.hypot(tx - w.nx[0], ty - w.nx[1]) > 0.3)) {
     var r = Math.random(); w.nx = [tx, ty]; w.wacht = now + (rust ? 60 + 340 * r : haast ? (tl < 0.7 ? 20 : 50 + 60 * r) : now - (w.swingT || 0) < 400 ? 170 + 120 * r : 120 + 190 * r); w.b = A.b * (0.1 + 0.2 * Math.random());
   }
-  if (!w.nx || now >= w.wacht) { w.doelX = tx; w.doelY = ty; w.nx = null; } else if (w.nx) w.nx = [tx, ty];
+  var fs = w.team ? -1 : 1, nieuw = false;
+  if (!w.nx || now >= w.wacht) { nieuw = !!w.nx || w.hoe == null; w.doelX = tx; w.doelY = ty; w.nx = null; } else if (w.nx) w.nx = [tx, ty];
   var dx = w.doelX - w.x, dy = w.doelY - w.y, d = Math.sqrt(dx * dx + dy * dy), vx = w.vx || 0, vy = w.vy || 0, want, op, af;
+  /* versie 240: hoe ga je ernaartoe? 0 = een paar kleine pasjes met de borst naar het net, 1 = omdraaien en echt lopen (naar opzij vanaf twee meter, of als het vlug moet). Eens gekozen, blijft het zo tot het volgende doel */
+  if (nieuw || w.haast0 !== haast) { w.haast0 = haast; var naarV = dy * fs; w.hoe = d < (rust ? 0.9 : 1.1) || (naarV < 0.5 * d && d < (rust ? 0.9 : haast ? 1.5 : 2.1) && !(haast && d / Math.max(0.15, tl) > 2.4)) ? 0 : 1; }
+  var scheef = w.kijk == null || d < 0.3 ? 0 : Math.abs(draaiHoek(Math.atan2(dx * fs, dy * fs) - w.kijk)), recht = w.kijk == null || !w.hoe ? 1 : smooth01((1.5 - scheef) / 1.05);   /* recht = 1: hij kijkt al waar hij heen gaat */
   if (rust) {   /* tussen twee punten: wandelen, een drafje als het ver is, en op tijd klaarstaan. Eerst draaien, dan stappen */
-    var nog = (MS.nextAt - now) / 1000, mee = w.kijk == null ? 1 : clamp(Math.cos(Math.atan2(dx, dy) - (w.team ? Math.PI : 0) - w.kijk) + 0.3, 0, 1);
-    want = clamp(d / Math.max(0.35, nog - 0.35), 1.25, 4.6) * A.t * (nog > 0.6 ? 0.4 + 0.6 * mee : 1); op = want > 2.4 ? 4.5 : 2.8; af = want > 2.4 ? 4 : 2.8;
+    var nog = (MS.nextAt - now) / 1000; want = d / Math.max(0.5, nog - 0.3); want = !w.hoe ? 0.95 : want < 1.8 && !(w.jog && d > 1.2) ? Math.max(1.3, want) : clamp(want, 2.4, 3.9); w.jog = want > 2.3;   /* wandelen of een drafje, niets ertussen */
+    want *= A.t * (0.12 + 0.88 * recht); op = w.jog ? 4 : 2.2; af = w.jog ? 3.4 : 2;
   }
+  else if (w.tempo) { w.hoe = w.ver > 0.55 ? 1 : 0; want = Math.min(w.tempo, 0.35 + 1.6 * w.ver) * (0.12 + 0.88 * (w.hoe ? recht : 1)); op = 2; af = 1.8; }   /* versie 240: de trainer wandelt */
   else if (haast) {
-    var moet = d / Math.max(0.12, tl), max = w.kind === 'bot' ? loopMax(w) + 0.8 : 8.5, langs = d > 0.01 ? (vx * dx + vy * dy) / d : 0; want = Math.min(max, Math.max(moet * 1.15, Math.min(4.4, 1 + 1.5 * d)));
+    var moet = d / Math.max(0.12, tl), max = w.kind === 'bot' ? loopMax(w) + 0.8 : 8.5, langs = d > 0.01 ? (vx * dx + vy * dy) / d : 0; want = Math.min(max, Math.max(moet * 1.15, Math.min(w.hoe ? 4.4 : 2.3, 1 + 1.5 * d))); if (moet < 3.5) want = Math.max(moet, want * (0.35 + 0.65 * recht));
     op = clamp(2.6 * (d - langs * tl) / Math.max(0.03, tl * tl), 7, 34); af = Math.max(9, op * 0.8);   /* genoeg tijd: gewoon vertrekken; weinig tijd: sprinten */
   } else {
-    want = Math.min(4.3, 0.9 + 1.35 * d) * A.t; op = 6; af = 5;
+    want = Math.min(w.hoe ? 3.9 : 2.1, 0.8 + 1.2 * d) * A.t; op = 5; af = 4.5;
     /* versie 237: op het moment dat de tegenstander slaat, komt iedereen bijna tot stilstand met de voeten naast elkaar (split step), en pas daarna gaat hij verder. Wie nog ver moet, loopt tot dan wat harder door */
     if (MS && MS.state === 'rally' && MS.receiver && MS.receiver.team !== w.team && MS.ball && !MS.ball.judged) {
-      var nogT = (MS.ball.tContact - now) / 1000; if (nogT > 0.45) want = Math.max(want, Math.min(4.6, d / (nogT - 0.2)) * A.t);
+      var nogT = (MS.ball.tContact - now) / 1000; if (nogT > 0.45) want = Math.max(want, Math.min(w.hoe ? 4.6 : 2.4, d / (nogT - 0.2)) * A.t); want *= 0.3 + 0.7 * recht;
       if (nogT > -0.12 && nogT < 0.5) { want = Math.min(want, 0.55 + 7.5 * Math.max(0, nogT - 0.06)); af = 6.5; }
     }
   }
@@ -1565,7 +1635,7 @@ function moveRunner(w, tx, ty, dt, now) {
   var k = 1 - Math.exp(-dt * (haast ? 34 : 16)); w.ax = (w.ax || 0) + (ax * g - (w.ax || 0)) * k; w.ay = (w.ay || 0) + (ay * g - (w.ay || 0)) * k;
   w.vx = vx + w.ax * dt; w.vy = vy + w.ay * dt;
   w.x += w.vx * dt; w.y += w.vy * dt;
-  if (S.sport === 'padel') {
+  if (S.sport === 'padel' && !w.tempo) {
     // door het glas van de kooi mag niets: binnen blijven, met wat ruimte voor het lichaam
     var C0 = court(), hw0 = C0.Wd / 2 - 0.32, L0 = C0.L;
     if (w.x > hw0) { w.x = hw0; w.vx = Math.min(0, w.vx); } else if (w.x < -hw0) { w.x = -hw0; w.vx = Math.max(0, w.vx); }
@@ -3680,7 +3750,7 @@ function organic(H3, w, now, dt, spd) {
    draait (zoals bij echte spelers), en de ogen gaan voor */
 function lookAtBall(H3, w, now, dt) {
   var B = H3.B, G = H3.gw, tgt = null; if (!B.head || !B.neck || !G || !G.head || !G.spine2) return;
-  for (var i = balls.length - 1; i >= 0; i--) { var bb = balls[i]; if (bb.held && !bb.tossT0) continue; var pp = ballPos(bb, now); if (pp) { tgt = pp; break; } }
+  for (var i = balls.length - 1; i >= 0; i--) { var bb = balls[i]; if (bb.held && !bb.tossT0 && !bb.los) continue; var pp = ballPos(bb, now); if (pp) { tgt = pp; break; } }
   var lv = STUDIO && H3.hz ? H3.hz.lv : null; if (lv && (STUDIO.portrait || lv.k < 0.05)) lv = null; if (lv) tgt = lv.oog;
   if (!tgt && !H3.kop) return;
   var V = THREE.Vector3, up = new V(0, 1, 0), q = new THREE.Quaternion(), hp = wpos(B.head); hp.y += 0.05;
@@ -4030,13 +4100,14 @@ function loopRichting(H3, w, h, dt, p, spelen) {
   var v = h.v || (h.v = [0, 0]), vo = [v[0], v[1]]; v[0] += (dx / dt - v[0]) * naar(25); v[1] += (dy / dt - v[1]) * naar(25); h.s = Math.hypot(v[0], v[1]);
   h.ac = h.ac || [0, 0]; h.ac[0] += ((v[0] - vo[0]) / dt - h.ac[0]) * naar(9); h.ac[1] += ((v[1] - vo[1]) / dt - h.ac[1]) * naar(9);
   if (h.s > 0.2) h.a = Math.atan2(v[0] * fs, v[1] * fs); var a = h.a || 0;
-  var over = w.doelX == null ? (h.s > 0.5 ? 3 : 0) : Math.hypot(w.doelX - w.x, w.doelY - w.y), wandel = !STUDIO && (w.name === 'Trainer' || !!(MS && MS.state === 'wait')), doel = 0, ren = 0;
+  var over = w.doelX == null ? (h.s > 0.5 ? 3 : 0) : Math.hypot(w.doelX - w.x, w.doelY - w.y), wandel = !STUDIO && (w.name === 'Trainer' || !!(MS && MS.state === 'wait')), doel = 0, ren = 0, ag = over > 0.35 && w.doelX != null ? Math.atan2((w.doelX - w.x) * fs, (w.doelY - w.y) * fs) : a, hoe = w.hoe == null ? 1 : w.hoe;
+  if (h.s > 0.2 && Math.abs(draaiHoek(ag - a)) < 0.9) ag = a;   /* eens op weg volgt hij zijn eigen bocht */
   h.over = over; h.wandel = (h.wandel || 0) + ((wandel ? 1 : 0) - (h.wandel || 0)) * naar(6);
-  if (wandel) doel = h.s > 0.4 && over > 0.55 && !w.cheer ? a : 0;
+  if (wandel) doel = w.cheer || over < (w.jog ? 0.75 : 0.5) || w.doelX == null && h.s < 0.4 ? 0 : hoe ? ag : Math.abs(ag) < 1 ? ag * 0.7 : draaiHoek(ag) * 0.2;
   else {
-    ren = smooth01((h.s - 1.5) / 1.2) * smooth01((over - 0.4) / 0.9) * (w.cT > 0 && w.raak ? 1 : 0.72);
-    if (h.s < 0.5) h.terug = Math.abs(a) > 1.95 && over < 3; else if (Math.abs(a) < 1.6) h.terug = false; else if (Math.abs(a) > 2.2 && over < 2.4) h.terug = true;
-    doel = h.terug ? draaiHoek(a - Math.PI) * 0.45 * ren : clamp(a, -2, 2) * ren; if (p > 0.03) { doel *= 0.2 + 0.4 * smooth01((h.s - 1.5) / 1.2); if (h.r) doel = clamp(doel - h.r[25] * (w.hand === 'left' ? -1 : 1) * (1 - h.stil), -1.25, 1.25); }   /* versie 228: wie nog loopt, draait voeten en heupen al mee met de uithaal */   /* 227: snel opzij = de heupen draaien mee, anders kruisen de benen te ver */
+    ren = hoe * smooth01((over - 0.35) / 0.8); if (h.s < 0.3 && over < 0.5) ren = 0;
+    h.terug = !hoe && Math.abs(ag) > 1.9;
+    doel = h.terug ? draaiHoek(ag - Math.PI) * 0.35 * smooth01(h.s / 0.8) : hoe ? clamp(ag, -2, 2) * 0.92 * ren : clamp(ag, -1.2, 1.2) * 0.3 * smooth01(h.s / 0.8) * smooth01((over - 0.2) / 0.5); if (p > 0.03) { doel *= 0.2 + 0.4 * smooth01((h.s - 1.5) / 1.2); if (h.r) doel = clamp(doel - h.r[25] * (w.hand === 'left' ? -1 : 1) * (1 - h.stil), -1.25, 1.25); }   /* versie 228: wie nog loopt, draait voeten en heupen al mee met de uithaal */   /* 227: snel opzij = de heupen draaien mee, anders kruisen de benen te ver */
   }
   /* versie 237: ver achteruit (een lob, een bal via het glas) loopt niemand met zijn borst naar het net. Je draait je meteen opzij, kruist je voeten en kijkt over je schouder naar de bal */
   if (w.doelX != null && !wandel) {
@@ -4047,10 +4118,10 @@ function loopRichting(H3, w, h, dt, p, spelen) {
   h.zij = (h.zij || 0) + ((h.zk ? 1 : 0) - (h.zij || 0)) * naar(h.zk ? 12 : 5); if (h.zk) { var zd = h.zk * (1.3 + 0.45 * smooth01((h.s - 2.8) / 1.3)); doel += (zd * (p > 0.03 ? 0.75 : 1) - doel) * h.zij; h.terug = false; }
   h.ren = (h.ren || 0) + (ren - (h.ren || 0)) * naar(8);
   /* draaien met een veer: rustig op gang en zacht tot stilstand */
-  var kr = wandel ? 5.5 : p > 0.03 ? 18 : 9, mis = wandel ? draaiHoek(doel - h.kijk) : doel - h.kijk; h.kv = (h.kv || 0) + (mis * kr * kr - 2 * kr * (h.kv || 0)) * Math.min(dt, 0.03); h.kv = clamp(h.kv, wandel ? -4.2 : -9, wandel ? 4.2 : 9);
+  var kr = wandel ? 6 : p > 0.03 ? 18 : 10, mis = wandel ? draaiHoek(doel - h.kijk) : doel - h.kijk; h.kv = (h.kv || 0) + (mis * kr * kr - 2 * kr * (h.kv || 0)) * Math.min(dt, 0.03); h.kv = clamp(h.kv, wandel ? -4.2 : -9, wandel ? 4.2 : 9);
   h.kijk += h.kv * dt; if (wandel || Math.abs(h.kijk) > 3.3) h.kijk = draaiHoek(h.kijk);
   /* de borst blijft naar het net, behalve bij het echte lopen en het wandelen */
-  var c = wandel ? 0 : p > 0.03 ? 1 : (0.88 - 0.4 * h.ren) * (1 - h.zij) + 0.42 * h.zij; h.c = h.c == null ? c : h.c + (c - h.c) * naar(p > 0.03 ? 14 : 6);
+  var c = wandel ? 0 : p > 0.03 ? 1 : (0.88 - 0.52 * h.ren) * (1 - h.zij) + 0.42 * h.zij; h.c = h.c == null ? c : h.c + (c - h.c) * naar(p > 0.03 ? 14 : 6);
   h.borst = h.kijk * (1 - h.c); w.kijk = h.kijk;
   var vr = smooth01((h.s - 0.5) / 0.9) * smooth01((Math.cos(a - h.kijk) - 0.35) / 0.45); h.vr = (h.vr || 0) + (vr - (h.vr || 0)) * naar(8);
 }
@@ -4095,6 +4166,32 @@ function beenVrij(H3, h, been, doel, polen, dt) {
   bv[0] = x[0]; bv[1] = x[1]; if (zw >= 0 && (x[2] || x[3])) { var z = doel[zw].zw; doel[zw].t.x += x[2]; doel[zw].t.z += x[3]; var o0 = T3([0, 0, 0]), ex = T3([1, 0, 0]).sub(o0), ey = T3([0, 1, 0]).sub(o0); z.bx = (z.bx || 0) + (x[2] * ex.x + x[3] * ex.z) / ex.lengthSq(); z.by = (z.by || 0) + (x[2] * ey.x + x[3] * ey.z) / ey.lengthSq(); }
   polen.forEach(function (p, i) { if (x[i]) p.applyAxisAngle(new THREE.Vector3(doel[i].t.x - P[i].a[0], doel[i].t.y - P[i].a[1], doel[i].t.z - P[i].a[2]).normalize(), x[i]); });
 }
+/* ---------- versie 240: de pas van een echt mens ----------
+   Opgemeten aan een echt mens die wandelt (1,45 m/s) en jogt (3,1 m/s), in elf stukjes. Zwaai: e = hoever de voet al onderweg is, h = hoogte van de enkel (m), k = hiel omhoog (graden, min = tenen omhoog).
+   Staan: s = hiel omhoog van landen tot afzetten. Vroeger waren de passen veel te groot: iedereen zakte door de knieën en ging opzij in spagaat. */
+var PAS = {
+  wandel: { e: [0, 0.024, 0.085, 0.175, 0.275, 0.383, 0.505, 0.645, 0.79, 0.92, 1], h: [0.086, 0.128, 0.17, 0.198, 0.195, 0.162, 0.11, 0.058, 0.03, 0.028, 0.03], k: [33, 55, 68, 69, 58, 45, 30, 12, -6, -18, -21], s: [-21, -14, -4, 0, 0, 0, 1, 2, 6, 14, 33] },
+  ren: { e: [0, 0.023, 0.054, 0.11, 0.217, 0.364, 0.5, 0.64, 0.795, 0.943, 1], h: [0.085, 0.16, 0.265, 0.385, 0.475, 0.506, 0.425, 0.3, 0.155, 0.076, 0.02], k: [27, 56, 69, 90, 112, 111, 88, 55, 23, -1, -6], s: [-6, -5, -4, -4, -2, 0, 2, 6, 12, 19, 27] }
+};
+function pasPunt(rij, u) { u = clamp(u, 0, 1) * 10; var i = Math.min(9, Math.floor(u)); return rij[i] + (rij[i + 1] - rij[i]) * (u - i); }
+/* wat voor pas past er bij deze snelheid en richting? Geeft: f = passen per been per seconde, be = deel dat de voet staat, voor = deel van de pas dat voor het lichaam ligt.
+   rv, rz, ra = hoeveel vooruit, zijwaarts en achteruit (samen 1), g = joggen in plaats van wandelen */
+function pasMaat(s, h, vaart) {
+  var c = Math.cos((h.a || 0) - h.kijk), rz = 1 - c * c, rv = c > 0 ? c * c : 0, ra = c < 0 ? c * c : 0, kl = 1 - h.wandel, g = h.gang || 0, M = h.pm || (h.pm = {});
+  var fw = (0.6 + 0.29 * s / Math.sqrt(h.len || 1)) * (1 - kl) + (1.12 + 0.24 * s) * kl, fr = 1.27 + 0.05 * s + 0.12 * kl + 0.3 * vaart * kl, fv = fw + (fr - fw) * g, fz = 1.5 + 0.32 * s, fa = 0.8 + 0.42 * s + 0.2 * kl;
+  var bv = clamp(0.65 - 0.03 * s, 0.55, 0.65) * (1 - g) + clamp(0.47 - 0.05 * s, 0.26, 0.4) * g;
+  M.rv = rv; M.rz = rz; M.ra = ra; M.f = fv * rv + fz * rz + fa * ra; M.be = bv * rv + clamp(0.6 - 0.09 * s, 0.36, 0.56) * rz + clamp(0.64 - 0.07 * s, 0.42, 0.6) * ra; M.voor = (0.43 - 0.1 * g) * rv + 0.5 * rz + 0.56 * ra; return M;
+}
+/* de zwaai op moment u: [onderweg, hoogte van de enkel, hiel omhoog (rad)]; achteruit lopen is vooruit lopen achterstevoren (zo is het ook gemeten bij mensen) */
+function pasZwaai(u, h, s, uit) {
+  var M = h.pm, g = h.gang || 0, W = PAS.wandel, N = PAS.ren, hs = clamp(s / 1.3, 0.5, 1.05), hr = clamp(s / 3.1, 0.6, 1.1), glad = u * u * (3 - 2 * u), e = 0, z = 0, k = 0, m;
+  if (M.rv > 0.01) { m = pasPunt(W.e, u) * (1 - g) + pasPunt(N.e, u) * g; e += m * M.rv; z += (pasPunt(W.h, u) * hs * (1 - g) + pasPunt(N.h, u) * hr * g) * M.rv; k += (pasPunt(W.k, u) * hs * (1 - g) + pasPunt(N.k, u) * hr * g) * M.rv; }
+  if (M.ra > 0.01) { e += (1 - pasPunt(W.e, 1 - u)) * M.ra; z += pasPunt(W.h, 1 - u) * 0.55 * M.ra; k += pasPunt(W.k, 1 - u) * 0.45 * M.ra; }
+  if (M.rz > 0.01) { e += (glad * 0.8 + u * 0.2) * M.rz; z += (0.02 + (0.035 + 0.02 * s) * Math.sin(Math.PI * Math.pow(u, 0.85))) * M.rz; k += (12 * (1 - u) + 14 * Math.sin(Math.PI * u) - 3 * u) * M.rz; }
+  uit[0] = e; uit[1] = z; uit[2] = k * GRAAD; return uit;
+}
+function pasStaan(u, h, s, reis) { var M = h.pm, g = h.gang || 0; return ((pasPunt(PAS.wandel.s, u) * (1 - g) * clamp(reis / 0.8, 0, 1) + pasPunt(PAS.ren.s, u) * g * clamp(reis / 0.6, 0, 1.2)) * M.rv + pasPunt(PAS.wandel.s, 1 - u) * 0.45 * clamp(reis / 0.6, 0, 1) * M.ra + 13 * Math.pow(u, 3) * M.rz) * GRAAD; }
+var ZWU = [0, 0, 0];
 function zetStappen(w, h, dt, doel, len, p, sprong) {
   var fs = w.team === 0 ? 1 : -1, th = h.kijk, s = h.s, v = h.v, naar = function (k) { return 1 - Math.exp(-dt * k); }, spel = 1 - h.wandel;
   var pl = function (x, y) { var cs = Math.cos(th), sn = Math.sin(th); return [w.x + (x * cs + y * sn) * fs * len, w.y + (y * cs - x * sn) * fs * len]; };
@@ -4107,14 +4204,15 @@ function zetStappen(w, h, dt, doel, len, p, sprong) {
   }
   var lo = h.lo ? s > 0.2 : s > 0.26, vaart = clamp(Math.hypot(h.ac[0], h.ac[1]) / 8, 0, 1) * spel, vh = s > 0.05 ? [v[0] / s, v[1] / s] : [0, 0], recht = Math.cos((h.a || 0) - th), vooruit = clamp(recht, 0, 1);
   /* pasritme (passen per been per seconde) en hoe lang een voet blijft staan: wandelen rustig, in het spel korter en sneller */
-  var c = (h.wandel * Math.min(0.62 + 0.3 * s, 1.02 + 0.12 * s) + spel * (1.5 + 0.07 * s + 0.45 * vaart)) / Math.sqrt(len) * (h.ritme || (h.ritme = 0.95 + Math.random() * 0.1)), be = clamp((h.wandel * 0.7 + spel * 0.66) - 0.066 * s, 0.29, 0.64), reis = s * be / c;
+  var gr = (h.wandel > 0.5 ? w.jog : w.hoe && h.over > 1.2) ? 0.9 : h.jog ? 1.8 : 2.1; h.jog = s > gr; h.gang = (h.gang || 0) + ((h.jog ? 1 : 0) - (h.gang || 0)) * naar(h.jog ? 14 : 8);   /* wie gaat joggen, jogt vanaf de eerste pas */
+  h.len = len; var pm = pasMaat(s, h, vaart), c = pm.f / Math.sqrt(len) * (h.ritme || (h.ritme = 0.96 + Math.random() * 0.08)), be = pm.be, reis = s * be / c;
   if (lo && !h.lo) {   /* vertrekken: zijwaarts met het been van die kant, vooruit met het achterste been */
     var bezig = f[0].zw ? 0 : f[1].zw ? 1 : -1, een = bezig; if (een < 0) { var voor = f.map(function (q) { return (q.x - w.x) * vh[0] + (q.y - w.y) * vh[1]; }); een = Math.abs(recht) < 0.6 ? (voor[0] > voor[1] ? 0 : 1) : (voor[0] < voor[1] ? 0 : 1); }
     f[0].fa = f[1].fa = 0; h.ph = be + (bezig >= 0 ? f[een].zw.u * (1 - be) : 0) - 0.5 * een;
   }
   if (!lo && h.lo) f.forEach(function (q) { if (q.zw) q.zw.tr = clamp((1 - q.zw.u) * 0.28, 0.06, 0.2); });
   h.lo = lo; if (lo) h.ph = (h.ph + c * dt) % 1;
-  var K0 = clamp(0.3 + 0.13 * s, 0, 1.05) * (0.3 + 0.7 * vooruit), hoog = (0.035 + 0.012 * s) + vooruit * 0.03 * s;
+  var sinA = Math.sin((h.a || 0) - th), zijw = smooth01((Math.abs(sinA) - 0.35) / 0.35);
   f.forEach(function (q, i) {
     var d = i ? 1 : -1, o = f[1 - i], u, fa = 0, z = q.zw, tr;
     if (lo) {
@@ -4131,18 +4229,19 @@ function zetStappen(w, h, dt, doel, len, p, sprong) {
       if (!lo) { tr = z.tr; z.tr -= dt; }
       var L, m; if (lo) {
         /* waar is het lichaam als deze voet landt, en nog een halve pas verder; nooit voorbij de plek waar hij stopt */
-        m = Math.min(s * tr + reis * 0.42, h.over + 0.12); var br = (0.17 - 0.11 * vooruit * smooth01((s - 1) / 2.5)) * d, zacht = smooth01((h.over - 0.3) / 0.9), a0 = pl(br, 0);
+        m = Math.min(s * tr + reis * pm.voor, h.over + 0.12); var br = ((0.15 - 0.085 * vooruit * smooth01((s - 0.3) / 0.9)) * (1 - zijw) + clamp((0.14 + reis * Math.abs(sinA) / len) / 2, 0.15, 0.27) * zijw) * d, zacht = smooth01((h.over - 0.3) / 0.9), a0 = pl(br, 0);
         L = [a0[0] + vh[0] * m, a0[1] + vh[1] * m, th + d * (0.1 + 0.08 * (1 - vooruit))];
         L = [L[0] * zacht + (D[i][0] + vh[0] * m) * (1 - zacht), L[1] * zacht + (D[i][1] + vh[1] * m) * (1 - zacht), L[2]];
       } else L = [D[i][0] + v[0] * Math.max(0, z.tr), D[i][1] + v[1] * Math.max(0, z.tr), D[i][2]];
       if (!z.L) z.L = L; else for (var j = 0; j < 3; j++) z.L[j] += (j === 2 ? draaiHoek(L[2] - z.L[2]) : L[j] - z.L[j]) * naar(24);
-      u = z.u = Math.min(1, z.u + (1 - z.u) * Math.min(1, dt / Math.max(dt, tr))); var e = u * u * (3 - 2 * u); e = e * 0.7 + u * 0.3;
+      u = z.u = Math.min(1, z.u + (1 - z.u) * Math.min(1, dt / Math.max(dt, tr))); var e = u * u * (3 - 2 * u); e = e * 0.7 + u * 0.3; if (lo) { pasZwaai(u, h, s, ZWU); e = ZWU[0]; }
       q.x = z.x + (z.L[0] - z.x) * e; q.y = z.y + (z.L[1] - z.y) * e; voetLangs(q, o, z, e, d, th, fs, len, naar(34)); q.g = z.g + draaiHoek(z.L[2] - z.g) * e;
-      var top = lo ? hoog : 0.03 + Math.min(0.05, Math.hypot(z.L[0] - z.x, z.L[1] - z.y) * 0.12); q.z = top * len * Math.sin(Math.PI * Math.pow(u, 0.8));
-      var piek = lo ? vooruit * clamp((s - 1.5) / 4, 0, 1) * 0.6 : 0; q.k = z.k * (1 - smooth01(u / 0.75)) + piek * Math.sin(Math.PI * Math.min(1, u / 0.75)) - (lo ? 0.2 * vooruit * smooth01((u - 0.6) / 0.4) : 0);
+      if (z.h0 == null) z.h0 = q.z + (q.op || 0);
+      if (lo) { var in0 = smooth01(u / 0.16); q.k = z.k * (1 - in0) + ZWU[2] * in0; q.z = z.h0 * (1 - in0) + ZWU[1] * len * in0; }
+      else { var top = 0.03 + Math.min(0.05, Math.hypot(z.L[0] - z.x, z.L[1] - z.y) * 0.12), dk = 1 - smooth01(u / 0.75); q.k = z.k * dk; q.z = z.h0 * dk + top * len * Math.sin(Math.PI * Math.pow(u, 0.8)); }
+      q.op = 0; q.vo = (z.vo = z.vo == null ? q.vo || 0 : z.vo) * (1 - smooth01(u / 0.5));
       if (u >= 0.999 || (!lo && z.tr <= 0)) { q.zw = null; q.t = 0; q.z = 0; }
-    } else { q.z += (0 - q.z) * naar(30); var kd = lo ? K0 * smooth01((fa / be - 0.5) / 0.5) : 0; q.k += (kd - q.k) * naar(lo ? 30 : 14); }
-    q.op = BAL * Math.sin(Math.max(0, q.k)); q.vo = BAL * (1 - Math.cos(q.k));
+    } else { q.z += (0 - q.z) * naar(30); var kd = lo ? pasStaan(fa / be, h, s, reis / len) : 0; q.k += (kd - q.k) * naar(lo ? 34 : 14); q.op = q.k > 0 ? BAL * Math.sin(q.k) : 0.055 * len * Math.sin(-q.k); q.vo = BAL * (1 - Math.cos(Math.max(0, q.k))); }
   });
   return f;
 }
@@ -4218,6 +4317,14 @@ function stilStaan(H3, w, h, now, dt) {
   var kt = now - L.kn0; L.dicht = kt < 75 ? smooth01(kt / 75) : kt < 105 ? 1 : 1 - smooth01((kt - 105) / 150);
   L.r = r; return L;
 }
+/* versie 240: de armen van iemand die wandelt of jogt. Een arm slingert vanuit de schouder, tegen het been van die kant in; bij het joggen is de elleboog gebogen. De arm met het racket slingert
+   minder mee. kant = 1 rechts of -1 links; geeft de plek van de pols, en h.armT = hoever de arm nu naar voren zwaait (rad) */
+function armSlinger(h, kant, racket, S, L1, L2, F, Rk) {
+  var g = h.gang || 0, s = h.s, a = Math.cos(2 * Math.PI * ((h.ph || 0) + 0.03)) * kant * (h.lo ? 1 : 0); var A0 = clamp(0.08 + 0.17 * s, 0, 0.38) * (racket ? 0.6 : 1), A1 = racket ? 0.2 : 0.46;
+  var th = (0.03 + (racket ? 0.03 : 0) + A0 * a) * (1 - g) + ((racket ? 0.02 : -0.2) + A1 * a) * g, be = (0.2 + (racket ? 0.16 : 0) + 0.13 * (1 + a)) * (1 - g) + ((racket ? 1.42 : 1.5) + (racket ? 0.08 : 0.2) * a) * g, x = 0.055 * (1 - g) + (racket ? 0.05 : -0.02 - 0.05 * Math.max(0, a)) * g;
+  h.armT = h.armT || {}; h.armT[kant] = th; var u = th + be, l1 = L1 * 0.99, l2 = L2 * 0.99;
+  return S.clone().addScaledVector(F, l1 * Math.sin(th) + l2 * Math.sin(u)).addScaledVector(Rk, x).add(new THREE.Vector3(0, -l1 * Math.cos(th) - l2 * Math.cos(u), 0));
+}
 /* zet heel het lichaam: geeft terug waar het racket hoort */
 function neemHouding(H3, w, now, dt, live, spd) {
   var B = H3.B, fs = w.team === 0 ? 1 : -1, hs = w.hand === 'left' ? -1 : 1, len = bodyOf(w.av).h / 184, V = THREE.Vector3, Up = new V(0, 1, 0), F = new V(0, 0, -fs), R = new V(fs, 0, 0), O = T3([w.x, w.y, 0]);
@@ -4236,7 +4343,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
   var loopt = h.loop * (echt ? h.vr : 1);
   var lv = STUDIO && !STUDIO.portrait && !live ? stilStaan(H3, w, h, now, dt) : null, lk = lv ? lv.k : 0; if (lv && !STUDIO.klaar) rust = mengHouding(rust, lv.r, lv.k);
   if (w.cheer) rust = HOUD['juich' + h.jui];
-  if (h.loop > 0.01) { var ls = loopt * (1 - h.klaar * 0.35); rust = mengRij(rust, rust, 0); rust[17] *= 1 - loopt; [0.02, 0.8, 0.6].forEach(function (q, i) { rust[3 + i] += ((h.klaar > 0.5 || spd > 2.5 ? [0.02, 0.75, 0.62][i] : rust[3 + i]) - rust[3 + i]) * ls; }); rust[10] += (0.06 + 0.12 * h.klaar - rust[10]) * h.loop; }
+  if (h.loop > 0.01) { var ls = loopt * (1 - h.klaar * 0.35); rust = mengRij(rust, rust, 0); rust[17] *= 1 - loopt; [0.02, 0.8, 0.6].forEach(function (q, i) { rust[3 + i] += ((h.klaar > 0.5 || spd > 2.5 ? [0.02, 0.75, 0.62][i] : rust[3 + i]) - rust[3 + i]) * ls; }); rust[10] += ((echt ? 0.02 + (0.14 * h.klaar) * (1 - h.vr) + (h.gang || 0) * h.vr * (0.07 * smooth01((spd - 3.6) / 2) - 0.1) : 0.06 + 0.12 * h.klaar) - rust[10]) * h.loop; }   /* versie 240: het filmpje van het lopen leunt zelf al 14 graden voorover, een mens die jogt ongeveer 8 */
   /* versie 237: zodra je ziet dat de bal naar jou komt, draaien je schouders al mee; bij een hoge bal gaat het racket ook meteen omhoog (nagekeken bij echte wedstrijden) */
   if (echt) {
     var mb = MS && MS.state === 'rally' && MS.receiver === w && MS.ball, nogV = mb && w.raak ? w.cT - now - (w.voor || T.v) : -1, wilV = !mb || w.cheer || nogV < 0 && p <= 0 || nogV > 1300 || now - mb.t0 < 160 ? 0 : T === SLAG.eig ? 0 : T.sk === 'over' ? 0.92 : S.sport === 'pickleball' ? 0.3 : 0.5;
@@ -4279,7 +4386,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
 
   /* de bal vasthouden voor de opslag */
   var hb = MS && (MS.state === 'serveWait' || MS.state === 'botServe') && MS.srvInfo && MS.srvInfo.w === w && MS.heldBall && !STUDIO ? MS.heldBall : null;
-  h.bal = hb && !hb.tossT0 ? hb.sim.pts[0] : null;
+  h.bal = hb && !hb.tossT0 ? hb.sim.pts[0] : hb && S.sport === 'tennis' && now - hb.tossT0 < OPDRAAG * 1000 ? tossPos(hb, now + 50) : STUDIO ? null : w.bal || w.rand || null; h.rand = !!h.bal && h.bal === w.rand;   /* versie 240: rand = de hand rust op iets (de mand, je zak), met de handpalm naar beneden */
 
   /* zijwaarts of achteruit lopen: heupen naar waar je heen gaat, borst naar het net */
   var a = 0, rev = 1;
@@ -4306,7 +4413,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
   H3.g.position.addScaledVector(F, r[16] * len * st).addScaledVector(R, (wieg + ((1 - h.klaar) * 0.022 + r[32] * len) * hs) * st).addScaledVector(Up, jj - (r[15] * len + veer + inzak) * st);
   if (echt) {
     /* door de knieën bij het lopen in het spel, en met heel het lichaam mee in de versnelling: voorover bij het vertrekken, achterover bij het remmen */
-    H3.g.position.y -= (1 - st) * (0.03 + 0.045 * h.klaar * (1 - 0.5 * h.vr)) * len;
+    H3.g.position.y -= (1 - st) * (0.004 + h.klaar * (0.07 - 0.05 * h.vr) - 0.022 * h.vr * h.wandel * (1 - (h.gang || 0))) * len;   /* wandelen doe je met een bijna gestrekt been */
     var hx = h.ac[0], hy = h.ac[1], hm = Math.hypot(hx, hy), hh = Math.min(0.2, hm * 0.02) * (p > 0.05 ? 0.35 : 1); h.hel = h.hel || [0, 0]; h.hel[0] += ((hm ? hx / hm * hh : 0) - h.hel[0]) * naar(9); h.hel[1] += ((hm ? hy / hm * hh : 0) - h.hel[1]) * naar(9);
     var hg = Math.hypot(h.hel[0], h.hel[1]); if (hg > 0.002) H3.g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new V(-h.hel[1] / hg, 0, -h.hel[0] / hg), hg));
   }
@@ -4326,6 +4433,13 @@ function neemHouding(H3, w, now, dt, live, spd) {
       var clip = wpos(k[2]), t = O.clone().addScaledVector(R, x * len).addScaledVector(F, y * len); t.y = H3.voet[i].h + h['l' + i] + Math.max(hv * len, jj * 0.92);
       return { clip: clip, t: clip.clone().lerp(t, st), gz: r[vi + 2] * hs, teen: Math.max(0, hv * len - jj * 0.92) };
     });
+    /* versie 240: komt het achterste been te kort, dan gaat de hiel hoger en komt de voet los. Vroeger zakte heel het lichaam, en liep iedereen door de knieën */
+    if (echt && h.lo) been.forEach(function (k, i) {
+      var q = stap[i], dl = doel[i], hp = wpos(k[0]), L = (hp.distanceTo(wpos(k[1])) + wpos(k[1]).distanceTo(wpos(k[2]))) * 0.992, te = function () { var dx = hp.x - dl.t.x, dz = hp.z - dl.t.z; return hp.y - dl.t.y - Math.sqrt(Math.max(0.01, L * L - dx * dx - dz * dz)); };
+      if ((q.zw ? q.zw.u > 0.6 : false) || te() <= 0) return;
+      if (!q.zw && (q.fa || 0) > 0.5 * h.pm.be && h.pm.rv > 0.5) { var g = dl.gz, B0 = 0.125 * len, k0 = Math.max(0, dl.k); for (var n = 0; n < 6 && te() > 0.002 && dl.k < 1.05; n++) { var k1 = Math.min(1.05, Math.max(0, dl.k) + 0.12), va = T3([Math.sin(g) * fs * B0 * (Math.cos(Math.max(0, dl.k)) - Math.cos(k1)), Math.cos(g) * fs * B0 * (Math.cos(Math.max(0, dl.k)) - Math.cos(k1)), 0]).sub(T3([0, 0, 0])); dl.t.y += B0 * (Math.sin(k1) - Math.sin(Math.max(0, dl.k))); dl.t.x += va.x; dl.t.z += va.z; dl.k = k1; } q.k = Math.max(q.k, k0 + (dl.k - k0) * 0.5); }
+      else if (q.zw) { var v = dl.t.clone().sub(hp), l = v.length(); if (l > L) dl.t.copy(hp).addScaledVector(v, L / l); }
+    });
     been.forEach(function (k, i) { var hp = wpos(k[0]), L = (hp.distanceTo(wpos(k[1])) + wpos(k[1]).distanceTo(wpos(k[2]))) * 0.994, dx = hp.x - doel[i].t.x, dz = hp.z - doel[i].t.z, mag = Math.sqrt(Math.max(0.01, L * L - dx * dx - dz * dz)); extra = Math.max(extra, hp.y - doel[i].t.y - mag); });
     if (echt) { extra = Math.min(0.24, Math.max(0, extra)); h.ex = (h.ex || 0) + (extra - (h.ex || 0)) * naar(extra > (h.ex || 0) ? 28 : 9); extra = h.ex; }   /* zacht door de knieën, geen schokken */
     if (extra > 0) { H3.g.position.y -= extra; H3.g.updateMatrixWorld(true); }
@@ -4335,7 +4449,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
       var gz = doel[i].gz, wq = new THREE.Quaternion(), rq = new THREE.Quaternion(); k[2].getWorldQuaternion(wq);
       ikArm(k[0], k[1], k[2], doel[i].t, polen[i]);
       gq.setFromAxisAngle(Up, (fs > 0 ? Math.PI : 0) - gz); rq.copy(gq).multiply(H3.voet[i].q);
-      var vas = R0.clone().multiplyScalar(Math.cos(gz)).addScaledVector(F0, -Math.sin(gz)), hiel = Math.min(1.25, Math.max(jj > 0 || doel[i].teen > 0.005 ? Math.max(Math.min(0.6, jj * 5), doel[i].teen * 5) : -1, doel[i].k || 0)); if (hiel < 0 && !(doel[i].k < 0)) hiel = 0;
+      var vas = R0.clone().multiplyScalar(Math.cos(gz)).addScaledVector(F0, -Math.sin(gz)), hiel = Math.min(doel[i].zw ? 2.1 : 1.25, Math.max(jj > 0 || doel[i].teen > 0.005 ? Math.max(Math.min(0.6, jj * 5), doel[i].teen * 5) : -1, doel[i].k || 0)); if (hiel < 0 && !(doel[i].k < 0)) hiel = 0;
       if (hiel) rq.premultiply(new THREE.Quaternion().setFromAxisAngle(vas, -hiel));
       wq.slerp(rq, sb); var pq = new THREE.Quaternion(); k[2].parent.getWorldQuaternion(pq); k[2].quaternion.copy(pq.invert().multiply(wq));
       var tn = k[3] < 0 ? B.lToe : B.rToe; if (tn && H3.voet[i].teen) tn.quaternion.slerp(H3.voet[i].teen, sb); k[2].updateMatrixWorld(true);
@@ -4362,11 +4476,14 @@ function neemHouding(H3, w, now, dt, live, spd) {
   var dom = hs > 0 ? [B.rArm, B.rFore, B.rHand] : [B.lArm, B.lFore, B.lHand], off = hs > 0 ? [B.lArm, B.lFore, B.lHand] : [B.rArm, B.rFore, B.rHand];
   h.los = (h.los || 0) + ((p > 0 || live ? 0 : loopt) - (h.los || 0)) * naar(p > 0 ? 14 : 7);   /* versie 220: van lopen naar slaan en terug zonder sprong in de arm */
   var los = echt ? h.los * (1 - smooth01(p > 0 && p < 0.7 ? p / 0.35 : 0)) : p > 0 || live ? 0 : loopt, doelW = plek(r, 0), Yr = kant(r[3], r[4], r[5]), Zr = kant(r[6], r[7], r[8]); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr.copy(F); Zr.normalize();
-  if (los && dom[2]) doelW.lerp(wpos(dom[2]).addScaledVector(F, 0.03).addScaledVector(R, 0.03 * hs), los * 0.8);
+  if (los && dom[2]) {
+    if (echt) { doelW.lerp(armSlinger(h, hs, true, wpos(dom[0]), wpos(dom[0]).distanceTo(wpos(dom[1])), wpos(dom[1]).distanceTo(wpos(dom[2])), F, R.clone().multiplyScalar(hs)), los); var ry = h.armT[hs] * 0.55 * los * (1 - h.gang * 0.5), cy = Math.cos(ry), sy = Math.sin(ry), yf = Yr.dot(F), yu = Yr.y; Yr.addScaledVector(F, yf * cy - yu * sy - yf).addScaledVector(Up, yf * sy + yu * cy - yu).normalize(); }
+    else doelW.lerp(wpos(dom[2]).addScaledVector(F, 0.03).addScaledVector(R, 0.03 * hs), los * 0.8);
+  }
   /* versie 227: waar de armen niet door mogen: het lichaam, de benen (versie 229: met de wijdere broek of rok) en de arm met het racket */
   var been2 = X ? [[B.lUp, B.lLeg, 'UpLeg'], [B.lLeg, B.lFoot, 'Leg'], [B.rUp, B.rLeg, 'UpLeg'], [B.rLeg, B.rFoot, 'Leg']].map(function (q) { return [wpos(q[0]), wpos(q[1]), q[2] === 'UpLeg' ? X.v.Broek.map(function (d) { return d * X.sc + 0.004; }) : X.v[q[2]] * X.sc + 0.012]; }) : [];
   if (X && dom[2]) { var rv = racketVrij(X, doelW, Yr, BLAD[S.sport] || 0.3, p > 0 ? 1 - smooth01(1 - Math.abs(p - 0.45) / 0.2) : 1, lk > 0.5 ? been2 : null); if (lk > 0.5) { rv = rv.clone().sub(doelW); h.rp = h.rp ? h.rp.lerp(rv, naar(11)) : rv; doelW = doelW.clone().add(h.rp); } else { h.rp = null; doelW = rv; } }
-  var hl = (S.sport === 'tennis' ? 0.19 : S.sport === 'pickleball' ? 0.13 : 0.122) * 1.15, Fg = H3.fing && H3.fing[hs > 0 ? 'R' : 'L'], Fo = H3.fing && H3.fing[hs > 0 ? 'L' : 'R'], grip = null, fr = null, poleD = kant(r[19], r[20], r[21]);
+  var hl = (S.sport === 'tennis' ? 0.19 : S.sport === 'pickleball' ? 0.13 : 0.122) * 1.15, Fg = H3.fing && H3.fing[hs > 0 ? 'R' : 'L'], Fo = H3.fing && H3.fing[hs > 0 ? 'L' : 'R'], grip = null, fr = null, poleD = kant(r[19], r[20], r[21]); if (echt && los > 0.01) poleD.lerp(kant(0.22, -0.95, -0.25), los).normalize();
   if (H3.fingRest) H3.fingRest.forEach(function (q) { q[0].quaternion.copy(q[1]); });          // vingers eerst in rust, dan opnieuw sluiten
   var vrij0 = off[2] ? wpos(off[2]) : null, gw = H3.gw || {}, kD = hs > 0 ? 'r' : 'l', kO = hs > 0 ? 'l' : 'r', stD = h.gD || (h.gD = { o: -schouderLaag(H3), v: 0, t: null }), stO = h.gO || (h.gO = { o: -schouderLaag(H3), v: 0, t: null }), kort = p > 0 && !live ? clamp(500 / (w.voor || 500), 1, 3) : lk ? 0.3 : 1;   /* een snelle volley: alles gaat vlugger */
   if (h.gh !== hs) { h.gh = hs; stD.t = stO.t = stD.e = stO.e = stD.f = stD.q = stO.q = stD.x = stD.u = stD.van = null; }
@@ -4416,8 +4533,8 @@ function neemHouding(H3, w, now, dt, live, spd) {
   var armD = X && dom[2] ? [[wpos(dom[0]).lerp(wpos(dom[1]), 0.3), wpos(dom[1]), X.v.Arm * X.sc - 0.008], [wpos(dom[1]), wpos(dom[2]), X.v.ForeArm * X.sc - 0.008]] : [];
   /* de vrije hand: aan de hals van het racket, de bal vast, of los in balans */
   var vd = plek(r, 12), poleO = kant(-r[22], r[23], r[24]), krom = w.cheer && h.jui ? 0.95 : 0.3, steun = r[17];
-  if (h.bal) { vd = T3(h.bal).addScaledVector(Up, -0.055).addScaledVector(F, -0.075); steun = 0; }
-  else if (los && vrij0) vd.lerp(vrij0, los);
+  if (h.bal) { vd = T3(h.bal).addScaledVector(Up, h.rand ? 0.045 : -0.055).addScaledVector(F, -0.075); steun = 0; }
+  else if (los && vrij0) { if (echt && off[0]) { vd.lerp(armSlinger(h, -hs, false, wpos(off[0]), wpos(off[0]).distanceTo(wpos(off[1])), wpos(off[1]).distanceTo(wpos(off[2])), F, R.clone().multiplyScalar(-hs)), los); poleO.lerp(kant(-0.22, -0.95, -0.25), los).normalize(); } else vd.lerp(vrij0, los); }
   var twee = !!(T.twee && p > 0 && !live), maat = X ? racketMaat(H3) : null, tweeH = twee && !!maat, vuist = maat && fr && !tweeH ? { m: hand.clone().addScaledVector(Yr, 0.045 - hl / 2), u: Yr, h: fr.len * 0.26, r: fr.len * 0.36 } : null;
   if (lk > 0.5) steun = smooth01((steun - 0.55) / 0.3);   /* versie 236: eerst komt het racket naar voor, dan pas komt de andere hand erbij */
   if (!(steun > 0.02) || tweeH) h.sO = null;
@@ -4461,7 +4578,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
     var fv = null, voor = new THREE.Quaternion();
     if (lk) { var ol = Fo.hand.quaternion.clone(), vl2; zetHand(Fo, kant(0.1, 0.2, -0.97), kant(0.86, -0.5, 0)); vl2 = Fo.hand.quaternion.clone(); Fo.hand.quaternion.copy(ol).slerp(vl2, lk); Fo.hand.updateMatrixWorld(true); }   /* versie 229: hangt de arm los, dan wijst de handpalm naar het bovenbeen en iets naar achter */
     if (lk && lv.heup > 0.02) { var oh = Fo.hand.quaternion.clone(), vh; zetHand(Fo, kant(0.24, 0.84, -0.48), kant(0.95, -0.22, 0.1)); vh = Fo.hand.quaternion.clone(); Fo.hand.quaternion.copy(oh).slerp(vh, lv.heup * lk); Fo.hand.updateMatrixWorld(true); }   /* de hand in de zij */
-    if (steun > 0.02 || h.bal) { var oud = Fo.hand.quaternion.clone(); fv = h.bal ? zetHand(Fo, kant(0.2, 0.97, 0.05), Up) : zetHand(Fo, f, n); voor.copy(Fo.hand.quaternion); Fo.hand.quaternion.copy(oud).slerp(voor, h.bal ? 1 : steun); Fo.hand.updateMatrixWorld(true); krom = h.bal ? 0.35 : 0.3 + 0.3 * steun; }
+    if (steun > 0.02 || h.bal) { var oud = Fo.hand.quaternion.clone(); fv = h.rand ? zetHand(Fo, kant(-0.15, 0.95, -0.3), kant(0.1, -0.3, -0.95)) : h.bal ? zetHand(Fo, kant(0.2, 0.97, 0.05), Up) : zetHand(Fo, f, n); voor.copy(Fo.hand.quaternion); Fo.hand.quaternion.copy(oud).slerp(voor, h.bal ? 1 : steun); Fo.hand.updateMatrixWorld(true); krom = h.bal ? 0.35 : 0.3 + 0.3 * steun; }
     if (gw[kO + 'Hand']) {
       /* versie 220: ook hier gaat de elleboog mee als de onderarm niet verder kan; de hand zelf blijft staan */
       var pO = elleboogBij(off, gw[kO + 'Hand'], poleO, stO, 80); if (h.sO) pO.lerp(poleO, steun);   /* versie 236: draagt ze het racket, dan is de elleboog al mee gezocht (steunZoek) */ pO = vloeiPool(off, vd, pO, stO, dt, kort); if (X) { var vv = handVrij(X, Fo, vd, been2, lk ? 1 - 0.45 * lv.heup * lk : 1), va = 1 - smooth01((steun - 0.85) / 0.15); if (lk > 0.5) { vv.sub(vd).multiplyScalar(va); h.vp = h.vp ? h.vp.lerp(vv, naar(11)) : vv; vd.add(h.vp); } else { h.vp = null; vd.lerp(vv, va); } if (h.vl) h.vl = vd.clone().sub(O); pO = armVrij(X, off, vd, pO, stO, dt, armD); } { var hq = new THREE.Quaternion(), pq2 = new THREE.Quaternion(); off[2].getWorldQuaternion(hq); ikArm(off[0], off[1], off[2], vd, pO); off[2].parent.getWorldQuaternion(pq2); off[2].quaternion.copy(pq2.invert().multiply(hq)); off[2].updateMatrixWorld(true); }
@@ -5853,7 +5970,7 @@ function updateCourtside(now, dt) {
   Pp.coaches.concat(Pp.ump || []).forEach(function (co) {
     var id = modelFor(co.av), M = PLAYERS3D[id];
     if (!co.H3) { if (!M.ready) { loadModel(id); return; } co.H3 = makeRigged(co.av); co.H3.av = co.av; tintRig(co.H3, co.av, S.sport); }
-    var trainerHere = isTraining() && co.team === 1;          // tijdens een training staat deze coach als trainer op het veld (niet ook nog op zijn stoel)
+    var trainerHere = TRAINER.on && isTraining() && co.team === 1;          // tijdens een training staat deze coach als trainer op het veld (niet ook nog op zijn stoel)
     if (trainerHere) { co.H3.g.visible = false; co.H3.cloth.g.visible = false; return; }
     tintRig(co.H3, co.av, S.sport);
     poseSeated(co.H3, co.o, co.hoek, now < co.cheerUntil, now, dt);
@@ -5861,12 +5978,21 @@ function updateCourtside(now, dt) {
 }
 
 /* ---------- de trainer bij een training: komt het veld op met de ballenmand en geeft de ballen aan ---------- */
-var TRAINER = { on: false, w: null, H3: null, basket: null, spot: null };
+/* versie 240 (vraag van Victor: "maak de trainer die op het veld komt gelopen ook veel beter"): hij wandelt met de mand voor zich uit van zijn stoel naar zijn plek, bij padel door de deur van de kooi.
+   Voor elke bal neemt hij er een uit de mand, brengt hem voor zich, gooit hem kort op en speelt hem rustig aan (FEED = zoveel ms voor de slag) */
+var TRAINER = { on: false, w: null, H3: null, basket: null, spot: null }, FEED = { voor: 1350, pak: 1000, klaar: 500, gooi: 380 };
 function trainerSpot() {
-  var C = court(), nY = C.L / 2, d = S.sport === 'tennis' ? 5.6 : S.sport === 'padel' ? 3.6 : 3.0;
+  var C = court(), nY = C.L / 2, d = S.sport === 'tennis' ? 5.6 : S.sport === 'padel' ? 3.6 : 3.0, ty = oefNu().dr.type;
+  if (ty === 'serveown') return [C.Wd / 2 - 1.6, nY + 1.4];   /* jij slaat op: hij staat opzij, uit de baan van de bal */
+  if (ty === 'serve') return [-0.8, C.L + 0.35];               /* hij slaat zelf op, van achter de lijn */
   return [0.7, nY + d];
 }
-function feedOrigin() { if (!TRAINER.on || !TRAINER.w || !TRAINER.arrived) return null; return [TRAINER.w.x - 0.82, TRAINER.w.y - 0.5, 1.0]; }
+function trainerSlag() { var ty = oefNu().dr.type; return ty === 'serve' ? OPSLAG[S.sport] : ty === 'overhead' ? 'lfh' : 'kfh'; }
+/* waar zijn racket de bal raakt */
+function feedOrigin() {
+  var w = TRAINER.w; if (!TRAINER.on || !w || !TRAINER.arrived) return null;
+  var k = w.slag || 'kfh', q = slagPlek(k); return [w.x - q[0], w.y - q[1], k === 'ste' ? 2.55 : k === 'lfh' ? 0.85 : 0.95];
+}
 function makeBasket() {
   var g = new THREE.Group(), steel = M3('#b9bec6', { metalness: 0.8, roughness: 0.35 }), black = M3('#16181c', { roughness: 0.85 }), rub = M3('#1b1d22', { roughness: 0.9 });
   var hgt = 0.95, s = 0.21;
@@ -5877,12 +6003,13 @@ function makeBasket() {
   var bag = new THREE.Mesh(new THREE.BoxGeometry(2 * s - 0.01, 0.42, 2 * s - 0.01), black); bag.position.y = hgt - 0.22; bag.castShadow = true; g.add(bag);
   var lab = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.16), new THREE.MeshStandardMaterial({ map: shirtLogoTex(), transparent: true }));
   lab.position.set(0, hgt - 0.12, s + 0.001); g.add(lab);
+  g.userData.wiel = g.children.filter(function (m) { return m.geometry.type === 'CylinderGeometry' && m.material === rub; }); g.userData.wiel.forEach(function (m) { m.rotation.order = 'YXZ'; });
   var balls3 = [], bm = ballMat(S.sport), r = S.sport === 'pickleball' ? 0.037 : 0.033;
   for (var i = 0; i < 20; i++) { var layer = Math.floor(i / 9), k = i % 9; var m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), bm); m.position.set(((k % 3) - 1) * 0.12 + (layer % 2) * 0.05, hgt - 0.04 + layer * 0.055, (Math.floor(k / 3) - 1) * 0.12 + (layer % 2) * 0.04); m.castShadow = true; g.add(m); balls3.push(m); }
   g.userData.balls = balls3; g.userData.sport = S.sport;
   G3.scene.add(g); return g;
 }
-function isTraining() { return !MS && !S.demo && (S.phase === 'countdown' || S.phase === 'play' || S.phase === 'done') && !S.tour; }
+function isTraining() { return !MS && !S.demo && (S.phase === 'countdown' || S.phase === 'play' || S.phase === 'done' || (S.phase === 'connected' && !isMatchMode() && !!hostPlayer())); }
 function updateTrainer(now, dt) {
   var training = isTraining();
   if (!training) {
@@ -5900,30 +6027,49 @@ function updateTrainer(now, dt) {
     TRAINER.H3 = makeRigged(co.av); TRAINER.H3.av = co.av; TRAINER.sport = S.sport; TRAINER.on = false;   // andere sport: opnieuw opkomen
     if (TRAINER.basket) G3.scene.remove(TRAINER.basket); TRAINER.basket = makeBasket();
   }
+  var doel = trainerSpot(), hw = court().Wd / 2, nY = court().L / 2;
   if (!TRAINER.on) {
-    // start bij de stoel van de coach, dan naar de plek tegenover de speler
-    TRAINER.on = true; TRAINER.arrived = false; TRAINER.spot = trainerSpot();
+    TRAINER.on = true; TRAINER.arrived = false; TRAINER.spot = null;
     TRAINER.w = { name: 'Trainer', team: 1, idx: 9, kind: 'bot', hand: 'right', x: co.o[0] + 0.6, y: co.o[1], spd: 0, runPh: 0, av: co.av, sk: 'fh', cT: 0 };
-    TRAINER.from = [TRAINER.w.x, TRAINER.w.y]; TRAINER.t0 = now;
   }
-  // op tijd: binnen het aftellen (zo'n 2,8 s) op zijn plek, hoe snel het beeld ook loopt
-  var T = TRAINER.w, sp = TRAINER.spot, fr = TRAINER.from, dist = Math.hypot(sp[0] - fr[0], sp[1] - fr[1]), dur = 2.8;
-  var u = clamp((now - TRAINER.t0) / 1000 / dur, 0, 1), e = u * u * (3 - 2 * u), px = T.x, py = T.y;
-  T.x = fr[0] + (sp[0] - fr[0]) * e; T.y = fr[1] + (sp[1] - fr[1]) * e;
-  var mv = Math.hypot(T.x - px, T.y - py); T.spd = u < 1 ? Math.max(1.2, dist / dur * 1.4 * (1 - Math.abs(2 * u - 1) * 0.5)) : 0; T.runPh += mv * 3.3;
-  T.vx = (T.x - px) / Math.max(dt, 0.004); T.vy = (T.y - py) / Math.max(dt, 0.004);
-  if (u >= 1) TRAINER.arrived = true;
-  // aangeven: vlak voor elke nieuwe bal een slag
-  if (S.phase === 'play' && R && R.nextLaunch && TRAINER.arrived) { if (R.nextLaunch - now < 650 && R.nextLaunch > now) { T.sk = 'fh'; T.cT = R.nextLaunch; } }
+  var T = TRAINER.w, bk = TRAINER.basket, pad, i;
+  if (!TRAINER.spot || dist2(TRAINER.spot, doel) > 0.3) {
+    /* een nieuwe plek: de weg ernaartoe. Bij padel kan hij alleen door de deur bij het net */
+    var nieuw = !TRAINER.spot; pad = [[T.x, T.y]]; if (S.sport === 'padel' && T.x < -hw) pad.push([-hw - 1.15, nY + 1.5], [-hw + 0.3, nY + 1.3]); pad.push(doel);
+    TRAINER.len = [0]; for (i = 1; i < pad.length; i++) TRAINER.len.push(TRAINER.len[i - 1] + dist2(pad[i], pad[i - 1]));
+    TRAINER.pad = pad; TRAINER.s = 0; TRAINER.spot = doel; TRAINER.arrived = false;
+    if (nieuw) {   /* de ronde begint al: dan vertrekt hij dichter bij het veld, zodat je niet op hem moet wachten */
+      var L0 = TRAINER.len[pad.length - 1]; if (S.phase !== 'connected') TRAINER.s = Math.max(0, L0 - 6.2); var p0 = padPunt(TRAINER.s), p1 = padPunt(TRAINER.s + 0.3); T.x = p0[0]; T.y = p0[1];
+      TRAINER.r = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]); T.vx = 0.5 * Math.cos(TRAINER.r); T.vy = 0.5 * Math.sin(TRAINER.r); T.doelX = null; TRAINER.mand = null;
+    }
+  }
+  var len = TRAINER.len[TRAINER.len.length - 1]; while (TRAINER.s < len && dist2(padPunt(TRAINER.s), [T.x, T.y]) < 0.95) TRAINER.s += 0.03;
+  var naar = padPunt(TRAINER.s), rest = len - Math.min(len, TRAINER.s) + dist2(naar, [T.x, T.y]); T.tempo = 1.75; T.ver = rest;
+  moveRunner(T, naar[0], naar[1], dt, now);
+  if (!TRAINER.arrived && rest < 0.12 && T.spd < 0.25) TRAINER.arrived = true;
+  /* de mand rolt voor hem uit, en komt aan zijn vrije hand te staan */
+  if (T.spd > 0.35) TRAINER.r += draaiHoek(Math.atan2(T.vy, T.vx) - TRAINER.r) * (1 - Math.exp(-dt * 5));
+  var fx = Math.cos(TRAINER.r), fy = Math.sin(TRAINER.r), vast = [doel[0] + 0.7, doel[1] - 0.04], mk = TRAINER.arrived ? 1 : smooth01((1.7 - rest) / 1.5), md = [T.x + fx * 0.66 - fy * 0.2 + T.vx / 7, T.y + fy * 0.66 + fx * 0.2 + T.vy / 7];
+  md = [md[0] + (vast[0] - md[0]) * mk, md[1] + (vast[1] - md[1]) * mk]; var M0 = TRAINER.mand || (TRAINER.mand = md.slice()), mz = 1 - Math.exp(-dt * 7), dmx = (md[0] - M0[0]) * mz, dmy = (md[1] - M0[1]) * mz; M0[0] += dmx; M0[1] += dmy;
+  bk.visible = true; bk.position.copy(T3([M0[0], M0[1], 0])); if (Math.hypot(dmx, dmy) > 0.004) bk.userData.wiel.forEach(function (m) { m.rotation.y = Math.atan2(dmy, dmx) + Math.PI / 2; });
+  /* zijn vrije hand: op de rand van de mand, een bal nemen, voor zich houden, opgooien */
+  var u = S.phase === 'play' && R && R.klaarT && R.volg && TRAINER.arrived && R.volg.dr.type !== 'serveown' ? R.nextLaunch - now : 1e9, sl = trainerSlag(), eigenOp = sl === 'ste' || sl === 'spa' || sl === 'spi', gooi = eigenOp ? TOSS[S.sport].ideal : FEED.gooi;
+  var ax = T.x - M0[0], ay = T.y - M0[1], al = Math.hypot(ax, ay) || 1, rand = [M0[0] + ax / al * 0.19, M0[1] + ay / al * 0.19, 0.97], pak = [M0[0] - 0.05, M0[1], 1.03], voor = [T.x + (eigenOp ? 0.04 : 0.02), T.y - 0.44, eigenOp ? 1.25 : 1.08];
+  T.rand = T.bal = null; var bal = null, hand = function (x) { if (x > FEED.pak) return lerp3(rand, pak, smooth01((FEED.voor - x) / (FEED.voor - FEED.pak))); var k = smooth01((FEED.pak - x) / (FEED.pak - Math.max(FEED.klaar, gooi + 80))), p = lerp3(pak, voor, k); p[2] += 0.08 * Math.sin(Math.PI * k); p[1] -= 0.1 * Math.sin(Math.PI * k); return p; };
+  if (u > FEED.voor || u < 0) { if (al < 0.95) T.rand = rand; if (u < 0 || (R && R.inc && now - R.inc.t0 < 900)) T.rand = null; }
+  else { if (u > FEED.pak - 90) T.rand = hand(u); else if (u > gooi - 60) T.bal = hand(u); }
+  if (u > 0 && u < FEED.pak) {
+    if (!eigenOp || sl !== T.slag || u > gooi) { T.slag = sl; T.sk = (SLAG[S.sport + '_' + sl] || SLAG[sl]).sk; } T.cT = R.nextLaunch; var ho = feedOrigin(); T.raak = ho;
+    if (u > gooi) bal = hand(Math.min(FEED.pak, u + 75)); else { var g0 = hand(gooi + 1), D = gooi / 1000, tg = D - u / 1000, kg = tg / D; bal = [g0[0] + (ho[0] - g0[0]) * kg, g0[1] + (ho[1] - g0[1]) * kg, eigenOp ? opgooi(tg, D, ho[2]) : g0[2] + ((ho[2] - g0[2] + G / 2 * D * D) / D) * tg - G / 2 * tg * tg]; if (eigenOp && tg < OPDRAAG) T.bal = [bal[0], bal[1], opgooi(tg + 0.05, D, ho[2])]; }
+  }
+  toonVast('aan', bal, now, u < gooi);
   updateRigged(TRAINER.H3, T, now, null, dt);
-  // de mand: meegeduwd tijdens het opwandelen, daarna naast de trainer; er liggen nog zoveel ballen in als er overblijven
-  var bk = TRAINER.basket; bk.visible = true;
-  var bx = TRAINER.arrived ? sp[0] + 0.72 : T.x + 0.62, by = TRAINER.arrived ? sp[1] + 0.05 : T.y + 0.1;   /* aan zijn vrije hand, uit de weg van het racket */
-  bk.position.copy(T3([bx, by, 0]));
-  var left = Math.max(0, 20 - ((R && R.balls) || 0));
+  var left = Math.max(0, 20 - ((R && S.phase !== 'connected' && R.balls) || 0) - (bal ? 1 : 0));
   bk.userData.balls.forEach(function (m, i) { m.visible = i < left; });
   return T;
 }
+/* een punt op de weg van de trainer, s meter ver */
+function padPunt(s) { var p = TRAINER.pad, l = TRAINER.len, i = 1; while (i < p.length - 1 && s > l[i]) i++; var k = clamp((s - l[i - 1]) / Math.max(0.01, l[i] - l[i - 1]), 0, 1); return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k]; }
 
 /* rackets in 3D, op ware grootte: oorsprong in het midden van het handvat, de kop naar boven, het blad kijkt naar voren */
 var RACKET_COL = { brons: '#b0703a', platina: '#dfe9f2', diamant: '#7fd8ff', pro: '#0d0f13', legende: '#6a2cc8', zwart: '#1b1d22', wit: '#f2f2f2', rood: '#d63b3b', blauw: '#2f7bff', groen: '#2fbf5b', oranje: '#ff8a2a', roze: '#ff5fa2', geel: '#f2d43a', paars: '#7a4be0', navy: '#1d2a4a', goud: '#e6b53a', neon: '#c6ff3a', zilver: '#b9bec6',
@@ -5988,6 +6134,8 @@ function maakStreep() {
 function zorgBallen(n) {
   while (G3.balls.length < Math.max(2, n)) { var m = new THREE.Mesh(G3.geo.sph, ballMat(S.sport)); m.castShadow = true; m.renderOrder = 10; m.visible = false; G3.scene.add(m); G3.balls.push({ m: m, st: maakStreep() }); }
 }
+/* versie 240: een vliegende bal is groter getekend, zodat je hem goed ziet. In een hand is hij bijna zo klein als echt, en hij groeit zodra hij vertrekt */
+function balGroot(b, now, br) { var t = b.held ? (b.tossT0 ? now - b.tossT0 : 0) : b.plan ? now - b.t0 : 1e3; if (b.opgooi || (b.held && S.sport === 'tennis')) t -= OPDRAAG * 1000; return 0.05 + (br - 0.05) * smooth01(t / 380); }
 function zetStreep(st, b, now, br) {
   var l = b ? streepPunten(b, now, b.p3) : [], n = l.length, pos = st.g.attributes.position, uv = st.g.attributes.uv, i, a, c, q, k, d, z, vz = null, w, u;
   st.vol.visible = st.door.visible = n > 2; if (n < 3) return;
@@ -6143,20 +6291,24 @@ var trainW = null;
 function trainingParticipant(now) {
   if (MS || S.demo || !(S.phase === 'play' || S.phase === 'countdown' || S.phase === 'done' || S.phase === 'connected')) return null;
   var hp = hostPlayer(); if (!hp) return null;
-  var bb = R && R.inc, P = (S.phase === 'play' && bb) ? bb.c[1] : (curDrill().P || 1);
-  trainW = trainW || { team: 0, idx: 0, kind: 'human', spd: 0, x: 0.15, y: P - 0.5, lastT: now };
+  var bb = S.phase === 'play' && R && R.inc && !R.inc.judged && R.inc.sta ? R.inc : null, pl = oefNu(), tx = pl.x, ty = pl.y;
+  if (!trainW || trainW.sport !== S.sport) trainW = { team: 0, idx: 0, kind: 'human', spd: 0, x: inCageXT(tx), y: ty, lastT: now, sport: S.sport, aard: trainW && trainW.aard };
   var dt = clamp((now - trainW.lastT) / 1000, 0.001, 0.05); trainW.lastT = now;
-  var tx = 0.15, ty = P - 0.5;
-  if (S.phase === 'play' && bb && !bb.judged && bb.c) {
-    // naast de bal: op een armlengte aan de kant waar hij aankomt
-    var sd = bb.c[0] >= trainW.x ? 1 : -1; if (Math.abs(bb.c[0] - trainW.x) < 0.3) sd = hp.hand === 'left' ? -1 : 1;
-    var tk = (sd > 0) === (hp.hand !== 'left') ? 'fh' : 'bh', ty0 = bb.dr && bb.dr.type; trainW.sk = bb.c[2] > 1.8 || ty0 === 'overhead' ? 'over' : tk;
-    trainW.slag = ty0 === 'serveown' ? OPSLAG[S.sport] : trainW.sk === 'over' ? (S.sport === 'padel' ? 'band' : 'over') : ({ volley: 'v', glass: 'g', dink: 'd' }[ty0] || '') + tk; if (ty0 === 'serveown') trainW.sk = SLAG[trainW.slag].sk;
-    var tq = slagPlek(trainW.slag); trainW.raak = bb.c;
-    tx = bb.c[0] - sd * Math.abs(tq[0]); ty = bb.c[1] - tq[1]; trainW.cT = bb.tContact;
+  if (bb) {
+    /* versie 240: de slag staat vast zodra de bal vertrekt. Vroeger werd hij elk beeld opnieuw gekozen, en wisselde je speler nog van kant */
+    if (trainW.voorBal !== bb) { trainW.voorBal = bb; trainW.slag = bb.slag; trainW.sk = (SLAG[S.sport + '_' + bb.slag] || SLAG[bb.slag]).sk; trainW.raak = bb.c; trainW.cT = bb.tContact; }
+    tx = bb.sta[0]; ty = bb.sta[1];
   }
   moveRunner(trainW, inCageXT(tx), ty, dt, now);
-  trainW.name = hp.name; trainW.hand = hp.hand; trainW.p = hp; trainW.av = hp.av || botAvatar({ name: hp.name, team: 0, idx: 0 });
+  /* je opslag: de bal komt uit je zak in je vrije hand, je houdt hem voor je, en dan pas gaat hij omhoog */
+  trainW.bal = trainW.rand = null;
+  if (!bb && R && pl === R.volg && pl.dr.type === 'serveown' && (S.phase === 'play' || S.phase === 'countdown')) {
+    if (pl.t0 == null) pl.t0 = now + (R.inc ? 450 : 0);
+    var hs = hp.hand === 'left' ? -1 : 1, tv = now - pl.t0, zak = [trainW.x - 0.2 * hs, trainW.y + 0.02, 0.86], hand = opslagHand(trainW.x, trainW.y), hk = smooth01((tv - 330) / 480);
+    if (tv > 0) { var hp0 = lerp3(zak, hand, hk); hp0[1] += 0.1 * Math.sin(Math.PI * hk); if (hk < 0.3) trainW.rand = hp0; else trainW.bal = hp0; }
+    toonVast('vast', tv > 330 ? hp0.slice() : null, now);
+  } else if (bb && bb.opgooi && now - bb.t0 < OPDRAAG * 1000) trainW.bal = ballPos(bb, now + 50);
+  trainW.name = hp.name; trainW.hand = hp.hand; trainW.p = hp; trainW.av = hp.av || hp.avR || (hp.avR = botAvatar({ name: hp.name, team: 0, idx: 0 }));
   return trainW;
 }
 function liveOf(w, now) {
@@ -6258,7 +6410,7 @@ function render3D(now, tourCam) {
     var br = S.sport === 'pickleball' ? 0.12 : 0.11;
     G3.balls.forEach(function (B, i) {
       var b = shown[i]; B.m.visible = !!b; zetStreep(B.st, b, now, br); if (!b) return;
-      B.m.position.copy(T3(b.p3)); B.m.scale.setScalar(br); B.m.rotation.x += 0.35; B.m.rotation.z += 0.12;
+      B.m.position.copy(T3(b.p3)); B.m.scale.setScalar(balGroot(b, now, br)); B.m.rotation.x += 0.35; B.m.rotation.z += 0.12;
 
     });
     updateNet3D(now);
@@ -6387,5 +6539,5 @@ window.__view = {
   unlock: function () { try { unlockAudio(); } catch (e) {} },
   tour: function () { S.tour = { t0: performance.now(), dur: TOUR_MS }; return !!S.tour; }
 };
-window.__tv = { rig: function (H3, w, now, live, dt) { updateRigged(H3, w, now, live, dt); }, slag: function (k) { return SLAG[S.sport + '_' + k] || SLAG[k]; }, slagen: SLAG, fys: { schiet: schiet, mik: mik, mikLob: mikLob, uitSmash: uitSmash, eigenGlas: eigenGlas, omDePaal: omDePaal, botPlan: botPlan, planSim: planSim, misSlag: misSlag, paalX: paalX }, hud: function () { updateMatchHud(); }, bord: paintBoard, g3: function () { return G3; }, trainerObj: function () { return TRAINER; }, rand: function () { return RAND; }, geheugen: function () { return G3 ? JSON.parse(JSON.stringify(G3.r.info.memory)) : null; }, lateHit: function (lateMs) { var b = R && R.inc; if (!b || b.judged) return null; var pl = { clockOff: 0, rtt: 5, host: true }; var now = performance.now(); var tSwing = b.tContact; var m = { type: 'swing', speed: 80, dir: 'fh', lag: 10, tp: tSwing }; /* de slag gebeurde precies op het raakmoment, maar het bericht komt lateMs later aan */ var realNow = performance.now; performance.now = function () { return tSwing + lateMs; }; try { S.swingAt = swingTvTime(pl, m, tSwing + lateMs); onSwing(1, 80, 10, 5, 0); } finally { performance.now = realNow; S.swingAt = null; } return { geraakt: b.judged, vertrek_t_opzichte_van_slag_ms: b.tr != null ? Math.round(b.tr - tSwing) : null, kind: b.kind }; }, R: function () { return R; }, frameProbe: function (ms) { return new Promise(function (res) { var t0 = performance.now(), last = t0, gaps = []; function f(t) { gaps.push(Math.round(t - last)); last = t; if (t - t0 < ms) requestAnimationFrame(f); else res(gaps); } requestAnimationFrame(f); }); }, hitNow: function () { var b=R&&R.inc; if(!b||b.judged) return null; var now=performance.now(); var t0=now; onSwing(1, 90, 0, 5, 0); return { verwerkt_ms: Math.round((performance.now()-t0)*100)/100, tr_na_slag_ms: b.tr ? Math.round((b.tr-now)*100)/100 : null, kind: b.kind, judged: b.judged }; }, swingTiming: function (speed) { var now=performance.now(); R.phase='play'; S.phase='play'; var c=court(); R.inc={ kind:'in', judged:false, tContact: now, side:1, dr:{type:'ground'}, wps:[{p:[0,c.L*0.2,0.9],t:0},{p:[0,c.L/2+1,0.9],t:0.5}], c:[0,c.L/2+1], trail:[], cand:null }; var t0=performance.now(); onSwing(1, speed, 0, 5, 0); var dt=performance.now()-t0; return { ms: Math.round(dt*100)/100, judged: R.inc.judged, kind: R.inc.kind }; }, assistOf: function (p, kmh, el, az) { var sp = ballSpeed(kmh, null) * 3.6, s = mik(p, az, court().L * 0.8, sp, {}); return s.outcome; }, ballSpeedOf: function (k) { return ballSpeed(k, null); }, trainerDebug: function () { return { t0: Math.round(TRAINER.t0 || 0), on: TRAINER.on, training: isTraining(), propsId: G3.props ? (G3.props.__id || (G3.props.__id = Math.random().toString(36).slice(2, 7))) : null, coSame: TRAINER.co === (G3.props && G3.props.coaches[1]), now: Math.round(performance.now()) }; }, decalDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.decals ? M.decals.map(function (d) { return d.kind + ':' + (d.index.length / 3) + ' driehoeken'; }) : (M.ready ? 'geen' : '-'); }); return o; }, soloDebug: function () { var H = G3 && G3.studio && G3.studio.chars[0]; if (!H) return 'geen'; return { av: STUDIO.chars[0].av.hair, beard: STUDIO.chars[0].av.beard, extraKey: H.extraKey, extras: (H.extraMeshes || []).length, hairMeshes: H.cat.hairMesh.length, vis: H.cat.hairMesh.map(function (o) { return o.visible; }), glb: Object.keys(EXTRA_GLB).map(function (k) { return k + ':' + EXTRA_GLB[k].ready + '/' + EXTRA_GLB[k].failed; }) }; }, shirtUVDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.shirtUV ? { front: M.shirtUV.front && { u: +M.shirtUV.front.u.toFixed(3), v: +M.shirtUV.front.v.toFixed(3), A: M.shirtUV.front.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.front.mat }, back: M.shirtUV.back && { u: +M.shirtUV.back.u.toFixed(3), v: +M.shirtUV.back.v.toFixed(3), A: M.shirtUV.back.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.back.mat } } : (M.ready ? 'geen' : 'niet geladen'); }); o.logos = { wit: !!(LOGO_IMG.wit && LOGO_IMG.wit.ok), kleur: !!(LOGO_IMG.kleur && LOGO_IMG.kleur.ok) }; return o; }, shotChoicesOf: function () { var b = MS && MS.ball; return b && b.cands ? b.cands.map(function (c) { return { kind: c.kind, inMs: Math.round(c.t - performance.now()) }; }) : null; }, coachDebug: function () { var P = G3.props; return { trainerOn: TRAINER.on, coaches: P ? P.coaches.map(function (co) { return { team: co.team, heeftModel: !!co.H3, zichtbaar: co.H3 ? co.H3.g.visible : null, inScene: co.H3 ? co.H3.g.parent === G3.scene : null, pos: co.H3 ? [+co.H3.g.position.x.toFixed(1), +(-co.H3.g.position.z).toFixed(1), +co.H3.g.position.y.toFixed(2)] : null, isTrainer: co.H3 === TRAINER.H3 }; }) : null, MS: !!MS, phase: S.phase }; }, people: function () { var vis = 0, all = 0; G3.scene.children.forEach(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); if (has) { all++; if (c.visible) vis++; } }); return { zichtbaar: vis, totaal: all, waar: G3.scene.children.filter(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); return has && c.visible; }).map(function (c) { return [+c.position.x.toFixed(1), +(-c.position.z).toFixed(1)]; }) }; }, serveSpeedOf: function (k) { return serveSpeed(k); }, trainer: function () { return { on: TRAINER.on, arrived: !!TRAINER.arrived, pos: TRAINER.w ? [+TRAINER.w.x.toFixed(2), +TRAINER.w.y.toFixed(2)] : null, left: TRAINER.basket ? TRAINER.basket.userData.balls.filter(function (m) { return m.visible; }).length : null }; }, shirtInfo: function (id) { var M = PLAYERS3D[id], g = M.gltf; g.scene.updateMatrixWorld(true); var sp = findBone(g.scene, 'Spine2'), out = { spine2: wpos(sp).toArray().map(function (x) { return +x.toFixed(3); }), meshes: [] }; g.scene.traverse(function (o) { if (!o.isMesh) return; var nm = o.material.name || '', pa = o.geometry.attributes.position, v = new THREE.Vector3(), mn = [9, 9, 9], mx = [-9, -9, -9]; if (!/shirt|tank/i.test(nm)) return; for (var i = 0; i < pa.count; i += 7) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)]; } out.meshes.push({ nm: nm, skinned: !!o.isSkinnedMesh, min: mn.map(function (x) { return +x.toFixed(3); }), max: mx.map(function (x) { return +x.toFixed(3); }), norm: pa.normalized, type: pa.array.constructor.name }); }); return out; }, logoDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.logo ? { pos: M.logo.pos.toArray().map(function (x) { return +x.toFixed(3); }) } : null; }); var st = G3 && G3.studio; if (st && st.chars[0] && st.chars[0].logo) { var l = st.chars[0].logo, wp = new THREE.Vector3(), ws = new THREE.Vector3(); l.getWorldPosition(wp); l.getWorldScale(ws); o.wereld = wp.toArray().map(function (x) { return +x.toFixed(3); }); o.schaal = +ws.x.toFixed(3); o.zicht = l.visible; } return o; }, serveDebug: function (ph, speed) { var box = serviceBoxFor(ph[0]), tx = (box.x0 + box.x1) / 2, ty = box.y0 + (box.y1 - box.y0) * serveDepth(), az = Math.atan2(tx - ph[0], ty - ph[1]) * 180 / Math.PI, el = serveElevation(ph, speed, az, ty), s = simulateShot(ph, speed, el, az, null); return { box: box, el: el, az: az, outcome: s.outcome, land: s.land, netClear: s.netClear }; }, serverNow: function () { return serverNow(); }, pkCall: function () { return pkCall(); }, matchFormat: matchFormat, tour: function () { return !!S.tour; }, startTour: startTour, shake: shake, charInfo: function () { var M = PLAYERS3D.m_licht; return { h: M.height, foot: M.footY, clips: Object.keys(M.clips) }; }, charReady: function () { return CHAR.ready; }, modelsReady: function () { return Object.keys(PLAYERS3D).filter(function (k) { return PLAYERS3D[k].ready; }); }, blockPose: function (pl, mir) { return blockPose(pl, mir, performance.now()); }, use3d: function () { return USE3D; }, sim: function (a, b, c, d) { return simulateShot(a, b, c, d, null); }, netPulse: netPulse, celebrate: celebrate, surfaceType: function () { return surfaceType(env()); }, players: function () { return players; }, MS: function () { return MS; }, startMatch: startMatch, pointTo: function (t, r) { pointTo(t, r); }, VENUES: VENUES, pickVenue: pickVenue, env: function () { return env(); }, DRILLS: DRILLS, makeIncoming: makeIncoming, ballPos: ballPos, S: S, R: function () { return R; }, onData: onData, onSwing: onSwing, startCountdown: startCountdown };
+window.__tv = { loop: moveRunner, rig: function (H3, w, now, live, dt) { updateRigged(H3, w, now, live, dt); }, slag: function (k) { return SLAG[S.sport + '_' + k] || SLAG[k]; }, slagen: SLAG, fys: { schiet: schiet, mik: mik, mikLob: mikLob, uitSmash: uitSmash, eigenGlas: eigenGlas, omDePaal: omDePaal, botPlan: botPlan, planSim: planSim, misSlag: misSlag, paalX: paalX }, hud: function () { updateMatchHud(); }, bord: paintBoard, g3: function () { return G3; }, trainerObj: function () { return TRAINER; }, rand: function () { return RAND; }, geheugen: function () { return G3 ? JSON.parse(JSON.stringify(G3.r.info.memory)) : null; }, lateHit: function (lateMs) { var b = R && R.inc; if (!b || b.judged) return null; var pl = { clockOff: 0, rtt: 5, host: true }; var now = performance.now(); var tSwing = b.tContact; var m = { type: 'swing', speed: 80, dir: 'fh', lag: 10, tp: tSwing }; /* de slag gebeurde precies op het raakmoment, maar het bericht komt lateMs later aan */ var realNow = performance.now; performance.now = function () { return tSwing + lateMs; }; try { S.swingAt = swingTvTime(pl, m, tSwing + lateMs); onSwing(1, 80, 10, 5, 0); } finally { performance.now = realNow; S.swingAt = null; } return { geraakt: b.judged, vertrek_t_opzichte_van_slag_ms: b.tr != null ? Math.round(b.tr - tSwing) : null, kind: b.kind }; }, R: function () { return R; }, frameProbe: function (ms) { return new Promise(function (res) { var t0 = performance.now(), last = t0, gaps = []; function f(t) { gaps.push(Math.round(t - last)); last = t; if (t - t0 < ms) requestAnimationFrame(f); else res(gaps); } requestAnimationFrame(f); }); }, hitNow: function () { var b=R&&R.inc; if(!b||b.judged) return null; var now=performance.now(); var t0=now; onSwing(1, 90, 0, 5, 0); return { verwerkt_ms: Math.round((performance.now()-t0)*100)/100, tr_na_slag_ms: b.tr ? Math.round((b.tr-now)*100)/100 : null, kind: b.kind, judged: b.judged }; }, swingTiming: function (speed) { var now=performance.now(); R.phase='play'; S.phase='play'; var c=court(); R.inc={ kind:'in', judged:false, tContact: now, side:1, dr:{type:'ground'}, wps:[{p:[0,c.L*0.2,0.9],t:0},{p:[0,c.L/2+1,0.9],t:0.5}], c:[0,c.L/2+1], trail:[], cand:null }; var t0=performance.now(); onSwing(1, speed, 0, 5, 0); var dt=performance.now()-t0; return { ms: Math.round(dt*100)/100, judged: R.inc.judged, kind: R.inc.kind }; }, assistOf: function (p, kmh, el, az) { var sp = ballSpeed(kmh, null) * 3.6, s = mik(p, az, court().L * 0.8, sp, {}); return s.outcome; }, ballSpeedOf: function (k) { return ballSpeed(k, null); }, trainerDebug: function () { return { t0: Math.round(TRAINER.t0 || 0), on: TRAINER.on, training: isTraining(), propsId: G3.props ? (G3.props.__id || (G3.props.__id = Math.random().toString(36).slice(2, 7))) : null, coSame: TRAINER.co === (G3.props && G3.props.coaches[1]), now: Math.round(performance.now()) }; }, decalDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.decals ? M.decals.map(function (d) { return d.kind + ':' + (d.index.length / 3) + ' driehoeken'; }) : (M.ready ? 'geen' : '-'); }); return o; }, soloDebug: function () { var H = G3 && G3.studio && G3.studio.chars[0]; if (!H) return 'geen'; return { av: STUDIO.chars[0].av.hair, beard: STUDIO.chars[0].av.beard, extraKey: H.extraKey, extras: (H.extraMeshes || []).length, hairMeshes: H.cat.hairMesh.length, vis: H.cat.hairMesh.map(function (o) { return o.visible; }), glb: Object.keys(EXTRA_GLB).map(function (k) { return k + ':' + EXTRA_GLB[k].ready + '/' + EXTRA_GLB[k].failed; }) }; }, shirtUVDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.shirtUV ? { front: M.shirtUV.front && { u: +M.shirtUV.front.u.toFixed(3), v: +M.shirtUV.front.v.toFixed(3), A: M.shirtUV.front.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.front.mat }, back: M.shirtUV.back && { u: +M.shirtUV.back.u.toFixed(3), v: +M.shirtUV.back.v.toFixed(3), A: M.shirtUV.back.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.back.mat } } : (M.ready ? 'geen' : 'niet geladen'); }); o.logos = { wit: !!(LOGO_IMG.wit && LOGO_IMG.wit.ok), kleur: !!(LOGO_IMG.kleur && LOGO_IMG.kleur.ok) }; return o; }, shotChoicesOf: function () { var b = MS && MS.ball; return b && b.cands ? b.cands.map(function (c) { return { kind: c.kind, inMs: Math.round(c.t - performance.now()) }; }) : null; }, coachDebug: function () { var P = G3.props; return { trainerOn: TRAINER.on, coaches: P ? P.coaches.map(function (co) { return { team: co.team, heeftModel: !!co.H3, zichtbaar: co.H3 ? co.H3.g.visible : null, inScene: co.H3 ? co.H3.g.parent === G3.scene : null, pos: co.H3 ? [+co.H3.g.position.x.toFixed(1), +(-co.H3.g.position.z).toFixed(1), +co.H3.g.position.y.toFixed(2)] : null, isTrainer: co.H3 === TRAINER.H3 }; }) : null, MS: !!MS, phase: S.phase }; }, people: function () { var vis = 0, all = 0; G3.scene.children.forEach(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); if (has) { all++; if (c.visible) vis++; } }); return { zichtbaar: vis, totaal: all, waar: G3.scene.children.filter(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); return has && c.visible; }).map(function (c) { return [+c.position.x.toFixed(1), +(-c.position.z).toFixed(1)]; }) }; }, serveSpeedOf: function (k) { return serveSpeed(k); }, trainer: function () { return { on: TRAINER.on, arrived: !!TRAINER.arrived, pos: TRAINER.w ? [+TRAINER.w.x.toFixed(2), +TRAINER.w.y.toFixed(2)] : null, left: TRAINER.basket ? TRAINER.basket.userData.balls.filter(function (m) { return m.visible; }).length : null }; }, shirtInfo: function (id) { var M = PLAYERS3D[id], g = M.gltf; g.scene.updateMatrixWorld(true); var sp = findBone(g.scene, 'Spine2'), out = { spine2: wpos(sp).toArray().map(function (x) { return +x.toFixed(3); }), meshes: [] }; g.scene.traverse(function (o) { if (!o.isMesh) return; var nm = o.material.name || '', pa = o.geometry.attributes.position, v = new THREE.Vector3(), mn = [9, 9, 9], mx = [-9, -9, -9]; if (!/shirt|tank/i.test(nm)) return; for (var i = 0; i < pa.count; i += 7) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)]; } out.meshes.push({ nm: nm, skinned: !!o.isSkinnedMesh, min: mn.map(function (x) { return +x.toFixed(3); }), max: mx.map(function (x) { return +x.toFixed(3); }), norm: pa.normalized, type: pa.array.constructor.name }); }); return out; }, logoDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.logo ? { pos: M.logo.pos.toArray().map(function (x) { return +x.toFixed(3); }) } : null; }); var st = G3 && G3.studio; if (st && st.chars[0] && st.chars[0].logo) { var l = st.chars[0].logo, wp = new THREE.Vector3(), ws = new THREE.Vector3(); l.getWorldPosition(wp); l.getWorldScale(ws); o.wereld = wp.toArray().map(function (x) { return +x.toFixed(3); }); o.schaal = +ws.x.toFixed(3); o.zicht = l.visible; } return o; }, serveDebug: function (ph, speed) { var box = serviceBoxFor(ph[0]), tx = (box.x0 + box.x1) / 2, ty = box.y0 + (box.y1 - box.y0) * serveDepth(), az = Math.atan2(tx - ph[0], ty - ph[1]) * 180 / Math.PI, el = serveElevation(ph, speed, az, ty), s = simulateShot(ph, speed, el, az, null); return { box: box, el: el, az: az, outcome: s.outcome, land: s.land, netClear: s.netClear }; }, serverNow: function () { return serverNow(); }, pkCall: function () { return pkCall(); }, matchFormat: matchFormat, tour: function () { return !!S.tour; }, startTour: startTour, shake: shake, charInfo: function () { var M = PLAYERS3D.m_licht; return { h: M.height, foot: M.footY, clips: Object.keys(M.clips) }; }, charReady: function () { return CHAR.ready; }, modelsReady: function () { return Object.keys(PLAYERS3D).filter(function (k) { return PLAYERS3D[k].ready; }); }, blockPose: function (pl, mir) { return blockPose(pl, mir, performance.now()); }, use3d: function () { return USE3D; }, sim: function (a, b, c, d) { return simulateShot(a, b, c, d, null); }, netPulse: netPulse, celebrate: celebrate, surfaceType: function () { return surfaceType(env()); }, players: function () { return players; }, MS: function () { return MS; }, startMatch: startMatch, pointTo: function (t, r) { pointTo(t, r); }, VENUES: VENUES, pickVenue: pickVenue, env: function () { return env(); }, DRILLS: DRILLS, makeIncoming: makeIncoming, ballPos: ballPos, S: S, R: function () { return R; }, onData: onData, onSwing: onSwing, startCountdown: startCountdown };
 })();

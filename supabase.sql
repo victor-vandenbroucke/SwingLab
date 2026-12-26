@@ -1752,3 +1752,61 @@ end $f$;
 revoke all on function public.scores_guard() from public, anon, authenticated;
 drop trigger if exists scores_guard on public.scores;
 create trigger scores_guard before insert on public.scores for each row execute function public.scores_guard();
+
+-- De datum van een ronde komt altijd van de server: een speler mag enkel deze velden invullen.
+revoke insert on public.scores from authenticated;
+grant insert (user_id, sport, drill, level, score, perfect, good, miss, outs, best_speed, challenge_id) on public.scores to authenticated;
+
+-- Slagen per dag: hooguit 5000 slagen en 3000 goede per speler, over al zijn toestellen samen. Wat niet kan, wordt teruggebracht; de rest blijft precies zoals de gsm het stuurt.
+create or replace function public.cijfers_guard() returns trigger language plpgsql security definer set search_path = '' as $f$
+declare
+  morgen text := to_char((now() at time zone 'utc')::date + 1, 'YYYY-MM-DD');
+  dagen jsonb; ses jsonb; sporten jsonb; som_s numeric; som_h numeric; anders boolean; g text; som numeric;
+begin
+  if jsonb_typeof(new.stats) <> 'object' then new.stats := '{}'::jsonb; return new; end if;
+  perform pg_advisory_xact_lock(hashtextextended('cijfers:' || new.user_id::text, 0));
+  with ander as (
+    select k.key as dag, sum((k.value->>'s')::numeric) as s, sum((k.value->>'h')::numeric) as h
+    from public.device_stats d cross join lateral jsonb_each(case when jsonb_typeof(d.stats->'days') = 'object' then d.stats->'days' else '{}'::jsonb end) k
+    where d.user_id = new.user_id and d.device_id <> new.device_id and jsonb_typeof(k.value->'s') = 'number' and jsonb_typeof(k.value->'h') = 'number' group by 1
+  ), nu as (
+    select k.key as dag, case when jsonb_typeof(k.value) = 'object' then k.value else '{}'::jsonb end as v,
+      case when k.key ~ '^\d{4}-\d{2}-\d{2}$' and k.key between '2026-11-01' and morgen then pg_input_is_valid(k.key, 'date') else false end as ok,
+      case when jsonb_typeof(k.value->'s') = 'number' then greatest(0, floor((k.value->>'s')::numeric)) else 0 end as s,
+      case when jsonb_typeof(k.value->'h') = 'number' then greatest(0, floor((k.value->>'h')::numeric)) else 0 end as h
+    from jsonb_each(case when jsonb_typeof(new.stats->'days') = 'object' then new.stats->'days' else '{}'::jsonb end) k
+  ), t1 as (
+    select nu.dag, nu.v, nu.ok, nu.h, least(nu.s, greatest(0, 5000 - coalesce(a.s, 0))) as s2, greatest(0, 3000 - coalesce(a.h, 0)) as ruimte from nu left join ander a using (dag)
+  ), t2 as (select *, least(h, s2, ruimte) as h2 from t1)
+  select coalesce(jsonb_object_agg(dag, v || jsonb_build_object('s', s2, 'h', h2)) filter (where ok), '{}'::jsonb), coalesce(sum(s2) filter (where ok), 0), coalesce(sum(h2) filter (where ok), 0),
+    coalesce(bool_or(not ok or coalesce(v->'s', '0'::jsonb) <> to_jsonb(s2) or coalesce(v->'h', '0'::jsonb) <> to_jsonb(h2)), false)
+  into dagen, som_s, som_h, anders from t2;
+  if anders or (new.stats ? 'days' and jsonb_typeof(new.stats->'days') <> 'object') then new.stats := jsonb_set(new.stats, '{days}', dagen); end if;
+  foreach g in array array['total', 'hits'] loop
+    som := case g when 'total' then som_s else som_h end;
+    if new.stats ? g and (case when jsonb_typeof(new.stats->g) = 'number' then (new.stats->>g)::numeric not between 0 and som else true end) then new.stats := jsonb_set(new.stats, array[g], to_jsonb(som)); end if;
+  end loop;
+  if new.stats ? 'perSport' then
+    select coalesce(jsonb_object_agg(k.key, case when jsonb_typeof(k.value) = 'number' then case when (k.value #>> '{}')::numeric between 0 and som_s then k.value else to_jsonb(least(som_s, greatest(0, (k.value #>> '{}')::numeric))) end else '0'::jsonb end), '{}'::jsonb)
+    into sporten from jsonb_each(case when jsonb_typeof(new.stats->'perSport') = 'object' then new.stats->'perSport' else '{}'::jsonb end) k;
+    if sporten <> new.stats->'perSport' then new.stats := jsonb_set(new.stats, '{perSport}', sporten); end if;
+  end if;
+  if new.stats ? 'sessions' then
+    with ander as (
+      select floor((x->>'t')::numeric / 86400000) as d, sum((x->>'swings')::numeric) as s, sum((x->>'hits')::numeric) as h
+      from public.device_stats d cross join lateral jsonb_array_elements(case when jsonb_typeof(d.stats->'sessions') = 'array' then d.stats->'sessions' else '[]'::jsonb end) x
+      where d.user_id = new.user_id and d.device_id <> new.device_id and jsonb_typeof(x->'t') = 'number' and jsonb_typeof(x->'swings') = 'number' and jsonb_typeof(x->'hits') = 'number' group by 1
+    ), nu as (
+      select x, nr, floor((x->>'t')::numeric / 86400000) as d, (x->>'swings')::numeric as s, (x->>'hits')::numeric as h
+      from jsonb_array_elements(case when jsonb_typeof(new.stats->'sessions') = 'array' then new.stats->'sessions' else '[]'::jsonb end) with ordinality e(x, nr)
+      where jsonb_typeof(x->'t') = 'number' and jsonb_typeof(x->'swings') = 'number' and jsonb_typeof(x->'hits') = 'number'
+    ), t as (select nu.*, coalesce(a.s, 0) + sum(nu.s) over w as cs, coalesce(a.h, 0) + sum(nu.h) over w as ch from nu left join ander a using (d) window w as (partition by nu.d order by nu.nr))
+    select coalesce(jsonb_agg(x order by nr) filter (where s >= 0 and h >= 0 and cs <= 5000 and ch <= 3000), '[]'::jsonb) into ses from t;
+    if ses <> new.stats->'sessions' then new.stats := jsonb_set(new.stats, '{sessions}', ses); end if;
+  end if;
+  return new;
+end $f$;
+revoke all on function public.cijfers_guard() from public, anon, authenticated;
+drop trigger if exists cijfers_guard on public.device_stats;
+create trigger cijfers_guard before insert or update of stats on public.device_stats for each row execute function public.cijfers_guard();
+notify pgrst, 'reload schema';

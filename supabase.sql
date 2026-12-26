@@ -1581,3 +1581,79 @@ select date_trunc('minute', timezone('Europe/Brussels', i.created_at)) as "Wanne
 from public.invites i left join public.profiles a on a.id = i.from_user left join public.profiles b on b.id = i.to_user order by i.created_at desc;
 
 revoke all on all tables in schema overzicht from public, anon, authenticated;
+
+-- =====================================================================
+--  VERSIE 246: een beloning telt nooit twee keer
+--  Viel het internet net weg na een training of wedstrijd, dan stuurde de app dezelfde beloning later opnieuw en telde ze dubbel.
+--  Elke beloning heeft nu een eigen nummer (p_id). De laatste 20 nummers per speler blijven bewaard: komt hetzelfde nummer nog eens,
+--  dan geeft de functie gewoon de stand van nu terug. Zonder nummer (app tot en met versie 245) werkt alles zoals vroeger.
+-- =====================================================================
+alter table public.profiles add column if not exists award_ids text[] not null default '{}';
+
+create or replace function public.profiles_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare a jsonb; dash boolean := auth.uid() is null;
+begin
+  if tg_op = 'UPDATE' and not dash and not public.is_admin() and coalesce(current_setting('swinglab.rpc', true), '') <> '1' then
+    new.coins := old.coins; new.swing_points := old.swing_points; new.division := old.division; new.unlocked_items := old.unlocked_items;
+    new.is_admin := old.is_admin; new.title := old.title; new.points := old.points; new.unlocked := old.unlocked;
+    new.division_padel := old.division_padel; new.division_tennis := old.division_tennis; new.division_pickleball := old.division_pickleball;
+    new.rank_points_padel := old.rank_points_padel; new.rank_points_tennis := old.rank_points_tennis; new.rank_points_pickleball := old.rank_points_pickleball;
+    new.last_award_at := old.last_award_at; new.award_ids := old.award_ids;
+  end if;
+  -- in het dashboard of de SQL-editor: een aanpassing in een oude kolom gaat naar de echte kolom
+  if tg_op = 'UPDATE' and (dash or public.is_admin()) then
+    if new.points is distinct from old.points and new.coins is not distinct from old.coins then new.coins := coalesce(new.points, 0); end if;
+    if new.unlocked is distinct from old.unlocked and new.unlocked_items is not distinct from old.unlocked_items then new.unlocked_items := coalesce(new.unlocked, '{}'); end if;
+    if new.division is distinct from old.division and new.swing_points is not distinct from old.swing_points and public.division_start(new.division) is not null then
+      new.swing_points := public.division_start(new.division); new.title := public.title_for(public.division_for(new.swing_points));
+    end if;
+  end if;
+  a := new.settings -> 'avatar';
+  if a is not null and (tg_op = 'INSERT' or new.settings is distinct from old.settings) then
+    new.equipped_gear := a; new.avatar := a; new.gender := a ->> 'gender'; new.skin := a ->> 'skin'; new.hair := a ->> 'hair'; new.beard := a ->> 'beard';
+    new.hair_color := a ->> 'hairCol'; new.shirt := a ->> 'shirt'; new.shorts := a ->> 'shorts'; new.shoes := a ->> 'shoes'; new.extra := a ->> 'extra'; new.racket := a -> 'racket';
+  end if;
+  new.username := coalesce(nullif(trim(coalesce(new.first_name, '') || ' ' || coalesce(new.last_name, '')), ''), nullif(new.display_name, ''), new.username);
+  new.points := new.coins; new.unlocked := new.unlocked_items;
+  new.division := public.division_for(new.swing_points);
+  if tg_op = 'UPDATE' and new.swing_points is distinct from old.swing_points then new.title := public.title_for(new.division); end if;
+  new.updated_at := now();
+  return new;
+end $$;
+
+-- de oude functie met vier waarden moet weg, anders zijn er twee met dezelfde naam
+drop function if exists public.award_match(text, integer, boolean, boolean);
+create or replace function public.award_match(p_mode text, p_good integer default 0, p_won boolean default false, p_stronger boolean default false, p_id text default null)
+returns json language plpgsql security definer set search_path = public as $$
+declare me public.profiles; c integer := 0; sp integer := 0; before_div text; al boolean; good integer := least(greatest(coalesce(p_good, 0), 0), 300);
+  nr text := nullif(left(trim(coalesce(p_id, '')), 40), '');
+begin
+  if auth.uid() is null then raise exception 'Niet ingelogd'; end if;
+  select * into me from public.profiles where id = auth.uid() for update;
+  al := nr is not null and nr = any(me.award_ids);                                                                 -- deze beloning is al geteld
+  if not al and me.last_award_at is not null and me.last_award_at > now() - interval '10 seconds' then raise exception 'Te snel na elkaar'; end if;
+  if p_mode = 'ranked' then sp := case when p_won then (case when p_stronger then 30 else 25 end) else -12 end;     -- ranking: alleen SwingPoints
+  elsif p_mode = 'match' then c := good * 10 + case when p_won then 500 else 150 end;                              -- wedstrijd: winkelpunten
+  else c := good * 10; end if;                                                                                     -- training: winkelpunten
+  if al then
+    before_div := public.division_for(greatest(0, me.swing_points - sp));
+  else
+    before_div := public.division_for(me.swing_points);
+    perform set_config('swinglab.rpc', '1', true);
+    update public.profiles set coins = coins + c, swing_points = greatest(0, swing_points + sp), last_award_at = now(),
+      award_ids = case when nr is null then award_ids else (array_append(award_ids, nr))[greatest(1, cardinality(award_ids) - 18):] end
+    where id = auth.uid() returning * into me;
+    -- exclusieve items en titels voor elke bereikte divisie
+    update public.profiles set
+      unlocked_items = (select array(select distinct unnest(me.unlocked_items || (select array_agg('div:' || lower(d)) from unnest(array['Brons','Zilver','Goud','Platina','Diamant','Pro','Legende']) with ordinality t(d, n)
+                         where n <= array_position(array['Brons','Zilver','Goud','Platina','Diamant','Pro','Legende'], public.division_for(me.swing_points)))))),
+      title = public.title_for(public.division_for(me.swing_points))
+    where id = auth.uid() returning * into me;
+  end if;
+  return json_build_object('coins', me.coins, 'swing_points', me.swing_points, 'division', me.division, 'title', me.title, 'unlocked_items', me.unlocked_items,
+    'promoted', me.division <> before_div and me.swing_points > 0 and sp > 0, 'demoted', me.division <> before_div and sp < 0, 'coins_added', c, 'sp_added', sp, 'eerder', al);
+end $$;
+revoke all on function public.award_match(text, integer, boolean, boolean, text) from public, anon;
+grant execute on function public.award_match(text, integer, boolean, boolean, text) to authenticated;
+notify pgrst, 'reload schema';

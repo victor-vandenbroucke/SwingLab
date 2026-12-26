@@ -3307,7 +3307,7 @@ function greepKost(x, a, uit) {
   var mx = ny * yz - nz * yy, my = nz * yx - nx * yz, mz = nx * yy - ny * yx, ct = Math.cos(x[1]), ss = Math.sin(x[1]), sg = -a.chir;
   var fx = ct * yx + sg * ss * mx, fy = ct * yy + sg * ss * my, fz = ct * yz + sg * ss * mz, sx = ss * yx - sg * ct * mx, sy = ss * yy - sg * ct * my, sz = ss * yz - sg * ct * mz;
   var bl = a.piv * a.blad, px = a.P.x + x[6] + bl * (Yx - yx), py = a.P.y + x[7] + bl * (Yy - yy), pz = a.P.z + x[8] + bl * (Yz - yz);
-  var wx = px - a.k * yx - a.len * fx - 0.026 * nx, wy = py - a.k * yy - a.len * fy - 0.026 * ny, wz = pz - a.k * yz - a.len * fz - 0.026 * nz;
+  var wx = px - a.k * yx - a.len * fx - a.pn * nx, wy = py - a.k * yy - a.len * fy - a.pn * ny, wz = pz - a.k * yz - a.len * fz - a.pn * nz;
   /* de arm */
   var ex = wx - a.S.x, ey = wy - a.S.y, ez = wz - a.S.z, D = Math.hypot(ex, ey, ez) || 1e-4, som = a.L1 + a.L2, d = clamp(D, som * 0.3, som * 0.995); ex /= D; ey /= D; ez /= D;
   var xx = (a.L1 * a.L1 - a.L2 * a.L2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, a.L1 * a.L1 - xx * xx)), pq = a.pool.x * ex + a.pool.y * ey + a.pool.z * ez, ax = a.pool.x - pq * ex, ay = a.pool.y - pq * ey, az = a.pool.z - pq * ez; l = Math.hypot(ax, ay, az);
@@ -3426,14 +3426,22 @@ var VINGER = {
 Object.keys(VINGER).forEach(function (n) { var v = VINGER[n]; VINGER[n] = [].concat(v[0], v[1], v[2], v[3], v[4][0], v[4][1], v[4][2]); });
 /* k = hoe ver de hand dicht is: 0,15 open, 0,3 los, 0,95 een vuist */
 function vingerStand(k) { return k < 0.3 ? mengRij(VINGER.open, VINGER.los, clamp((k - 0.12) / 0.18, 0, 1)) : mengRij(VINGER.los, VINGER.vuist, clamp((k - 0.3) / 0.65, 0, 1)); }
-/* hoe ver kan dit kootje dicht (hoogstens max) voor het of het volgende kootje iets raakt? a = begin, h = stand van het vorige kootje, l en ln = lengte van dit en het volgende */
-function raakHoek(a, u, n, h, l, ln, j, max, weg, r) {
-  var d = new THREE.Vector3(), p = new THREE.Vector3(), st = 0.12, x = j ? 0 : -0.4, diep = function (y) { d.copy(u).multiplyScalar(Math.cos(h + y)).addScaledVector(n, Math.sin(h + y)); var m = Math.max(weg(p.copy(a).addScaledVector(d, l), r), weg(p.copy(a).addScaledVector(d, l * 0.6), r)); if (j < 2) m = Math.max(m, weg(p.copy(a).addScaledVector(d, l + ln * 0.55), r * 0.6), weg(p.copy(a).addScaledVector(d, l + ln), r * 0.6)); return m - 0.0015; };
-  if (diep(max) <= 0 && diep(max * 0.6) <= 0) return max;
+/* versie 230 (vraag van Victor: "zorg dat de vingers ook nergens meer doorgaan"): de botjes van een vinger liggen vlak onder de rug van de hand, het vlees zit aan de kant van de handpalm.
+   VLEES = per vinger en kootje: hoe ver ligt het midden van de vinger van het bot, en hoe dik is hij, als deel van de lengte van de hand (nagemeten op de vier modellen). DUIMDIK = de duim, daar ligt het bot in het midden.
+   DRUK = zoveel geeft de huid mee als ze ergens op ligt */
+var VLEES = [[[0.047, 0.088], [0.043, 0.084], [0.025, 0.07]], [[0.057, 0.098], [0.045, 0.086], [0.025, 0.07]], [[0.053, 0.09], [0.045, 0.074], [0.028, 0.069]], [[0.035, 0.076], [0.0225, 0.0635], [0.025, 0.057]]], DUIMDIK = [0.14, 0.132, 0.09], DRUK = 0.0012;
+/* van het bot tot het midden van een handvat in de handpalm, en hoe dik de handpalm zelf is */
+function palmDik(len) { return 0.0174 + len * 0.238; }
+/* hoe ver kan dit kootje dicht (hoogstens max) voor de vinger of het volgende kootje iets raakt? a = begin, h = stand van het vorige kootje, l en ln = lengte van dit en het volgende, V = vlees van deze vinger, len = lengte van de hand */
+function raakHoek(a, u, n, h, l, ln, j, max, weg, V, len) {
+  var d = new THREE.Vector3(), e = new THREE.Vector3(), p = new THREE.Vector3(), st = 0.1, x = j ? 0 : -0.45, A = V[j], B = V[j + 1];
+  function op(t, v, k) { return weg(p.copy(a).addScaledVector(d, t).addScaledVector(e, v[0] * len * k), v[1] * len * k - DRUK); }
+  function diep(y) { var c = Math.cos(h + y), s = Math.sin(h + y); d.copy(u).multiplyScalar(c).addScaledVector(n, s); e.copy(n).multiplyScalar(c).addScaledVector(u, -s); var m = Math.max(op(l, A, 1), op(l * 0.55, A, 1), op(l * 0.2, A, 1.13)); if (B && m < 0.001) m = Math.max(m, op(l + ln * 0.2, B, 1.13), op(l + ln * 0.55, B, 1), op(l + ln, B, 1)); return m - 0.0006; }
+  if (max <= x) return max; if (diep(max) <= 0 && diep(max * 0.7) <= 0 && diep(max * 0.35) <= 0) return max;
   while (x < max && diep(x + st) <= 0) x += st; if (x < max) { var lo = x, hi = x + st; for (var k = 0; k < 4; k++) { var m = (lo + hi) / 2; if (diep(m) <= 0) lo = m; else hi = m; } x = lo; } return Math.min(x, max);
 }
 /* vingers veranderen nooit met een schok: onthoud de stand van elk kootje */
-function vingerRust(Fg, i, x, dt) { var L = Fg.vk || (Fg.vk = []); if (L[i] == null || !dt) L[i] = x; else L[i] += (x - L[i]) * (1 - Math.exp(-dt * 16)); return L[i]; }
+function vingerRust(Fg, i, x, dt) { var L = Fg.vk || (Fg.vk = []); if (L[i] == null || !dt) L[i] = x; else L[i] += (x - L[i]) * (1 - Math.exp(-dt * (x < L[i] ? 60 : 16))); return L[i]; }   /* sluiten gaat rustig, opengaan omdat er iets zit gaat vlug */
 /* zet de vingers in stand v (fr = handFrame). t = seconden: dan leven ze een beetje, elke vinger op zijn eigen tel. weg(p, dikte) = hoe diep zit een punt ergens in: een vinger sluit niet verder dan tot hij iets raakt */
 function zetVingers(Fg, fr, v, t, weg, dt) {
   if (!fr) return; var u = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), a, b;
@@ -3441,15 +3449,17 @@ function zetVingers(Fg, fr, v, t, weg, dt) {
   Fg.fingers.forEach(function (ch, i) {
     if (!ch[0] || !ch[1] || !ch[2] || !ch[3]) return; var sp = v[12 + i] * GRAAD, lev = t == null ? 0 : (Math.sin(t * 0.7 + i * 0.55) * 1.6 + Math.sin(t * 1.9 + i * 2.1) * 0.8), h = 0; u.copy(fr.f).multiplyScalar(Math.cos(sp)).addScaledVector(fr.s, Math.sin(sp));
     for (var j = 0; j < 3; j++) {
-      var x = (v[j * 4 + i] + lev * (j ? 1 : 0.6)) * GRAAD; if (weg) { a = wpos(ch[j]); b = wpos(ch[j + 1]); x = raakHoek(a, u, fr.n, h, a.distanceTo(b), j < 2 ? b.distanceTo(wpos(ch[j + 2])) : 0, j, x, weg, 0.0085); }
+      var x = (v[j * 4 + i] + lev * (j ? 1 : 0.6)) * GRAAD; if (weg) { a = wpos(ch[j]); b = wpos(ch[j + 1]); x = raakHoek(a, u, fr.n, h, a.distanceTo(b), j < 2 ? b.distanceTo(wpos(ch[j + 2])) : 0, j, x, weg, VLEES[i], fr.len); }
       h += vingerRust(Fg, i * 3 + j, x, dt); d.copy(u).multiplyScalar(Math.cos(h)).addScaledVector(fr.n, Math.sin(h)); richt(ch[j], ch[j + 1], d);
     }
   });
   /* de duim: zit hij ergens in, dan draait hij van de handpalm weg tot hij ernaast of erop ligt */
   var D = Fg.thumb, lt = t == null ? 0 : Math.sin(t * 0.8 + 4) * 0.03, uitw = 0; if (!D[0] || !D[1] || !D[2] || !D[3]) return;
-  for (var kd = 0; kd < 6; kd++) {
+  var beste = 9, bu = 0, kant2 = 1;
+  for (var kd = 0; kd < 13; kd++) {
+    if (kd === 6) { if (beste < 0.004) break; kant2 = -1; uitw = -0.2; } if (kd === 12) uitw = bu;   /* lukt het niet van de handpalm weg, dan probeert hij de andere kant, en neemt de beste */
     for (var j = 0; j < 3; j++) richt(D[j], D[j + 1], d.copy(fr.f).multiplyScalar(v[16 + j * 3]).addScaledVector(fr.s, v[17 + j * 3] + uitw * 0.25).addScaledVector(fr.n, v[18 + j * 3] + lt - uitw * (j ? 1.1 : 0.75)).normalize());
-    if (!weg) break; var md = 0; for (j = 1; j < 4; j++) { md = Math.max(md, weg(wpos(D[j]), 0.009)); if (j > 1) md = Math.max(md, weg(a.copy(wpos(D[j - 1])).lerp(wpos(D[j]), 0.5), 0.009)); } if (md < 0.0015) break; uitw = Math.min(1.5, uitw + 0.12 + md / 0.05);
+    if (!weg) break; var md = 0; for (j = 1; j < 4; j++) { var dk = DUIMDIK[j - 1] * fr.len - DRUK; md = Math.max(md, weg(wpos(D[j]), dk)); if (j > 1) md = Math.max(md, weg(a.copy(wpos(D[j - 1])).lerp(wpos(D[j]), 0.5), dk)); } if (md < beste) { beste = md; bu = uitw; } if (md < 0.0015) break; uitw = clamp(uitw + kant2 * (0.12 + md / 0.05), -1.1, 1.5);
   }
 }
 /* versie 229: hoe breed en hoe dik is dit racket op elke hoogte (per cm, gerekend vanaf het midden van de greep)? Een keer gemeten per racket. Zo sluit de vrije hand echt om de hals, en gaat er geen vinger door */
@@ -3457,16 +3467,39 @@ function racketMaat(H3) {
   var K = H3.racket; if (!K) return null; if (K.userData.maat) return K.userData.maat; var M = { b: {}, d: {} }, inv = new THREE.Matrix4(), q = new THREE.Matrix4(), v = new THREE.Vector3(); K.updateMatrixWorld(true); inv.copy(K.matrixWorld).invert();
   K.traverse(function (m) { if (!m.isMesh || !m.geometry.attributes.position) return; var pa = m.geometry.attributes.position; q.multiplyMatrices(inv, m.matrixWorld); for (var i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(q); var r = Math.round(v.y * 100); M.b[r] = Math.max(M.b[r] || 0, Math.abs(v.x)); M.d[r] = Math.max(M.d[r] || 0, Math.abs(v.z)); } });
   var l = Object.keys(M.b).map(Number), a = Math.min.apply(null, l), e = Math.max.apply(null, l); [M.b, M.d].forEach(function (o) { for (var r = a; r <= e; r++) if (o[r] == null) { var s = r; while (o[s] == null) s++; o[r] = o[r - 1] + (o[s] - o[r - 1]) / (s - r + 1); } });
+  /* versie 230: vb en vd = hetzelfde, maar elke hoogte kijkt ook 1 cm hoger en lager. Een vinger is zelf ook dik: zo blijft hij uit de rand waar de grip begint */
+  M.vb = {}; M.vd = {}; for (var r = a; r <= e; r++) { M.vb[r] = Math.max(M.b[r], M.b[r - 1] || 0, M.b[r + 1] || 0); M.vd[r] = Math.max(M.d[r], M.d[r - 1] || 0, M.d[r + 1] || 0); }
   return (K.userData.maat = M);
 }
 /* hoe diep zit punt p (dikte r) in het racket? G = midden van de greep, Y en Z = de assen van het racket */
-function racketDiep(M, G, Y, Z, p, r) {
-  var x = p.x - G.x, y = p.y - G.y, z = p.z - G.z, a = Y.x * x + Y.y * y + Y.z * z, i = Math.round(a * 100), b = M.b[i]; if (b == null) return 0; var c = Math.abs(Z.x * x + Z.y * y + Z.z * z), w = Math.sqrt(Math.max(0, x * x + y * y + z * z - a * a - c * c));
-  if (b < 0.024) { var h = Math.sqrt(w * w + c * c) || 1e-4, e = M.d[i]; return Math.max(0, r + b * e * h / Math.sqrt(b * b * c * c + e * e * w * w + 1e-12) - h); }   /* het handvat is rond, het blad is plat */
-  return Math.max(0, Math.min(b + r - w, M.d[i] + r - c));
+function racketDiep(M, G, Y, Z, p, r, naast) {
+  var x = p.x - G.x, y = p.y - G.y, z = p.z - G.z, a = Y.x * x + Y.y * y + Y.z * z, i = Math.round(a * 100), Mb = r > 0.004 ? M.vb : M.b, Md = r > 0.004 ? M.vd : M.d, b = Mb[i]; if (b == null) return 0; var c = Math.abs(Z.x * x + Z.y * y + Z.z * z), w = Math.sqrt(Math.max(0, x * x + y * y + z * z - a * a - c * c));
+  if (b < 0.024) { var h = Math.sqrt(w * w + c * c) || 1e-4, e = Md[i]; e = r + b * e * h / Math.sqrt(b * b * c * c + e * e * w * w + 1e-12) - h; return naast ? e : Math.max(0, e); }   /* het handvat is rond, het blad is plat */
+  e = Math.min(b + r - w, Md[i] + r - c); return naast ? e : Math.max(0, e);
 }
 /* voor de vingers van de hand die het racket vasthoudt (G = midden van de greep): hoe diep zit een punt erin, en welke kant is naar buiten */
-function inGreep(H3, G, Y, Z) { var M = racketMaat(H3); if (!M) return null; var f = function (p, r) { return racketDiep(M, G, Y, Z, p, r); }; f.uit = function (p) { var v = p.clone().sub(G); return v.addScaledVector(Y, -v.dot(Y)).normalize(); }; f.af = function (p) { var v = p.clone().sub(G); return v.addScaledVector(Y, -v.dot(Y)).length(); }; return f; }
+function inGreep(H3, G, Y, Z) { var M = racketMaat(H3); if (!M) return null; var f = function (p, r) { return racketDiep(M, G, Y, Z, p, r); }; f.uit = function (p) { var v = p.clone().sub(G); return v.addScaledVector(Y, -v.dot(Y)).normalize(); }; f.diep = function (p) { return racketDiep(M, G, Y, Z, p, 0, 1); }; return f; }
+/* versie 230: zit de vrije hand ergens in het racket (tijdens een slag, of onderweg naar de hals), hoeveel moet ze dan opzij? G = midden van de greep, Y en Z = de assen van het racket, fr = handFrame.
+   HANDPUNT = punten van handpalm en vingers, als deel van de lengte van de hand: vooruit, naar de wijsvinger, naar de handpalm, en hoe dik */
+var HANDPUNT = [[0.2, -0.12, 0.07, 0.14], [0.2, 0.16, 0.08, 0.15], [0.6, -0.3, 0.05, 0.12], [0.6, 0, 0.06, 0.13], [0.6, 0.28, 0.06, 0.13], [0.95, -0.34, 0.05, 0.1], [0.95, 0, 0.055, 0.11], [0.95, 0.3, 0.05, 0.1], [1.3, -0.3, 0.05, 0.075], [1.35, 0, 0.055, 0.085], [1.3, 0.27, 0.05, 0.08], [1.55, -0.3, 0.06, 0.07], [1.62, 0, 0.06, 0.075], [1.55, 0.24, 0.06, 0.07], [1.82, 0.02, 0.07, 0.07]];
+function vuistDiep(V, p, r) { var t = clamp((p.x - V.m.x) * V.u.x + (p.y - V.m.y) * V.u.y + (p.z - V.m.z) * V.u.z, -V.h, V.h), x = p.x - V.m.x - V.u.x * t, y = p.y - V.m.y - V.u.y * t, z = p.z - V.m.z - V.u.z * t; return V.r + r - Math.sqrt(x * x + y * y + z * z); }   /* hoe diep in de vuist van de slaghand (m = midden, u = langs het handvat, h = halve lengte, r = dikte) */
+function handNaast(M, G, Y, Z, fr, vuist) {
+  var X = new THREE.Vector3().crossVectors(Y, Z), uit = new THREE.Vector3(), p = new THREE.Vector3(), r = new THREE.Vector3(), L = fr.len;
+  /* de hele hand kiest een kant van het blad, anders duwen vingers en handpalm elkaar tegen */
+  p.copy(fr.W).addScaledVector(fr.f, 0.6 * L).addScaledVector(fr.n, -0.02).sub(G); var sx = p.dot(X) < 0 ? -1 : 1, sz = p.dot(Z) < 0 ? -1 : 1;
+  for (var n = 0; n < 8; n++) {
+    var best = 0.0012; r.set(0, 0, 0);
+    HANDPUNT.forEach(function (h) {
+      p.copy(fr.W).add(uit).addScaledVector(fr.f, h[0] * L).addScaledVector(fr.s, h[1] * L).addScaledVector(fr.n, h[2] * L); if (vuist) { var dv = vuistDiep(vuist, p, h[3] * L - DRUK); if (dv > best) { best = dv; r.copy(p).sub(vuist.m); r.addScaledVector(vuist.u, -clamp(r.dot(vuist.u), -vuist.h, vuist.h)).normalize(); } }
+      p.sub(G); var i = Math.round(p.dot(Y) * 100), b = M.vb[i]; if (b == null) return;
+      var d = M.vd[i], w = p.dot(X), c = p.dot(Z), dk = h[3] * L - DRUK;
+      if (b < 0.024) { var hh = Math.hypot(w, c) || 1e-4, e = dk + b * d * hh / Math.sqrt(b * b * c * c + d * d * w * w + 1e-12) - hh; if (e > best) { best = e; r.set(0, 0, 0).addScaledVector(X, w / hh).addScaledVector(Z, c / hh); } }
+      else if (b + dk > Math.abs(w) && d + dk > sz * c) { var e1 = b + dk - sx * w, e2 = d + dk - sz * c, m = Math.min(e1, e2); if (m > best) { best = m; r.copy(e2 <= e1 ? Z : X).multiplyScalar(e2 <= e1 ? sz : sx); } }
+    });
+    if (!r.lengthSq()) break; uit.addScaledVector(r, best);
+  }
+  return uit;
+}
 /* versie 229: de hand met het racket. Elke vinger sluit kootje per kootje tot hij het handvat raakt: niet erin en niet ernaast. k = hoe vast (1 = stevig), weg = inGreep */
 var SLUIT = [78, 104, 62];
 function grijp(Fg, fr, k, weg, dt) {
@@ -3474,18 +3507,21 @@ function grijp(Fg, fr, k, weg, dt) {
   Fg.fingers.forEach(function (ch, i) {
     if (!ch[0] || !ch[1] || !ch[2] || !ch[3]) return; var a = wpos(ch[0]), b = wpos(ch[1]).sub(a), sp = Math.atan2(b.dot(fr.s), b.dot(fr.f)) * 0.55, h = 0; u.copy(fr.f).multiplyScalar(Math.cos(sp)).addScaledVector(fr.s, Math.sin(sp));
     for (var j = 0; j < 3; j++) {
-      a = wpos(ch[j]); b = wpos(ch[j + 1]).sub(a); var x = raakHoek(a, u, fr.n, h, b.length(), j < 2 ? wpos(ch[j + 2]).distanceTo(wpos(ch[j + 1])) : 0, j, SLUIT[j] * GRAAD, weg, 0.0075);
+      a = wpos(ch[j]); b = wpos(ch[j + 1]).sub(a); var x = raakHoek(a, u, fr.n, h, b.length(), j < 2 ? wpos(ch[j + 2]).distanceTo(wpos(ch[j + 1])) : 0, j, SLUIT[j] * GRAAD, weg, VLEES[i], fr.len);
       h += vingerRust(Fg, i * 3 + j, x * (x > 0 ? 0.8 + 0.2 * k : 1), dt); d.copy(u).multiplyScalar(Math.cos(h)).addScaledVector(fr.n, Math.sin(h)); rotBoneWorld(ch[j], q.setFromUnitVectors(b.normalize(), d));
     }
   });
   /* de duim gaat eroverheen */
   var t = Fg.thumb; if (!t[0] || !t[1] || !t[2] || !t[3]) return; duimKrom(t, fr, k);
-  for (var j = 0; j < 3; j++) for (var n = 0; n < 2; n++) { var a = wpos(t[j]), b = wpos(t[j + 1]), m = weg(b, 0.009) - 0.001; if (m < 0.0008) break; var v = b.clone().sub(a).normalize(); rotBoneWorld(t[j], q.setFromUnitVectors(v, b.addScaledVector(weg.uit(b), m * 1.15).sub(a).normalize())); }
-  for (j = 1; j < 3; j++) { a = wpos(t[j]); b = wpos(t[j + 1]); var ui = weg.uit(b), g = weg.af(b) - 0.0225; if (g < 0.002) continue; v = b.clone().sub(a).normalize(); d.copy(b).addScaledVector(ui, -g).sub(a).normalize(); var hk = Math.acos(clamp(v.dot(d), -1, 1)), mx = (j > 1 ? 0.75 : 0.45) * (0.7 + 0.3 * k); if (hk > mx) d.lerpVectors(v, d, mx / hk).normalize(); rotBoneWorld(t[j], q.setFromUnitVectors(v, d)); }   /* en legt zijn top erop */
+  function duimUit() {   /* versie 230: ook het midden van elk kootje blijft buiten het handvat */
+    for (var n = 0; n < 4; n++) { var mm = 0; for (var j = 0; j < 3; j++) { var a = wpos(t[j]), b = wpos(t[j + 1]), best = 0, bp = null, bt = 1; (j ? [0.3, 0.6, 1] : [0.7, 1]).forEach(function (s) { var p = a.clone().lerp(b, s), m = weg(p, (j ? DUIMDIK[j - 1] + (DUIMDIK[j] - DUIMDIK[j - 1]) * s : DUIMDIK[0]) * fr.len - DRUK); if (m > best) { best = m; bp = p; bt = s; } }); if (best < 0.0008) continue; mm = Math.max(mm, best); var v = b.clone().sub(a).normalize(); rotBoneWorld(t[j], q.setFromUnitVectors(v, b.addScaledVector(weg.uit(bp), best / Math.max(0.5, bt) * 1.05).sub(a).normalize())); } if (mm < 0.001) break; }
+  }
+  duimUit(); var a, b, v;
+  for (var j = 1; j < 3; j++) { a = wpos(t[j]); b = wpos(t[j + 1]); var ui = weg.uit(b), g = -weg.diep(b) - DUIMDIK[j] * fr.len + DRUK; if (g < 0.002) continue; v = b.clone().sub(a).normalize(); d.copy(b).addScaledVector(ui, -g).sub(a).normalize(); var hk = Math.acos(clamp(v.dot(d), -1, 1)), mx = (j > 1 ? 0.75 : 0.45) * (0.7 + 0.3 * k); if (hk > mx) d.lerpVectors(v, d, mx / hk).normalize(); rotBoneWorld(t[j], q.setFromUnitVectors(v, d)); } duimUit();   /* en legt zijn top erop */
 }
 function gripPoint(fr, Yr, hl) {
   // midden van de vuist, en het handvat zo dat de hand vlak boven het uiteinde zit
-  return fr.W.clone().addScaledVector(fr.f, fr.len * 0.6).addScaledVector(fr.n, 0.026 + Math.max(0, fr.len - 0.097) * 0.35).addScaledVector(Yr, hl / 2 - 0.045);
+  return fr.W.clone().addScaledVector(fr.f, fr.len * 0.6).addScaledVector(fr.n, palmDik(fr.len)).addScaledVector(Yr, hl / 2 - 0.045);
 }
 /* organisch bewegen: ademhalen (dieper en sneller na lopen), licht wiegen, iedereen op zijn eigen ritme */
 function organic(H3, w, now, dt, spd) {
@@ -4191,7 +4227,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
     /* rond het raakmoment zit het blad op de bal; daarna is de bal weg en zwaait de arm gewoon uit */
     var bij = w.raak && !STUDIO && p > 0.25 && p < 0.65 && Math.hypot(w.raak[0] - w.x, w.raak[1] - w.y) < 1.9 ? smooth01(1 - Math.abs(p - 0.45) / 0.2) : 0;
     if (bij > 0.01) { if (!(p > 0.47 && h.mis && h.misT === w.cT)) { var rc = !live && h.K && h.K[slagVanW(w).c]; h.mis = T3(w.raak).addScaledVector(rc ? kant(rc[3], rc[4], rc[5]).normalize() : Yr, -bl).sub(rc ? plek(rc, 0) : doelW).clampLength(0, live ? 0.45 : 0.6); h.misT = w.cT; } doelP.addScaledVector(h.mis, bij); }
-    var wil = greepVoor(w, live ? 0 : p), ga = { S: wpos(dom[0]), L1: wpos(dom[0]).distanceTo(wpos(dom[1])), L2: wpos(dom[1]).distanceTo(wpos(dom[2])), P: doelP, Y: Yr, Z: Zr, pool: poleD, len: fr.len * 0.6, chir: fr.chir, k: hl / 2 - 0.045, hs: hs, N: gw[kD + 'N'],
+    var wil = greepVoor(w, live ? 0 : p), ga = { S: wpos(dom[0]), L1: wpos(dom[0]).distanceTo(wpos(dom[1])), L2: wpos(dom[1]).distanceTo(wpos(dom[2])), P: doelP, Y: Yr, Z: Zr, pool: poleD, len: fr.len * 0.6, pn: palmDik(fr.len), chir: fr.chir, k: hl / 2 - 0.045, hs: hs, N: gw[kD + 'N'],
       R: R, F: F, O: H3.g.position.clone(), len2: len, X: X, blad: bl, piv: live ? bij : rk, g0: wil, g180: 1, vol: 1, vlug: STUDIO && p <= 0 ? 6 : live ? 45 : p > 0.12 ? 55 : 25, n: p > 0.12 ? 5 : 3, hoog: p > 0 && w.sk === "over" ? 0.3 : 0, sch: p > 0 && w.sk === "over" ? 0.95 : 1.12,
       wG: live ? 0.3 : 1, wR: live ? 14 : 0.3 + 0.7 * rk, wS: live ? 14 : 0.4 + 1.6 * rk, wT: live ? 0.3 + 1.3 * bij : 0.5 + 2.5 * rk, wE: 0.4 };
     var uitk = greepZoek(stD, ga, Math.max(dt, 0.004)); Yr = uitk.Y; Zr = uitk.Z; h.gk = uitk;
@@ -4231,16 +4267,27 @@ function neemHouding(H3, w, now, dt, live, spd) {
   var vd = plek(r, 12), poleO = kant(-r[22], r[23], r[24]), krom = w.cheer && h.jui ? 0.95 : 0.3, steun = r[17];
   if (h.bal) { vd = T3(h.bal).addScaledVector(Up, -0.055).addScaledVector(F, -0.075); steun = 0; }
   else if (los && vrij0) vd.lerp(vrij0, los);
-  var twee = !!(T.twee && p > 0 && !live), maat = X && !twee ? racketMaat(H3) : null;
+  var twee = !!(T.twee && p > 0 && !live), maat = X ? racketMaat(H3) : null, tweeH = twee && !!maat, vuist = maat && fr && !tweeH ? { m: hand.clone().addScaledVector(Yr, 0.045 - hl / 2), u: Yr, h: fr.len * 0.26, r: fr.len * 0.36 } : null;
   if (steun > 0.02 && Fo && off[0]) {
     var f, n, fo = handFrame(Fo), t2, bereik = (wpos(off[0]).distanceTo(wpos(off[1])) + wpos(off[1]).distanceTo(wpos(off[2])));
     if (maat) {
       /* versie 229: de vrije hand houdt de hals van het racket vast. Ze wijst zoals de onderarm (E = de elleboog van het vorige beeld), zo blijft de pols recht: staat het racket rechtop, dan ligt de hals in de
          handpalm, ligt het racket laag voor hem, dan rust de hand tegen de achterkant. ti en ks: de rand loopt schuin weg naar het blad, de hand ligt er evenwijdig aan */
-      var hoogte = hl / 2 + 0.05 + (fo ? Math.max(0, fo.len - 0.097) * 0.7 : 0), ih = Math.round(hoogte * 100), hals = hand.clone().addScaledVector(Yr, hoogte), rb = maat.b[ih] || 0.05, rd = maat.d[ih] || 0.019, Xr = new THREE.Vector3().crossVectors(Yr, Zr), E = wpos(off[0]).add(kant(-0.45, -0.15, -1).multiplyScalar(bereik * 0.48));
+      var hoogte = tweeH ? 0.045 - hl / 2 + (fo ? fo.len : 0.1) * 0.88 : hl / 2 + 0.05 + (fo ? Math.max(0, fo.len - 0.097) * 0.7 : 0), ih = Math.round(hoogte * 100), hals = hand.clone().addScaledVector(Yr, hoogte), rb = maat.b[ih] || 0.05, rd = maat.d[ih] || 0.019, Xr = new THREE.Vector3().crossVectors(Yr, Zr), E = wpos(off[0]).add(kant(-0.45, -0.15, -1).multiplyScalar(bereik * 0.48));
       if (h.elO) E = h.elO.clone().add(O); f = hals.clone().sub(E).normalize(); f.addScaledVector(Yr, -f.dot(Yr) * 0.55).normalize(); n = new THREE.Vector3().crossVectors(Yr, f).normalize(); if (n.dot(Up) * 0.7 + n.dot(F) + n.dot(R) * hs * 0.3 < 0) n.negate();
+      var plat = tweeH ? 0 : smooth01(((maat.vb[ih] || rb) - 0.022) / 0.016);
+      if (plat > 0) {   /* versie 230: is de hals daar al breed (padel, pickleball), dan ligt de hand plat tegen het blad met de vingers erlangs, of ze houdt de rand vast als de onderarm te recht op het blad staat (h.nk). De handpalm komt altijd van de kant van de elleboog (h.nz) */
+        var fz = hals.clone().sub(E).normalize(), az = Math.abs(fz.dot(Zr)); if (h.nk == null || az > (h.nk ? 0.55 : 0.75) === !h.nk) h.nk = az > 0.65 ? 1 : 0; var as = h.nk ? Xr : Zr, kz = as.dot(fz) + as.dot(R) * hs * 0.4, ks0 = 'nz' + h.nk; if (!h[ks0] || kz * h[ks0] < -0.2) h[ks0] = kz < 0 ? -1 : 1;
+        n.multiplyScalar(1 - plat).addScaledVector(as, plat * h[ks0]).normalize(); if (h.nn) n.copy(h.nn.lerp(n, naar(12)).normalize()); h.nn = n.clone(); f.copy(fz).addScaledVector(Yr, -fz.dot(Yr) * 0.55); f.addScaledVector(n, -f.dot(n)); if (f.lengthSq() < 0.02) f.copy(Yr).addScaledVector(n, -Yr.dot(n)); f.normalize();
+      }
       var nx = n.dot(Xr), ks = clamp(((maat.b[ih + 3] || rb) - (maat.b[ih - 3] || rb)) / 0.06, 0, 0.9) * Math.abs(nx), ti = Yr.clone().addScaledVector(Xr, -Math.sign(nx) * ks).normalize(), n2 = new THREE.Vector3().crossVectors(ti, f).normalize(); if (n2.dot(n) < 0) n2.negate(); n = n2;
-      t2 = hals.addScaledVector(n, -(rb * Math.abs(n.dot(Xr)) + rd * Math.abs(n.dot(Zr)) + 0.014)).addScaledVector(f, -(fo ? fo.len : 0.09));
+      if (tweeH) {   /* versie 230: twee handen op het handvat. De handpalm duwt tegen de achterkant van het blad, dus tegenover de andere hand; ze draait hooguit 50 graden mee met de onderarm */
+        n = Zr.clone().multiplyScalar(fr && fr.n.dot(Zr) < 0 ? 1 : -1); var f0 = new THREE.Vector3().crossVectors(Yr, n).multiplyScalar((fo ? fo.chir : 1)), fe = hand.clone().addScaledVector(Yr, hoogte).sub(E); fe.addScaledVector(Yr, -fe.dot(Yr)).normalize();
+        var hk = clamp(Math.atan2(new THREE.Vector3().crossVectors(f0, fe).dot(Yr), f0.dot(fe)), -0.87, 0.87); h.hk2 = h.hk2 == null ? hk : h.hk2 + (hk - h.hk2) * naar(20); f = f0.applyAxisAngle(Yr, h.hk2); n.applyAxisAngle(Yr, h.hk2);
+      } else h.hk2 = null;
+      if (!tweeH && fo) { var su = 0.024 * Math.max(0, -new THREE.Vector3().crossVectors(n, f).dot(Yr) * fo.chir); hals.addScaledVector(Yr, su); ih += Math.round(su * 100); }   /* wijst de duim naar de andere hand, dan houdt ze iets hoger vast */
+      var ver = 0, nX = Math.abs(n.dot(Xr)), nZ = Math.abs(n.dot(Zr)), nY = n.dot(Yr), hb = (fo ? fo.len : 0.1) * 100; for (var iv = -Math.round(hb * 0.7); iv <= hb * 0.5; iv++) { var bv = maat.b[ih + iv], dv = maat.d[ih + iv]; if (bv != null) ver = Math.max(ver, (bv < 0.024 ? Math.hypot(bv * nX, dv * nZ) : bv * nX + dv * nZ) - nY * iv * 0.01); } ver += 0.01 * plat;   /* versie 230: naast een breed blad iets losser, dan krult de pink er niet in */
+      t2 = hals.addScaledVector(n, -(ver + (fo ? fo.len : 0.1) * (tweeH ? 0.225 : 0.175))).addScaledVector(f, -(fo ? fo.len : 0.09) * (tweeH ? 0.62 : 1));
     } else {
       f = kant(0.72, 0.3, 0.12); f.addScaledVector(Yr, -f.dot(Yr)).normalize(); n = kant(0.35, 0.25, 0.9); n.addScaledVector(f, -n.dot(f)).normalize();
       t2 = hand.clone().addScaledVector(Yr, twee ? hl * 0.62 : hl / 2 + 0.05).addScaledVector(f, -(fo ? fo.len : 0.09) * 0.75).addScaledVector(n, -0.03);
@@ -4248,7 +4295,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
     steun *= clamp((bereik * 1.04 - wpos(off[0]).distanceTo(t2)) / 0.05, 0, 1); if (lk > 0.5) steun = h.sg = h.sg == null ? steun : h.sg + (steun - h.sg) * naar(7);
     vd.lerp(t2, steun);
   } else steun = 0;
-  if (echt && !w.cheer) { var vl = vd.clone().sub(O), vm = ((p > 0 ? 9 : 5.5) + 8 * steun) * dt; if (h.vl && X && dom[0]) vl = omLijf(X, h.vl.clone().add(O), vd, wpos(off[0]).sub(wpos(dom[0]))).sub(O); if (h.vl && vl.distanceTo(h.vl) > vm) vl = h.vl.clone().add(vl.sub(h.vl).setLength(vm)); h.vl = vl.clone(); vd = vl.add(O); } else h.vl = null;
+  if (echt && !w.cheer) { var vl = vd.clone().sub(O), vm = ((p > 0 ? 9 : 5.5) + (tweeH ? 30 : 8) * steun) * dt; if (h.vl && X && dom[0]) vl = omLijf(X, h.vl.clone().add(O), vd, wpos(off[0]).sub(wpos(dom[0]))).sub(O); if (h.vl) { var vw = 26 + (tweeH ? 200 : 70) * steun, ve = Math.exp(-vw * dt), vq = h.vl.clone().sub(vl), vt = (h.vs || (h.vs = new THREE.Vector3())).clone().addScaledVector(vq, vw).multiplyScalar(dt); h.vs.addScaledVector(vt, -vw).multiplyScalar(ve); vl.add(vq.add(vt).multiplyScalar(ve)); /* versie 230: ze vertrekt en stopt vloeiend */ if (vl.distanceTo(h.vl) > vm) vl = h.vl.clone().add(vl.sub(h.vl).setLength(vm)); } else h.vs = null; h.vl = vl.clone(); vd = vl.add(O); } else h.vl = h.vs = null;
   if (lk > 0.5) { var vz = vd.clone().sub(O); if (h.vz) vz = h.vz.clone().lerp(vz, naar(9)); h.vz = vz.clone(); vd = vz.add(O); } else h.vz = null;   /* stilstaan: de vrije hand beweegt vloeiend */   /* de vrije hand schiet niet van de ene plek naar de andere */
   sleutelbeen(H3, kO, vd, poleO, stO, naar(p > 0 || live ? 22 : 10));
   vd = nietDicht(off, vd, kant(-0.12, 0.98, 0.15)); ikArm(off[0], off[1], off[2], vd, poleO);
@@ -4260,15 +4307,18 @@ function neemHouding(H3, w, now, dt, live, spd) {
     if (gw[kO + 'Hand']) {
       /* versie 220: ook hier gaat de elleboog mee als de onderarm niet verder kan; de hand zelf blijft staan */
       var pO = elleboogBij(off, gw[kO + 'Hand'], poleO, stO, 80); pO = vloeiPool(off, vd, pO, stO, dt, kort); if (X) { var vv = handVrij(X, Fo, vd, been2, lk ? 1 - 0.45 * lv.heup * lk : 1), va = 1 - smooth01((steun - 0.85) / 0.15); if (lk > 0.5) { vv.sub(vd).multiplyScalar(va); h.vp = h.vp ? h.vp.lerp(vv, naar(11)) : vv; vd.add(h.vp); } else { h.vp = null; vd.lerp(vv, va); } if (h.vl) h.vl = vd.clone().sub(O); pO = armVrij(X, off, vd, pO, stO, dt, armD); } { var hq = new THREE.Quaternion(), pq2 = new THREE.Quaternion(); off[2].getWorldQuaternion(hq); ikArm(off[0], off[1], off[2], vd, pO); off[2].parent.getWorldQuaternion(pq2); off[2].quaternion.copy(pq2.invert().multiply(hq)); off[2].updateMatrixWorld(true); }
-      polsGrens(Fo, off[1], 60); handTempo(off[2], stO, dt, 1300 * kort); { var ee = wpos(off[1]).sub(O); h.elO = h.elO ? h.elO.lerp(ee, naar(8)) : ee; } onderarmDraai(off[1], off[2], gw[kO + "Hand"], stO, dt);
+      polsGrens(Fo, off[1], 60); handTempo(off[2], stO, dt, 1300 * kort);
+      if (maat && !h.bal && !w.cheer) { var fn = handFrame(Fo), hu = fn && handNaast(maat, hand, Yr, Zr, fn, vuist); if (hu) { if (h.hu) { var hv = h.hu.clone().lerp(hu, naar(14)); fn.W.add(hv); hu = handNaast(maat, hand, Yr, Zr, fn, vuist).add(hv); fn.W.sub(hv); } hu.clampLength(0, 0.14); h.hu = hu.clone(); } if (hu && hu.lengthSq() > 1e-6) { var hq3 = new THREE.Quaternion(), pq3 = new THREE.Quaternion(); off[2].getWorldQuaternion(hq3); ikArm(off[0], off[1], off[2], fn.W.add(hu), pO); off[2].parent.getWorldQuaternion(pq3); off[2].quaternion.copy(pq3.invert().multiply(hq3)); off[2].updateMatrixWorld(true); } }   /* versie 230: nooit door het racket */
+      { var ee = wpos(off[1]).sub(O); h.elO = h.elO ? h.elO.lerp(ee, naar(8)) : ee; } onderarmDraai(off[1], off[2], gw[kO + "Hand"], stO, dt);
     }
     /* de vrije hand gaat open bij een slag, en is een losse vuist bij het lopen; nooit met een schok */
     if (echt && !w.cheer && !h.bal) krom += ((p > 0 ? 0.2 : 0.3 + 0.28 * loopt + 0.03 * Math.sin(now / 1000 * 0.9 + h.zw)) - krom) * (1 - steun);
     h.krom = h.krom == null ? krom : h.krom + (krom - h.krom) * naar(12); krom = h.krom;
     try {
       var vst = vingerStand(krom), lh = lk ? lv.heup * lk : 0; if (lh > 0.01) vst = mengRij(vst, VINGER.zij, lh); if (steun > 0.01 && !h.bal) vst = mengRij(vst, VINGER.steun, steun);
-      if (twee && steun > 0.4) curlFingers(Fo, handFrame(Fo), krom);
-      else zetVingers(Fo, handFrame(Fo), vst, now / 1000 + h.zw, X && !h.bal ? function (q, dk) { return Math.max(lijfDiep(X, q.x, q.y, q.z, dk), staafDiep(X, been2, q.x, q.y, q.z, dk), maat ? racketDiep(maat, hand, Yr, Zr, q, dk) : 0); } : null, dt);
+      if (tweeH && steun > 0.8) grijp(Fo, handFrame(Fo), 1, inGreep(H3, hand, Yr, Zr), dt);
+      else if (twee && steun > 0.4 && !maat) curlFingers(Fo, handFrame(Fo), krom);
+      else zetVingers(Fo, handFrame(Fo), vst, now / 1000 + h.zw, X && !h.bal ? function (q, dk) { return Math.max(lijfDiep(X, q.x, q.y, q.z, dk), staafDiep(X, been2, q.x, q.y, q.z, dk), maat ? racketDiep(maat, hand, Yr, Zr, q, dk) : 0, vuist ? vuistDiep(vuist, q, dk) : 0); } : null, dt);
     } catch (e) {}
   }
   return { hand: hand, Yr: Yr, Zr: Zr, fs: fs };

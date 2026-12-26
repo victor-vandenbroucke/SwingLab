@@ -1475,3 +1475,109 @@ select case split_part(s.id, ':', 1) when 'shirt' then 'Shirt' when 'shorts' the
 from public.shop_items s order by 1, 3, 2;
 
 revoke all on all tables in schema overzicht from public, anon, authenticated;
+
+-- ============================================================
+--  VERSIE 238: ECHTE CHAT EN BLOKKEREN (26 december 2026)
+--  Een getypt bericht staat in invites.tekst (sport 'chat:tekst', hooguit 500 tekens). blokkades = wie wie blokkeerde.
+-- ============================================================
+alter table public.invites add column if not exists tekst text;
+alter table public.invites drop constraint if exists invites_tekst_check;
+alter table public.invites add constraint invites_tekst_check check ((coalesce(sport, '') = 'chat:tekst') = (tekst is not null) and (tekst is null or (char_length(tekst) <= 500 and tekst ~ '\S')));
+
+create table if not exists public.blokkades (
+  blocker uuid not null references public.profiles(id) on delete cascade,
+  blocked uuid not null references public.profiles(id) on delete cascade,
+  blocker_naam text,
+  blocked_naam text,
+  created_at timestamptz not null default now(),
+  primary key (blocker, blocked),
+  check (blocker <> blocked)
+);
+create index if not exists blokkades_blocked_idx on public.blokkades (blocked);
+alter table public.blokkades enable row level security;
+revoke all on public.blokkades from public, anon, authenticated;
+grant select, delete on public.blokkades to authenticated;
+drop policy if exists blokkades_read on public.blokkades;
+drop policy if exists blokkades_delete on public.blokkades;
+create policy blokkades_read   on public.blokkades for select to authenticated using (blocker = (select auth.uid()));
+create policy blokkades_delete on public.blokkades for delete to authenticated using (blocker = (select auth.uid()));
+
+create or replace function public.blokkeer(p_wie uuid) returns void language plpgsql security definer set search_path = '' as $f$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not_logged_in'; end if;
+  if p_wie is null or p_wie = me then raise exception 'not_allowed'; end if;
+  insert into public.blokkades (blocker, blocked) values (me, p_wie) on conflict do nothing;
+  delete from public.friendships where (requester = me and addressee = p_wie) or (requester = p_wie and addressee = me);
+end $f$;
+revoke all on function public.blokkeer(uuid) from public, anon;
+grant execute on function public.blokkeer(uuid) to authenticated;
+
+create or replace function public.add_friend(p_code text) returns text
+language plpgsql security definer set search_path = public as $f$
+declare
+  me uuid := auth.uid();
+  them uuid;
+  them_name text;
+begin
+  if me is null then raise exception 'not_logged_in'; end if;
+  select id, display_name into them, them_name from profiles where friend_code = upper(trim(p_code));
+  if them is null then raise exception 'code_not_found'; end if;
+  if them = me then raise exception 'own_code'; end if;
+  if exists (select 1 from blokkades where blocker = me and blocked = them) then raise exception 'you_blocked'; end if;
+  if exists (select 1 from blokkades where blocker = them and blocked = me) then raise exception 'code_not_found'; end if;
+  if exists (select 1 from friendships where requester = them and addressee = me) then
+    update friendships set status = 'accepted' where requester = them and addressee = me;
+    return them_name;
+  end if;
+  insert into friendships (requester, addressee) values (me, them) on conflict do nothing;
+  return them_name;
+end;
+$f$;
+
+create or replace function public.naam_erbij() returns trigger language plpgsql security definer set search_path to '' as $f$
+begin
+  begin
+    if tg_table_name in ('device_stats', 'scores', 'beheer_berichten') then new.user_naam := public.naam_van(new.user_id);
+    elsif tg_table_name = 'friendships' then new.requester_naam := public.naam_van(new.requester); new.addressee_naam := public.naam_van(new.addressee);
+    elsif tg_table_name = 'challenges' then new.challenger_naam := public.naam_van(new.challenger); new.opponent_naam := public.naam_van(new.opponent);
+    elsif tg_table_name = 'invites' then new.from_user_naam := public.naam_van(new.from_user); new.to_user_naam := public.naam_van(new.to_user);
+    elsif tg_table_name = 'blokkades' then new.blocker_naam := public.naam_van(new.blocker); new.blocked_naam := public.naam_van(new.blocked);
+    elsif tg_table_name = 'groups' then new.created_by_naam := public.naam_van(new.created_by);
+    elsif tg_table_name = 'group_members' then new.user_naam := public.naam_van(new.user_id); new.group_naam := (select g.name from public.groups g where g.id = new.group_id);
+    elsif tg_table_name = 'rooms' then new.host_naam := public.naam_van(new.host);
+    end if;
+  exception when others then null;
+  end;
+  return new;
+end $f$;
+drop trigger if exists naam_erbij on public.blokkades;
+create trigger naam_erbij before insert or update of blocker, blocked, blocker_naam, blocked_naam on public.blokkades for each row execute function public.naam_erbij();
+
+create or replace function public.naam_volgt() returns trigger language plpgsql security definer set search_path to '' as $f$
+begin
+  begin
+    if tg_table_name = 'groups' then update public.group_members set group_naam = new.name where group_id = new.id; return null; end if;
+    update public.device_stats set user_naam = new.display_name where user_id = new.id;
+    update public.scores set user_naam = new.display_name where user_id = new.id;
+    update public.beheer_berichten set user_naam = new.display_name where user_id = new.id;
+    update public.friendships set requester_naam = requester_naam where new.id in (requester, addressee);
+    update public.challenges set challenger_naam = challenger_naam where new.id in (challenger, opponent);
+    update public.invites set from_user_naam = from_user_naam where new.id in (from_user, to_user);
+    update public.blokkades set blocker_naam = blocker_naam where new.id in (blocker, blocked);
+    update public.groups set created_by_naam = new.display_name where created_by = new.id;
+    update public.group_members set user_naam = new.display_name where user_id = new.id;
+    update public.rooms set host_naam = new.display_name where host = new.id;
+  exception when others then null;
+  end;
+  return null;
+end $f$;
+
+create or replace view overzicht."7 Berichten" as
+select date_trunc('minute', timezone('Europe/Brussels', i.created_at)) as "Wanneer", a.display_name as "Van", b.display_name as "Aan",
+  case when i.sport = 'chat:tekst' then 'Chatbericht' when i.sport like 'chat:%' then 'Snelchat' when i.sport like 'club:%' then 'Club ' || split_part(i.sport, ':', 5) else initcap(split_part(i.sport, ':', 1)) end as "Waarover",
+  case when i.sport like 'chat:%' then '' else case split_part(i.sport, ':', 2) when 'vraag' then 'Uitnodiging' when 'ja' then 'Zegt ja' when 'nee' then 'Zegt nee' else 'Code om mee te spelen' end end as "Soort",
+  case i.stand when 2 then 'Gelezen' when 1 then 'Afgeleverd' else 'Nog niet afgeleverd' end as "Stand"
+from public.invites i left join public.profiles a on a.id = i.from_user left join public.profiles b on b.id = i.to_user order by i.created_at desc;
+
+revoke all on all tables in schema overzicht from public, anon, authenticated;

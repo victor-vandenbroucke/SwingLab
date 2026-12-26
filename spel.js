@@ -307,14 +307,14 @@ function startCountdown() {
   $('hudDrill').textContent = (env() ? env().city + '\n' : '') + SPORTNAME() + ', ' + curDrill().name.toLowerCase() + playerLine();
   $('hudSpeed').textContent = ''; $('hudSpeedLbl').textContent = '';
   setPhase('countdown');
-  var n = 3;
-  if (tour) { $('countNum').textContent = ''; setTimeout(function () { if (S.phase === 'countdown') runCount(); }, S.tour.dur - 200); }
+  var n = 3, nr = S.telNr = (S.telNr || 0) + 1;   /* versie 245: valt je gsm weg en start je opnieuw, dan stopt de vorige aftelling */
+  if (tour) { $('countNum').textContent = ''; setTimeout(function () { if (S.phase === 'countdown' && nr === S.telNr) runCount(); }, S.tour.dur - 200); }
   else runCount();
   function runCount() {
   $('countNum').textContent = n; playCount(false);
   var iv = setInterval(function () {
     n--;
-    if (S.phase !== 'countdown') { clearInterval(iv); return; }
+    if (S.phase !== 'countdown' || nr !== S.telNr) { clearInterval(iv); return; }
     if (n > 0) { $('countNum').textContent = n; playCount(false); return; }
     clearInterval(iv); playCount(true);
     R.nextLaunch = performance.now() + 400;
@@ -2144,7 +2144,7 @@ function matchTick(now) {
   if (MS.state === 'rally' && b && !b.judged && b.kind === 'in' && MS.receiver && MS.receiver.kind === 'human' && now > b.tContact + 45 &&
       !(isBlockable(b) && nogRaakbaar(b, now) && MS.receiver.p && blockPose(MS.receiver.p, MS.receiver.team === 1, now))) continueBall(b, now);
   if (MS.state === 'rally' && b && !b.judged) {
-    if (MS.receiver.kind === 'bot') { if (now >= b.tContact - 15) { if (b.nietTeHalen || dist2([MS.receiver.x, MS.receiver.y], b.c) > 2) botTeLaat(b, now); else botHit(b, now); } }
+    if (MS.receiver.kind === 'bot') { if (now >= b.tContact - 15) { if (b.nietTeHalen || now > b.tContact + 600 /* versie 245: het tabblad stond even weg, de bal is al lang voorbij */ || dist2([MS.receiver.x, MS.receiver.y], b.c) > 2) botTeLaat(b, now); else botHit(b, now); } }
     else if (blokNu(b, MS.receiver.p, MS.receiver.team === 1, now)) {
       var bp = blockPose(MS.receiver.p, MS.receiver.team === 1, now);
       b.block = true;

@@ -1448,10 +1448,10 @@ function handleData(m, pl) {
   if (!m || typeof m !== 'object') return;
   pl = pl || hostPlayer() || { host: true, name: 'Speler', hand: S.hand };
   if ((m.type === 'hello' || m.type === 'config') && pl) {
-    if (typeof m.player === 'string' && m.player.trim()) pl.name = m.player.trim().slice(0, 20);
+    if (typeof m.player === 'string' && m.player.trim()) pl.name = START.kort(m.player);
     if (m.hand === 'left' || m.hand === 'right') pl.hand = m.hand;
     if (m.av && typeof m.av === 'object') pl.av = m.av;
-    if (typeof m.first === 'string' && m.first.trim()) pl.first = m.first.trim().slice(0, 14);
+    if (typeof m.first === 'string' && m.first.trim()) pl.first = m.first.trim().slice(0, 20);
     if (!pl.host) { lobbyMsg(); if (m.type === 'hello' && S.phase === 'connected' && S.step === 'ready') vraagHouding(pl); return; }   // alleen de gastheer kiest de instellingen
     // gekozen baan (bijvoorbeeld Wimbledon of Roland Garros); leeg = verrassing
     var wv = null;   // banen altijd willekeurig
@@ -1694,7 +1694,13 @@ function matchFormat(sport, len) {
   if (sport === 'tennis') return ({ kort: { setGames: 4, tbAt: 4, setsToWin: 1 }, middel: { setGames: 6, tbAt: 6, setsToWin: 1 }, lang: { setGames: 6, tbAt: 6, setsToWin: 2, superTB: true } })[len];
   return ({ kort: { setGames: 4, tbAt: 4, setsToWin: 1 }, middel: { setGames: 9, tbAt: 8, setsToWin: 1 }, lang: { setGames: 6, tbAt: 6, setsToWin: 2, superTB: true } })[len];
 }
-function teamName(t) { return MS.teams[t].map(function (w) { return w.name; }).join(' & '); }
+/* versie 248: twee lange namen samen worden twee voornamen, zodat ze heel op het scorebord staan */
+function teamName(t) {
+  var T = MS.teams[t], n = T.map(function (w) { return w.name; }), s = n.join(' & '); if (n.length < 2 || s.length <= 24) return s;
+  var v = n.map(function (x, i) { return T[i].kind === 'human' ? x.split(/\s+/)[0] : x; });
+  if (v[0] === v[1]) v = n.map(function (x) { var d = x.split(/\s+/); return d[0] + (d[1] ? ' ' + d[1].charAt(0) + '.' : ''); });
+  return v.join(' & ');
+}
 function pointText(t) {
   if (S.sport === 'pickleball' || MS.tb) return String(MS.pts[t]);
   var a = MS.pts[t], o = MS.pts[1 - t];
@@ -2931,7 +2937,7 @@ function paintDecals(H3, av, shirtCol, druk) {
   H3.decals.forEach(function (d) {
     var W = d.cv.width, Hh = d.cv.height, c0 = d.cv.getContext('2d'); c0.clearRect(0, 0, W, Hh); metRand(c0, W, Hh, rand, function (c) {
     if (H3.shirtName) {
-      var txt = String(H3.shirtName).toUpperCase().slice(0, 12), fs = Hh * 0.72;
+      var txt = String(H3.shirtName).toUpperCase(), fs = Hh * 0.72; if (txt.length > 12) txt = txt.split(/[\s-]/)[0].slice(0, 16);   /* Christophe-Alexander = CHRISTOPHE */
       c.font = '800 ' + fs + 'px "Barlow Condensed", system-ui, Arial, sans-serif'; var tw = c.measureText(txt).width, sx = Math.min(1, W * 0.9 / tw);
       c.save(); c.translate(W / 2, Hh / 2); c.scale(sx, 1); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = darkText ? '#0b1f3a' : '#ffffff'; c.fillText(txt, 0, 0); c.restore();
     }
@@ -5682,16 +5688,17 @@ function paintScreen(cv) {
       var y = hh * (0.47 + t * 0.27);
       c.fillStyle = MS.server === t ? '#B9E631' : 'rgba(255,255,255,.25)'; c.beginPath(); c.arc(84, y - 18, 10, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#fff'; c.font = '700 54px system-ui, sans-serif'; c.textBaseline = 'alphabetic';
-      standRegel(c, t, 110, y, w - 200, 54, 18); if (MS.winner != null) return;
+      standRegel(c, t, 110, y, w - 200, 54); if (MS.winner != null) return;
       c.fillStyle = '#3d8dff'; c.fillRect(w - 140, y - 52, 100, 66); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(pointText(t), w - 90, y, 92); c.textAlign = 'left';
     });
   }
 }
 /* versie 181: naam, gespeelde sets en games. De cijfers schuiven op naar links, zodat ze in een lange wedstrijd niet over elkaar vallen */
-function standRegel(c, t, x0, y, xg, maat, lang) {
-  var n = MS.sets.length, klein = n > 2 ? maat - 10 : maat, tien = MS.sets.some(function (s) { return s[0] > 9 || s[1] > 9; }), stap = (n > 2 ? 58 : 64) + (tien ? 16 : 0), nm = teamName(t); if (nm.length > lang) nm = nm.slice(0, lang - 1) + '…';
-  var links = xg - 34 - n * stap;
-  c.fillText(nm, x0, y, links - x0 - 14);
+function standRegel(c, t, x0, y, xg, maat) {
+  var n = MS.sets.length, klein = n > 2 ? maat - 10 : maat, tien = MS.sets.some(function (s) { return s[0] > 9 || s[1] > 9; }), stap = (n > 2 ? 58 : 64) + (tien ? 16 : 0), nm = teamName(t), links = xg - 34 - n * stap, ruim = links - x0 - 14, m = maat;
+  while (c.measureText(nm).width > ruim && m > maat * 0.6) { m -= 2; c.font = '700 ' + m + 'px system-ui, sans-serif'; }   /* versie 248: eerst kleiner, dan pas puntjes */
+  if (c.measureText(nm).width > ruim) { while (nm.length > 3 && c.measureText(nm + '…').width > ruim) nm = nm.slice(0, -1); nm += '…'; }
+  c.fillText(nm, x0, y);
   c.textAlign = 'right'; c.font = '700 ' + klein + 'px system-ui, sans-serif'; c.fillStyle = 'rgba(255,255,255,.55)';
   MS.sets.forEach(function (s, i) { c.fillText(String(s[t]), links + (i + 1) * stap, y); });
   c.textAlign = 'left'; c.font = '700 ' + maat + 'px system-ui, sans-serif'; c.fillStyle = '#fff';
@@ -5721,7 +5728,7 @@ function paintBoard(cv) {
     var y = hh * (0.42 + t * 0.4);
     if (MS.winner == null) { c.fillStyle = MS.server === t ? '#B9E631' : 'rgba(255,255,255,.25)'; c.beginPath(); c.arc(200, y - 16, 9, 0, Math.PI * 2); c.fill(); }
     c.fillStyle = '#fff'; c.font = '700 50px system-ui, sans-serif'; c.textBaseline = 'alphabetic';
-    standRegel(c, t, 222, y, w - 220, 50, 20); if (MS.winner != null) return;
+    standRegel(c, t, 222, y, w - 220, 50); if (MS.winner != null) return;
     c.fillStyle = acc; c.fillRect(w - 150, y - 48, 120, 62); c.fillStyle = '#fff'; c.textAlign = 'center'; var pt = pointText(t); if (pt.length > 3) c.font = '700 38px system-ui, sans-serif'; c.fillText(pt, w - 90, pt.length > 3 ? y - 4 : y, 108); c.textAlign = 'left';
   });
 }

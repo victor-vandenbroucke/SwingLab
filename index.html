@@ -2483,6 +2483,16 @@ html.gat body{position:relative;height:var(--gat)!important}
 .ad-meer{display:block;margin:2px auto 16px}
 /* ===== VERSIE 245: geen verbinding op Profiel staat rechtstreeks op de achtergrond, dus gewone tekstkleur ===== */
 #pfLaad .vk-leeg{color:var(--ink)}
+/* ===== VERSIE 248: lange namen. In een lijst over twee regels, altijd per woord. naamMaat maakt de letter kleiner als het langste woord niet past ===== */
+.vk-wie b,.cp-lid b,.bd-rij>b,#rankSheet .rk-wie b,.ad-wie b,.vp-stand>div>span,.dl-wie button>span:last-child,.ch-wie button>span:last-child,.pd-tr>b,.nm-twee{white-space:normal!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.2;overflow-wrap:break-word}
+.gp-wie .vk-wie b:not(.nm-twee){white-space:nowrap!important;display:block!important;text-overflow:ellipsis}
+.gp-wie .vk-wie b.nm-twee{line-height:1.12}
+.nm-een.nm-een.nm-een,#rankSheet .rk-wie b.nm-een{display:block!important;max-width:100%;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}
+.vp-wie .zien{white-space:nowrap;font-size:12.5px;padding:6px 11px 6px 9px}
+.vp-stand p{overflow-wrap:anywhere}
+#gkWie li{width:68px}
+@media (max-width:359px){.dl-wie{grid-template-columns:repeat(3,minmax(0,1fr))}.cp-lid .zien{font-size:0;gap:0}}
+.vp-wie h2,.cp-held h2,.pf-name,#view-profile .pf-name,.ad-held b,.du-rij b,.md-t b,.meld.half .md-t b,.gp-club strong{overflow-wrap:break-word;-webkit-hyphens:manual;hyphens:manual}
 </style>
 <script>/* versie 238: een oudere Safari (iOS 15) kent de gemengde kleuren niet; oud.js rekent ze om voor er iets getekend is */
 if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blue)')))document.write('<script src="oud.js"><\/script>')</script>
@@ -2587,7 +2597,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 247</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 248</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -4113,7 +4123,7 @@ function meldWeg(v) {
 function meldRuim(weg) {
   var p = MELD.vak[weg === MELD.vak[0] ? 1 : 0], w = MELD.rij[0], rest = p.eind - Date.now();
   if (!p.m || meldAlleen(p.m) || !p.el.classList.contains('half') || (w && !meldAlleen(w)) || (!p.vast && rest < 400)) return;     /* er komt een nieuwe naast, of ze gaat zelf ook net weg */
-  var was = meldMaat(p.el); p.el.classList.remove('half'); meldGlijd(p, was);
+  var was = meldMaat(p.el); p.el.classList.remove('half'); naamZoek(p.el); meldGlijd(p, was);
   if (!w) meldKlok(p, Math.max(rest, 2600));
 }
 function meldMaat(el) {
@@ -4151,7 +4161,7 @@ function meldToon(v, m) {
       : m.lijst ? '<span class="md-k">' + (meer ? '<button type="button" class="md-knop md-meer" data-md="meer">Toon alle ' + m.lijst.length + '</button>' : '') + '<button type="button" class="md-knop ja" data-md="nee">Oké</button></span>'
       : (m.tik ? '<button type="button" class="md-dicht" data-md="ja">Activeren</button>' : '') + '<button type="button" class="md-dicht" data-md="nee">Sluiten</button>');
   el.classList.toggle('vraag', !!m.knop); el.classList.toggle('lijst', !!m.lijst); el.setAttribute('role', m.knop ? 'alertdialog' : 'status');
-  meldPlek(); el.classList.remove('uit'); el.classList.toggle('half', !!p.m); p.el.classList.toggle('half', !!p.m); el.hidden = false;
+  meldPlek(); el.classList.remove('uit'); el.classList.toggle('half', !!p.m); p.el.classList.toggle('half', !!p.m); el.hidden = false; naamZoek(el); if (p.m) naamZoek(p.el);
   el.style.transform = ''; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
   if (meldAlleen(m)) return;
   if (!p.m) { meldKlok(v, m.ms); return; }
@@ -4581,6 +4591,7 @@ function showView(name) {
   if (name === 'inbox') inOpen();
   if (name === 'settings') { ST.sport = ''; renderSettings(); }
   if (name === 'profile') { renderProfile(); if (ME) cloudRefresh(); }
+  naamZoek($('view-' + name));   /* wat klaarstond terwijl de tab dicht was */
   $('rol').scrollTop = 0;
 }
 
@@ -6484,7 +6495,7 @@ function setTopColor() {
 }
 /* versie 113: wisselt de telefoon van licht naar donker (bv. 's avonds) terwijl de app openstaat, dan volgt de achtergrond mee */
 try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", setTopColor); } catch (e) {}
-function myFirst() { var p = (typeof ME !== 'undefined' && ME && ME.profile) || {}; return (p.first_name || String(myName()).trim().split(/\s+/)[0] || 'Speler').slice(0, 14); }
+function myFirst() { var p = (typeof ME !== 'undefined' && ME && ME.profile) || {}; return (p.first_name || String(myName()).trim().split(/\s+/)[0] || 'Speler').slice(0, 20); }
 /* punten tellen vloeiend op */
 function countTo(el, to) {
   if (!el) return; var from = +(el.dataset.v || to), t0 = performance.now(), d = 650; el.dataset.v = to;
@@ -7128,6 +7139,37 @@ function deleteAccountNu() {
   }).then(function () { wipeLocal(); location.reload(); })
     .catch(function (e) { btn.disabled = false; btn.textContent = 'Account verwijderen'; meldFout(e); });
 }
+/* ---------- versie 248: lange namen ----------
+   Een naam breekt nooit midden in een woord (gemeld door Victor). Past het langste woord niet, of zou er een regel wegvallen, dan wordt de letter kleiner.
+   In lijsten mag een naam over twee regels (CSS "VERSIE 248"). Alleen lange namen worden gemeten, en pas opnieuw als de tekst of de breedte verandert.
+   Nieuwe plaats met een naam? Zet ze hier in NAAM bij en kijk na met proef-lang.js. */
+var NAAM = '.vp-wie h2,.vp-stand>div>span,.vp-club em,.cp-held h2,.cp-lid b,.pf-name,.ad-held b,.ad-wie b,.vk-wie b,.bd-rij>b,.pd-tr>b,.rk-wie b,.du-rij b,.dl-wie button>span:last-child,.ch-wie button>span:last-child,#gkWie small,.md-t b,.gp-club strong';
+function naamPast(e, los) {
+  if (e.scrollWidth > e.clientWidth + 1 || (los === true && e.scrollHeight > e.clientHeight + 2)) return false;
+  var T = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), r = document.createRange(), n, re, m, q, i, onder = e.getBoundingClientRect().bottom - 3;   /* een derde regel zie je niet, daar staan dan puntjes */
+  while ((n = T.nextNode())) for (re = /[^\s-]{7,}-?/g; (m = re.exec(n.data));) {
+    r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); q = r.getClientRects();
+    for (i = 1; i < q.length; i++) if (q[i].width > 1 && q[0].width > 1 && Math.abs(q[i].top - q[0].top) > 3 && q[i].top < onder) return false;
+  }
+  return true;
+}
+function naamMaat(e) {
+  var t = e.textContent, b = e.clientWidth; if (!b || (t.length < 18 && !/[^\s-]{8}/.test(t)) || (e.nmT === t && e.nmB === b)) return;
+  e.style.fontSize = ''; e.classList.remove('nm-twee', 'nm-een');
+  var cs = getComputedStyle(e), los = cs.overflowY === 'hidden', een = cs.whiteSpace === 'nowrap', vol = parseFloat(cs.fontSize), min = vol > 18 ? vol * .6 : Math.max(vol * .7, 10.5);
+  var klein = function (los) { for (var m = vol; ; m = Math.max(min, m - .5)) { e.style.fontSize = m < vol ? m + 'px' : ''; if (naamPast(e, los)) return true; if (m <= min) return false; } };
+  /* alles zichtbaar? Anders over twee regels, anders hele woorden met puntjes op het einde, en een woord dat echt niet past op een regel met puntjes */
+  var ok = klein(los); if (!ok && een) { e.classList.add('nm-twee'); ok = klein(true); }
+  if (!ok && !klein(false)) { e.style.fontSize = ''; e.classList.remove('nm-twee'); e.classList.add('nm-een'); }
+  e.nmT = t; e.nmB = e.clientWidth;
+}
+function naamZoek(el) { if (!el || el.nodeType !== 1) return; if (el.matches(NAAM)) naamMaat(el); Array.prototype.forEach.call(el.querySelectorAll(NAAM), naamMaat); }
+(function () {
+  /* nieuwe inhoud, een venster dat opengaat (hidden) of een blok dat openklapt (open): nog voor het beeld getekend wordt */
+  new MutationObserver(function (l) { var gehad = []; l.forEach(function (x) { if (gehad.indexOf(x.target) < 0) { gehad.push(x.target); naamZoek(x.target); } }); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+  var k; addEventListener('resize', function () { clearTimeout(k); k = setTimeout(function () { naamZoek(document.body); }, 60); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { Array.prototype.forEach.call(document.querySelectorAll(NAAM), function (e) { e.nmT = null; naamMaat(e); }); });
+})();
 function nameOf(id) { var p = CLOUD.profiles[id]; return p ? p.display_name : (CLOUD.namen || {})[id] || 'Speler'; }   /* namen: van wie je geen vriend meer bent, uit jullie duels */
 function drillName(sport, id) { var l = TV_DRILLS[sport] || []; for (var i = 0; i < l.length; i++) if (l[i][0] === id) return l[i][1]; return id; }
 var LEVEL_NAMES = { rustig: 'rustig', normaal: 'normaal', snel: 'snel' };
@@ -8062,7 +8104,7 @@ function vpTeken() {
   var sp = +(CLOUD.profiles[id] || {}).swing_points || 0, d = DIVS[divIndexFor(sp)], z = zienStand(id), code = PLAYING.map[id], v = VP.data[id], g = vpGrond(sp), pod = $('vpPodium');
   if (v && v.van !== ME.id) v = null;
   pod.style.setProperty('--l1', g.licht[0]); pod.style.setProperty('--l2', g.licht[1]); pod.style.setProperty('--d1', g.donker[0]); pod.style.setProperty('--d2', g.donker[1]);
-  bdZet('vpHeld', '<div class="vp-wacht" aria-hidden="true">' + pfFoto(id) + '</div><div class="vp-wie">' + (z ? '<span class="zien ' + z[0] + '"><i></i>' + z[2] + '</span>' : '') + '<h2 id="vpTitel">' + esc(nameOf(id)) + '</h2><div class="vp-div"><i>' + divEmblemSVG(DIV_COL[d[0]]) + '</i><span><b>' + d[1] + '</b>' + esc(d[2]) + '</span></div></div>');
+  bdZet('vpHeld', '<div class="vp-wacht" aria-hidden="true">' + pfFoto(id) + '</div><div class="vp-wie">' + (z ? '<span class="zien ' + z[0] + '"><i></i>' + z[2].replace(/ minu(ut|ten) /, ' min ').replace(/^Laatst gezien (?=\d|op )/, 'Gezien ') + '</span>' : '') + '<h2 id="vpTitel">' + esc(nameOf(id)) + '</h2><div class="vp-div"><i>' + divEmblemSVG(DIV_COL[d[0]]) + '</i><span><b>' + d[1] + '</b>' + esc(d[2]) + '</span></div></div>');
   bdZet('vpDoe', (code ? '<button type="button" class="vk-b groen" data-vp="kijk">Kijk mee</button>' : '') + '<button type="button" class="vk-b" data-vp="daag">Daag uit</button>');
   Array.prototype.forEach.call($('vpTabs').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-vptab') === VP.tab)); });
   bdZet('vpIn', VP.tab === 'duel' ? vpDuels(id) : v ? (VP.tab === 'tro' ? vpTrofee(id, v) : vpTwee(id, v, sp)) : '<div class="vp-leeg">' + (VP.fout ? 'De cijfers laden lukt nu niet.<button type="button" class="vk-b stil" data-vp="weer">Probeer opnieuw</button>' : lbHTML('vp', 'Cijfers laden')) + '</div>' + (VP.fout ? vpWegen() : ''), [id, VP.tab, !!v].join());
@@ -9070,7 +9112,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 247, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 248, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

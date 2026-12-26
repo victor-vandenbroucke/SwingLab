@@ -1064,6 +1064,7 @@ html{background-color:var(--topband,var(--topc))!important}
 #rankSheet .rk-rij:nth-child(odd){background:color-mix(in srgb,var(--ink) 3.5%,transparent)}
 #rankSheet .rk-rij.me{background:color-mix(in srgb,var(--lime) 16%,transparent)!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--lime) 55%,transparent)}
 #rankSheet .rk-pl{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:15px;color:var(--ink2)}
+#rankSheet .rk-pl.veel{font-size:11px}
 #rankSheet .rk-pl.med1{background:linear-gradient(160deg,#ffe27a,#d9a521);color:#4a3500}
 #rankSheet .rk-pl.med2{background:linear-gradient(160deg,#f1f3f5,#9aa3ab);color:#2c3136}
 #rankSheet .rk-pl.med3{background:linear-gradient(160deg,#e8b48a,#b0703a);color:#3d2210}
@@ -2584,7 +2585,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 243</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 244</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -3229,7 +3230,7 @@ function wisselEigenaar(uid) {
   sociaalLeeg(); setActiveChallenge(null);
 }
 function sociaalLeeg() {
-  seinStop(); SEIN.na = SEIN.fout = 0; SEIN.straks = false; CLOUD.klaar = CLOUD.cijfers = false; CLOUD.others = []; CLOUD.profiles = {}; CLOUD.friends = []; CLOUD.incoming = []; CLOUD.outgoing = []; CLOUD.groups = []; CLOUD.members = []; CLOUD.challenges = []; CLOUD.syncedAt = 0;
+  seinStop(); SEIN.na = SEIN.fout = 0; SEIN.straks = false; CLOUD.klaar = CLOUD.cijfers = false; CLOUD.others = []; CLOUD.profiles = {}; CLOUD.friends = []; CLOUD.incoming = []; CLOUD.outgoing = []; CLOUD.groups = []; CLOUD.members = []; CLOUD.challenges = []; CLOUD.namen = {}; CLOUD.syncedAt = 0;
   PLAYING.map = {}; PLAYING.ids = null; PLAYING.at = 0; try { showLive(); UITN.rijen = []; UITN.wacht = []; UITN.at = 0; UITN.tot = 0; UITN.ken = {}; gpSluit(); if (INV.club) invSluit(); invTeken(); } catch (e) {}
 }
 /* versie 180: punten, spullen, SP en titel houdt de server bij. Die tellen niet als "instellingen gewijzigd", anders wint een oude look van een nieuwere op een ander toestel */
@@ -3858,7 +3859,7 @@ function renderStats() {
 
   var max = Math.max(som, vorig, 1), pr = vorig ? Math.round((som - vorig) / vorig * 100) : 0;
   $('vgVgl').hidden = !som && !vorig;
-  $('vgVerschil').textContent = vorig && som > vorig ? (pr > 999 ? 'Veel beter' : '+' + pr + '%') : !vorig && som ? 'Goede start' : '';
+  $('vgVerschil').textContent = vorig && som > vorig ? (pr > 999 ? 'Veel beter' : '+' + Math.max(1, pr) + '%') : !vorig && som ? 'Goede start' : '';
   $('vgVerschil').classList.toggle('goed', som > vorig);
   $('vgBalken').innerHTML = [['Nu', som, 'nu'], ['Week ervoor', vorig, '']].map(function (x) { return '<div class="vg-rij ' + x[2] + '"><span>' + x[0] + '</span><div class="vg-balk"><i style="width:' + (x[1] ? Math.max(4, Math.round(x[1] / max * 100)) : 0) + '%"></i></div><b>' + fmtPts(x[1]) + '</b></div>'; }).join('') +
     '<p class="gnote">' + (som > vorig ? 'Meer goede slagen dan de week ervoor. Ga zo door!' : som === vorig ? 'Precies evenveel goede slagen.' : 'Nog ' + fmt(vorig - som + 1) + ' goede slagen en je doet beter.') + '</p>';
@@ -3873,7 +3874,7 @@ function renderStats() {
   var ses = s.sessions.slice().reverse(), toon = ses.slice(0, VG.alles ? 20 : 3);
   $('vgSes').hidden = !ses.length;
   $('sessionList').innerHTML = toon.map(function (x) {
-    var p = x.swings ? Math.min(100, Math.round(x.hits / x.swings * 100)) : 0, rec = x.peak > 0 && x.peak === s.best[x.sport];
+    var p = x.swings ? Math.min(100, Math.floor(x.hits * 100 / x.swings)) : 0, rec = x.peak > 0 && x.peak === s.best[x.sport];
     return '<div class="vg-ses" style="--sc:' + (SPORT_COL[x.sport] || 'var(--lime)') + '"><i class="vg-ring" style="--pct:' + p + '%"><u>' + p + '%</u></i><div class="vk-wie"><b>' + esc((SPORTS[x.sport] || {}).name || 'Training') + '</b><small>' + vgWanneer(x.t) + '</small></div><div class="vg-top"><b>' + fmt(x.peak || 0) + '</b><small>' + (rec ? 'record' : 'km/u') + '</small></div></div>';
   }).join('') + (!VG.alles && ses.length > 3 ? '<button type="button" class="bd-alles" data-vgalles="1">Toon meer trainingen</button>' : '');
 
@@ -4622,7 +4623,7 @@ function beginSession(hasMotionApi) {
   T.recMin = soloRecord('min_' + T.sport, 0);
   $('tSoort').innerHTML = ''; $('tReeks').textContent = '0'; $('tReeksVak').className = ''; $('tKaart').hidden = T.vorm === 'vrij'; $('tKaart').classList.remove('gehaald'); $('tKaart').classList.toggle('tijd', T.vorm === 'minuut'); soloGrafiek();
   $('train').classList.toggle('vrij', T.vorm === 'vrij');
-  if (T.vorm === 'opdracht') { odZet(odKies()); zeg(T.od.wat); } else if (T.vorm === 'minuut') T.minT = setInterval(minTik, 100);
+  if (T.vorm === 'opdracht') { odZet(odKies()); zeg(T.od.wat, true); } else if (T.vorm === 'minuut') T.minT = setInterval(minTik, 100);
 
   $('tLabel').innerHTML = '<b>' + SPORTS[T.sport].name + '</b>, ' + (T.mode === 'control' ? 'controle' : 'kracht');
   $('tSpeed').textContent = '–';
@@ -4905,7 +4906,7 @@ function minTik() {
   if (!T || T.over || !T.m1) return; var nog = minTeken(); if (nog === T.nog) return; T.nog = nog;
   if (nog === 30 || nog === 10) zeg('Nog ' + nog + ' seconden', true); else if (nog < 4 && nog > 0) toon(660, 0, 0.12);
   if (nog > 0) return;
-  T.over = true; if (T.pending) { clearTimeout(T.pending.timer); T.pending = null; } minTeken(); toon(880, 0, 0.7, 0.3); buzz([200]); zeg('Tijd! ' + T.hits + ' goede slagen', true);
+  T.over = true; if (T.pending) { clearTimeout(T.pending.timer); T.pending = null; } minTeken(); toon(880, 0, 0.7, 0.3); buzz([200]); zeg('Tijd! ' + T.hits + (T.hits === 1 ? ' goede slag' : ' goede slagen'), true);
   T.odT = setTimeout(stopTraining, 1900);
 }
 /* het beste ooit, ook van je andere toestellen. Geeft terug wat het was */
@@ -4997,7 +4998,7 @@ function fakeSwing() {
 /* ---------- Lange druk om te stoppen ---------- */
 function bindHold(btn, fn) {
   var timer = 0;
-  function start(e) { e.preventDefault(); btn.classList.add('pressing'); timer = setTimeout(function () { btn.classList.remove('pressing'); fn(); }, 700); }
+  function start(e) { e.preventDefault(); btn.classList.add('pressing'); clearTimeout(timer);   /* versie 244: met twee vingers bleef de eerste klok lopen */ timer = setTimeout(function () { btn.classList.remove('pressing'); fn(); }, 700); }
   function end() { btn.classList.remove('pressing'); clearTimeout(timer); }
   btn.addEventListener('pointerdown', start);
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { btn.addEventListener(n, end); });
@@ -5953,13 +5954,13 @@ function rankListHTML(rows) {
   rows = (rows || []).filter(function (r) { return (r.username || r.display_name); });
   if (!rows.length) return '<div class="rk-leeg">Nog niemand op de ranglijst.</div>';
   var pl = 0, last = null;
-  rows.forEach(function (r, i) { var v = r.swing_points || 0; if (v !== last) { pl = i + 1; last = v; } r.plaats = pl; r.username = r.username || r.display_name; });
+  rows.forEach(function (r, i) { var v = r.swing_points || 0; if (v !== last) { pl = i > 99 ? '100+' : i + 1; last = v; } r.plaats = pl;   /* versie 244: de lijst toont de beste 100 en daaronder jou, dus rij 101 is niet plaats 101 */ r.username = r.username || r.display_name; });
   var mijnId = (typeof ME !== 'undefined' && ME) ? ME.id : null;
   return '<div class="rk-labels"><span>#</span><span>Speler</span><span>SP</span></div>' + rows.map(function (r) {
     var v = r.swing_points || 0, di = divIndexFor(v), d = DIVS[di], kl = DIV_COL[d[0]];
     var med = r.plaats <= 3 ? ' med' + r.plaats : '', ik = r.id === mijnId;
     return '<div class="rk-rij' + (ik ? ' me' : '') + '" style="--divc:' + kl + '">' +
-      '<span class="rk-pl' + med + '">' + r.plaats + '</span>' +
+      '<span class="rk-pl' + med + (r.plaats === '100+' ? ' veel' : '') + '">' + r.plaats + '</span>' +
       avatarHTML(r) +
       '<span class="rk-wie"><b>' + esc(r.username || '?') + (ik ? ' <em>jij</em>' : '') + '</b>' +
       '<small><i>' + divEmblemSVG(kl) + '</i>' + d[1] + '</small></span>' +
@@ -6099,7 +6100,7 @@ function sendFocus(doel) {
   var f = doel || (avCat === 'racket' ? 'racket' : ['hair', 'hairCol', 'beard', 'extra', 'bril', 'sieraad'].indexOf(avCat) >= 0 ? 'head' : avCat === 'shoes' || avCat === 'sokken' ? 'feet' : avCat === 'pols' ? 'arm' : 'body'), fr = $('avFrame');
   try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'swinglab-focus', focus: f }, location.origin); } catch (e) {}
 }
-function sendAvToFrame() { var fr = $('avFrame'); try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'swinglab-av', av: $('avatarSheet').hidden ? myAv() : splAv(), sport: data.settings.sport, name: myName() }, location.origin); } catch (e) {} }
+function sendAvToFrame() { var fr = $('avFrame'); try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'swinglab-av', av: $('avatarSheet').hidden ? myAv() : splAv(), hand: data.settings.hand, sport: data.settings.sport, name: myName() }, location.origin); } catch (e) {} }
 /* ---------- naar beneden trekken om te herladen, met een bal van je sport ---------- */
 /* de bal bij het trekken: een echte bol, met een naad (padel, tennis) of gaatjes (pickleball) die meedraaien. a = hoek, w = snelheid in graden per seconde, doel = gevraagde snelheid */
 var PTR = { a: 20, w: 0, doel: 0, t: 0, aan: false, sport: '', doek: null };
@@ -6208,7 +6209,7 @@ document.addEventListener('touchmove', function (e) { if (e.touches && e.touches
   function wisHerstel() {
     Array.prototype.forEach.call(document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=file]),textarea'), function (el) {
       var v = el.value; if (!v && !el.dataset.getypt) return; delete el.dataset.getypt; if (!v) el.value = ' '; var ro = el.readOnly;   /* versie 239: het typveld van een gesprek is na het versturen leeg, maar iOS onthoudt wat je typte */ el.readOnly = false;
-      try { el.focus(); el.setRangeText(''); el.setRangeText(v); el.setSelectionRange(v.length, v.length); el.blur(); } catch (e) { el.value = v; }
+      try { el.focus(); el.setRangeText('', 0, el.value.length); el.setRangeText(v); el.setSelectionRange(v.length, v.length); el.blur(); } catch (e) { el.value = v; }
       el.readOnly = ro;
     });
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -6274,9 +6275,9 @@ $('rol').addEventListener('scroll', ddClose, { passive: true });
 /* ---------- live gegevens: ophalen zodra je een tab opent of iets doet (geen zware achtergrondsync) ---------- */
 var LIVE = { at: 0 };
 function liveRefresh(force) {
-  if (!loggedIn() || (!force && Date.now() - LIVE.at < 60000)) return; LIVE.at = Date.now();   // hooguit één keer per minuut
+  if (!loggedIn() || (!force && Date.now() - LIVE.at < 60000)) return; LIVE.at = Date.now(); var me = ME;   // hooguit één keer per minuut
   q(SB.from('profiles').select('coins, swing_points, unlocked_items, title, avatar_version, first_name, last_name, display_name, friend_code, is_admin, division, trofeeen').eq('id', ME.id).maybeSingle()).then(function (pr) {
-    if (!pr) return; Object.assign(ME.profile, pr); serverMirror(pr); renderProfile(); renderHome();
+    if (!pr || ME !== me || !ME.profile) return; Object.assign(ME.profile, pr); serverMirror(pr); renderProfile(); renderHome();
   }, function () {});
   try { PLAYING.at = 0; loadPlaying(); } catch (e) {}
   try { CLOUD.syncedAt = 0; cloudRefresh(); } catch (e) {}
@@ -6841,17 +6842,19 @@ function instNeem(prof) {
   return zelf ? 'zelf' : 'account';
 }
 function cloudAfterLogin() {
+  var me = ME;   /* versie 244: logt er intussen iemand anders in, dan telt dit antwoord niet meer */
   CLOUD.busy = true; CLOUD.syncErr = ''; CLOUD.lb = LB.nu.acc || lbStart('acc'); lbDeel(CLOUD.lb, .1, .3); renderProfile();
   cloudStep('profiel laden', q(SB.from('profiles').select('id, display_name, username, first_name, last_name, friend_code, settings, settings_updated_at, coins, swing_points, division, title, unlocked_items, avatar_version, is_admin, trofeeen').eq('id', ME.id).maybeSingle())).then(function (prof) {
+    if (ME !== me) return null;
     ME.profile = prof || { id: ME.id, display_name: 'Speler', settings: {}, settings_updated_at: new Date(0).toISOString() };
     // instellingen: de nieuwste versie wint
     var hoe = instNeem(ME.profile); ME.inst = true; lbDeel(CLOUD.lb, .3, .55);
     if (hoe === 'zelf' || (!hoe && (data.meta.settingsAt || 0) > (Date.parse(ME.profile.settings_updated_at || 0) || 0))) cloudPushSettings();
     serverMirror(ME.profile);   // punten, SwingPoints en items komen van de server
     return cloudStep('statistieken', cloudSyncStats());
-  }).then(function () { return cloudStep('vrienden en groepen', cloudLoadSocial()); })
-    .then(function () { CLOUD.syncErr = ''; try { PLAYING.at = 0; loadPlaying(); } catch (er) {} }, function (e) { cloudFail(e); })
-    .then(function () { cloudKlaar(function () { renderHome(); if ($('view-stats').classList.contains('active')) renderStats(); renderProfile(); }); belRun(); ronRun(); });
+  }).then(function () { return ME === me ? cloudStep('vrienden en groepen', cloudLoadSocial()) : null; })
+    .then(function () { if (ME !== me) return; CLOUD.syncErr = ''; try { PLAYING.at = 0; loadPlaying(); } catch (er) {} }, function (e) { if (ME === me) cloudFail(e); })
+    .then(function () { if (ME !== me) { if (!ME) { CLOUD.busy = false; CLOUD.lb = null; } return; } cloudKlaar(function () { renderHome(); if ($('view-stats').classList.contains('active')) renderStats(); renderProfile(); }); belRun(); ronRun(); });
 }
 function cloudKlaar(dan) { var L = CLOUD.lb; CLOUD.busy = false; CLOUD.lb = null; if (CLOUD.syncErr) { lbKlaar(L); dan(); } else lbKlaar(L, dan); }
 function cloudRefresh() {
@@ -6917,7 +6920,9 @@ function cloudLoadSocial() {
     return perStuk(nieuw, function (d) { return SB.from('profiles').select('id, display_name, username, avatar_version, friend_code, swing_points, division, trofeeen').in('id', d); }).then(function (l) { prof = prof.concat(l); }).then(stap);
   };
   var vrienden = q(SB.from('friendships').select('requester, addressee, status, created_at').or('requester.eq.' + me.id + ',addressee.eq.' + me.id)).then(stap);
-  var duels = q(SB.from('challenges').select('*').or('challenger.eq.' + me.id + ',opponent.eq.' + me.id).order('created_at', { ascending: false }).limit(30)).then(stap);
+  /* versie 244: alles wat nog open staat, en de laatste 30 uitslagen. Vroeger de laatste 30 samen: een open duel kon er dan uit vallen */
+  var duel = function () { return SB.from('challenges').select('*').or('challenger.eq.' + me.id + ',opponent.eq.' + me.id).order('created_at', { ascending: false }); };
+  var duels = Promise.all([q(duel().eq('status', 'open').limit(200)), q(duel().neq('status', 'open').limit(30))]).then(function (l) { var al = {}; return (l[0] || []).concat(l[1] || []).filter(function (c) { return al[c.id] ? false : (al[c.id] = true); }); }).then(stap);
   /* versie 115: alleen wat van jou is (een beheerder mag alles lezen en zag anders ook de vrienden van anderen) */
   var clubs = q(SB.from('group_members').select('group_id').eq('user_id', me.id)).then(function (mijn) {
     var gids = (mijn || []).map(function (g) { return g.group_id; });
@@ -6941,7 +6946,10 @@ function cloudLoadSocial() {
     CLOUD.friends = fr.filter(function (f) { return f.status === 'accepted'; }).map(function (f) { return f.requester === me.id ? f.addressee : f.requester; });
     CLOUD.incoming = fr.filter(function (f) { return f.status === 'pending' && f.addressee === me.id; }).map(function (f) { return f.requester; });
     CLOUD.outgoing = fr.filter(function (f) { return f.status === 'pending' && f.requester === me.id; }).map(function (f) { return f.addressee; });
-    CLOUD.groups = r[2] || []; CLOUD.members = r[3] || []; CLOUD.challenges = r[4] || []; trDuels(); inNieuws();
+    CLOUD.groups = r[2] || []; CLOUD.members = r[3] || [];
+    CLOUD.namen = {}; (r[4] || []).forEach(function (c) { CLOUD.namen[c.challenger] = c.challenger_naam; CLOUD.namen[c.opponent] = c.opponent_naam; });
+    CLOUD.challenges = (r[4] || []).filter(function (c) { return c.status !== 'open' || CLOUD.friends.indexOf(c.challenger === me.id ? c.opponent : c.challenger) >= 0; });   /* versie 244: geen vrienden meer (of geblokkeerd) = het open duel telt niet meer */
+    trDuels(); inNieuws();
     /* versie 168: van wie je verzoek nog moet aanvaarden, krijg je alleen naam en foto */
     if (CLOUD.outgoing.length) return q(SB.rpc('mijn_verzoeken')).then(function (l) { if (ME === me) (l || []).forEach(function (p) { CLOUD.profiles[p.id] = CLOUD.profiles[p.id] || p; }); }, function () {});
   });
@@ -7070,7 +7078,7 @@ function uploadPhoto(file) {
 function wipeLocal() {
   /* versie 180: speelt er nog iemand anders op dit toestel, dan blijven diens slagen en punten staan */
   try {
-    var uid = eigenaar(), eigen = [KEY + '.' + uid, KEY, 'swinglab.auth'], anderen = Object.keys(localStorage).some(function (k) { return k.indexOf(KEY + '.') === 0 && k !== KEY + '.' + uid; });
+    var uid = eigenaar(), eigen = [KEY + '.' + uid, KEY, 'swinglab.auth', 'swinglab.gesprek.' + uid], anderen = Object.keys(localStorage).some(function (k) { return k.indexOf(KEY + '.') === 0 && k !== KEY + '.' + uid; });
     if (anderen) { belZet(uid, []); ronZet(ronLijst().filter(function (x) { return x.uid !== uid; })); eigen.forEach(function (k) { localStorage.removeItem(k); }); }
     else Object.keys(localStorage).forEach(function (k) { if (/^swinglab/i.test(k)) localStorage.removeItem(k); });
     sessionStorage.clear();
@@ -7094,7 +7102,7 @@ function deleteAccountNu() {
   }).then(function () { wipeLocal(); location.reload(); })
     .catch(function (e) { btn.disabled = false; btn.textContent = 'Account verwijderen'; meldFout(e); });
 }
-function nameOf(id) { var p = CLOUD.profiles[id]; return p ? p.display_name : 'Speler'; }
+function nameOf(id) { var p = CLOUD.profiles[id]; return p ? p.display_name : (CLOUD.namen || {})[id] || 'Speler'; }   /* namen: van wie je geen vriend meer bent, uit jullie duels */
 function drillName(sport, id) { var l = TV_DRILLS[sport] || []; for (var i = 0; i < l.length; i++) if (l[i][0] === id) return l[i][1]; return id; }
 var LEVEL_NAMES = { rustig: 'rustig', normaal: 'normaal', snel: 'snel' };
 
@@ -7340,7 +7348,7 @@ function inKaarten(boek) {
     var c = r.c, sp = SPORTS[c.sport] ? ' in ' + SPORTS[c.sport].name.toLowerCase() : '', ok = knop('data-in-weg', 'u' + c.id, 'Oké', 1);
     if (r.st === 'beurt') { if (!r.iAmCh || r.zij != null) zet('d' + c.id, r.wie, 'duel', r.zij != null ? 'Haalde ' + fmt(r.zij) + ' punten' + sp + '. Jouw beurt!' : 'Daagt je uit voor een duel' + sp, knop('data-ch-play', c.id, 'Speel') + (r.iAmCh ? '' : knop('data-ch-decline', c.id, 'Weiger', 1))); }
     else if (r.st === 'geweigerd') { if (r.iAmCh) zet('u' + c.id, r.wie, 'uit', 'Speelt je duel niet', ok); }
-    else if (r.st !== 'wacht') zet('u' + c.id, r.wie, 'duel', (r.st === 'gewonnen' ? 'Jij won jullie duel' : r.st === 'verloren' ? 'Won jullie duel' : 'Jullie duel is gelijk') + ', ' + fmt(r.ik) + ' tegen ' + fmt(r.zij), knop('data-ch-weer', c.id, 'Nog een duel') + ok);
+    else if (r.st !== 'wacht') zet('u' + c.id, r.wie, 'duel', (r.st === 'gewonnen' ? 'Jij won jullie duel' : r.st === 'verloren' ? 'Won jullie duel' : 'Jullie duel is gelijk') + ', ' + fmt(r.ik) + ' tegen ' + fmt(r.zij), (CLOUD.friends.indexOf(r.wie) < 0 ? '' : knop('data-ch-weer', c.id, 'Nog een duel')) + ok);
   });
   (boek.erbij || []).forEach(function (id) { if (CLOUD.friends.indexOf(id) >= 0) zet('n' + id, id, 'mens', 'Is nu je vriend', knop('data-gesprek', id, 'Zeg hallo') + knop('data-in-weg', 'n' + id, 'Oké', 1)); });
   return uit;
@@ -7349,9 +7357,10 @@ function inZet(k, w) { if (ME && (gpBoek().nu || {})[k] !== w) gpBoek(function (
 /* na elke keer ophalen: wat is er nieuw? De eerste keer op een toestel tellen oude uitslagen als gezien */
 function inNieuws() {
   if (!ME) return; var boek = gpBoek(), eerst = !boek.nu, uit = CLOUD.outgoing.slice().sort(), erbij = (boek.uit || []).filter(function (id) { return CLOUD.friends.indexOf(id) >= 0; });
-  if (eerst || erbij.length || JSON.stringify(boek.uit || []) !== JSON.stringify(uit)) boek = gpBoek(function (b) {
+  var oudV = Object.keys(boek.nu || {}).filter(function (k) { return k.charAt(0) === 'v' && CLOUD.incoming.indexOf(k.slice(1)) < 0; });   /* versie 244: vraagt iemand later nog eens om vriend te worden, dan is dat weer nieuw */
+  if (eerst || erbij.length || oudV.length || JSON.stringify(boek.uit || []) !== JSON.stringify(uit)) boek = gpBoek(function (b) {
     if (!b.nu) { b.nu = {}; CLOUD.challenges.map(chStand).forEach(function (r) { if (r.st !== 'beurt' && r.st !== 'wacht') b.nu['u' + r.c.id] = 3; }); }
-    b.uit = uit; b.erbij = (b.erbij || []).filter(function (id) { return erbij.indexOf(id) < 0; }).concat(erbij).slice(-20); erbij.forEach(function (id) { delete b.nu['n' + id]; });
+    oudV.forEach(function (k) { delete b.nu[k]; }); b.uit = uit; b.erbij = (b.erbij || []).filter(function (id) { return erbij.indexOf(id) < 0; }).concat(erbij).slice(-20); erbij.forEach(function (id) { delete b.nu['n' + id]; });
   });
   inZeg();
 }
@@ -7572,8 +7581,8 @@ function adWinkel() {
 }
 function openAdmin() {
   AD.id = AD.w = null; AD.top = 0; AD.toon = 100; $('adSearch').value = ''; ADMIN_ROWS = [];
-  $('adminSheet').hidden = false; renderAdmin(); $('adCount').textContent = ''; $('adList').innerHTML = '<div class="ad-leeg">' + lbHTML('ad', 'Spelers laden') + '</div>'; var L = lbStart('ad');
-  adAlles([]).then(function (rows) { ADMIN_ROWS = rows; lbKlaar(L, renderAdmin); }, function (e) { lbKlaar(L); $('adList').innerHTML = '<p class="ad-leeg">' + esc(cloudErr(e)) + '</p>'; });
+  AD.laadt = true; $('adminSheet').hidden = false; renderAdmin(); $('adCount').textContent = ''; $('adList').innerHTML = '<div class="ad-leeg">' + lbHTML('ad', 'Spelers laden') + '</div>'; var L = lbStart('ad');
+  adAlles([]).then(function (rows) { ADMIN_ROWS = rows; AD.laadt = false; lbKlaar(L, renderAdmin); }, function (e) { lbKlaar(L); $('adList').innerHTML = '<p class="ad-leeg">' + esc(cloudErr(e)) + '</p>'; });
 }
 /* versie 242: de database geeft hooguit 1000 rijen per vraag, dus haalt Beheer de spelers per 1000 op */
 var AD_ABC = new Intl.Collator('nl');   /* veel sneller dan localeCompare bij duizenden namen */
@@ -7589,8 +7598,9 @@ function renderAdmin() {
   var f = $('adSearch').value.trim().toLowerCase(), S = AD.sort;
   var rows = ADMIN_ROWS.filter(function (x) { return !f || adNaam(x).toLowerCase().indexOf(f) >= 0; });
   rows.sort(function (a, b) { return (S === 'punten' ? (b.coins || 0) - (a.coins || 0) : S === 'sp' ? (b.swing_points || 0) - (a.swing_points || 0) : 0) || AD_ABC.compare(adNaam(a), adNaam(b)); });
-  $('adCount').textContent = f ? rows.length + ' van ' + ADMIN_ROWS.length + ' spelers' : ADMIN_ROWS.length + (ADMIN_ROWS.length === 1 ? ' speler' : ' spelers');
   Array.prototype.forEach.call(document.querySelectorAll('#adSort button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-sort') === S)); });
+  if (AD.laadt) return;   /* versie 244: zoeken terwijl de lijst nog laadt: de laadbalk (of de foutmelding) blijft staan */
+  $('adCount').textContent = f ? rows.length + ' van ' + ADMIN_ROWS.length + ' spelers' : ADMIN_ROWS.length + (ADMIN_ROWS.length === 1 ? ' speler' : ' spelers');
   $('adList').innerHTML = rows.length ? '<div class="ad-kaart ad-lijst">' + rows.slice(0, AD.toon).map(function (x) {
     return '<button type="button" class="ad-rij" data-ad="open" data-id="' + x.id + '">' + avatarHTML(x) + '<span class="ad-wie"><b>' + esc(adNaam(x)) + '</b><small class="ad-div">' + adDiv(x.swing_points || 0) + (ME && x.id === ME.id ? '<em>jij</em>' : x.is_admin ? '<em>beheerder</em>' : '') + '</small></span>' +
       '<span class="ad-tal"><b>' + fmtPts((S === 'sp' ? x.swing_points : x.coins) || 0) + '</b><small>' + (S === 'sp' ? 'SP' : 'punten') + '</small></span>' + adIc('pijl') + '</button>';
@@ -8306,11 +8316,11 @@ function cpRecords(ids, per) {
     return '<div class="cp-lid"><span class="avatar cp-ic" aria-hidden="true">' + vgIc(r[0]) + '</span><span><b>' + r[1] + '</b><small class="cp-wie">' + esc(wie.length > 2 ? wie.slice(0, 2).join(', ') + ' en ' + (wie.length - 2) + ' meer' : wie.join(' en ')) + '</small></span><strong>' + fmtPts(best) + (r[3] === ' dagen' && best === 1 ? ' dag' : r[3]) + '</strong></div>';
   }).join('');
   if (!rec) return '<p class="vp-leeg">Nog geen records.<br>Speel samen, dan komen ze hier.</p>';
-  return '<section class="ad-kaart vp-blok"><h3>Samen gehaald</h3><div class="vp-tel">' + [[fmtPts(som('hits')), 'goede slagen'], [uur > 0 && uur < 1 ? Math.max(1, Math.round(uur * 60)) + ' min' : fmtPts(Math.floor(uur)) + ' uur', 'gespeeld'], [fmtPts(som('winst')), 'gewonnen wedstrijden'], [fmtPts(som('tro')), 'trofeeën']].map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div></section><section class="ad-kaart cp-lijst"><h3>Clubrecords</h3>' + rec + '</section>';
+  return '<section class="ad-kaart vp-blok"><h3>Samen gehaald</h3><div class="vp-tel">' + [[fmtPts(som('hits')), som('hits') === 1 ? 'goede slag' : 'goede slagen'], [uur > 0 && uur < 1 ? Math.max(1, Math.round(uur * 60)) + ' min' : fmtPts(Math.floor(uur)) + ' uur', 'gespeeld'], [fmtPts(som('winst')), som('winst') === 1 ? 'gewonnen wedstrijd' : 'gewonnen wedstrijden'], [fmtPts(som('tro')), som('tro') === 1 ? 'trofee' : 'trofeeën']].map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div></section><section class="ad-kaart cp-lijst"><h3>Clubrecords</h3>' + rec + '</section>';
 }
 function clubWeg(id) {
   var g = CLOUD.groups.filter(function (x) { return x.id === id; })[0];
-  vraag('weg', 'Club verlaten?', g && clubMaker(g) && clubIds(g).length > 1 ? 'Wie het langst lid is, neemt de club over.' : 'Je staat dan niet meer in het klassement.', 'Verlaat').then(function (ja) { if (ja) q(SB.rpc('leave_group', { p_group: id })).then(cloudLoadSocial).then(renderProfile, function (e) { meldFout(e); }); });
+  vraag('weg', 'Club verlaten?', g && clubIds(g).length < 2 ? 'Je bent het enige lid. De club verdwijnt dan voorgoed.' : g && clubMaker(g) ? 'Wie het langst lid is, neemt de club over.' : 'Je staat dan niet meer in het klassement.', 'Verlaat').then(function (ja) { if (ja) q(SB.rpc('leave_group', { p_group: id })).then(cloudLoadSocial).then(renderProfile, function (e) { meldFout(e); }); });
 }
 function bindClubPagina() {
   $('cpX').addEventListener('click', cpSluit);
@@ -8382,7 +8392,7 @@ function duRij(r) {
   var c = r.c, wie = voornaam(r.wie), uit = r.st !== 'wacht', t = { gewonnen: 'Gewonnen', verloren: 'Verloren', gelijk: 'Gelijk', geweigerd: 'Geweigerd' }[r.st];
   return '<div class="du-rij ' + r.st + '">' + pfFoto(r.wie) + '<span><b>' + esc(uit ? wie : 'Wacht op ' + wie) + '</b><small>' + (uit ? '<i class="uit"></i>' + t + (SPORTS[c.sport] ? ', ' + SPORTS[c.sport].name.toLowerCase() : '') : esc(duWat(c))) + '</small></span>' +
     (r.ik != null ? '<strong>' + fmt(r.ik) + (r.zij != null ? '<em>–</em>' + fmt(r.zij) : '') + '</strong>' : '') +
-    (uit ? '<button type="button" class="du-weer" data-ch-weer="' + c.id + '" aria-label="Opnieuw tegen ' + esc(wie) + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.700L3 8"/><path d="M3 3v5h5"/></svg></button>' : '<button type="button" class="du-weer" data-ch-stop="' + c.id + '" aria-label="Annuleer duel met ' + esc(wie) + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>') + '</div>';
+    (uit && CLOUD.friends.indexOf(r.wie) < 0 ? '' : uit ? '<button type="button" class="du-weer" data-ch-weer="' + c.id + '" aria-label="Opnieuw tegen ' + esc(wie) + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.700L3 8"/><path d="M3 3v5h5"/></svg></button>' : '<button type="button" class="du-weer" data-ch-stop="' + c.id + '" aria-label="Annuleer duel met ' + esc(wie) + '"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>') + '</div>';
 }
 function renderChallenges() {
   var fr = CLOUD.friends, alles = CLOUD.challenges.map(chStand), zoek = function (st) { return alles.filter(function (r) { return r.st === st; }); };
@@ -8531,11 +8541,16 @@ function loadBoard() {
     return;
   }
   var deel = [], bv = [$('bdSport').value, $('bdDrill').value, $('bdLevel').value, $('bdPeriod').value]; for (var i = 0; i < ids.length; i += 100) deel.push(ids.slice(i, i + 100));
-  Promise.all(deel.map(function (d) {
+  var haalBeste = function (d) {
     var qb = SB.from('scores').select('user_id, score').eq('sport', bv[0]).in('user_id', d);
     if (bv[1]) qb = qb.eq('drill', bv[1]); if (bv[2]) qb = qb.eq('level', bv[2]); if (bv[3] === 'week') qb = qb.gte('created_at', weekStart().toISOString());
-    return q(qb.order('score', { ascending: false }).limit(1000));
-  })).then(function (l) {
+    /* versie 244: 1000 rondes is het meeste dat er in een keer komt. Wie daar niet bij staat, vragen we apart: zo mist niemand zijn beste score */
+    return q(qb.order('score', { ascending: false }).limit(1000)).then(function (l) {
+      l = l || []; if (l.length < 1000) return l; var er = {}; l.forEach(function (r) { er[r.user_id] = 1; });
+      var nog = d.filter(function (id) { return !er[id]; }); return nog.length && nog.length < d.length ? haalBeste(nog).then(function (m) { return l.concat(m); }) : l;
+    });
+  };
+  Promise.all(deel.map(haalBeste)).then(function (l) {
     var rows = [].concat.apply([], l.map(function (x) { return x || []; }));
     var best = {};
     (rows || []).forEach(function (r) { if (!(r.user_id in best) || r.score > best[r.user_id]) best[r.user_id] = r.score; });
@@ -8782,7 +8797,7 @@ function bindProfile() {
     $('meSave').disabled = true;
     q(SB.from('profiles').update({ display_name: n.slice(0, 40), first_name: fn, last_name: ln }).eq('id', ME.id)).then(function () {
       ME.profile.first_name = fn; ME.profile.last_name = ln;
-      ME.profile.display_name = n.slice(0, 40); if (CLOUD.profiles[ME.id]) CLOUD.profiles[ME.id].display_name = n.slice(0, 40);
+      [ME.profile, CLOUD.profiles[ME.id]].forEach(function (p) { if (p) { p.display_name = n.slice(0, 40); p.username = n; } });   /* username: de eerste letters in de bol */
       pfWijzig(false); meld('goed', 'Naam bewaard'); renderProfile();
     }, function (e) { meKan(); meldFout(e); });
   });
@@ -9025,7 +9040,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 243, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 244, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

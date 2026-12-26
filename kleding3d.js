@@ -1100,7 +1100,7 @@ function haal(k, slot, id, sc) {
 K.haal = haal;
 var OORUIT = { bob: 0.035, lang: 0.02, vlecht: 0.016, boxbraids: 0.02 };
 function oorUit(H, k, av) { var h = av.hair || 'eigen', m = k.g !== 'v' ? 0 : h === 'eigen' ? (k.donker ? 0.013 : 0) : OORUIT[h] ? OORUIT[h] + (k.donker ? 0.009 : 0) : 0; if (m && av.sieraad === 'oorstekers') m += 0.006; return 1 + m / k.kop.oor.lel[0]; }
-function weg(l) { (l || []).forEach(function (m) { if (m.parent) m.parent.remove(m); m.material.dispose(); }); }
+function weg(l) { (l || []).forEach(function (m) { if (m.parent) m.parent.remove(m); if (m.material.userData.teken != null && m.material.map) m.material.map.dispose(); m.material.dispose(); }); }   /* het teken op een pet is een eigen plaatje: mee opruimen */
 /* alles aandoen wat bij dit uiterlijk hoort; teken(wit) geeft het SwingLab-teken als canvas */
 K.kleed = function (H, av, sc, teken) {
   var k = H.kl; if (!k) return; T = window.THREE; H.los = H.los || {}; av = K.nieuw(av); var tk = teken(true) ? 1 : 0;

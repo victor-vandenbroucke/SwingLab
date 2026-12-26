@@ -699,7 +699,7 @@ function hitBall(b, d, speed, lift, now, otherSide, faceAz, chosenSide) {
   var p = ballPos(b, now);
   b.judged = true; b.kind = 'out'; b.tr = now; b.bounceIdx = 0;
   var hasLift = typeof lift === 'number' && isFinite(lift);
-  if (hasLift && b.dr.liftOffset) lift += b.dr.liftOffset; // een smash gaat van nature omlaag: dat is hier neutraal
+  if (hasLift && b.dr.liftOffset && p[2] > 1.9) lift += b.dr.liftOffset; // alleen als de bal nog boven je is (versie 244: anders werd een late smash een lob). Een smash gaat van nature omlaag: dat is hier neutraal
   // vroeg = cross, laat = langs de lijn
   var az = b.side * clamp(d / winG(), -1, 1) * 16 - b.side * 3 + (Math.random() - 0.5) * 6;
   // de richting van het blad bepaalt mee of de bal cross of langs de lijn gaat
@@ -804,6 +804,7 @@ function blockSpeed(b) { return clamp(incomingSpeed(b) * 3.6 * 0.35, 12, 32); } 
 /* versie 194: w = de speler in een wedstrijd. De bal wordt pas geraakt als die er lopend bij kan zijn, en bij pickleball nooit uit de lucht in de keuken (2,13 m voor het net) */
 function raakbaarVanaf(b, mir, t0, w) {
   var L = court().L, nY = L / 2, t1 = w && S.sport === 'pickleball' && b.baan && b.baan.bounceTimes.length ? b.t0 + b.baan.bounceTimes[0] * 1000 : 0;
+  if (!w && b.dr && b.dr.type === 'serveown') t0 = Math.max(t0, b.tContact - (S.sport === 'tennis' ? 250 : 200));   /* versie 244: zwaai je te vroeg bij je opslag in een training, dan wacht het spel op de bal (na de stuit, of bijna boven) */
   for (var t = t0; t < b.tContact; t += 15) {
     var p = ballPos(b, t); if ((mir ? L - p[1] : p[1]) > nY - (t < t1 ? 1.9 : 0.8) || p[2] > (w ? 2.7 : 3) || (w && p[2] < 0.3)) continue;
     if (w && loopNog(w, p) > 0.4 + 6.5 * (t - t0) / 1000) continue;   /* versie 195: gerekend tot de plek waar je speler moet staan, niet tot de bal */
@@ -1178,9 +1179,9 @@ function studioSetup() {
     var id = modelFor(c.av), M = PLAYERS3D[id];
     if (!M.ready) { loadModel(id); ok = false; return; }
     var H3 = st.chars[i];
-    if (!H3 || H3.modelId !== id) {
-      if (H3) { st.scene.remove(H3.g); st.scene.remove(H3.cloth.g); if (H3.racket) st.scene.remove(H3.racket); }
-      H3 = makeRigged(c.av); st.scene.add(H3.g); st.scene.add(H3.cloth.g); st.chars[i] = H3;
+    if (!H3 || H3.modelId !== id || (H3.metHand || 'right') !== (c.hand || 'right')) {
+      if (H3) { st.scene.remove(H3.g); ruimOp(H3.g); st.scene.remove(H3.cloth.g); ruimOp(H3.cloth.g); if (H3.racket) st.scene.remove(H3.racket); }
+      H3 = makeRigged(c.av); st.scene.add(H3.g); st.scene.add(H3.cloth.g); st.chars[i] = H3; H3.metHand = st.w[i].hand = c.hand || 'right';   /* versie 244: speel je links, dan staat je speler er ook linkshandig */
     }
   });
   return ok;
@@ -1398,7 +1399,7 @@ function startSolo() {
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin) return; var m = e.data || {};
     if (m.type === 'swinglab-focus') { if (m.focus === 'racket' && STUDIO.focus !== 'racket') { STUDIO.rkY = -0.5; STUDIO.rkX = 0.06; STUDIO.rkAuto = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } STUDIO.focus = m.focus; return; }
-    if (m.type === 'swinglab-av') { STUDIO.wacht = 0; STUDIO.nieuw = performance.now(); if (m.grond) STUDIO.grond = m.grond; STUDIO.chars[0].av = soloAv(m.av); STUDIO.chars[0].name = m.name || ''; if (START.SPORT[m.sport]) S.sport = m.sport; else if (m.sport) START.metSport(m.sport, function () { S.sport = m.sport; }); }
+    if (m.type === 'swinglab-av') { STUDIO.wacht = 0; STUDIO.nieuw = performance.now(); if (m.grond) STUDIO.grond = m.grond; STUDIO.chars[0].av = soloAv(m.av); STUDIO.chars[0].hand = m.hand === 'left' ? 'left' : 'right'; STUDIO.chars[0].name = m.name || ''; if (START.SPORT[m.sport]) S.sport = m.sport; else if (m.sport) START.metSport(m.sport, function () { S.sport = m.sport; }); }
   });
   // draaien met je vinger
   var drag = null, el = document.getElementById('cv') || document.body;
@@ -2754,7 +2755,7 @@ function modelFor(av) {
 function loadModel(id) {
   var M = PLAYERS3D[id];
   if (!M || M.loading || M.ready || performance.now() < (M.opnieuw || 0) || !window.THREE || !THREE.GLTFLoader || !THREE.SkeletonUtils) return;
-  M.loading = true; modelRust = Infinity;
+  M.loading = true; M.failed = false; modelRust = Infinity;   /* failed terug op nee: bij een tweede poging toont Jouw speler weer de laadbalk */
   var onGltf = function (g) {
     M.gltf = g; g.animations.forEach(function (a) { M.clips[a.name.toLowerCase()] = a; });
     ['LeftArm', 'RightArm'].forEach(function (n) { var b = findBone(g.scene, n), q = b && b.position.length(); if (q) b.position.multiplyScalar(1 - SwingKleding.SCHOUDER[M.g].in / q); });   /* even breed als bij een echt lichaam */
@@ -2943,26 +2944,26 @@ var HAIR_EXTRA = { m: {}, v: { lang: 'long01', vlecht: 'braid01' } };
 var BEARD_EXTRA = { sik: 'goatee', kort: 'short_beard', vol: 'full_beard' };
 var EXTRA_GLB = {};
 function extraGLB(file) {
-  var e = EXTRA_GLB[file]; if (e) return e;
-  e = EXTRA_GLB[file] = { ready: false, failed: false, scene: null, naam: file };
+  var e = EXTRA_GLB[file]; if (e && !(e.failed && performance.now() > e.opnieuw)) return e;   /* versie 244: mislukt (even geen internet)? Na 15 seconden opnieuw, vroeger bleef ze de hele tijd kaal */
+  e = EXTRA_GLB[file] = { ready: false, failed: false, scene: null, naam: file, opnieuw: 0 };
   try {
-    var done = function (g) { e.scene = g.scene; e.ready = true; }, fail = function () { e.failed = true; };
+    var done = function (g) { e.scene = g.scene; e.ready = true; }, fail = function () { e.failed = true; e.opnieuw = performance.now() + 15000; };
     var uri = window.SWINGLAB_EXTRA && window.SWINGLAB_EXTRA[file];
     if (uri) { var bin = atob(uri.split(',')[1]), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); new THREE.GLTFLoader().parse(SwingPak.open(arr.buffer), '', done, fail); }
     else SwingPak.laad('speler3d/' + file, done, undefined, fail);
-  } catch (err) { e.failed = true; }
+  } catch (err) { fail(); }
   return e;
 }
 /* kapsel of baard uit een los bestand op het skelet van deze speler zetten */
 function syncHairExtras(H3, av) {
   var g = PLAYERS3D[H3.modelId].g, hs = HAIR_EXTRA[g] && HAIR_EXTRA[g][av.hair], bd = g === 'm' && BEARD_EXTRA[av.beard];
   var files = []; if (hs) files.push('haar-' + g + '-' + hs + '.glb'); if (bd) files.push('baard-m-' + bd + '.glb');
-  var eigenMaak = H3.kl && SwingKapsel.heeft(g, av.hair) ? av.hair : SwingKapsel.ONDER[av.hair] && H3.kl && !H3.kl.donker ? 'onder' : '', key = files.join('|') + '|' + eigenMaak + '|' + av.hairCol;
-  H3.cat.hairMesh.forEach(function (o) { o.visible = av.hair === 'eigen'; });
+  var all = files.map(extraGLB), mis = all.some(function (e) { return e.failed; });
+  var eigenMaak = H3.kl && SwingKapsel.heeft(g, av.hair) ? av.hair : SwingKapsel.ONDER[av.hair] && H3.kl && !H3.kl.donker ? 'onder' : '', key = files.join('|') + '|' + eigenMaak + '|' + av.hairCol + (mis ? '|mis' : '');
+  H3.cat.hairMesh.forEach(function (o) { o.visible = av.hair === 'eigen' || (!!hs && !all[0].ready); });   /* zolang het kapsel er niet is: haar eigen haar, nooit kaal */
   if (H3.extraKey === key) return;
-  var all = files.map(extraGLB);
   if (all.some(function (e) { return !e.ready && !e.failed; })) return;          // nog aan het laden: volgende keer opnieuw
-  (H3.extraMeshes || []).forEach(function (m) { if (m.parent) m.parent.remove(m); });
+  (H3.extraMeshes || []).forEach(function (m) { if (m.parent) m.parent.remove(m); m.material.dispose(); if (m.skeleton) m.skeleton.dispose(); });
   H3.extraMeshes = []; H3.extraKey = key;
   var bones = {}, parent = null; H3.model.traverse(function (o) { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh && !parent) parent = o.parent; });
   var hc = AVC.hairCol[av.hairCol] || '#5a3a22';
@@ -6019,13 +6020,13 @@ function updateTrainer(now, dt) {
   var co = G3.props && G3.props.coaches && G3.props.coaches[1]; if (!co) return null;
   if (TRAINER.co !== co) {   // nieuwe coaches: de vorige trainer weg, deze coach wordt de trainer
     if (TRAINER.H3) removeCoach(TRAINER.H3); TRAINER.H3 = null; TRAINER.on = false; TRAINER.co = co;
-    if (TRAINER.basket) { G3.scene.remove(TRAINER.basket); TRAINER.basket = null; }
+    if (TRAINER.basket) { G3.scene.remove(TRAINER.basket); ruimOp(TRAINER.basket); TRAINER.basket = null; }
   }
   var id = modelFor(co.av), M = PLAYERS3D[id]; if (!M.ready) { loadModel(id); return null; }
   if (!TRAINER.H3 || TRAINER.H3.modelId !== id || TRAINER.sport !== S.sport) {
     if (TRAINER.H3) removeCoach(TRAINER.H3);
     TRAINER.H3 = makeRigged(co.av); TRAINER.H3.av = co.av; TRAINER.sport = S.sport; TRAINER.on = false;   // andere sport: opnieuw opkomen
-    if (TRAINER.basket) G3.scene.remove(TRAINER.basket); TRAINER.basket = makeBasket();
+    if (TRAINER.basket) { G3.scene.remove(TRAINER.basket); ruimOp(TRAINER.basket); } TRAINER.basket = makeBasket();
   }
   var doel = trainerSpot(), hw = court().Wd / 2, nY = court().L / 2;
   if (!TRAINER.on) {
@@ -6395,7 +6396,7 @@ function render3D(now, tourCam) {
       var avw = w.av || botAvatar(w), want = modelFor(avw), Mw = PLAYERS3D[want];
       if (!Mw.ready) loadModel(want);
       if (H3 && Mw.ready && (!H3.real || H3.modelId !== want)) {   // het echte model is geladen of het uiterlijk is veranderd: vervangen
-        G3.scene.remove(H3.g); ruimOp(H3.g); if (H3.cloth) { G3.scene.remove(H3.cloth.g); ruimOp(H3.cloth.g); } if (H3.racket) { G3.scene.remove(H3.racket); if (H3.g) H3.g.remove(H3.racket); } if (H3.blob) G3.scene.remove(H3.blob);
+        G3.scene.remove(H3.g); ruimOp(H3.g); if (H3.cloth) { G3.scene.remove(H3.cloth.g); ruimOp(H3.cloth.g); } if (H3.racket) { G3.scene.remove(H3.racket); if (H3.g) H3.g.remove(H3.racket); } if (H3.blob) { G3.scene.remove(H3.blob); ruimOp(H3.blob); }
         var ix = G3.humans.indexOf(H3); H3 = makeRigged(avw); G3.humans[ix] = H3; stofRust();
       }
       if (!H3) { H3 = Mw.ready ? makeRigged(avw) : makeHuman3D(); G3.humans.push(H3); stofRust(); }

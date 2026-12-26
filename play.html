@@ -359,7 +359,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '243';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '244';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek);
 function $(id) { return document.getElementById(id); }
@@ -421,7 +421,8 @@ B.traag = function (ja) { if (!SOLO) $('traag3d').hidden = !ja || traagWeg; };
 $('traagKnop').addEventListener('click', function () { traagWeg = true; $('traag3d').hidden = true; });
 
 /* ---------- Laden op vraag ---------- */
-var KERN = ['three.min.js', 'three-extra.js', 'rackets3d.js', 'kleding3d.js', 'kapsel3d.js', 'uitpak3d.js'], SPEL = 'spel.js?v=' + VERSIE;
+/* versie 244: ook de eigen hulpbestanden dragen het versienummer. Anders draaide een laptop die SwingLab al kende een nieuwe spel.js met oude kleren of kapsels */
+var KERN = ['three.min.js', 'three-extra.js'].concat(['rackets3d.js', 'kleding3d.js', 'kapsel3d.js', 'uitpak3d.js'].map(function (f) { return f + '?v=' + VERSIE; })), SPEL = 'spel.js?v=' + VERSIE;
 function sportBestand(sp) { return 'sport-' + sp + '.js?v=' + VERSIE; }
 /* versie 205: de bestanden zelf ophalen en de bytes tellen, zodat het percentage echt klopt. Daarna staat het bestand in de cache en voert de gewone <script> het uit.
    KB = ongeveer hoe groot elk bestand is. Klopt dat niet meer helemaal, dan loopt de balk iets sneller of trager, meer niet. */

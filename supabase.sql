@@ -1742,3 +1742,13 @@ end $f$;
 revoke all on function public.submit_challenge_score(uuid, integer) from public, anon;
 grant execute on function public.submit_challenge_score(uuid, integer) to authenticated;
 notify pgrst, 'reload schema';
+
+-- Een ronde komt enkel in het klassement (Beste score) als ze echt kan: zelfde regel als bij een duel (ronde_kan).
+create or replace function public.scores_guard() returns trigger language plpgsql security definer set search_path = '' as $f$
+begin
+  if not public.ronde_kan(new.score, new.perfect, new.good, new.miss, new.outs, new.best_speed) then raise exception 'bad_score'; end if;
+  return new;
+end $f$;
+revoke all on function public.scores_guard() from public, anon, authenticated;
+drop trigger if exists scores_guard on public.scores;
+create trigger scores_guard before insert on public.scores for each row execute function public.scores_guard();

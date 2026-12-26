@@ -950,9 +950,6 @@ html{background-color:var(--topband,var(--topc))!important}
 /* versie 97: groot, realistisch racket dat bijna de volle breedte vult */
 .rkface svg{width:94vmin!important;height:auto!important;max-height:calc(100vmax - 250px)!important;max-width:94vmin!important}
 
-.nettest{margin-top:12px;padding:12px 14px;border-radius:14px;text-align:left;font-size:13px;background:color-mix(in srgb, var(--ink) 6%, transparent)}
-.nt-row{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.nt-row b{flex:0 0 16px;text-align:center}
-.nt-ok{color:#2fbf5b}.nt-no{color:#e5484d}.nt-tip{margin:8px 0 0;font-weight:700;color:var(--ink)}
 
 /* =====================================================================
    VERSIE 102: TABBALK MET ZWEVENDE DRUPPEL
@@ -2450,6 +2447,15 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
 @media (max-width:359px){.kz-vak span{font-size:12.5px}.kz-blad h3{font-size:20px}}
 @media (max-height:640px){.gal-kaart #gkPronk{margin-top:10px;min-height:40px}}
 @media (prefers-reduced-motion:reduce){.gal-kies,.kz-blad,.tr-pronk.nieuw .tr-nis img{animation:none!important}}
+/* ===== VERSIE 233: een draaiende bal zolang een profielfoto laadt ===== */
+.avatar.ft{position:relative}
+.ft-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;color:transparent}.avatar:not(.ft-er) .ft-img{clip-path:circle(47%)}
+.ft-bal{display:block;flex:none;width:52%;aspect-ratio:1;border-radius:50%;text-decoration:none;animation:ftIn .2s .15s backwards,ftRol .9s linear infinite!important;   /* !important: .bd-stil zet animaties stil, de bal moet blijven draaien */
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.5),transparent 42%),radial-gradient(circle at 42% 38%,transparent 52%,rgba(60,80,0,.38) 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cpath d='M0 50C22 -8 78 -8 100 50S178 108 200 50' fill='none' stroke='%23fff' stroke-width='11'/%3E%3C/svg%3E") 0 0/200% 100% repeat-x,#cfe83c;transform:rotate(-18deg)}
+.avatar.ft-er .ft-bal{animation:none!important;visibility:hidden}
+@keyframes ftIn{from{opacity:0}}
+@keyframes ftRol{to{background-position:0 0,0 0,-200% 0}}
+@media (prefers-reduced-motion:reduce){.avatar .ft-bal{animation:none!important}}
 </style>
 </head>
 <body>
@@ -2552,7 +2558,7 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 232</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 233</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2852,8 +2858,6 @@ html.glas :is(.backdrop,#geen) .sheet{max-height:min(92vh,calc(100% - var(--sat)
     </form>
     <button type="button" class="textbtn" id="gForgot">Wachtwoord vergeten?</button>
     <p class="gate-small">Heb je nog geen account? <button type="button" class="linkbtn" id="gToSignup">Klik dan hier.</button></p>
-    <button type="button" class="textbtn" id="gNetTest">Verbinding testen</button>
-    <div class="nettest" id="gNetOut" hidden></div>
   </div>
   <div class="gate-in" id="gateSignup" hidden>
     <img src="icon-192.png" alt="" class="gate-logo">
@@ -3721,7 +3725,7 @@ function bindGalerij() {
 function vgWanneer(t) {
   var d = new Date(t), k = dayKey(d), nu = new Date();
   var dag = k === dayKey(nu) ? 'Vandaag' : k === dayKey(addDays(nu, -1)) ? 'Gisteren' : d.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
-  return dag + ' om ' + d.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
+  return dag;   /* versie 233 (vraag van Victor: minder tekst naast de bol): enkel sport en dag, het percentage en de snelheid staan er al */
 }
 function renderStats() {
   var s = VS(), days = s.days, goal = Math.max(1, data.settings.goal), nu = new Date(), st = streaks(days), week = [], som = 0, vorig = 0, i;
@@ -3773,7 +3777,7 @@ function renderStats() {
   $('vgSes').hidden = !ses.length;
   $('sessionList').innerHTML = toon.map(function (x) {
     var p = x.swings ? Math.min(100, Math.round(x.hits / x.swings * 100)) : 0, rec = x.peak > 0 && x.peak === s.best[x.sport];
-    return '<div class="vg-ses" style="--sc:' + (SPORT_COL[x.sport] || 'var(--lime)') + '"><i class="vg-ring" style="--pct:' + p + '%"><u>' + p + '%</u></i><div class="vk-wie"><b>' + esc((SPORTS[x.sport] || {}).name || 'Training') + (x.mode === 'tv' ? ' met laptop' : x.vorm === 'minuut' ? ', 1 minuut' : x.vorm === 'opdracht' ? ', opdrachten' : x.mode === 'control' ? ', controle' : ', kracht') + '</b><small>' + vgWanneer(x.t) + '</small><small>' + fmt(x.hits) + ' van ' + fmt(x.swings) + ' goed</small></div><div class="vg-top"><b>' + fmt(x.peak || 0) + '</b><small>' + (rec ? 'record' : 'km/u') + '</small></div></div>';
+    return '<div class="vg-ses" style="--sc:' + (SPORT_COL[x.sport] || 'var(--lime)') + '"><i class="vg-ring" style="--pct:' + p + '%"><u>' + p + '%</u></i><div class="vk-wie"><b>' + esc((SPORTS[x.sport] || {}).name || 'Training') + '</b><small>' + vgWanneer(x.t) + '</small></div><div class="vg-top"><b>' + fmt(x.peak || 0) + '</b><small>' + (rec ? 'record' : 'km/u') + '</small></div></div>';
   }).join('') + (!VG.alles && ses.length > 3 ? '<button type="button" class="bd-alles" data-vgalles="1">Toon meer trainingen</button>' : '');
 
   $('vgTot').hidden = !s.total;
@@ -3908,7 +3912,7 @@ var HP = { cat: '', lijst: [
     ['Het beeld hapert op mijn laptop', ['Sluit andere tabbladen en programma’s.', 'SwingLab maakt het beeld ook zelf lichter.']],
     ['Ik hoor niets', ['Zet je telefoon niet op stil.', 'Kijk of <b>Slaggeluid</b> aanstaat bij Instellingen.']],
     ['Mijn scherm draait mee', ['<b>iPhone</b>: zet de rotatie vast in het bedieningspaneel.', '<b>Android</b>: zet automatisch draaien uit.']],
-    ['Inloggen lukt niet op school of werk', ['Sommige netwerken blokkeren de app.', 'Tik bij het inloggen op <b>Verbinding testen</b>, of gebruik je mobiele data.']]
+    ['Inloggen lukt niet op school of werk', ['Sommige netwerken blokkeren de app.', 'Zet je wifi uit en gebruik je mobiele data.']]
   ]]
 ] };
 function hpIc(n) { return '<svg class="li" viewBox="0 0 24 24" aria-hidden="true">' + HP_IC[n] + '</svg>'; }
@@ -6900,11 +6904,20 @@ window.addEventListener('message', function (e) {
     portraitNext();
   }
 });
+/* versie 233 (vraag van Victor): zolang een foto laadt, draait er een bal. De eerste letters staan er enkel als iemand echt geen foto heeft.
+   De HTML is altijd dezelfde, geladen of niet (anders tekent bdZet opnieuw): de foto ligt als <img> over de bal, en de luisteraars hieronder zetten de bal stil */
+function eigenFoto(ver) { try { if (ver != null) localStorage.setItem('swinglab.foto', ME.id + ':' + ver); else { var v = String(localStorage.getItem('swinglab.foto') || '').split(':'); return v[0] === ME.id ? +v[1] : -1; } } catch (e) { return -1; } }
+['load', 'error'].forEach(function (s) { document.addEventListener(s, function (e) { var i = e.target, a = i && i.classList && i.classList.contains('ft-img') && i.parentNode; if (!a) return; if (s === 'load') a.classList.add('ft-er'); else a.innerHTML = '<span>' + i.getAttribute('data-l') + '</span>'; }, true); });
+var FT_BAL = '<u class="ft-bal"></u>';
 function avatarHTML(p, big) {
+  var ik = typeof ME !== 'undefined' && ME;
+  if (ik && ik.profile && p === ik.profile) eigenFoto(p.avatar_version || 0);
+  else if (ik && !(p && p.id)) { var wacht = !CLOUD.syncErr || CLOUD.busy, oud = ik.profile ? -1 : eigenFoto(); if (!ik.profile && oud > 0) p = { id: ik.id, avatar_version: oud, display_name: data.settings.name }; else if (wacht && oud !== 0 && (!ik.profile || !CLOUD.klaar)) return '<div class="avatar pfbadge' + (big ? ' big' : '') + '">' + FT_BAL + '</div>'; else if (!ik.profile) p = { display_name: data.settings.name }; }
   var ver = p && p.avatar_version, id = p && p.id, cfg = typeof sbConfig === 'function' ? sbConfig() : null;
   var sbUrl = cfg && cfg.url ? cfg.url.replace(/\/$/, '') : '';
   var url = ver > 0 && id && sbUrl ? sbUrl + '/storage/v1/object/public/avatars/' + id + '/avatar.jpg?v=' + ver : '';
-  return '<div class="avatar pfbadge' + (big ? ' big' : '') + '"' + (url ? ' style="background-image:url(&quot;' + esc(url) + '&quot;)"' : '') + '>' + (url ? '' : '<span>' + initials(p && (p.username || p.display_name)) + '</span>') + '</div>';
+  var letters = initials(p && (p.username || p.display_name));
+  return '<div class="avatar pfbadge' + (big ? ' big' : '') + (url ? ' ft' : '') + '">' + (url ? FT_BAL + '<img class="ft-img" alt="" src="' + esc(url) + '" data-l="' + letters + '">' : '<span>' + letters + '</span>') + '</div>';
 }
 /* foto kiezen: in de browser verkleinen tot 150 x 150, als JPEG (kwaliteit 0,75), dan uploaden en het oude bestand overschrijven */
 function photoToBlob(file) {
@@ -8422,35 +8435,9 @@ function cleanReload(action) {
   location.reload();
 }
 
-/* verbinding testen: rechtstreeks, en via de omweg (voor netwerken die het blokkeren, zoals een schoolwifi) */
-function netTest() {
-  var out = $('gNetOut'); out.hidden = false; out.innerHTML = lbHTML('net', 'Verbinding testen');
-  var c = window.SWINGLAB_SUPABASE || {}, base = (c.url || '').replace(/\/$/, ''), key = c.anonKey || '', om = (window.SWINGLAB_OMWEG || '').replace(/\/$/, '');
-  var omIn = om && !/JOUWNAAM/.test(om);
-  function probe(url) {
-    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, 7000) : 0;
-    return fetch(url + '/auth/v1/health', { headers: { apikey: key }, signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
-      .then(function (r) { clearTimeout(t); var html = (r.headers.get('content-type') || '').indexOf('text/html') >= 0; return html ? 'blokkeerpagina' : (r.ok ? 'ok' : 'fout ' + r.status); },
-            function (e) { clearTimeout(t); return e && e.name === 'AbortError' ? 'geen antwoord' : 'geblokkeerd'; });
-  }
-  var line = function (ok, txt) { return '<div class="nt-row"><b class="' + (ok ? 'nt-ok' : 'nt-no') + '">' + (ok ? '✓' : '✕') + '</b><span>' + txt + '</span></div>'; };
-  var A = lbAlles('net', [base ? probe(base) : Promise.resolve('niet ingesteld'), omIn ? probe(om) : Promise.resolve('niet ingevuld')]);
-  A.p.then(function (r) {
-    var direct = r[0], via = r[1], html = '';
-    html += line(omIn, omIn ? 'Omweg ingevuld' : 'Omweg niet ingesteld');
-    html += line(direct === 'ok', direct === 'ok' ? 'Rechtstreeks bereikbaar' : 'Rechtstreeks: ' + direct + ' (dit netwerk blokkeert het)');
-    if (omIn) html += line(via === 'ok', via === 'ok' ? 'Omweg bereikbaar' : 'Omweg: ' + via + ' (dit netwerk blokkeert ook de omweg)');
-    var tip = direct === 'ok' ? 'De verbinding is in orde. Lukt inloggen niet, controleer dan je e-mail en wachtwoord.'
-            : (omIn && via === 'ok') ? 'De omweg werkt. Herlaad de app en probeer opnieuw in te loggen.'
-            : !omIn ? 'De omweg is niet ingesteld.'
-            : 'Dit netwerk blokkeert alles. Zet je wifi uit en gebruik mobiele data.';
-    lbKlaar(A.L, function () { out.innerHTML = html + '<p class="nt-tip">' + tip + '</p>'; });
-  });
-}
 /* versie 170: een account maken kan pas als je bevestigt dat je 13 of ouder bent. We bewaren geen leeftijd of geboortedatum. */
 function oudGenoeg(id) { if ($(id).checked) return true; meld('mens', 'Bevestig je leeftijd', 'Vink aan dat je 13 jaar of ouder bent.'); return false; }
 function bindGate() {
-  $('gNetTest').addEventListener('click', netTest);
   $('gToSignup').addEventListener('click', function () { gatePage(true); });
   $('gToLogin').addEventListener('click', function () { gatePage(false); });
   /* versie 171: na het lezen van de privacyverklaring kom je terug op Account aanmaken, niet op Inloggen */
@@ -8823,7 +8810,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 232, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 233, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome();
 if (TERUG.tab) showView(TERUG.tab);

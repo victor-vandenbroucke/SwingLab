@@ -167,8 +167,8 @@ K.meet = function (M) {
     function pak(re) { var A = { P: [], B: [], W: [] }; elk(re, function (D) { for (var i = 0; i < D.n; i++) if (D.P[i * 3 + 1] > S.y - 0.1 && Math.abs(D.P[i * 3]) < 0.24) for (var q = 0; q < 4; q++) { if (q < 3) A.P.push(D.P[i * 3 + q]); A.B.push(D.B[i * 4 + q]); A.W.push(D.W[i * 4 + q]); } }); A.zoek = rooster(A.P, A.P.length / 3); return A; }
     if (!window.GEENSLB) { var A = pak(/football shirt$/i); elk(/collar/i, function (D) { volg(D, A, bij(A, S.y - 0.08, 0.17)); }); A = pak(/football shirt/i); volg(H, A, bij(A, S.y - 0.08, 0.22)); }
   }
-  var rk = vr && !window.GEENROK && rokVorm(k, M); if (!window.GEENDEK) { dijMee(k, band, rk); if (vr) onderBand(k); }
-  if (!window.INBROEK) pand(k, band); if (rk) rokBotten(k, M);
+  var rk = vr && !window.GEENROK && rokVorm(k, M), eerst = vr && !rk; if (eerst && !window.GEENDEK) dijMee(k, band, rk);
+  if (!window.INBROEK) pand(k, band); if (!window.GEENDEK) { if (!eerst) dijMee(k, band, rk); if (vr) onderBand(k); } if (rk) rokBotten(k, M);   /* pand maakt broek en rok smaller, pas daarna weten we welke huid eronder zit */
   if (!window.GEENROL) rolBotten(k, M);
   schoenen(k); elk(/sneaker leather/i, schrijf);
   k.shirt = k.D['Football shirt'] || k.D['Tank top']; Object.keys(k.D).forEach(function (n) { if (/shirt|top$|short|skirt|sneaker leather/i.test(n)) k.D[n].forEach(function (D) { randen(D, /leather/i.test(n)); }); }); k.hem = 9; k.top = -9; k.shirt.forEach(function (D) { for (i = 0; i < D.n; i++) { k.hem = Math.min(k.hem, D.P[i * 3 + 1]); k.top = Math.max(k.top, D.P[i * 3 + 1]); } });
@@ -184,7 +184,7 @@ function dijMee(k, band, rok) {
   });
   L.forEach(function (D) { for (var i = 0; i < D.n * 3; i++) P.push(D.P[i]); }); var z = rooster(P, P.length / 3), uit = H.P.slice(0), diep = new Uint8Array(H.n);
   function dek(x, y, zz) { var r = 0; z(x, y, zz, 0.032, function (j) { if (r) return; var a = P[j * 3] - x, b = P[j * 3 + 1] - y, c = P[j * 3 + 2] - zz; if (a * a + b * b + c * c < 0.001024) r = 1; }); return r; }
-  for (i = 0; i < H.n; i++) { var x = H.P[i * 3], y = H.P[i * 3 + 1], w = H.P[i * 3 + 2]; if (y > band - 0.01 || Math.abs(x) > 0.3 || !dek(x, y, w)) continue; var m = 0; [0.034, 0.041, 0.048, 0.055].forEach(function (d) { m += dek(x, y - d, w) / 4; }); if (m === 1 && y < band - 0.015) diep[i] = 1; for (var q = 0; q < 3; q++) uit[i * 3 + q] -= H.N[i * 3 + q] * 0.009 * m; }
+  for (i = 0; i < H.n; i++) { var x = H.P[i * 3], y = H.P[i * 3 + 1], w = H.P[i * 3 + 2]; if (y > band - 0.01 || Math.abs(x) > 0.3 || !dek(x, y, w)) continue; var m = 0; [0.034, 0.041, 0.048, 0.055].forEach(function (d) { m += dek(x, y - d, w) / 4; }); if (m === 1 && y < band - 0.015) diep[i] = 1; for (var q = 0; q < 3; q++) uit[i * 3 + q] -= H.N[i * 3 + q] * (0.009 * m + (rok && y < k.bot.LeftUpLeg.y - 0.08 ? 0.012 * trap(k.rok.y0 + 0.015, k.rok.y0 + 0.055, y) : 0)); }   /* onder een rokje houdt het been boven de zoom op: die rand gaat extra naar binnen, anders prikt ze door de stof bij een grote pas */
   H.P = uit; H.geo.setAttribute('position', new T.BufferAttribute(H.P, 3));
   if (rok) { for (i = 0; i < H.n; i++) { y = H.P[i * 3 + 1]; x = H.P[i * 3]; if (Math.abs(x) > 0.24 || y < k.bot.LeftUpLeg.y - 0.01 || y > band + 0.06) continue; m = 1 - 0.16 * trap(band + 0.06, band + 0.02, y); H.P[i * 3] *= m; H.P[i * 3 + 2] = k.rok.cz + (H.P[i * 3 + 2] - k.rok.cz) * m; } H.geo.setAttribute('position', new T.BufferAttribute(H.P, 3)); }
   /* diep onder een rokje is er helemaal geen huid nodig: tilt ze een been hoog op, dan kan die ook niet meer door de stof komen */
@@ -300,7 +300,7 @@ function randen(D, leeg) {
 }
 /* versie 229 (vraag van Victor: "laat overal zijn tshirt uit de broek ipv in de broek"): in het model stopt het shirt onder de tailleband. Hier krijgt het er een pand bij dat over de broek valt.
    Per richting (72 rond) zoeken we de vorm: de stof ligt op wat het verst uitsteekt (ribben, buik, heupen, broek) en hangt daartussen. ZOOM = hoe ver de zoom onder de broekrand komt, hang = hoe strak de stof daartussen hangt (1 = helemaal recht) */
-K.ZOOM = { m: { lang: 0.155, hang: 0.8, vrij: 0.0085, plooi: 0.0036, recht: [0.006, 0.0, 0.010], los: 0.25 }, v: { lang: 0.125, hang: 0.62, vrij: 0.007, plooi: 0.0028, recht: [0.024, 0.004, 0.016], los: 0.2 } };
+K.ZOOM = { m: { lang: 0.155, hang: 0.8, vrij: 0.0085, plooi: 0.0036, recht: [0.006, 0.0, 0.010], los: 0.25, pijp: [0.010, 0.008, 0.010, 0.010] }, v: { lang: 0.125, hang: 0.62, vrij: 0.007, plooi: 0.0028, recht: [0.024, 0.004, 0.016], los: 0.2 } };
 /* versie 231 (vraag van Victor, met foto: het shirt niet zo wijd aan de heupen): het shirt valt recht omlaag vanaf de ribben. Daarvoor gaat de broek of rok die eronder zit mee naar binnen; onder de zoom krijgt ze stilaan haar eigen breedte terug.
    recht = hoeveel de zoom breder mag zijn dan het shirt aan de ribben: [opzij, vooraan, achteraan]; los = over hoeveel meter onder de zoom de broek weer gewoon wordt */
 function pand(k, band) {
@@ -333,8 +333,9 @@ function pand(k, band) {
     for (q = 0; q < 3; q++) ref = ref.map(function (v, i) { return (v * 2 + ref[(i + 1) % nH] + ref[(i + nH - 1) % nH]) / 4; });
     for (i = 0; i < nH; i++) { var hc = Math.cos(i / nH * tau), hz = hc * hc; lim[i] = ref[i] + V.recht[0] * (1 - hz) + (hc > 0 ? V.recht[1] : V.recht[2]) * hz; }
     /* smal(y, richting, straal): waar de stof van de broek komt */
-    var smal = function (x, y, zz) { var r = Math.hypot(x, zz), hh = (Math.atan2(x, zz) / tau + 1) * nH, h0 = Math.floor(hh), u = hh - h0, m = lim[h0 % nH] * (1 - u) + lim[(h0 + 1) % nH] * u - V.vrij, f = trap(y0 - V.los, y0 + 0.012, y); return r > m ? 1 + (m + (r - m) * 0.06 - r) / r * f : 1; };
-    L.forEach(function (d) { for (var i = 0; i < d.n; i++) { var y = d.P[i * 3 + 1]; if (y < y0 - V.los) continue; var g = smal(d.P[i * 3], y, d.P[i * 3 + 2] - cz); if (g !== 1) { d.P[i * 3] *= g; d.P[i * 3 + 2] = cz + (d.P[i * 3 + 2] - cz) * g; } } schrijf(d); });
+    var pp = V.pijp && !window.GEENPIJP && pijpen(k, L, cz, nH, V.pijp);
+    var smal = function (x, y, zz) { var r = Math.hypot(x, zz), hh = (Math.atan2(x, zz) / tau + 1) * nH, h0 = Math.floor(hh), u = hh - h0, m = lim[h0 % nH] * (1 - u) + lim[(h0 + 1) % nH] * u - V.vrij, f = pp ? 1 : trap(y0 - V.los, y0 + 0.012, y); if (pp && y < y0) m += (pp.r[h0 % nH] * (1 - u) + pp.r[(h0 + 1) % nH] * u - m) * (y0 - y) / (y0 - pp.y); return r > m ? 1 + (m + (r - m) * 0.06 - r) / r * f : 1; };
+    L.forEach(function (d) { for (var i = 0; i < d.n; i++) { var y = d.P[i * 3 + 1]; if (y < (pp ? pp.y : y0 - V.los)) continue; var g = smal(d.P[i * 3], y, d.P[i * 3 + 2] - cz); if (g !== 1) { d.P[i * 3] *= g; d.P[i * 3 + 2] = cz + (d.P[i * 3 + 2] - cz) * g; } } schrijf(d); });
     RB = leeg(); L.forEach(function (d) { meet(d, RB, y0 - st, band + 0.02); }); vul(RB);
   }
   for (q = 0; q < 2; q++) RB = RB.map(function (r) { return r.map(function (v, i) { return v ? Math.max(v, (v * 2 + r[(i + 1) % nH] + r[(i + nH - 1) % nH]) / 4) : 0; }); });
@@ -359,6 +360,33 @@ function pand(k, band) {
   /* 4. het pand beweegt met de broek mee, anders komt een dij erdoor */
   L.forEach(function (d) { for (var i = 0; i < d.n; i++) for (var q = 0; q < 4; q++) { if (q < 3) BR.P.push(d.P[i * 3 + q]); BR.B.push(d.B[i * 4 + q]); BR.W.push(d.W[i * 4 + q]); } }); BR.zoek = rooster(BR.P, BR.P.length / 3);
   volg(D, BR, function (x, y) { return 1 - trap(band - 0.01, band + 0.09, y); }); gladBot(D, 6, function (x, y) { return y < band + 0.14 ? 0.6 : 0; }); schrijf(D);
+}
+/* versie 233 (vraag van Victor: de broek is nog zo wijd aan de pijpen, laat ze aansluiten zoals het shirt): elke pijp ligt rond het eigen been, met ruim = hoeveel lucht er blijft [buiten, binnen, vooraan, achteraan].
+   Boven de pijp loopt de stof recht van de zoom van het shirt naar het been: daarvoor geeft dit de omtrek van beide pijpen samen terug, per richting rond het lijf, op hoogte y */
+function pijpen(k, L, cz, nH, ruim) {
+  var H = k.huid, A = k.bot.LeftUpLeg, B = k.bot.LeftLeg, nA = 36, st = 0.015, tau = Math.PI * 2, yb = 9, kr = 9, i, j, q, m = [9, -9, 9, -9];
+  L.forEach(function (d) { for (var i = 0; i < d.n; i++) { yb = Math.min(yb, d.P[i * 3 + 1]); if (Math.abs(d.P[i * 3]) < 0.004) kr = Math.min(kr, d.P[i * 3 + 1]); } });
+  for (i = 0; i < H.n; i++) { var x = H.P[i * 3], y = H.P[i * 3 + 1], z = H.P[i * 3 + 2]; if (x < 0.02 || x > 0.32 || Math.abs(y - yb - 0.02) > 0.02) continue; m[0] = Math.min(m[0], x); m[1] = Math.max(m[1], x); m[2] = Math.min(m[2], z); m[3] = Math.max(m[3], z); }
+  if (m[1] < 0 || kr > 8) return null;
+  /* het midden van het bovenbeen, evenwijdig met het bot */
+  var hx = (B.x - A.x) / (B.y - A.y), hz = (B.z - A.z) / (B.y - A.y), ox = (m[0] + m[1]) / 2 - hx * (yb + 0.02), oz = (m[2] + m[3]) / 2 - hz * (yb + 0.02), lo = yb - 0.03, nY = Math.ceil((A.y - lo) / st) + 1, R = [], jt = 0; for (j = 0; j < nY; j++) R.push(new Float32Array(nA));
+  for (i = 0; i < H.I.length; i += 3) for (q = 0; q < 7; q++) { var w = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [.5, .5, 0], [0, .5, .5], [.5, 0, .5], [.34, .33, .33]][q], a = H.I[i] * 3, c = H.I[i + 1] * 3, e = H.I[i + 2] * 3; y = H.P[a + 1] * w[0] + H.P[c + 1] * w[1] + H.P[e + 1] * w[2]; j = Math.round((y - lo) / st); if (j < 0 || j >= nY) continue; x = Math.abs(H.P[a] * w[0] + H.P[c] * w[1] + H.P[e] * w[2]); if (x > 0.32) continue; z = H.P[a + 2] * w[0] + H.P[c + 2] * w[1] + H.P[e + 2] * w[2]; var dx = x - ox - hx * y, dz = z - oz - hz * y, s = Math.round((Math.atan2(dx, dz) / tau + 1) * nA) % nA; R[j][s] = Math.max(R[j][s], Math.hypot(dx, dz)); }
+  for (j = 0; j < nY; j++) { for (i = 0, q = 0; i < nA; i++) if (R[j][i]) q++; if (q > nA * 0.85) jt = j; } if (!jt) return null;
+  for (j = 0; j < nY; j++) for (i = 0; i < nA; i++) if (j > jt) R[j][i] = R[jt][i]; else if (!R[j][i]) R[j][i] = Math.max(R[j][(i + 1) % nA], R[j][(i + nA - 1) % nA], j ? R[j - 1][i] : 0);
+  for (q = 0; q < 3; q++) R = R.map(function (r, j) { var o = R[Math.max(0, j - 1)], u = R[Math.min(nY - 1, j + 1)]; return r.map(function (v, i) { return Math.max(v - 0.001, (v * 2 + r[(i + 1) % nA] + r[(i + nA - 1) % nA] + o[i] + u[i]) / 6); }); });
+  /* stof hangt recht naar beneden vanaf het dikste stuk van het been, ze volgt het niet naar binnen */
+  var V = R.map(function (r) { return r.slice(0); }); for (j = nY - 2; j >= 0; j--) for (i = 0; i < nA; i++) V[j][i] = Math.max(V[j][i], V[j + 1][i] - 0.0004);
+  function been(R, y, h) { var hh = (h / tau + 1) * nA, h0 = Math.floor(hh), u = hh - h0, jj = klem((y - lo) / st, 0, nY - 1.001), j0 = Math.floor(jj), v = jj - j0; return (R[j0][h0 % nA] * (1 - u) + R[j0][(h0 + 1) % nA] * u) * (1 - v) + (R[j0 + 1][h0 % nA] * (1 - u) + R[j0 + 1][(h0 + 1) % nA] * u) * v; }
+  function lucht(h) { var s = Math.sin(h), c = Math.cos(h); return ruim[s > 0 ? 0 : 1] * s * s + ruim[c > 0 ? 2 : 3] * c * c; }
+  var yt = lo + jt * st;
+  L.forEach(function (d) {
+    for (var i = 0; i < d.n; i++) { var y = d.P[i * 3 + 1]; if (y >= kr) continue; var x = d.P[i * 3], s = x < 0 ? -1 : 1, mx = ox + hx * y, mz = oz + hz * y, dx = Math.abs(x) - mx, dz = d.P[i * 3 + 2] - mz, r = Math.hypot(dx, dz) || 0.001, h = Math.atan2(dx, dz), b = been(R, y, h), t = been(V, y, h) + lucht(h), n = r > t ? t + (r - t) * 0.06 : y < yt && r < b + 0.007 ? b + 0.007 : r, g = 1 + (n / r - 1) * trap(kr, kr - 0.07, y); d.P[i * 3] = s * (mx + dx * g); d.P[i * 3 + 2] = mz + dz * g; }
+    d.zelfde = null; volg(d, H, function (x, y) { return 0.9 * (1 - trap(yt - 0.05, yt + 0.01, y)); }); gladBot(d, 4, function (x, y) { return 0.6 * (1 - trap(yt, yt + 0.08, y)); });
+  });
+  var O = new Float32Array(nH), yo = yt - 0.01; for (i = 0; i < 360; i++) { h = i / 360 * tau; var r = been(V, yo, h) + lucht(h), px = ox + hx * yo + Math.sin(h) * r, pz = oz + hz * yo + Math.cos(h) * r - cz, l = Math.hypot(px, pz); if (px > 0) [1, -1].forEach(function (s) { var a = Math.round((Math.atan2(px * s, pz) / tau + 1) * nH) % nH; O[a] = Math.max(O[a], l); }); } var h;
+  for (var U = O.slice(0), i1 = 0; i1 < nH; i1++) if (!U[i1]) for (q = 1; q < nH / 2; q++) { var p1 = U[(i1 + q) % nH], p2 = U[(i1 + nH - q) % nH]; if (p1 || p2) { O[i1] = p1 && p2 ? (p1 + p2) / 2 : p1 || p2; break; } }
+  for (q = 0; q < 2; q++) O = O.map(function (v, i) { return (v * 2 + O[(i + 1) % nH] + O[(i + nH - 1) % nH]) / 4; });
+  return { y: yo, r: O, kr: kr, yt: yt };
 }
 /* vraag van Victor: de vlakken onder de oksels leken niet op een mens. Het shirt liep daar in een punt tot in de arm, met rechte schuine vlakken naar voren en een knik boven de broek.
    Een ribbenkast is rond: elke hoogte wordt een afgeronde ellips die van de broek tot de oksel gelijkmatig breder wordt en net tegen de arm stopt. Voor- en achterkant blijven staan */
@@ -445,7 +473,7 @@ function rolBotten(k, M) {
 }
 /* versie 231 (vraag van Victor: de kledij veel mooier): een echt tennisrokje met plooien. Het rokje van het model was een strak buisje dat aan beide benen plakte, waardoor het op een broek leek.
    Dit rokje hangt aan een ring van zestien kleine botten rond de heup. Elk bot houdt zijn baan stof buiten de dijen (rokZet, alleen als een been bewoog) en zwaait mee met draaien, starten en stoppen (K.leef, een keer per beeld) */
-var ROK = { bot: 16, plooi: 36, fase: [0, 0.2, 0.41, 0.62, 0.82, 0.92], rij: 18 };
+var ROK = { bot: 16, plooi: 36, fase: [0, 0.2, 0.41, 0.62, 0.82, 0.92], rij: 18, wijd: [0.03, 0.0], ruim: 0.012, hang: 0.7, slank: 0.45, vrij: 0.018, veer: 0.008, top: 1.65, naast: 0.5, tent: 0.2, wind: 0.45, trek: 0.6, hoog: 0.42 }, ROKP = [[0, 0, 0], [0, 0, 0]];   /* versie 233 (vraag van Victor: het rokje is nog zo wijd): wijd = hoeveel het per meter breder wordt [opzij, vooraan en achteraan], hang = hoeveel van haar schuinte de stof laat zakken, dus hoe recht ze naar beneden valt, tot ze een been raakt */
 function rokVorm(k, M) {
   var L = k.D['Fitted mini skirt'], D = L && L[0], b = k.bot, tau = Math.PI * 2, nH = 72, st = 0.0125, i, j, q; if (!D) return false;
   var y0 = 9, y1 = -9, z0 = 9, z1 = -9, hy = b.LeftUpLeg.y; for (i = 0; i < D.n; i++) { var y = D.P[i * 3 + 1]; y0 = Math.min(y0, y); y1 = Math.max(y1, y); if (y > hy - 0.05) { z0 = Math.min(z0, D.P[i * 3 + 2]); z1 = Math.max(z1, D.P[i * 3 + 2]); } }
@@ -454,7 +482,7 @@ function rokVorm(k, M) {
   for (i = 0; i < D.I.length; i += 3) for (q = 0; q < 7; q++) { var w = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [.5, .5, 0], [0, .5, .5], [.5, 0, .5], [.34, .33, .33]][q], a = D.I[i] * 3, c = D.I[i + 1] * 3, e = D.I[i + 2] * 3, x = D.P[a] * w[0] + D.P[c] * w[1] + D.P[e] * w[2], z = D.P[a + 2] * w[0] + D.P[c + 2] * w[1] + D.P[e + 2] * w[2] - cz; y = D.P[a + 1] * w[0] + D.P[c + 1] * w[1] + D.P[e + 1] * w[2]; j = klem(Math.round((y - y0) / st), 0, nY - 1); var h = Math.round((Math.atan2(x, z) / tau + 1) * nH) % nH; R[j][h] = Math.max(R[j][h], Math.hypot(x, z)); }
   R.forEach(function (r, j) { for (var i = 0; i < nH; i++) if (!r[i]) r[i] = r[(i + 1) % nH] || r[(i + nH - 1) % nH] || (R[Math.max(0, j - 1)][i] || 0.18); });
   /* van de heup naar beneden iets wijder, en rond (geen deuk tussen de benen) */
-  var jh = klem(Math.round((hy - 0.075 - y0) / st), 1, nY - 1); for (j = jh - 1; j >= 0; j--) for (i = 0; i < nH; i++) { var hc = Math.cos(i / nH * tau); R[j][i] = Math.max(R[jh][i] + (jh - j) * st * (0.07 + 0.1 * hc * hc), Math.min(R[j][i], R[jh][i] + (jh - j) * st * 0.2)); }
+  var jh = klem(Math.round((hy - 0.075 - y0) / st), 1, nY - 1); for (j = jh - 1; j >= 0; j--) for (i = 0; i < nH; i++) { var hc = Math.cos(i / nH * tau); var wd = window.WIJDROK ? Math.max(R[jh][i] + (jh - j) * st * (0.07 + 0.1 * hc * hc), Math.min(R[j][i], R[jh][i] + (jh - j) * st * 0.2)) : R[jh][i] + (jh - j) * st * (ROK.wijd[0] + (ROK.wijd[1] - ROK.wijd[0]) * hc * hc); R[j][i] = wd; }
   for (q = 0; q < 6; q++) R = R.map(function (r, j) { var o = R[Math.max(0, j - 1)], u = R[Math.min(nY - 1, j + 1)]; return r.map(function (v, i) { return (v * 2 + r[(i + 1) % nH] + r[(i + nH - 1) % nH] + o[i] + u[i]) / 6; }); });
   /* de heupen van het model zijn breed: opzij wat smaller, vooral bovenaan */
   R = R.map(function (r, j) { var sm = 0.88 + 0.07 * klem((hy - (y0 + j * st)) / 0.26, 0, 1); return r.map(function (v, i) { var s = Math.sin(i / nH * tau); return v * Math.sqrt(s * s * sm * sm + 1 - s * s); }); });
@@ -471,25 +499,29 @@ function rokVorm(k, M) {
 }
 function rokBotten(k, M) {
   if (!K.Rok) K.Rok = class extends T.Bone { updateMatrixWorld(f) { rokZet(this); super.updateMatrixWorld(f); } };
-  var r = k.rok, D = r.D, nb = ROK.bot, b = k.bot, py = b.LeftUpLeg.y + 0.01, H = k.inv.Hips.clone().invert(), sks = [], stap = (r.nK - 1) / nb, i, j, q, ring = [], maat = [];
+  var r = k.rok, D = r.D, nb = ROK.bot, b = k.bot, py = b.LeftUpLeg.y + 0.01, H = k.inv.Hips.clone().invert(), sks = [], stap = (r.nK - 1) / nb, i, j, q, ring = [], maat = [], hang = [];
   /* per bot: het draaipunt op de stof, en de punten van de stof die het vrij van de benen houdt [naar buiten, opzij, omlaag]: zijn eigen baan en die halverwege de buren */
   for (i = 0; i < nb; i++) {
     var kol = Math.round(i * stap), h = i / nb * Math.PI * 2, n = [Math.sin(h), Math.cos(h)], pr = 0, vorig = null, lijn = [];
     for (j = 0; j < ROK.rij; j++) { var t = j * r.nK + kol, y = D.P[t * 3 + 1], ra = Math.hypot(D.P[t * 3], D.P[t * 3 + 2] - r.cz); if (vorig && vorig[0] >= py && y < py) pr = vorig[1] + (ra - vorig[1]) * (vorig[0] - py) / (vorig[0] - y); vorig = [y, ra]; }
     for (j = 2; j < ROK.rij; j += 3) for (q = -1; q < 2; q++) { t = j * r.nK + (Math.round((i + q * 0.5) * stap) + r.nK - 1) % (r.nK - 1); var dx = D.P[t * 3] - n[0] * pr, dz = D.P[t * 3 + 2] - r.cz - n[1] * pr; if (D.P[t * 3 + 1] < py) lijn.push(dx * n[0] + dz * n[1], dx * n[1] - dz * n[0], py - D.P[t * 3 + 1]); }
-    ring.push(n[0] * pr, py, r.cz + n[1] * pr); maat.push(n, lijn);
+    ring.push(n[0] * pr, py, r.cz + n[1] * pr); maat.push(n, lijn); hang.push(window.WIJDROK ? 0 : -ROK.hang * Math.max(0, Math.atan2(vorig[1] - pr, py - vorig[0])));
   }
   /* hoe dik is het bovenbeen, per tiende van de lengte en in zestien richtingen (0 = buitenkant, 4 = voorkant). Hoger dan de zoom heeft het model geen huid: daar loopt de maat gewoon door */
   var S = k.huid, dik = [], A = b.LeftUpLeg, bt = b.LeftLeg.clone().sub(A), l2 = bt.lengthSq(), zv = v3(0, 0, 1).addScaledVector(bt, -bt.z / l2).normalize(), xb = v3(0, 0, 0).crossVectors(zv, bt).normalize(); if (xb.x < 0) xb.negate();
   for (q = 0; q < 176; q++) dik.push(0);
   for (i = 0; i < S.n; i++) { var x = S.P[i * 3], yy = S.P[i * 3 + 1], zz = S.P[i * 3 + 2]; if (x < 0.02 || yy > A.y || yy < b.LeftLeg.y) continue; var u = ((x - A.x) * bt.x + (yy - A.y) * bt.y + (zz - A.z) * bt.z) / l2, e = v3(x - A.x - u * bt.x, yy - A.y - u * bt.y, zz - A.z - u * bt.z), d = e.length(); if (u < 0 || u > 1 || d > 0.14) continue; var tw = Math.round(u * 10) * 16, se = (Math.round(Math.atan2(e.dot(zv), e.dot(xb)) / Math.PI * 8) + 16) % 16; dik[tw + se] = Math.max(dik[tw + se], d); }
   for (q = 175; q >= 0; q--) if (!dik[q] || q < 80) dik[q] = Math.min(0.095, (q < 160 && dik[q + 16] || 0.07) + 0.0008);
+  var vol = dik.slice(0);
+  /* boven de zoom is er geen huid die erdoor kan komen: daar rekenen we het been slanker, dan valt de stof recht van de heup naar de zoom in plaats van als een klok open te staan */
+  if (!window.WIJDROK) for (q = 0; q < 80; q++) dik[q] *= ROK.slank + (1 - ROK.slank) * Math.floor(q / 16) / 5;
   /* hoe ver staat de stof, zoals hij nu echt ligt (pand heeft hem onder het shirt al smaller gemaakt) */
   function stof(y, h) { var c = Math.round((h / Math.PI / 2 + 1) * (r.nK - 1)) % (r.nK - 1), v = 0; for (var j = 0; j < ROK.rij; j++) { var t = j * r.nK + c, yy = D.P[t * 3 + 1], ra = Math.hypot(D.P[t * 3], D.P[t * 3 + 2] - r.cz); if (yy <= y) { if (!j) return ra; var t0 = t - r.nK, y0 = D.P[t0 * 3 + 1], r0 = Math.hypot(D.P[t0 * 3], D.P[t0 * 3 + 2] - r.cz); return r0 + (ra - r0) * (y0 - y) / (y0 - yy); } v = ra; } return v; }
   /* in de ruststand past het been in het rokje: nooit dikker rekenen dan daar plaats is, anders staat het rokje aan de heup al open */
-  for (q = 0; q < 176; q++) { var uq = Math.floor(q / 16) / 10, hq = (q % 16) * Math.PI / 8; for (; dik[q] > 0.02; dik[q] -= 0.002) { var ex = A.x + bt.x * uq + (xb.x * Math.cos(hq) + zv.x * Math.sin(hq)) * dik[q], ey = A.y + bt.y * uq + (xb.y * Math.cos(hq) + zv.y * Math.sin(hq)) * dik[q], ez = A.z + bt.z * uq + (xb.z * Math.cos(hq) + zv.z * Math.sin(hq)) * dik[q] - r.cz; if (ey < r.y0 || Math.hypot(ex, ez) < stof(ey, Math.atan2(ex, ez)) - 0.016) break; } }
+  [dik, vol].forEach(function (dik) { for (var q = 0; q < 176; q++) { var uq = Math.floor(q / 16) / 10, hq = (q % 16) * Math.PI / 8; for (; dik[q] > 0.02; dik[q] -= 0.002) { var ex = A.x + bt.x * uq + (xb.x * Math.cos(hq) + zv.x * Math.sin(hq)) * dik[q], ey = A.y + bt.y * uq + (xb.y * Math.cos(hq) + zv.y * Math.sin(hq)) * dik[q], ez = A.z + bt.z * uq + (xb.z * Math.cos(hq) + zv.z * Math.sin(hq)) * dik[q] - r.cz; if (ey < r.y0 || Math.hypot(ex, ez) < stof(ey, Math.atan2(ex, ez)) - ROK.ruim) break; } } });
+  if (!window.GEENONDER) onderBroekje(k, vol, bt, xb, zv);
   var qA = new T.Quaternion(), pA = v3(0, 0, 0), sA = v3(0, 0, 0); k.inv.LeftUpLeg.clone().invert().decompose(pA, qA, sA); qA.invert(); var vlak = { xb: xb.clone().applyQuaternion(qA).toArray(), zv: zv.clone().applyQuaternion(qA).toArray() }; k.inv.RightUpLeg.clone().invert().decompose(pA, qA, sA); qA.invert(); vlak.xr = v3(-xb.x, xb.y, xb.z).applyQuaternion(qA).toArray(); vlak.zr = v3(-zv.x, zv.y, zv.z).applyQuaternion(qA).toArray();
-  var info = { H: H.toArray(), ring: ring, n: [], lijn: [], dik: dik, vlak: vlak, nb: nb }; for (i = 0; i < nb; i++) { info.n.push(maat[i * 2][0], maat[i * 2][1]); info.lijn.push(maat[i * 2 + 1]); }
+  var info = { H: H.toArray(), ring: ring, n: [], lijn: [], dik: dik, vol: vol, vlak: vlak, nb: nb, hang: hang }; for (i = 0; i < nb; i++) { info.n.push(maat[i * 2][0], maat[i * 2][1]); info.lijn.push(maat[i * 2 + 1]); }
   M.gltf.scene.traverse(function (o) { if (o.isSkinnedMesh && sks.indexOf(o.skeleton) < 0) sks.push(o.skeleton); });
   var nieuw = {}; sks.forEach(function (sk) {
     var hb = sk.bones.filter(function (c) { return kort(c) === 'Hips'; })[0]; if (!hb) return;
@@ -497,6 +529,21 @@ function rokBotten(k, M) {
     sk.init(); if (sk.boneTexture) { sk.boneTexture.dispose(); sk.boneTexture = null; }
   });
   M.gltf.scene.updateMatrixWorld(true);
+}
+/* versie 233 (vraag van Victor: het rokje zag er bij het lopen raar uit): zoals bij een echt tennisrokje zit er een kort broekje onder, in dezelfde stof. Boven de zoom heeft het model geen been: ging het rokje omhoog, dan zweefde de knie los in de lucht.
+   Twee pijpen rond de dijen (vol = hoe dik de dij is, per tiende van de lengte en in zestien richtingen), van de heup tot net boven de zoom */
+function onderBroekje(k, vol, bt, xb, zv) {
+  var D = k.rok.D, A = k.bot.LeftUpLeg, nR = 9, nK = 25, n0 = D.n, P = [], B = [], W = [], uv = [], I = [], z, i, j, eind = (A.y - k.rok.y0 - 0.012) / -bt.y, hip = k.nr.Hips;
+  for (z = 0; z < 2; z++) { var s = z ? -1 : 1, been = k.nr[z ? 'RightUpLeg' : 'LeftUpLeg'], b0 = n0 + P.length / 3;
+    for (j = 0; j < nR; j++) for (i = 0; i < nK; i++) {
+      var u = -0.06 + (eind + 0.06) * j / (nR - 1), h = i / (nK - 1) * Math.PI * 2, uu = klem(u, 0, 1) * 10, u0 = Math.min(9, Math.floor(uu)), fu = uu - u0, hh = h / Math.PI * 8, h0 = Math.floor(hh), fh = hh - h0, a = u0 * 16 + h0 % 16, c = u0 * 16 + (h0 + 1) % 16;
+      var r = ((vol[a] * (1 - fh) + vol[c] * fh) * (1 - fu) + (vol[a + 16] * (1 - fh) + vol[c + 16] * fh) * fu + 0.004) * (u < 0 ? 0.8 : 1), cs = Math.cos(h) * r, sn = Math.sin(h) * r, w = trap(-0.05, 0.22, u);
+      P.push(s * (A.x + bt.x * u + xb.x * cs + zv.x * sn), A.y + bt.y * u + xb.y * cs + zv.y * sn, A.z + bt.z * u + xb.z * cs + zv.z * sn); uv.push(h / 6.283, u * 2); B.push(been, hip, 0, 0); W.push(w, 1 - w, 0, 0);
+      if (j < nR - 1 && i < nK - 1) { var t = b0 + j * nK + i; if (z) I.push(t, t + nK, t + 1, t + 1, t + nK, t + nK + 1); else I.push(t, t + 1, t + nK, t + 1, t + nK + 1, t + nK); }
+    } }
+  function erbij(oud, L, Soort) { var u = new Soort(oud.length + L.length); u.set(oud); u.set(L, oud.length); return u; }
+  var geo = D.geo; D.n = n0 + P.length / 3; D.P = erbij(D.P, P, Float32Array); D.B = erbij(D.B, B, Uint16Array); D.W = erbij(D.W, W, Float32Array); D.I = erbij(D.I, I, Uint16Array); D.N = new Float32Array(D.n * 3); D.zelfde = null;
+  geo.setIndex(new T.BufferAttribute(D.I, 1)); geo.setAttribute('uv', new T.BufferAttribute(erbij(geo.attributes.uv.array, uv, Float32Array), 2)); geo.setAttribute('skinIndex', new T.BufferAttribute(D.B, 4)); geo.setAttribute('skinWeight', new T.BufferAttribute(D.W, 4)); schrijf(D);
 }
 /* de ring rond een heup klaarzetten: alles in de maat van het model, met de heup recht */
 function rokRing(hb) {
@@ -510,24 +557,30 @@ function rokZet(b) {
   if (b.userData.rok.i) return; var hb = b.parent; if (!hb || K.wacht === hb) return; var r = b.ring; if (r === undefined) r = b.ring = rokRing(hb); if (!r) return;
   var s = r.sl, i = 0, anders = r.nieuw, k; r.been.forEach(function (d) { var q = d.u.quaternion, p = d.u.position; [q.x, q.y, q.z, q.w, p.x, p.y, d.u.scale.x].forEach(function (v) { if (Math.abs(s[i] - v) > 1e-5) { s[i] = v; anders = true; } i++; }); }); if (!anders) return; r.nieuw = false;
   r.been.forEach(function (d) { d.A.copy(d.u.position).applyMatrix4(r.H); d.B.copy(d.l.position).multiply(d.u.scale).applyQuaternion(d.u.quaternion).add(d.u.position).applyMatrix4(r.H); d.X.copy(d.x0).applyQuaternion(d.u.quaternion).applyQuaternion(r.qh); d.Z.copy(d.z0).applyQuaternion(d.u.quaternion).applyQuaternion(r.qh); });
-  var I = r.info, nb = ROK.bot, dik = I.dik;
+  var I = r.info, nb = ROK.bot, dik = I.dik, vol = I.vol;
+  /* hangt het been, dan rekenen we de verborgen dij slanker (de stof valt dan recht); gaat het omhoog, dan is ze zo dik als ze echt is, want dan ligt de stof erop */
+  r.been.forEach(function (d) { d.op = trap(0.92, 0.6, (d.A.y - d.B.y) / (d.A.distanceTo(d.B) || 1)); });
   /* hoe diep zit een punt in een van de dijen (r.nx.. = de kant waar het uit moet) */
-  function diep(x, y, z, ruim) { var m = 0; for (var q = 0; q < 2; q++) { var d = r.been[q], ax = d.A.x, ay = d.A.y, az = d.A.z, ux = d.B.x - ax, uy = d.B.y - ay, uz = d.B.z - az, t = klem(((x - ax) * ux + (y - ay) * uy + (z - az) * uz) / (ux * ux + uy * uy + uz * uz), 0, 1), ex = x - ax - t * ux, ey = y - ay - t * uy, ez = z - az - t * uz, l = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1e-6, e = 0.15 - l; if (e <= m) continue; var tt = t * 10, t0 = Math.min(9, Math.floor(tt)), se = Math.atan2(ex * d.Z.x + ey * d.Z.y + ez * d.Z.z, ex * d.X.x + ey * d.X.y + ez * d.X.z) / 0.392699 + 16, s0 = Math.floor(se), fs = se - s0, fo = tt - t0, a0 = t0 * 16 + s0 % 16, a1 = t0 * 16 + (s0 + 1) % 16; e = ((dik[a0] * (1 - fs) + dik[a1] * fs) * (1 - fo) + (dik[a0 + 16] * (1 - fs) + dik[a1 + 16] * fs) * fo) * d.u.scale.x + ruim - l; if (e > m) { m = e; r.nx = ex / l; r.ny = ey / l; r.nz = ez / l; } } return m; }
+  function diep(x, y, z, ruim) { var m = 0; for (var q = 0; q < 2; q++) { var d = r.been[q], ax = d.A.x, ay = d.A.y, az = d.A.z, ux = d.B.x - ax, uy = d.B.y - ay, uz = d.B.z - az, t = klem(((x - ax) * ux + (y - ay) * uy + (z - az) * uz) / (ux * ux + uy * uy + uz * uz), 0, 1), ex = x - ax - t * ux, ey = y - ay - t * uy, ez = z - az - t * uz, l = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1e-6, e = 0.15 - l; if (e <= m) continue; var tt = t * 10, t0 = Math.min(9, Math.floor(tt)), se = Math.atan2(ex * d.Z.x + ey * d.Z.y + ez * d.Z.z, ex * d.X.x + ey * d.X.y + ez * d.X.z) / 0.392699 + 16, s0 = Math.floor(se), fs = se - s0, fo = tt - t0, a0 = t0 * 16 + s0 % 16, a1 = t0 * 16 + (s0 + 1) % 16; e = (dik[a0] * (1 - fs) + dik[a1] * fs) * (1 - fo) + (dik[a0 + 16] * (1 - fs) + dik[a1 + 16] * fs) * fo; if (d.op > 0 && t0 < 6) e += ((vol[a0] * (1 - fs) + vol[a1] * fs) * (1 - fo) + (vol[a0 + 16] * (1 - fs) + vol[a1 + 16] * fs) * fo - e) * d.op; e = e * d.u.scale.x + ruim - l; if (e > m) { m = e; r.nx = ex / l; r.ny = ey / l; r.nz = ez / l; } } return m; }
   for (i = 0; i < nb; i++) {
-    var nx = I.n[i * 2], nz = I.n[i * 2 + 1], px = I.ring[i * 3], py = I.ring[i * 3 + 1], pz = I.ring[i * 3 + 2], ln = I.lijn[i], th = 0, g = 0, e = diep(px, py, pz, 0.006); r.duw[i * 3] = r.duw[i * 3 + 1] = r.duw[i * 3 + 2] = 0;
+    var nx = I.n[i * 2], nz = I.n[i * 2 + 1], px = I.ring[i * 3], py = I.ring[i * 3 + 1], pz = I.ring[i * 3 + 2], ln = I.lijn[i], lg = I.hang[i], th = 0, g = 0, e = diep(px, py, pz, 0.006); r.duw[i * 3] = r.duw[i * 3 + 1] = r.duw[i * 3 + 2] = 0;
     if (e > 0) { e = Math.min(e, 0.07); r.duw[i * 3] = r.nx * e; r.duw[i * 3 + 1] = Math.max(0, r.ny) * e; r.duw[i * 3 + 2] = r.nz * e; px += r.duw[i * 3]; py += r.duw[i * 3 + 1]; pz += r.duw[i * 3 + 2]; }
     /* zoek vanaf de hoek van daarnet: vrij = iets terug tot het weer raakt, niet vrij = verder open */
-    function mis(th) { var cs = Math.cos(th), sn = Math.sin(th), m = 0; for (var k = 0; k < ln.length; k += 3) { var o = ln[k] * cs + ln[k + 2] * sn, dn = ln[k + 2] * cs - ln[k] * sn, e = diep(px + nx * o + nz * ln[k + 1], py - dn, pz + nz * o - nx * ln[k + 1], 0.012); if (e > m) { m = e; if (m > 0.03) break; } } return m; }
-    th = r.los[i]; var ms = mis(th), lo = -1, hv; if (ms < 0.002) { while (th > 0 && g++ < 40) { hv = Math.max(0, th - 0.05); if (mis(hv) < 0.002) th = hv; else { lo = hv; break; } } } else while (ms >= 0.002 && th < 1.75 && g++ < 40) { lo = th; th += ms > 0.03 ? 0.09 : 0.03; ms = mis(th); }
-    if (lo >= 0) for (g = 0; g < 3; g++) { hv = (lo + th) / 2; if (mis(hv) < 0.002) th = hv; else lo = hv; }   /* fijner, anders schokt de zoom */
+    function mis(th) { var cs = Math.cos(th), sn = Math.sin(th), m = 0; for (var k = 0; k < ln.length; k += 3) { var o = ln[k] * cs + ln[k + 2] * sn, dn = ln[k + 2] * cs - ln[k] * sn, e = diep(px + nx * o + nz * ln[k + 1], py - dn, pz + nz * o - nx * ln[k + 1], ROK.vrij); if (e > m) { m = e; if (m > 0.03) break; } } return m; }
+    th = r.los[i]; var ms = mis(th), lo = -1, hv; if (ms < 0.002) { while (th > lg && g++ < 40) { hv = Math.max(lg, th - 0.05); if (mis(hv) < 0.002) th = hv; else { lo = hv; break; } } } else while (ms >= 0.002 && th < 1.75 && g++ < 40) { lo = th; th += ms > 0.03 ? 0.09 : 0.03; ms = mis(th); }
+    if (lo > -1) for (g = 0; g < 3; g++) { hv = (lo + th) / 2; if (mis(hv) < 0.002) th = hv; else lo = hv; }   /* fijner, anders schokt de zoom */
     r.los[i] = th;
-    r.min[i] = th;
+    r.min[i] = Math.min(th, ROK.top);
   }
-  for (k = 0; k < 3; k++) for (i = 0; i < nb; i++) { var gl = (r.min[(i + 1) % nb] + r.min[(i + nb - 1) % nb]) / 2 - 0.05; if (gl > r.min[i]) r.min[i] = gl; }   /* de stof hangt als een tent tussen twee benen */
+  /* de stof hangt als een tent tussen twee benen, maar de plooien gaan open: een baan naast het been blijft veel lager hangen dan die erop. Anders gaat het hele rokje als een schijf omhoog */
+  for (k = 0; k < 2; k++) for (i = 0; i < nb; i++) { var gl = Math.max((r.min[(i + 1) % nb] + r.min[(i + nb - 1) % nb]) / 2 - ROK.tent, Math.max(r.min[(i + 1) % nb], r.min[(i + nb - 1) % nb]) - ROK.naast); if (gl > r.min[i]) r.min[i] = gl; }
+  /* onderaan is het been bloot: ligt de stof halverwege twee banen daar in het been, dan gaat de laagste van de twee wat mee omhoog */
+  function plek(i, a, o) { var ln = I.lijn[i], nx = I.n[i * 2], nz = I.n[i * 2 + 1], cs = Math.cos(r.min[i]), sn = Math.sin(r.min[i]), u = ln[a] * cs + ln[a + 2] * sn; o[0] = I.ring[i * 3] + r.duw[i * 3] + nx * u + nz * ln[a + 1]; o[1] = I.ring[i * 3 + 1] + r.duw[i * 3 + 1] - ln[a + 2] * cs + ln[a] * sn; o[2] = I.ring[i * 3 + 2] + r.duw[i * 3 + 2] + nz * u - nx * ln[a + 1]; return o; }
+  for (k = 0; k < 4; k++) { var raak = 0; for (i = 0; i < nb; i++) { var j = (i + 1) % nb, erg = 0; for (var a = I.lijn[i].length - 12; a < I.lijn[i].length; a += 9) { var p1 = plek(i, a, ROKP[0]), p2 = plek(j, a - 6, ROKP[1]), d = diep((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, (p1[2] + p2[2]) / 2, ROK.vrij * 0.7); if (d > 0) erg = Math.max(erg, d / I.lijn[i][a + 2]); } if (erg > 0.01) { raak = 1; if (r.min[j] < r.min[i]) r.min[j] += Math.min(0.25, erg * 1.2); else r.min[i] += Math.min(0.25, erg * 1.2); } } if (!raak) break; }
   rokDraai(r);
 }
 function rokDraai(r) {
-  var v = r.v || (r.v = v3(0, 0, 0)); for (var i = 0; i < ROK.bot; i++) { var c = r.bot[i], a = Math.max(r.min[i], r.zw ? r.zw[i] : 0); c.quaternion.setFromAxisAngle(r.as[i], a); c.position.set(r.info.ring[i * 3] + r.duw[i * 3], r.info.ring[i * 3 + 1] + r.duw[i * 3 + 1], r.info.ring[i * 3 + 2] + r.duw[i * 3 + 2]).applyMatrix4(r.inv); }
+  var v = r.v || (r.v = v3(0, 0, 0)); for (var i = 0; i < ROK.bot; i++) { var c = r.bot[i], a = Math.max(r.min[i], r.zw ? r.zw[i] : r.info.hang[i]); c.quaternion.setFromAxisAngle(r.as[i], a); c.position.set(r.info.ring[i * 3] + r.duw[i * 3], r.info.ring[i * 3 + 1] + r.duw[i * 3 + 1], r.info.ring[i * 3 + 2] + r.duw[i * 3 + 2]).applyMatrix4(r.inv); }
 }
 /* een keer per beeld, als de houding klaar is: het rokje zwaait mee en de plooien van het shirt volgen het lijf */
 K.leef = function (H3, dt) {
@@ -536,11 +589,11 @@ K.leef = function (H3, dt) {
   if (H3.kl.rok) {
     var b0 = L.b0; if (b0 === undefined) b0 = L.b0 = hb.children.filter(function (x) { return x.userData && x.userData.rok && !x.userData.rok.i; })[0] || null; if (b0) rokZet(b0); var r = b0 && b0.ring;
     if (r) {
-      if (!L.sn) { L.sn = new Float32Array(ROK.bot); r.zw = new Float32Array(ROK.bot); L.p.copy(p); L.qv = q.clone(); }
+      if (!L.sn) { L.sn = new Float32Array(ROK.bot); r.zw = new Float32Array(r.info.hang); L.p.copy(p); L.qv = q.clone(); }
       var vx = klem((p.x - L.p.x) / dt, -9, 9), vz = klem((p.z - L.p.z) / dt, -9, 9), f = 1 - Math.exp(-14 * dt), ax = klem((vx - L.v.x) / dt, -14, 14), az = klem((vz - L.v.z) / dt, -14, 14); L.v.x = vx; L.v.z = vz; L.p.copy(p); L.a.x += (ax - L.a.x) * f; L.a.z += (az - L.a.z) * f;
       var dq = L.qv.invert().premultiply(q), w = klem(2 * Math.atan2(dq.y, dq.w) / dt, -14, 14); if (Math.abs(w) >= 14) w = 0; L.w += (w - L.w) * f; L.qv = q.clone();
-      var qi = q.clone().multiply(r.qi).invert(), g = L.u.set(-L.a.x - vx * 0.9, -9.8, -L.a.z - vz * 0.9).applyQuaternion(qi), uit = Math.min(5, L.w * L.w * 0.14);   /* wat de stof voelt: zwaartekracht, versnelling, wind en het zwieren */
-      for (var i = 0; i < ROK.bot; i++) { var nx = r.info.n[i * 2], nz = r.info.n[i * 2 + 1], doel = klem(Math.atan2(g.x * nx + g.z * nz + uit, Math.max(3, -g.y)), -0.1, 0.9) * 0.8, z = r.zw[i]; L.sn[i] += ((doel - z) * 90 - L.sn[i] * 9) * dt; z += L.sn[i] * dt; if (z < r.min[i] - 0.02) { z = r.min[i] - 0.02; if (L.sn[i] < 0) L.sn[i] = 0; } r.zw[i] = klem(z, -0.12, 1.75); }
+      var qi = q.clone().multiply(r.qi).invert(), g = L.u.set(-L.a.x * ROK.trek - vx * ROK.wind, -9.8, -L.a.z * ROK.trek - vz * ROK.wind).applyQuaternion(qi), uit = Math.min(5, L.w * L.w * 0.14);   /* wat de stof voelt: zwaartekracht, versnelling, wind en het zwieren */
+      for (var i = 0; i < ROK.bot; i++) { var nx = r.info.n[i * 2], nz = r.info.n[i * 2 + 1], doel = klem(Math.atan2(g.x * nx + g.z * nz + uit, Math.max(3, -g.y)), -0.1, ROK.hoog) + r.info.hang[i], z = r.zw[i]; L.sn[i] += ((doel - z) * 90 - L.sn[i] * 9) * dt; z += L.sn[i] * dt; if (z < r.min[i] - ROK.veer) { z = r.min[i] - ROK.veer; if (L.sn[i] < 0) L.sn[i] = 0; } r.zw[i] = klem(z, r.info.hang[i] - 0.12, 1.75); }
       rokDraai(r); r.bot.forEach(function (c) { c.updateMatrixWorld(true); });
     }
   }

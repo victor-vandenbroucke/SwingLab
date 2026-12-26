@@ -1657,3 +1657,42 @@ end $$;
 revoke all on function public.award_match(text, integer, boolean, boolean, text) from public, anon;
 grant execute on function public.award_match(text, integer, boolean, boolean, text) to authenticated;
 notify pgrst, 'reload schema';
+
+-- =====================================================================
+--  NA VERSIE 246 (26 december 2026): berichten en duels dicht, blokkeren volledig, sneller zoeken
+-- =====================================================================
+-- 1. Een speler vult bij een bericht of duel enkel in wat de app nodig heeft. Datum, stand, nummer, namen en scores zet de database zelf.
+--    Krijgt de app er een veld bij, voeg het dan ook hier toe, anders weigert de database het bericht.
+revoke insert on public.invites from authenticated;
+grant insert (from_user, to_user, code, sport, tekst) on public.invites to authenticated;
+revoke insert on public.challenges from authenticated;
+grant insert (challenger, opponent, sport, drill, level) on public.challenges to authenticated;
+
+-- 2. Wie jij blokkeert, ziet je cijfers en of je online bent niet meer, ook niet als clubgenoot. Open duels tussen jullie verdwijnen.
+create or replace function public.can_see_stats(other uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select other = auth.uid() or ((are_friends(auth.uid(), other) or share_group(auth.uid(), other))
+    and not exists (select 1 from blokkades b where b.blocker = other and b.blocked = auth.uid()));
+$$;
+revoke all on function public.can_see_stats(uuid) from public, anon;
+grant execute on function public.can_see_stats(uuid) to authenticated;
+create or replace function public.blokkeer(p_wie uuid) returns void language plpgsql security definer set search_path = '' as $f$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not_logged_in'; end if;
+  if p_wie is null or p_wie = me then raise exception 'not_allowed'; end if;
+  insert into public.blokkades (blocker, blocked) values (me, p_wie) on conflict do nothing;
+  delete from public.friendships where (requester = me and addressee = p_wie) or (requester = p_wie and addressee = me);
+  delete from public.challenges where status = 'open' and ((challenger = me and opponent = p_wie) or (challenger = p_wie and opponent = me));
+end $f$;
+revoke all on function public.blokkeer(uuid) from public, anon;
+grant execute on function public.blokkeer(uuid) to authenticated;
+
+-- 3. Sneller zoeken per speler
+create index if not exists group_members_user_idx    on public.group_members (user_id);
+create index if not exists invites_from_user_idx     on public.invites (from_user, created_at desc);
+create index if not exists invites_created_idx       on public.invites (created_at);
+create index if not exists scores_user_idx           on public.scores (user_id, sport);
+create index if not exists challenges_challenger_idx on public.challenges (challenger);
+create index if not exists challenges_opponent_idx   on public.challenges (opponent);
+notify pgrst, 'reload schema';

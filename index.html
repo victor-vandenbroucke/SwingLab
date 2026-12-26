@@ -2478,6 +2478,8 @@ html.gat body{position:relative;height:var(--gat)!important}
 #gkWan .li{flex:none;width:16px;height:16px}
 @media (max-height:640px){#gkWan{margin-bottom:10px;font-size:13px}}
 @media (orientation:landscape) and (max-height:520px){.gk-info{padding:12px 18px 13px}#gkUit{margin:3px auto 8px}#gkNiv{margin-bottom:8px}#gkNiv i{width:32px;height:32px;margin-bottom:4px}#gkWan{margin-bottom:8px}.gal-kaart #gkPronk{margin-top:8px;min-height:38px}}
+/* ---------- VERSIE 242: Beheer met heel veel spelers ---------- */
+.ad-meer{display:block;margin:2px auto 16px}
 </style>
 <script>/* versie 238: een oudere Safari (iOS 15) kent de gemengde kleuren niet; oud.js rekent ze om voor er iets getekend is */
 if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blue)')))document.write('<script src="oud.js"><\/script>')</script>
@@ -2582,7 +2584,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 241</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 242</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -6899,17 +6901,30 @@ var cloudTimer = 0;
 function cloudSoon() { if (!ME) return; clearTimeout(cloudTimer); cloudTimer = setTimeout(function () { cloudPushStats(); }, 2500); }
 
 function cloudLoadSocial() {
-  var me = ME, n = 0; lbDeel(CLOUD.lb, .55, .65);
+  var me = ME, n = 0, wie = {}, prof = []; lbDeel(CLOUD.lb, .55, .65);
+  var stap = function (r) { n++; lbDeel(CLOUD.lb, .65 + .05 * n, .67 + .05 * n); return r; };
+  /* versie 242: alleen de profielen van je eigen mensen (vrienden, verzoeken, duels, clubgenoten). Vroeger vroeg de app alle profielen op en zocht de database per speler uit
+     wie je mag zien: met 1000 spelers 290 ms per keer in plaats van 1, en een beheerder kreeg er hooguit 1000, dus misschien niet eens zijn eigen vrienden. */
+  var haal = function (ids) {
+    var nieuw = ids.filter(function (id) { if (!id || wie[id]) return false; wie[id] = 1; return true; }), deel = [];
+    for (var i = 0; i < nieuw.length; i += 100) deel.push(nieuw.slice(i, i + 100));   /* per 100, anders wordt het adres van de vraag te lang */
+    return Promise.all(deel.map(function (d) { return q(SB.from('profiles').select('id, display_name, username, avatar_version, friend_code, swing_points, division, trofeeen').in('id', d)).then(function (l) { prof = prof.concat(l || []); }); })).then(stap);
+  };
+  var vrienden = q(SB.from('friendships').select('requester, addressee, status, created_at').or('requester.eq.' + me.id + ',addressee.eq.' + me.id)).then(stap);
+  var duels = q(SB.from('challenges').select('*').or('challenger.eq.' + me.id + ',opponent.eq.' + me.id).order('created_at', { ascending: false }).limit(30)).then(stap);
   /* versie 115: alleen wat van jou is (een beheerder mag alles lezen en zag anders ook de vrienden van anderen) */
-  return q(SB.from('group_members').select('group_id').eq('user_id', me.id)).then(function (mijn) {
-    var gids = (mijn || []).map(function (g) { return g.group_id; }), leeg = Promise.resolve([]);
-    return Promise.all([
-      q(SB.from('profiles').select('id, display_name, username, avatar_version, friend_code, swing_points, division, trofeeen')),
-      q(SB.from('friendships').select('requester, addressee, status, created_at').or('requester.eq.' + me.id + ',addressee.eq.' + me.id)),
-      gids.length ? q(SB.from('groups').select(CLOUD.geenSchild ? 'id, name, code, created_by' : 'id, name, code, created_by, schild').in('id', gids)).then(null, function (e) { if (!/schild/.test(String(e && e.message))) throw e; CLOUD.geenSchild = true; return q(SB.from('groups').select('id, name, code, created_by').in('id', gids)); }) : leeg,
-      gids.length ? q(SB.from('group_members').select('group_id, user_id').in('group_id', gids)) : leeg,
-      q(SB.from('challenges').select('*').or('challenger.eq.' + me.id + ',opponent.eq.' + me.id).order('created_at', { ascending: false }).limit(30))
-    ].map(function (p) { return p.then(function (r) { n++; lbDeel(CLOUD.lb, .65 + .06 * n, .68 + .06 * n); return r; }); }));
+  var clubs = q(SB.from('group_members').select('group_id').eq('user_id', me.id)).then(function (mijn) {
+    var gids = (mijn || []).map(function (g) { return g.group_id; });
+    return !gids.length ? [[], []] : Promise.all([
+      q(SB.from('groups').select(CLOUD.geenSchild ? 'id, name, code, created_by' : 'id, name, code, created_by, schild').in('id', gids)).then(null, function (e) { if (!/schild/.test(String(e && e.message))) throw e; CLOUD.geenSchild = true; return q(SB.from('groups').select('id, name, code, created_by').in('id', gids)); }),
+      q(SB.from('group_members').select('group_id, user_id').in('group_id', gids))
+    ]);
+  }).then(stap);
+  return Promise.all([vrienden, clubs, duels,
+    vrienden.then(function (l) { return haal([me.id].concat((l || []).map(function (f) { return f.requester === me.id ? f.addressee : f.requester; }))); }),
+    clubs.then(function (c) { return haal((c[1] || []).map(function (m) { return m.user_id; })); }),
+    duels.then(function (l) { return haal((l || []).map(function (c) { return c.challenger === me.id ? c.opponent : c.challenger; })); })
+  ]).then(function (r) { return [prof, r[0], r[1][0], r[1][1], r[2]];
   }).then(function (r) {
     if (ME !== me) return;
     CLOUD.profiles = {}; (r[0] || []).forEach(function (p) { CLOUD.profiles[p.id] = p; });
@@ -7526,7 +7541,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 /* ---------- beheer: alle accounts inzien en aanpassen (alleen voor is_admin) ----------
    versie 154: een rustige lijst, en per speler een eigen pagina. Je past eerst aan, pas bij Bewaar gaat het naar het account. */
 var ADMIN_ROWS = [], ADMIN_VELDEN = 'id, username, display_name, first_name, last_name, coins, swing_points, unlocked_items, is_admin, avatar_version, trofeeen';
-var AD = { sort: 'naam', id: null, w: null, was: '', top: 0, spullen: false, trof: false, tl: null, tOpen: '', tFout: false, tNr: 0, bezig: false, mail: {}, winkel: null };
+var AD = { sort: 'naam', id: null, w: null, was: '', top: 0, toon: 100, spullen: false, trof: false, tl: null, tOpen: '', tFout: false, tNr: 0, bezig: false, mail: {}, winkel: null };
 var AD_IC = {
   pijl: '<path d="m9 5 7 7-7 7"/>', munt: '<circle cx="9" cy="9.500" r="5.500"/><path d="M16.600 8.900a5.500 5.500 0 1 1-7.200 7.600M8.300 8l1.200-.8v4.600"/>', tas: '<path d="M5 8h14l1 12.500H4z"/><path d="M8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="m4 7.500 8 6 8-6"/>', weg: '<path d="M4 7h16M9.500 7V4.500h5V7M6.500 7l.9 13h9.200l.9-13M10 11v5.500M14 11v5.500"/>', plus: '<path d="M12 6v12M6 12h12"/>', kruis: '<path d="M7 7l10 10M17 7 7 17"/>'
@@ -7549,9 +7564,14 @@ function adWinkel() {
   return (AD.winkel = uit);
 }
 function openAdmin() {
-  AD.id = AD.w = null; AD.top = 0; $('adSearch').value = ''; ADMIN_ROWS = [];
+  AD.id = AD.w = null; AD.top = 0; AD.toon = 100; $('adSearch').value = ''; ADMIN_ROWS = [];
   $('adminSheet').hidden = false; renderAdmin(); $('adCount').textContent = ''; $('adList').innerHTML = '<div class="ad-leeg">' + lbHTML('ad', 'Spelers laden') + '</div>'; var L = lbStart('ad');
-  q(SB.from('profiles').select(ADMIN_VELDEN).order('username')).then(function (rows) { ADMIN_ROWS = rows || []; lbKlaar(L, renderAdmin); }, function (e) { lbKlaar(L); $('adList').innerHTML = '<p class="ad-leeg">' + esc(cloudErr(e)) + '</p>'; });
+  adAlles([]).then(function (rows) { ADMIN_ROWS = rows; lbKlaar(L, renderAdmin); }, function (e) { lbKlaar(L); $('adList').innerHTML = '<p class="ad-leeg">' + esc(cloudErr(e)) + '</p>'; });
+}
+/* versie 242: de database geeft hooguit 1000 rijen per vraag, dus haalt Beheer de spelers per 1000 op */
+var AD_ABC = new Intl.Collator('nl');   /* veel sneller dan localeCompare bij duizenden namen */
+function adAlles(al) {
+  return q(SB.from('profiles').select(ADMIN_VELDEN).order('username').order('id').range(al.length, al.length + 999)).then(function (l) { al = al.concat(l || []); return (l || []).length < 1000 ? al : adAlles(al); });
 }
 function renderAdmin() {
   var r = AD.id && adRij(AD.id);
@@ -7561,13 +7581,13 @@ function renderAdmin() {
   $('adBar').hidden = true;
   var f = $('adSearch').value.trim().toLowerCase(), S = AD.sort;
   var rows = ADMIN_ROWS.filter(function (x) { return !f || adNaam(x).toLowerCase().indexOf(f) >= 0; });
-  rows.sort(function (a, b) { return (S === 'punten' ? (b.coins || 0) - (a.coins || 0) : S === 'sp' ? (b.swing_points || 0) - (a.swing_points || 0) : 0) || adNaam(a).localeCompare(adNaam(b), 'nl'); });
+  rows.sort(function (a, b) { return (S === 'punten' ? (b.coins || 0) - (a.coins || 0) : S === 'sp' ? (b.swing_points || 0) - (a.swing_points || 0) : 0) || AD_ABC.compare(adNaam(a), adNaam(b)); });
   $('adCount').textContent = f ? rows.length + ' van ' + ADMIN_ROWS.length + ' spelers' : ADMIN_ROWS.length + (ADMIN_ROWS.length === 1 ? ' speler' : ' spelers');
   Array.prototype.forEach.call(document.querySelectorAll('#adSort button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-sort') === S)); });
-  $('adList').innerHTML = rows.length ? '<div class="ad-kaart ad-lijst">' + rows.map(function (x) {
+  $('adList').innerHTML = rows.length ? '<div class="ad-kaart ad-lijst">' + rows.slice(0, AD.toon).map(function (x) {
     return '<button type="button" class="ad-rij" data-ad="open" data-id="' + x.id + '">' + avatarHTML(x) + '<span class="ad-wie"><b>' + esc(adNaam(x)) + '</b><small class="ad-div">' + adDiv(x.swing_points || 0) + (ME && x.id === ME.id ? '<em>jij</em>' : x.is_admin ? '<em>beheerder</em>' : '') + '</small></span>' +
       '<span class="ad-tal"><b>' + fmtPts((S === 'sp' ? x.swing_points : x.coins) || 0) + '</b><small>' + (S === 'sp' ? 'SP' : 'punten') + '</small></span>' + adIc('pijl') + '</button>';
-  }).join('') + '</div>' : '<p class="ad-leeg">Geen spelers gevonden.</p>';
+  }).join('') + '</div>' + (rows.length > AD.toon ? '<button type="button" class="gp-meer ad-meer" data-ad="meer">Toon meer spelers</button>' : '') : '<p class="ad-leeg">Geen spelers gevonden.</p>';
 }
 /* ---------- de pagina van een speler ---------- */
 function adOpen(id) {
@@ -7704,10 +7724,10 @@ function adVerwijder() {
 }
 function bindBeheer() {
   $('btnAdmin').addEventListener('click', openAdmin);
-  $('adSearch').addEventListener('input', renderAdmin);
+  $('adSearch').addEventListener('input', function () { AD.toon = 100; renderAdmin(); });
   $('adX').addEventListener('click', adSluit);
   $('adTerug').addEventListener('click', function () { adWeg(adLijst); });
-  $('adSort').addEventListener('click', function (e) { var b = e.target.closest('[data-sort]'); if (b) { AD.sort = b.getAttribute('data-sort'); renderAdmin(); } });
+  $('adSort').addEventListener('click', function (e) { var b = e.target.closest('[data-sort]'); if (b) { AD.sort = b.getAttribute('data-sort'); AD.toon = 100; renderAdmin(); } });
   $('adList').addEventListener('input', function (e) {
     if (e.target.id === 'adGeef') { adSpullen(); return; }
     var k = e.target.getAttribute('data-w'); if (!k) return;
@@ -7717,6 +7737,7 @@ function bindBeheer() {
   $('adminSheet').addEventListener('click', function (e) {
     var b = e.target.closest('[data-ad]'); if (!b || b.disabled || AD.bezig) return;
     var a = b.getAttribute('data-ad'), n = +b.getAttribute('data-n'), k = b.getAttribute('data-k'), w = AD.w;
+    if (a === 'meer') { AD.toon += 200; renderAdmin(); return; }   /* versie 242: een lange lijst komt in stukken */
     var zet = function (veld, v) { w[veld] = Math.min(1e12, v); $('adList').querySelector('[data-w="' + veld + '"]').value = fmt(w[veld]); adBij(); };
     if (a === 'open') adOpen(b.getAttribute('data-id'));
     else if (a === 'plus') zet('coins', w.coins + n);
@@ -8975,7 +8996,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 241, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 242, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

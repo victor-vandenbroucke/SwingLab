@@ -799,6 +799,7 @@ function resolveShot(b, perfect, speed, timingPts) {
 function showShot(t, pl) {   /* pl = enkel voor deze speler: heeft hij een eigen scherm, dan staat het daar (versie 255) */
   if (pl && pl.scherm) { if (pl.scherm.aan) meeNaar([pl.scherm], { t: 'e', f: 'shot', a: [t] }); return; }
   if (!pl) mee('shot', t);
+  if (WATCHERS.length && MS) uitZeg({ type: 'zeg', k: 'shot', t: t });
   var el = $('hudShot'); el.textContent = t; el.className = 'shot show'; clearTimeout(showShot._t); showShot._t = setTimeout(function () { el.className = 'shot'; }, 1600); }
 
 function finalizeMiss(b, now) {
@@ -914,6 +915,7 @@ function updateHud() {
 }
 function showVerdict(text, cls) {
   mee('oordeel', text, cls);
+  if (WATCHERS.length) uitZeg({ type: 'zeg', k: 'oordeel', t: text, c: cls });
   var el = $('verdict');
   el.className = 'verdict'; void el.offsetWidth;
   el.textContent = text; el.className = 'verdict show ' + cls;
@@ -1490,13 +1492,43 @@ function portraitTick() {
 /* ---------- online: wie meekijkt krijgt het beeld van dit scherm ---------- */
 var WATCHERS = [];
 /* versie 178: de kijker weet of er iemand speelt ('live' of 'pauze'), anders staart hij naar een stilstaand beeld */
-function kijkersStand(t) { WATCHERS.forEach(function (w) { try { if (w.c.open) w.c.send({ type: t }); } catch (e) {} }); }
+function kijkersStand(t) { uitZeg({ type: t }); }
+/* versie 257: het beeld is enkel het veld, de stand staat in gewone tekst erboven. Daarom krijgt een kijker ook de stand (uitStand, enkel als er iets verandert), elke slag (uitSlag) en elk oordeel, en tekent play.html (startWatch) daar een uitzending van. MS.kt = de cijfers van deze wedstrijd */
+var UITZ = { s: '', iv: 0 }, SLAGNAAM = { fh: 'Forehand', bh: 'Backhand', over: 'Smash', vfh: 'Volley', vbh: 'Volley', gfh: 'Via het glas', gbh: 'Via het glas', lfh: 'Lob', lbh: 'Lob', kfh: 'Korte bal', kbh: 'Korte bal', jfh: 'Bajada', jbh: 'Bajada', hfh: 'Halfvolley', hbh: 'Halfvolley', ufh: 'Forehand', ubh: 'Backhand', dfh: 'Dink', dbh: 'Dink', wfh: 'Dink', wbh: 'Dink', efh: 'Erne', ebh: 'Erne', sbh: 'Slice', pbh2: 'Backhand', band: 'Bandeja', vib: 'Víbora', uit3: 'Smash het veld uit', eig: 'Via het eigen glas', ste: 'Opslag', spa: 'Opslag', spi: 'Opslag' };
+function uitZeg(m) { WATCHERS.forEach(function (w) { try { if (w.c.open) w.c.send(m); } catch (e) {} }); }
+function kijkCijfers() { return MS.kt || (MS.kt = { p: [0, 0], v: [0, 0], op: [0, 0], rij: [0, 0], r: 0, l: 0, n: 0, h: [] }); }
+function uitSlag(w, baan, kind) {
+  if (!w || !MS || MS.volg) return; var K = kijkCijfers(), p = baan.pts, v = 0;
+  if (p && p.length > 1) v = Math.round(Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]) / baan.dt * 3.6);
+  K.r = kind === 'serve' ? 1 : K.r + 1; K.l = Math.max(K.l, K.r); K.v[w.team] = Math.max(K.v[w.team], v);
+  if (WATCHERS.length) uitZeg({ type: 'slag', n: K.r, w: w.name, t: w.team, s: kind === 'serve' ? 'Opslag' : SLAGNAAM[w.slag] || SLAGNAAM[w.sk] || 'Slag', v: v });
+}
+function uitPunt(t, waarom) {
+  var K = kijkCijfers(), nul = !MS.pts[0] && !MS.pts[1], l = MS.sets[MS.sets.length - 1], g = S.sport === 'pickleball' ? null : MS.games, s;
+  s = MS.winner != null ? scoreLine(0) : !nul ? pointText(0) + '-' + pointText(1) : g && (g[0] || g[1]) ? g[0] + '-' + g[1] : l ? l[0] + '-' + l[1] : pointText(0) + '-' + pointText(1);
+  K.p[t]++; K.op[t]++; K.op[1 - t] = 0; K.rij[t] = Math.max(K.rij[t], K.op[t]); K.n++; K.h.unshift([t, waarom, noteTxt, s]); K.h.length = Math.min(K.h.length, 8);
+}
+function uitStand() {
+  var v = VENUES[S.sport] || [], e = START.eerste && START.eerste[S.sport], E = S.phase === 'connected' && v[e] || env() || v[0] || {}, o = { type: 'stand', fase: S.phase, sport: S.sport, veld: Math.max(0, v.indexOf(E)), waar: (E.venue || '') + (E.city ? ', ' + E.city : ''), kijkers: WATCHERS.length, soort: MS ? (MS.ranked ? 'ranked' : 'match') : S.mode };
+  if (S.phase === 'connected' || !MS && !R) { o.fase = 'connected'; o.wie = players.map(function (q) { return q.name; }); o.les = isMatchMode() ? '' : curDrill().name; return o; }
+  if (MS) {
+    var K = MS.volg ? null : kijkCijfers(), pk = S.sport === 'pickleball', uit = MS.winner != null; if (!uit && !MS.volg) serverNow();
+    Object.assign(o, { nr: MS.nr, ploeg: MS.teams.map(function (T, t) { return { n: teamName(t), w: T.map(function (w) { return w.name; }), op: !uit && MS.server === t ? 1 : 0 }; }), sets: MS.sets.map(function (s) { return [s[0], s[1]]; }), g: pk ? MS.setsWon : MS.games, p: [pointText(0), pointText(1)], wint: uit ? MS.winner : -1,
+      extra: uit ? '' : pk ? 'Stand ' + pkCall() : MS.tb ? (MS.superTB ? 'Super tie-break tot 10' : 'Tie-break') : '', rust: MS.state === 'wait' ? 1 : 0, k: K ? { p: K.p, v: K.v, rij: K.rij, l: K.l, n: K.n, h: K.h } : null });
+  } else Object.assign(o, { wie: [S.player || 'Speler'], les: curDrill().name, punten: R.score, bal: R.balls, van: BALLS, reeks: R.streak, k: { perfect: R.perfect, goed: R.good, mis: R.miss + R.outs, top: Math.round(R.best) } });
+  return o;
+}
+function uitTik() {
+  if (!WATCHERS.length) { clearInterval(UITZ.iv); UITZ.iv = 0; UITZ.s = ''; return; }
+  try { var o = uitStand(), s = JSON.stringify(o); if (s !== UITZ.s) { UITZ.s = s; uitZeg(o); } } catch (e) { if (window.console) console.error('SwingLab kijkers:', e); }
+}
 function addWatcher(c) {
   if (WATCHERS.length >= 3) { try { c.send({ type: 'vol' }); } catch (e) {} setTimeout(function () { try { c.close(); } catch (e) {} }, 600); return; }
   try {
     var cv = document.getElementById('cv'), st = cv.captureStream ? cv.captureStream(30) : null; if (!st || !c.open) return;
     var call = START.peer.call(c.peer, st); WATCHERS.push({ c: c, call: call });
     if (!players.length) c.send({ type: 'pauze' });
+    UITZ.s = ''; uitTik(); if (!UITZ.iv) UITZ.iv = setInterval(uitTik, 200);
     c.on('close', function () { WATCHERS = WATCHERS.filter(function (w) { return w.c !== c; }); try { call.close(); } catch (e) {} });
     showShot('Iemand kijkt online mee (' + WATCHERS.length + ')');
   } catch (e) {}
@@ -1930,7 +1962,7 @@ function raakNaStuit(sim, recv) {
    Uit die baan kiest de speler het beste raakpunt voor de tweede stuit. */
 function launchShot(hitter, baan, recv, now, kind) {
   var C = court(), wps, cx, cy, cz, glass, tc, land = baan.land;
-  kind = kind || 'drive';
+  kind = kind || 'drive'; uitSlag(hitter, baan, kind);
   /* versie 119: baan is de echte vlucht van de bal (vlucht/schiet), van de slag tot na de laatste stuit. De ontvanger zoekt waar hij hem kan raken en loopt ernaartoe. */
   var twoBounce = S.sport === 'pickleball' && (MS.shotNo || 0) < 2;   // pickleball: de return en de derde bal moeten eerst stuiten
   var aanNet = !twoBounce && recv.zone === 'net' && kind !== 'serve' && (kind !== 'drop' || (S.sport === 'pickleball' && Math.random() < 0.3)), X = kind === 'serve' ? null : bijzonder(baan, recv, kind, twoBounce);
@@ -2559,7 +2591,7 @@ function pointTo(t, reason) {
   showVerdict(scoort ? 'Punt voor ' + teamName(t) : (MS.pk.team === t ? 'Opslag voor ' + teamName(t) : 'Tweede opslagbeurt'), MS.teams[t].some(function (w) { return w.kind === 'human'; }) ? 'perfect' : 'bad');
   puntFeest(t, MS.teams[t].some(function (w) { return w.kind === 'human'; }) ? (MS.ranked ? 1.3 : 1) : 0);
   if (won) MS.winner = t;
-  updateMatchHud();
+  updateMatchHud(); uitPunt(t, reason);
   MS.state = 'wait'; MS.after = 'serve'; MS.nextAt = performance.now() + 3000; MS.pauseFrom = performance.now();   // 3 s om de stand te bekijken
   if (won) { MS.after = 'end'; MS.nextAt += 600; MS.pauseFrom = 0; }
   else { MS.opg = false; later(function () { if (MS.state === 'wait' && MS.after === 'serve' && !MS.opg) opstelling(); }, 500); }   /* even uitlopen, dan naar de plek voor het volgende punt */

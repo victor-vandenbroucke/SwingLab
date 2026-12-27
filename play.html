@@ -81,14 +81,7 @@ body.solo{background:linear-gradient(#e6ecf4,#a9b9ce)}
 .ptimer i{width:4vh;height:4vh;border-radius:50%;background:conic-gradient(var(--lime) calc(var(--p,0)*360deg), rgba(255,255,255,.15) 0);-webkit-mask:radial-gradient(circle, transparent 52%, #000 54%);mask:radial-gradient(circle, transparent 52%, #000 54%)}
 .ptimer b{font-family:var(--num);font-weight:800;font-size:2.6vh;min-width:2vh;text-align:center}
 .pairtip{margin-top:2.4vh;font-size:1.7vh;line-height:1.5;color:rgba(255,255,255,.72);max-width:56vh}
-#watch{position:fixed;inset:0;z-index:99;background:#000;display:none;align-items:center;justify-content:center}
-#watch video{width:100%;height:100%;object-fit:contain}
-#watch p{position:absolute;left:24px;right:24px;bottom:calc(20px + env(safe-area-inset-bottom,0px));margin:0;text-align:center;color:rgba(255,255,255,.8);font:600 15px/1.4 system-ui,sans-serif;transition:opacity .4s}
-#watch.stil video{visibility:hidden}
-#watch.stil p{bottom:auto;top:50%;transform:translateY(-50%);font-size:18px;color:#fff;white-space:pre-line}
-#watchX{position:absolute;z-index:2;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));width:44px;height:44px;padding:0;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(40,44,54,.72);cursor:pointer}
-#watchX svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
-body.watching #watch{display:flex}
+#watch{display:none}
 .mcall{margin-top:.4vh;text-align:center;font-size:1.4vh;font-weight:700;color:var(--lime)}
 .mrow .srv{width:1.4vh;height:1.4vh;border-radius:50%;background:var(--lime);visibility:hidden}
 .mrow.serving .srv{visibility:visible}
@@ -214,7 +207,7 @@ body.match .hud-top{display:none!important}
 #pair .codebox{position:relative}
 #pairStatus{position:relative}
 #pairBalk{height:0;overflow:visible;width:min(100%,calc(40*var(--u)));margin:0 auto;font-size:max(12px,calc(2.2*var(--u)));color:var(--pk-zacht)}
-#watchBalk{position:absolute;left:50%;top:calc(50% + 26px);width:min(280px,76vw);transform:translateX(-50%);color:#fff;font:600 14px/1.3 system-ui,sans-serif}
+#watchBalk{color:#fff;font:600 14px/1.3 system-ui,sans-serif}
 #soloLaad{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:rgba(20,28,40,.8);font:600 14px/1.3 var(--ui);pointer-events:none;transition:opacity .2s}
 #soloLaad.weg{opacity:0}
 #soloLaad .lb{width:min(230px,70vw)}
@@ -379,6 +372,145 @@ body.match .hud-top{display:none!important}
 .ld-start:disabled{cursor:default}
 #verZeg{position:fixed;left:50%;bottom:5vh;transform:translateX(-50%);z-index:40;max-width:min(90vw,90vh);padding:1.6vh 2.8vh;border-radius:2.4vh;background:rgba(11,15,24,.9);color:#fff;font:600 max(14px,2.3vh)/1.35 var(--ui);text-align:center;text-wrap:balance;pointer-events:none}
 #verZeg[hidden]{display:none}
+/* ---------- VERSIE 257: meekijken als een uitzending ----------
+   Twee indelingen: rechtop (gsm) staat het beeld bovenaan en alles eronder, liggend en op een laptop vult het beeld het scherm en staat de stand erop.
+   Basiskleur bovenaan = de kleur van de pagina zelf (html.kijkt), zodat er nooit een rand onder de statusbalk komt. */
+html.kijkt,html.kijkt body{background:#0a0e17}
+body.watching #watch{display:block}
+#watch{position:fixed;inset:0;z-index:99;background:#0a0e17;color:#fff;font-family:var(--ui);--k:clamp(13px,2.15vh,27px);font-size:var(--k);line-height:1.3;-webkit-user-select:none;user-select:none;overflow:hidden}
+.wk-bg{position:absolute;inset:0;background:#0a0e17 center/cover no-repeat;transition:opacity .6s}
+.wk-bg::after{content:"";position:absolute;inset:0 0 -2px;background:rgba(10,14,23,.7)}
+#watch.leeg .wk-bg{opacity:0}
+.wk-beeld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.wk-beeld video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .4s}
+#watch.stil .wk-beeld video{opacity:0}
+#watch.straks .wk-beeld video{opacity:0}
+#watch.stil #wkVol{display:none}
+.wk-msg{position:relative;z-index:3;width:min(320px,78vw);text-align:center;pointer-events:none}
+.wk-msg p{margin:0;font-size:18px;font-weight:600;line-height:1.4;white-space:pre-line;transition:opacity .4s}
+#watch:not(.stil) .wk-msg p:not(:empty){padding:10px 18px;border-radius:99px;background:rgba(10,14,23,.72)}
+.wk-msg .lb{margin-top:14px}
+.wk-top{position:absolute;z-index:6;top:calc(1.3em + env(safe-area-inset-top,0px));right:calc(1.3em + env(safe-area-inset-right,0px));display:flex;align-items:center;gap:10px}
+.wk-kn{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(16,20,30,.66);cursor:pointer}
+.wk-kn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.wk-live{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:99px;background:rgba(16,20,30,.66);font-size:15px;font-weight:700}
+.wk-live>i{width:9px;height:9px;border-radius:50%;background:#34d15c;animation:wkpink 1.6s ease-in-out infinite}
+@keyframes wkpink{50%{opacity:.3}}
+.wk-live span{display:flex;align-items:center;gap:5px;margin-left:4px;color:rgba(255,255,255,.75);font-weight:600}
+.wk-live svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}
+.wk-live em{font-style:normal}
+
+/* de stand */
+.wk-bord{position:absolute;z-index:4;left:calc(1.3em + env(safe-area-inset-left,0px));top:calc(1.3em + env(safe-area-inset-top,0px));min-width:17em;max-width:min(30em,46vw);border-radius:.95em;overflow:hidden;background:rgba(14,18,28,.86);box-shadow:0 .5em 1.8em rgba(0,0,0,.35)}
+.wk-kop{display:flex;align-items:baseline;gap:.7em;padding:.6em 1em .5em;font-size:.86em;border-bottom:1px solid rgba(255,255,255,.1)}
+.wk-kop b{flex:none;font-weight:800}
+.wk-kop span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgba(255,255,255,.66)}
+.wk-rij{display:flex;align-items:stretch;min-height:2.45em;position:relative}
+.wk-rij+.wk-rij{border-top:1px solid rgba(255,255,255,.1)}
+.wk-bal{flex:none;align-self:center;width:.6em;height:.6em;margin:0 .55em 0 .85em;border-radius:50%;background:var(--lime);visibility:hidden}
+.wk-rij.op .wk-bal,.wk-rij.wint .wk-bal{visibility:visible}
+.wk-nm{flex:1;min-width:0;align-self:center;padding:.3em .8em .3em 0;font-weight:700}
+.wk-nm span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wk-elk{display:none!important}
+.wk-rij.af .wk-nm{color:rgba(255,255,255,.6)}
+.wk-set{display:flex;align-self:center;padding-right:.35em}
+.wk-set b,.wk-gm,.wk-pt{font-family:var(--num);font-variation-settings:"wdth" 118;font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
+.wk-set b{width:1.55em;color:rgba(255,255,255,.5)}
+.wk-set b.w{color:#fff}
+.wk-gm{width:2em;align-self:center;font-size:1.12em}
+.wk-pt{min-width:3.1em;padding:0 .5em;display:flex;align-items:center;justify-content:center;font-size:1.12em;background:var(--lime);color:var(--lime-ink)}
+.wk-ex{padding:.4em 1em .5em;border-top:1px solid rgba(255,255,255,.1);font-size:.86em;font-weight:700;text-align:center;color:rgba(255,255,255,.85)}
+.wk-les{display:flex;align-items:stretch;min-height:3.2em}
+.wk-les .wk-nm{padding-left:1em}
+.wk-les small{display:block;margin-top:.1em;font-size:.84em;font-weight:500;color:rgba(255,255,255,.66)}
+.wk-bal20{display:flex;align-items:center;gap:.8em;padding:.6em 1em .7em;font-size:.86em}
+.wk-bal20 span{flex:1;height:.45em;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.18)}
+.wk-bal20 i{display:block;height:100%;border-radius:99px;background:var(--lime)}
+.wk-bal20 b{flex:none;font-weight:600;color:rgba(255,255,255,.8)}
+
+/* op het beeld: de slag van nu, een punt, en voor en na het spel de grote tekst */
+.wk-slag{position:absolute;z-index:2;left:calc(1.3em + env(safe-area-inset-left,0px));bottom:calc(1.3em + env(safe-area-inset-bottom,0px));display:flex;align-items:baseline;gap:.6em;max-width:80%;padding:.5em 1em;border-radius:99px;background:rgba(14,18,28,.82);white-space:nowrap}
+.wk-slag b{font-weight:800}
+.wk-slag span{min-width:0;overflow:hidden;text-overflow:ellipsis;color:rgba(255,255,255,.72)}
+.wk-slag em{font-family:var(--num);font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
+.wk-zeg{position:absolute;z-index:3;left:50%;bottom:calc(9% + env(safe-area-inset-bottom,0px));width:max-content;max-width:min(86%,34em);transform:translate(-50%,1em);padding:.7em 1.4em .8em;border-radius:1em;text-align:center;background:rgba(14,18,28,.88);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.wk-zeg.hoog{bottom:auto;top:calc(8% + env(safe-area-inset-top,0px))}   /* bij een training staat onderaan in het beeld al wat de speler moet doen */
+.wk-zeg.aan{opacity:1;transform:translate(-50%,0)}
+.wk-zeg b{display:block;font-family:var(--num);font-variation-settings:"wdth" 116;font-weight:800;font-size:1.45em;line-height:1.15}
+.wk-zeg span{display:block;margin-top:.25em;color:rgba(255,255,255,.76)}
+.wk-groot{position:absolute;z-index:3;left:50%;top:50%;width:min(88%,40em);transform:translate(-50%,-50%);text-align:center;text-shadow:0 1px 14px rgba(0,0,0,.55)}
+.wk-groot small{display:block;font-size:1.15em;font-weight:700;color:rgba(255,255,255,.85)}
+.wk-groot b{display:block;margin:.12em 0 .16em;font-family:var(--num);font-variation-settings:"wdth" 118;font-weight:800;font-size:3em;line-height:1.05;text-wrap:balance}
+.wk-groot b.veel{font-size:2.1em}
+.wk-groot span{display:block;font-size:1.15em;font-weight:600;color:rgba(255,255,255,.9);text-wrap:balance;white-space:pre-wrap}
+#watch.dof .wk-beeld::after{content:"";position:absolute;inset:0;z-index:1;background:rgba(10,14,23,.5)}
+#watch.straks .wk-bg::after{background:rgba(10,14,23,.45)}
+
+/* cijfers en laatste punten: liggend enkel tussen twee punten, rechts onderaan */
+.wk-info{position:absolute;z-index:4;right:calc(1.3em + env(safe-area-inset-right,0px));bottom:calc(1.3em + env(safe-area-inset-bottom,0px));width:19em;border-radius:.95em;padding:.9em 1em;background:rgba(14,18,28,.86);opacity:0;transform:translateX(1.2em);transition:opacity .3s,transform .3s;pointer-events:none}
+#watch.rust:not(.stil) .wk-info{opacity:1;transform:none}
+.wk-info .wk-tegels,.wk-info .wk-lijst{display:none}
+.wk-info .wk-tegels.vier{display:grid}
+.wk-tegels{grid-template-columns:1fr 1fr;gap:.7em}
+.wk-tegel{min-width:0}
+.wk-tegel small{display:block;font-size:.86em;color:rgba(255,255,255,.66)}
+.wk-tegel b{display:block;font-family:var(--num);font-variation-settings:"wdth" 116;font-weight:800;font-size:1.7em;line-height:1.15;font-variant-numeric:tabular-nums}
+.wk-tegel b em{font-family:var(--ui);font-style:normal;font-size:.5em;font-weight:600;color:rgba(255,255,255,.7)}
+.wk-tegel span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86em;color:rgba(255,255,255,.76)}
+.wk-wie{display:flex;justify-content:space-between;gap:1em;margin-bottom:.6em;font-size:.86em;font-weight:700}
+.wk-wie span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wk-wie span+span{text-align:right}
+.wk-meter{display:grid;grid-template-columns:3em 1fr 3em;align-items:baseline;margin-top:.55em}
+.wk-meter b{font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-variant-numeric:tabular-nums}
+.wk-meter b:nth-of-type(2){text-align:right}
+.wk-meter small{text-align:center;font-size:.86em;color:rgba(255,255,255,.76)}
+.wk-meter small i{font-style:normal;color:rgba(255,255,255,.55)}
+.wk-meter div{grid-column:1/4;display:flex;gap:3px;height:.4em;margin-top:.3em}
+.wk-meter div i{border-radius:99px;background:rgba(255,255,255,.72);min-width:4px}
+.wk-meter div i:first-child{background:var(--lime);transition:width .5s}
+.wk-meter div i:last-child{flex:1}
+.wk-meter.nul div i{background:rgba(255,255,255,.18)}
+.wk-reeks{margin-top:.7em;font-weight:700}
+.wk-lijst h2{margin:0 0 .3em;font-size:1em;font-weight:800}
+.wk-p{display:flex;align-items:center;gap:.8em;padding:.6em 0}
+.wk-p+.wk-p{border-top:1px solid rgba(255,255,255,.1)}
+.wk-p>i{flex:none;width:.5em;height:.5em;border-radius:50%;background:var(--lime)}
+.wk-p.b>i{background:rgba(255,255,255,.72)}
+.wk-p div{flex:1;min-width:0}
+.wk-p div b{display:block;font-weight:700}
+.wk-p small{display:block;font-size:.88em;line-height:1.35;color:rgba(255,255,255,.7)}
+.wk-p>b{flex:none}
+
+/* rechtop: beeld bovenaan, alles eronder en scrollen als het niet past */
+@media (max-aspect-ratio:11/10){
+  #watch{--k:clamp(14px,4vw,21px);--boven:env(safe-area-inset-top,0px)}
+  html.glas #watch{--boven:calc(env(safe-area-inset-top,0px) + 26px)}
+  body.watching #watch:not(.leeg){display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(var(--boven) + 64px) 0 calc(1.4em + env(safe-area-inset-bottom,0px))}
+  .wk-bg{position:fixed;bottom:auto;height:75vh}
+  .wk-bg::after{background:linear-gradient(180deg,#0a0e17 0,#0a0e17 env(safe-area-inset-top,0px),rgba(10,14,23,.62) 170px,rgba(10,14,23,.74) 55%,#0a0e17)}
+  #watch.straks .wk-bg::after{background:linear-gradient(180deg,#0a0e17 0,#0a0e17 env(safe-area-inset-top,0px),rgba(10,14,23,.5) 170px,rgba(10,14,23,.62) 55%,#0a0e17)}
+  .wk-top{top:calc(var(--boven) + 10px);left:16px;right:16px}
+  .wk-live{margin-right:auto}
+  #watch.leeg .wk-top,.wk-live[hidden]~.wk-kn:first-of-type{margin-left:auto}
+  #watch.leeg .wk-top{justify-content:flex-end}
+  #watch:not(.leeg):not(.straks) .wk-beeld{position:relative;inset:auto;flex:none;width:100%;aspect-ratio:16/9;background:rgba(10,14,23,.55)}
+  .wk-bord,.wk-info{position:relative;inset:auto;flex:none;left:auto;right:auto;top:auto;bottom:auto;width:auto;max-width:none;margin:14px 16px 0}
+  .wk-bord{font-size:1.12em;background:rgba(22,27,39,.92);box-shadow:none}
+  .wk-rij{min-height:3.3em}
+  .wk-een{display:none!important}
+  .wk-elk{display:block!important}
+  .wk-info{padding:0;background:none;opacity:1;transform:none;pointer-events:auto;display:grid;gap:14px}
+  .wk-info .wk-tegels{display:grid;gap:14px}
+  .wk-info .wk-lijst{display:block}
+  .wk-tegel,.wk-cijfers,.wk-lijst,.wk-reeks{padding:.9em 1em;border-radius:1em;background:rgba(22,27,39,.92)}
+  .wk-reeks{margin:0}
+  .wk-slag{left:.8em;bottom:.8em;font-size:.88em}
+  .wk-zeg{bottom:5%;font-size:.86em;max-width:94%}
+  .wk-zeg.hoog{bottom:auto;top:6%}
+  .wk-groot{font-size:.8em}
+  #watch.straks .wk-groot{font-size:1em}
+}
+@media (prefers-reduced-motion:reduce){.wk-live>i{animation:none}.wk-zeg,.wk-info,.wk-bg,.wk-meter div i:first-child{transition:none}}
 </style>
 <script>/* versie 238: een oudere Safari kent de gemengde kleuren niet, oud.js rekent ze om */
 if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blue)')))document.write('<script src="oud.js"><\/script>')</script>
@@ -387,7 +519,12 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
 <canvas id="cv" aria-hidden="true"></canvas>
 
 <div id="soloLaad" hidden><p>Speler laden</p><div class="lb" id="soloBalk" role="progressbar" aria-label="Speler laden" aria-valuemin="0" aria-valuemax="100"><span><i></i></span><b>0%</b></div></div>
-<div id="watch"><video id="watchVideo" autoplay playsinline muted></video><p id="watchMsg" role="status">Verbinden</p><div class="lb" id="watchBalk" role="progressbar" aria-label="Verbinden" aria-valuemin="0" aria-valuemax="100"><span><i></i></span><b>0%</b></div><button type="button" id="watchX" aria-label="Stop met kijken"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<div id="watch" class="leeg stil"><div class="wk-bg" id="wkBg"></div>
+  <div class="wk-top"><div class="wk-live" id="wkLive" hidden><i></i><b>Live</b><span id="wkOog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><em>1</em></span></div><button type="button" class="wk-kn" id="wkVol" aria-label="Volledig scherm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button><button type="button" class="wk-kn" id="watchX" aria-label="Stop met kijken"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="wk-beeld" id="wkBeeld"><video id="watchVideo" autoplay playsinline muted></video><div class="wk-slag" id="wkSlag" hidden></div><div class="wk-zeg" id="wkZeg" role="status"></div><div class="wk-groot" id="wkGroot" hidden></div><div class="wk-msg"><p id="watchMsg" role="status">Verbinden</p><div class="lb" id="watchBalk" role="progressbar" aria-label="Verbinden" aria-valuemin="0" aria-valuemax="100"><span><i></i></span><b>0%</b></div></div></div>
+  <section class="wk-bord" id="wkBord" aria-label="Stand" hidden></section>
+  <section class="wk-info" id="wkInfo" hidden></section>
+</div>
 <section id="pair" class="layer">
   <div class="pairgrid">
     <div>
@@ -495,7 +632,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '256';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '257';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek), MEE = (zoek.match(/[?&]mee=(\d{4})/) || [])[1] || null, MTOK = (zoek.match(/[?&]tok=(\w{4,12})/) || [])[1] || '';
 function $(id) { return document.getElementById(id); }
@@ -1072,14 +1209,17 @@ $('ldLijst').addEventListener('click', function (e) { if (!B.mee) return; var li
 
 
 /* ---------- Online meekijken met het scherm van iemand anders (hiervoor is het spel niet nodig) ---------- */
+/* versie 257: een echte uitzending. Het beeld komt als video, de stand, de slagen en de punten als berichten van spel.js (uitStand, uitSlag, uitPunt). Komt er geen stand (laptop met een oudere versie), dan zie je enkel het beeld, zoals vroeger */
 function startWatch(code) {
-  document.body.classList.add('watching');
+  document.body.classList.add('watching'); document.documentElement.classList.add('kijkt');
+  try { var gv = /Version\/(\d+)/.exec(navigator.userAgent); if (navigator.standalone === true && gv && +gv[1] >= 26) document.documentElement.classList.add('glas'); } catch (e) {}
+  var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#0a0e17');
   /* versie 178: duidelijke tekst als er geen beeld (meer) is, een kruisje om terug te gaan en volledig scherm op iPhone */
-  var msg = $('watchMsg'), vid = $('watchVideo'), kader = $('watch'), klok = 0, einde = false, live = false, rust = false;
-  function zeg(t, stil, dim, stap) { clearTimeout(klok); if (!stap) WAB.weg(); else { if (!WAB.bezig()) WAB.start(stap[1]); WAB.deel(stap[0], stap[1]); } msg.textContent = t; msg.style.opacity = '1'; kader.classList.toggle('stil', !!stil); if (dim) klok = setTimeout(function () { msg.style.opacity = '0'; }, 4000); }
+  var msg = $('watchMsg'), vid = $('watchVideo'), kader = $('watch'), klok = 0, einde = false, live = false, rust = false, ST = null, SLAG = null, zegT = 0, slagT = 0, LAAT = 220;
+  function zeg(t, stil, dim, stap) { clearTimeout(klok); if (!stap) WAB.weg(); else { if (!WAB.bezig()) WAB.start(stap[1]); WAB.deel(stap[0], stap[1]); } msg.textContent = t; msg.style.opacity = '1'; kader.classList.toggle('stil', !!stil); if (stil) { $('wkZeg').className = 'wk-zeg'; $('wkSlag').hidden = true; } $('wkLive').hidden = !live || !!stil; if (dim) klok = setTimeout(function () { msg.style.opacity = '0'; }, 4000); }
   function straks(ms, t) { clearTimeout(klok); klok = setTimeout(function () { zeg(t, true); }, ms); }
-  function toonLive() { live = true; if (rust) return; zeg('Live · tik voor volledig scherm', false, true); }
-  function stop(t) { if (einde) return; einde = true; zeg(t, true); try { pw.destroy(); } catch (e) {} }
+  function toonLive() { live = true; if (rust) return; zeg('', false); teken(); }
+  function stop(t) { if (einde) return; einde = true; zeg(t, true); $('wkGroot').hidden = true; try { pw.destroy(); } catch (e) {} }
   $('watchX').addEventListener('click', function (e) { e.stopPropagation(); try { pw.destroy(); } catch (er) {} location.href = 'index.html'; });
   zeg('Verbinden', true, false, [0.1, 0.35]); straks(15000, 'Verbinden lukt niet.\nProbeer een ander wifi of mobiele data.');
   var pw = new Peer(undefined, Object.assign({ debug: 0 }, window.SWINGLAB_PEER_OPTS || {}));
@@ -1087,7 +1227,8 @@ function startWatch(code) {
     if (WAB.bezig()) WAB.deel(0.35, 0.65);
     var c = pw.connect('swinglab-' + code, { metadata: { watch: true }, reliable: true });
     c.on('open', function () { if (live) return; zeg('Beeld laden', true, false, [0.65, 1]); straks(15000, 'Nog geen beeld.\nHet begint vanzelf als het spel start.'); });
-    c.on('data', function (m) { if (!m) return; if (m.type === 'vol') stop('Er kijken al 3 mensen mee.\nProbeer het straks nog eens.'); else if (m.type === 'pauze') { rust = true; zeg('De speler is even weg.\nHet beeld komt vanzelf terug.', true); } else if (m.type === 'live') { rust = false; if (live) toonLive(); } });
+    c.on('data', function (m) { if (!m || typeof m !== 'object') return; if (m.type === 'vol') stop('Er kijken al 3 mensen mee.\nProbeer het straks nog eens.'); else if (m.type === 'pauze') { rust = true; zeg('De speler is even weg.\nHet beeld komt vanzelf terug.', true); } else if (m.type === 'live') { rust = false; if (live) toonLive(); }
+      else if (m.type === 'stand' || m.type === 'slag' || m.type === 'zeg') { if (!ST && m.type === 'stand') stand(m); else setTimeout(function () { if (!einde) (m.type === 'stand' ? stand : m.type === 'slag' ? slag : roep)(m); }, LAAT); } });   /* het beeld komt iets later binnen dan de tekst: zo verklapt de stand het punt niet */
     c.on('close', function () { stop('Het spel is gestopt.'); });
   });
   pw.on('call', function (call) {
@@ -1095,11 +1236,74 @@ function startWatch(code) {
     call.on('stream', function (st) { if (vid.srcObject === st) return; vid.srcObject = st; toonLive(); vid.play().catch(function () { zeg('Tik om te kijken'); }); });
   });
   pw.on('error', function (e) { if (e && e.type === 'peer-unavailable') stop('Er speelt nu niemand met code ' + code + '.'); else if (!live) stop('Verbinden lukt niet.\nProbeer een ander wifi of mobiele data.'); });
-  kader.addEventListener('click', function () {
-    if (vid.paused && vid.srcObject) { vid.play().then(toonLive, function () {}); return; }
-    var el = document.documentElement; if (!live || einde) return;
-    try { if (el.requestFullscreen) el.requestFullscreen().catch(function () {}); else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen(); } catch (e) {}
-  });
+  var heel = document.documentElement.requestFullscreen, kanVol = !!(heel || vid.webkitEnterFullscreen); $('wkVol').hidden = !kanVol;
+  function vol() { try { if (document.fullscreenElement) document.exitFullscreen(); else if (heel) document.documentElement.requestFullscreen().catch(function () {}); else if (live && !einde) vid.webkitEnterFullscreen(); } catch (e) {} }
+  $('wkVol').addEventListener('click', function (e) { e.stopPropagation(); vol(); });
+  $('wkBeeld').addEventListener('click', function () { if (vid.paused && vid.srcObject) { vid.play().then(toonLive, function () {}); return; } if (heel && live && !einde) vol(); });
+
+  /* ---- wat er rond het beeld staat ---- */
+  function h(t) { return String(t == null ? '' : t).slice(0, 90).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function n(v) { return typeof v === 'number' && isFinite(v) ? Math.round(v) : 0; }
+  function tw(a) { return Array.isArray(a) ? a : [0, 0]; }
+  function en(l) { l = (Array.isArray(l) ? l : []).map(h); return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' en ' + l[l.length - 1]; }
+  function zet(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; return true; } return false; }
+  function pop(el) { if (!el || !el.animate || LR_STIL) return; el.animate([{ transform: 'scale(1.32)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.2,1.5,.4,1)' }); }
+  function stand(m) {
+    if (!NAAM[m.sport]) return; var oud = ST; ST = m; m.ploeg = Array.isArray(m.ploeg) && m.ploeg.length === 2 ? m.ploeg : null; m.veld = Math.min(9, Math.max(0, n(m.veld)));
+    if (!oud || oud.sport !== m.sport || oud.veld !== m.veld) { document.body.dataset.sport = m.sport; $('wkBg').style.backgroundImage = 'url(laad/veld-' + m.sport + '-' + m.veld + '.webp)'; }
+    if (!oud || oud.nr !== m.nr || oud.fase === 'done' && m.fase !== 'done') { SLAG = null; $('wkSlag').hidden = true; }
+    kader.classList.remove('leeg'); teken(oud);
+  }
+  function teken(oud) {
+    var m = ST; if (!m) return; $('wkOog').hidden = n(m.kijkers) < 2; $('wkOog').querySelector('em').textContent = n(m.kijkers) + ' kijken';
+    kader.classList.toggle('rust', !!m.rust || m.fase === 'done'); bord(m, oud); info(m); groot(m);
+  }
+  function waar(m) { return h((LD_VELD[m.sport] || [])[m.veld] || m.waar); }
+  function kop(m) { return '<div class="wk-kop"><b>' + NAAM[m.sport] + (m.soort === 'ranked' ? ', ranking' : '') + '</b><span>' + waar(m) + '</span></div>'; }
+  function bord(m, oud) {
+    var el = $('wkBord'), t = kop(m), uit = m.wint === 0 || m.wint === 1; el.hidden = m.fase === 'connected'; if (el.hidden) { el._h = ''; return; }
+    if (m.ploeg) {
+      t += m.ploeg.map(function (P, i) {
+        var s = (Array.isArray(m.sets) ? m.sets : []).slice(-5).map(function (q) { q = tw(q); return '<b class="' + (n(q[i]) > n(q[1 - i]) ? 'w' : '') + '">' + n(q[i]) + '</b>'; }).join('');
+        return '<div class="wk-rij' + (P.op ? ' op' : '') + (uit ? m.wint === i ? ' wint' : ' af' : '') + '"><i class="wk-bal"' + (P.op ? ' role="img" aria-label="slaat op"' : '') + '></i><div class="wk-nm" title="' + h(P.n) + '"><span class="wk-een">' + h(P.n) + '</span>' + (Array.isArray(P.w) ? P.w : [P.n]).slice(0, 2).map(function (x) { return '<span class="wk-elk">' + h(x) + '</span>'; }).join('') + '</div><div class="wk-set">' + s + '</div>' + (uit ? '' : '<b class="wk-gm">' + n(tw(m.g)[i]) + '</b><b class="wk-pt">' + h(tw(m.p)[i]) + '</b>') + '</div>';
+      }).join('') + (m.extra ? '<div class="wk-ex">' + h(m.extra) + '</div>' : '');
+    } else t += '<div class="wk-les"><div class="wk-nm"><span>' + en(m.wie) + '</span><small>' + h(m.les) + '</small></div><b class="wk-pt">' + n(m.punten).toLocaleString('nl-BE') + '</b></div><div class="wk-bal20"><span><i style="width:' + Math.min(100, 100 * n(m.bal) / Math.max(1, n(m.van))) + '%"></i></span><b>bal ' + n(m.bal) + ' van ' + n(m.van) + '</b></div>';
+    if (zet(el, t) && oud && m.ploeg && oud.ploeg && m.nr === oud.nr) [0, 1].forEach(function (i) { var r = el.querySelectorAll('.wk-rij')[i]; if (!r) return; if (tw(m.p)[i] !== tw(oud.p)[i]) pop(r.querySelector('.wk-pt')); if (tw(m.g)[i] !== tw(oud.g)[i]) pop(r.querySelector('.wk-gm')); });
+  }
+  function tegel(t, w, x) { return '<div class="wk-tegel"><small>' + t + '</small><b>' + w + '</b>' + (x ? '<span>' + x + '</span>' : '') + '</div>'; }
+  function meter(t, a, e) { a = tw(a).map(n); var s = a[0] + a[1]; return '<div class="wk-meter' + (s ? '' : ' nul') + '"><b>' + a[0] + '</b><small>' + t + (e ? ' <i>' + e + '</i>' : '') + '</small><b>' + a[1] + '</b><div><i style="width:' + (s ? 100 * a[0] / s : 50) + '%"></i><i></i></div></div>'; }
+  function info(m) {
+    var el = $('wkInfo'), k = m.k; el.hidden = m.fase === 'connected' || !k; if (el.hidden) { el._h = ''; return; } var t = '';
+    if (m.ploeg) {
+      t = '<div class="wk-tegels">' + tegel('Rally', SLAG ? SLAG.n : 0, 'langste ' + n(k.l)) + tegel('Laatste slag', SLAG && SLAG.v ? SLAG.v + ' <em>km/u</em>' : '&ndash;', SLAG ? h(SLAG.s) : '') + '</div>';
+      t += '<div class="wk-cijfers"><div class="wk-wie"><span>' + h(m.ploeg[0].n) + '</span><span>' + h(m.ploeg[1].n) + '</span></div>' + meter(m.sport === 'pickleball' ? 'Gewonnen rally\'s' : 'Gewonnen punten', k.p) + meter('Snelste bal', k.v, 'km/u') + meter('Meeste op een rij', k.rij) + '</div>';
+      var l = (Array.isArray(k.h) ? k.h : []); if (l.length) t += '<div class="wk-lijst"><h2>Laatste punten</h2>' + l.map(function (q) { var p = m.ploeg[q[0] === 1 ? 1 : 0]; return '<div class="wk-p' + (q[0] === 1 ? ' b' : '') + '"><i></i><div><b>' + h(p.n) + '</b><small>' + h(q[1]) + (q[2] ? '. ' + h(q[2]) : '') + '</small></div><b class="num">' + h(q[3]) + '</b></div>'; }).join('') + '</div>';
+    } else t = '<div class="wk-tegels vier">' + tegel('Perfect', n(k.perfect)) + tegel('Goed', n(k.goed)) + tegel('Gemist', n(k.mis)) + tegel('Snelste', n(k.top) + ' <em>km/u</em>') + '</div>' + (n(m.reeks) > 1 ? '<div class="wk-reeks">' + n(m.reeks) + ' goede ballen na elkaar</div>' : '');
+    zet(el, t);
+  }
+  /* voor en na het spel staat er groot in beeld wat er gebeurt */
+  function groot(m) {
+    var el = $('wkGroot'), t = '', wie = Array.isArray(m.wie) ? m.wie : [];
+    if (m.fase === 'connected') t = '<small>' + NAAM[m.sport] + ', ' + waar(m) + '</small><b>' + (wie.length ? en(wie) : NAAM[m.sport]) + '</b><span>' + (m.les ? h(m.les) : m.soort === 'ranked' ? 'Ranking' : 'Wedstrijd') + '. Begint zodra ' + (wie.length ? h(wie[0]) : 'de speler') + ' op Start tikt.</span>';
+    else if (m.fase === 'done') { var i = m.wint === 1 ? 1 : 0; t = m.ploeg ? '<small>Wedstrijd voorbij</small><b>' + h(m.ploeg[i].n) + '</b><span>' + (Array.isArray(m.ploeg[i].w) && m.ploeg[i].w.length > 1 ? 'winnen' : 'wint') + ' met ' + (Array.isArray(m.sets) ? m.sets : []).map(function (q) { q = tw(q); return n(q[i]) + '-' + n(q[1 - i]); }).join('  ') + '</span>' : '<small>Ronde klaar</small><b>' + n(m.punten).toLocaleString('nl-BE') + '</b><span>punten voor ' + en(m.wie) + '</span>'; }
+    el.hidden = !t || !live || rust || einde; kader.classList.toggle('dof', !el.hidden); kader.classList.toggle('straks', !el.hidden && m.fase === 'connected'); zet(el, t); if (!el.hidden) grootPast();
+  }
+  /* een naam breekt nooit midden in een woord en valt nooit van het scherm: dan maar een kleinere letter */
+  function grootPast() { var b = $('wkGroot').querySelector('b'); if (!b || !b.clientWidth) return; b.classList.toggle('veel', b.textContent.length > 26); b.style.fontSize = ''; var f = b.clientWidth / b.scrollWidth; if (f < 1) b.style.fontSize = Math.floor(parseFloat(getComputedStyle(b).fontSize) * f * 0.98) + 'px'; }
+  addEventListener('resize', grootPast); if (document.fonts && document.fonts.ready) document.fonts.ready.then(grootPast, function () {});
+  function slag(m) {
+    if (!ST || !ST.ploeg) return; SLAG = { n: n(m.n), v: n(m.v), s: String(m.s || ''), w: String(m.w || '') }; var el = $('wkSlag');
+    el.innerHTML = '<b>' + h(SLAG.s) + '</b><span>' + h(SLAG.w) + '</span><em>' + SLAG.v + ' km/u</em>'; el.classList.toggle('b', m.t === 1); el.hidden = rust || einde; if (SLAG.n > 1) { $('wkZeg').className = 'wk-zeg'; }
+    clearTimeout(slagT); slagT = setTimeout(function () { el.hidden = true; }, 2600); info(ST);
+  }
+  /* de tekst onderaan het beeld: bij een wedstrijd enkel als er een punt valt, bij een training elk oordeel */
+  function roep(m) {
+    if (!ST || rust || einde) return; var el = $('wkZeg'), k = ST.k, w = !!ST.ploeg, t = String(m.t || '');
+    if (w && (m.k !== 'oordeel' || !/^(Punt|Opslag voor|Tweede opslag)/.test(t))) { if (m.k === 'shot') ROEP = t.replace(/\.? ?Stand:? .*$/, ''); return; }
+    if (!w && m.k !== 'oordeel') return;
+    zet(el, '<b>' + h(t) + '</b>' + (w && ROEP ? '<span>' + h(ROEP) + '</span>' : '')); el._h = ''; el.className = 'wk-zeg'; void el.offsetWidth; el.className = 'wk-zeg aan' + (w ? '' : ' hoog'); clearTimeout(zegT); zegT = setTimeout(function () { el.className = 'wk-zeg'; }, w ? 3000 : 1300); $('wkSlag').hidden = w ? true : $('wkSlag').hidden;
+  }
+  var ROEP = '';
 }
 
 /* ---------- Geluid en volledig scherm: het geluid moet binnen deze tik vrijgegeven worden ---------- */

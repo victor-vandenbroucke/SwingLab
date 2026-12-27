@@ -4895,6 +4895,35 @@ function fijn(m, soort, rx, ry, k) {
   m.customProgramCacheKey = function () { return 'fijn'; };
   return m;
 }
+/* versie 252: elke ondergrond geeft het licht terug zoals in het echt (vraag van Victor: "zorg dat de glans hetzelfde is als dat je er echt op zou kijken met de zon, want nu lijken sommige ondergronden op glas").
+   korrel, per, k: welke korrel, om de hoeveel meter ze herhaalt en hoe sterk | ruw: hoe breed de glans uitvloeit (0 = spiegel, 1 = krijt) | f0, f90: hoeveel glans recht van boven en als je er laag overheen kijkt (glas en water: 0.04 en 1)
+   bult: hoe sterk elke korrel het licht breekt | ver: vlekjes die je van ver nog ziet, anders lijkt een veld in de verte toch weer glad.
+   plaat = de harde vloer rond de padelkooi */
+var GLANS = {
+  grass: { korrel: 'gras', per: 0.9, k: 0.95, ruw: 0.85, f0: 0.02, f90: 0.16, bult: 1.3, ver: 0.3 },
+  clay: { korrel: 'korrel', per: 0.8, k: 0.8, ruw: 1, f0: 0.006, f90: 0.02, bult: 1.3, ver: 0.3 },
+  hard: { korrel: 'korrel', per: 0.8, k: 0.65, ruw: 0.9, f0: 0.014, f90: 0.09, bult: 0.8, ver: 0.16 },
+  turf: { korrel: 'turf', per: 0.7, k: 1, ruw: 0.8, f0: 0.02, f90: 0.13, bult: 1.6, ver: 0.42 },
+  plaat: { k: 0.35, ruw: 0.8, f0: 0.016, f90: 0.12, bult: 0.25, ver: 0.1 }
+};
+/* de stof van het veld. v = veldTextuur(E), kooi = [x0, y0, x1, y1] van het kunstgras: daarbuiten ligt een harde vloer */
+function vloerStof(v, soort, helder, kooi) {
+  var q = GLANS[soort] || GLANS.hard, p = kooi ? GLANS.plaat : q, B = v.X1 - v.X0, H0 = v.Y1 - v.Y0, t = fijnTextuur(q.korrel), m = new THREE.MeshStandardMaterial({ map: v.tex, roughness: 1, color: new THREE.Color(helder, helder, helder) });
+  t.anisotropy = 8; function v4(a, b, c, d) { return { value: new THREE.Vector4(a, b, c, d) }; }
+  var un = { vlT: { value: t }, vlR: { value: new THREE.Vector2(B / q.per, H0 / q.per) }, vlK: kooi ? v4((kooi[0] - v.X0) / B, (kooi[1] - v.Y0) / H0, (kooi[2] - v.X0) / B, (kooi[3] - v.Y0) / H0) : v4(-1, -1, 2, 2), vlG: v4(q.ruw, q.f0, q.f90, q.bult), vlH: v4(p.ruw, p.f0, p.f90, p.bult), vlS: v4(q.k, q.ver, p.k, p.ver) };
+  m.onBeforeCompile = function (sh) {
+    Object.assign(sh.uniforms, un);
+    sh.fragmentShader = 'uniform sampler2D vlT; uniform vec2 vlR; uniform vec4 vlK, vlG, vlH, vlS;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', '#include <map_fragment>\n vec2 vlQ = vUv * vlR; float vlIn = step( vlK.x, vUv.x ) * step( vUv.x, vlK.z ) * step( vlK.y, vUv.y ) * step( vUv.y, vlK.w );\n' +
+        ' float vlA = texture2D( vlT, vlQ ).r; vec2 vlM = mix( vlS.zw, vlS.xy, vlIn );\n' +
+        ' diffuseColor.rgb *= 1.0 + ( vlA - 0.5 ) * vlM.x + ( texture2D( vlT, vlQ / 5.3 + 0.37 ).r + texture2D( vlT, vlQ.yx / 13.7 + 0.11 ).r - 1.0 ) * vlM.y;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n vec4 vlE = mix( vlH, vlG, vlIn );\n' +
+        ' normal = normalize( normal - vlE.w * ( ( texture2D( vlT, vlQ + vec2( 0.002, 0.0 ) ).r - vlA ) * ( viewMatrix * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz - ( texture2D( vlT, vlQ + vec2( 0.0, 0.002 ) ).r - vlA ) * ( viewMatrix * vec4( 0.0, 0.0, 1.0, 0.0 ) ).xyz ) );')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.roughness = vlE.x; material.specularColor = vec3( vlE.y ); material.specularF90 = vlE.z;');
+  };
+  m.customProgramCacheKey = function () { return 'vloer'; };
+  return m;
+}
 /* een doek dat ergens over hangt: pad = [diepte, hoogte] van voor naar achter, met golfjes en een gekleurde rand */
 function doekVorm(breed, pad, kl, rand) {
   var cu = new THREE.CatmullRomCurve3(pad.map(function (q) { return new THREE.Vector3(0, q[1], -q[0]); })), N = 22, K = 10, p = [], c = [], ix = [], a = new THREE.Color(kl), b = new THREE.Color(rand), top = Math.max.apply(null, pad.map(function (q) { return q[1]; }));
@@ -5436,8 +5465,8 @@ function buildStadium3D(E) {
   /* lucht en grond */
   var sky = new THREE.Mesh(new THREE.SphereGeometry(330, 64, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ map: luchtTextuur(E), side: THREE.BackSide, depthWrite: false })); sky.position.copy(T3([0, nY, -6])); sky.renderOrder = -5; if (E.outdoor) g.add(sky); omgeving(E, E.outdoor ? sky.material.map : null);
   var aanZee = heeft(E, 'zee'), gl = aanZee ? L + 42 + 160 : 640, grond = new THREE.Mesh(new THREE.PlaneGeometry(640, gl), fijn(new THREE.MeshLambertMaterial({ map: grondTextuur(E) }), 'grond', 160, gl / 4, 0.7)); grond.rotation.x = -Math.PI / 2; grond.position.copy(T3([0, aanZee ? (L + 42 - 160) / 2 : nY, -0.04])); g.add(grond);
-  /* het veld: 's avonds en binnen glanst de vloer een beetje */
-  var v = veldTextuur(E), helder = { dag: 0.6, goud: 0.74, avond: 0.5, hal: E.hal ? 0.42 : 0.47 }[sf], bs = surfaceType(E), glans = !E.outdoor && bs !== 'turf', bm = new THREE.MeshStandardMaterial({ map: v.tex, roughness: glans ? 0.62 : 1, envMap: glans ? G3.omg : null, envMapIntensity: 0.16, color: new THREE.Color(helder, helder, helder) }), fr = bs === 'grass' ? 0.9 : bs === 'turf' ? 0.7 : 0.8, mv = new THREE.Mesh(new THREE.PlaneGeometry(v.X1 - v.X0, v.Y1 - v.Y0), fijn(bm, bs === 'grass' ? 'gras' : bs === 'turf' ? 'turf' : 'korrel', (v.X1 - v.X0) / fr, (v.Y1 - v.Y0) / fr, bs === 'grass' ? 0.95 : 0.6)); bm.userData.omg = glans;
+  /* het veld: elke ondergrond met zijn eigen glans (GLANS) */
+  var v = veldTextuur(E), helder = { dag: 0.6, goud: 0.74, avond: 0.44, hal: E.hal ? 0.38 : 0.4 }[sf], bs = surfaceType(E), mv = new THREE.Mesh(new THREE.PlaneGeometry(v.X1 - v.X0, v.Y1 - v.Y0), vloerStof(v, bs, helder, bs === 'turf' ? [-hw, 0, hw, L] : null));
   mv.rotation.x = -Math.PI / 2; mv.position.copy(T3([(v.X0 + v.X1) / 2, (v.Y0 + v.Y1) / 2, 0])); mv.receiveShadow = true; g.add(mv);
   bouwTribunes(g, E, lay); bouwRandfiguren(g, E, hw, L);
   if (!E.outdoor) bouwDak(g, E, lay, hw, L);

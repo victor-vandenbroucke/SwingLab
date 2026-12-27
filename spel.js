@@ -563,7 +563,7 @@ function luchtA(v, w, F, uit) {
 function vlucht(p0, v0, w0, maxT, slag) {
   var c = court(), F = fys(), L = c.L, nY = L / 2, W2 = c.Wd / 2, hw = (MS && MS.hwIn) || W2, dt = 1 / 240, t = 0;
   var p = [p0[0], p0[1], Math.max(F.r, p0[2])], v = v0.slice(), w = w0.slice(), a = [0, 0, 0], vm = [0, 0, 0];
-  var pts = [p.slice()], bounces = 0, bounceTimes = [], wallHits = [], apex = p[2], land = null, outcome = null, tEvent = 0, netX = null, tNet = 0, netClear = null, netHit = false, PX = paalX(), uitT = null;
+  var pts = [p.slice()], bounces = 0, bounceTimes = [], wallHits = [], apex = p[2], land = null, outcome = null, tEvent = 0, netX = null, tNet = 0, netClear = null, netHit = false, netZ = 0, netD = 0, PX = paalX(), uitT = null;
   function einde(o) { if (!outcome) { outcome = o; tEvent = t; } }
   for (var i = 1; t < maxT; i++) {
     luchtA(v, w, F, a); vm[0] = v[0] + a[0] * dt / 2; vm[1] = v[1] + a[1] * dt / 2; vm[2] = v[2] + a[2] * dt / 2;   // midpunt: nauwkeurig genoeg
@@ -573,7 +573,12 @@ function vlucht(p0, v0, w0, maxT, slag) {
     if (p[2] > apex) apex = p[2];
     if (((py - nY) * (p[1] - nY) < 0 || (py < nY && p[1] === nY)) && Math.abs(p[0]) < PX) {
       if (slag && netClear == null) netClear = p[2] - netTop(p[0]);
-      if (!netHit && p[2] < netTop(p[0])) { netHit = true; netX = p[0]; tNet = t; p[1] = py < nY ? nY - 0.03 : nY + 0.03; v[1] *= -0.15; v[0] *= 0.3; if (slag) einde('net'); }
+      if (!netHit && p[2] < netTop(p[0])) {
+        /* versie 258: het net vangt de bal: hij duwt het 0,2 s mee, komt dan traag terug en valt */
+        netHit = true; netX = p[0]; netZ = p[2]; tNet = t; if (slag) einde('net'); var nk = py < nY ? 1 : -1, nv = Math.abs(v[1]); netD = clamp(0.06 + 0.011 * nv, 0.09, 0.3);
+        for (var nt = dt; nt < 0.2; nt += dt) { t += dt; i++; p[0] += v[0] * 0.2 * (1 - nt / 0.2) * dt; p[1] = nY + nk * (netD * netVeer(nt) - 0.03); p[2] = Math.max(F.r, p[2] + (clamp(v[2] * 0.15, -1, 0.6) * (1 - nt / 0.2) - 2.5 * nt) * dt); if (i % 4 === 0) pts.push(p.slice()); }
+        p[1] = nY - nk * 0.03; v[0] *= 0.15; v[1] = -nk * (0.5 + 0.03 * nv); v[2] = -0.5; w = [0, 0, 0];
+      }
     }
     if (c.glass) {
       /* de kooi: achterwanden 3 m glas en 1 m gaas, zijwanden 4 m (eerste 2 m) en daarna 3 m. Wat over de kooi vliegt, blijft buiten */
@@ -599,7 +604,7 @@ function vlucht(p0, v0, w0, maxT, slag) {
     if (i % 4 === 0) pts.push(p.slice());
   }
   einde('out');
-  return { pts: pts, dt: 4 / 240, outcome: outcome, tEvent: tEvent, apex: apex, land: land, el: 0, bounceTimes: bounceTimes, netX: netX, tNet: tNet, wallHits: wallHits, netClear: netClear, uitT: uitT };
+  return { pts: pts, dt: 4 / 240, outcome: outcome, tEvent: tEvent, apex: apex, land: land, el: 0, bounceTimes: bounceTimes, netX: netX, netZ: netZ, netD: netD, tNet: tNet, wallHits: wallHits, netClear: netClear, uitT: uitT };
 }
 /* een slag met snelheid (m/s), hoogtehoek, richting (graden) en topspin (toeren per minuut, negatief = slice) */
 function schiet(p, v, el, az, rpm, zij) {   /* zij = zijwaarts effect: plus duwt de bal naar links */
@@ -787,7 +792,7 @@ function resolveShot(b, perfect, speed, timingPts) {
     send({ type: 'outcome', outcome: 'in', text: label, points: pts });
   } else {
     R.streak = 0; R.outs++;
-    if (sim.outcome === 'net' && sim.netX != null) netPulse(sim.netX, 1, 0.24);
+    if (sim.outcome === 'net' && sim.netX != null) netPulse(sim.netX, 1, sim.netD, sim.netZ);
     var txt = b.serveFault ? 'Fout' : (sim.outcome === 'net' ? 'In het net' : 'Uit');
     playMiss();
     showVerdict(txt, 'bad');
@@ -987,19 +992,42 @@ function netTop(x) {
   return post - (post - c.net) * (1 - u * u);
 }
 var netHits = [];
-function netPulse(x, sign, amp) {
-  mee('net', mm(x), sign || 1, amp || 0.22);
-  netHits.push({ x: x, s: sign || 1, a: amp || 0.22, t: performance.now() });
+function netPulse(x, sign, amp, h) {   /* h = hoe hoog de bal het net raakt */
+  mee('net', mm(x), sign || 1, amp || 0.22, h || 0);
+  netHits.push({ x: x, s: sign || 1, a: amp || 0.22, h: h || 0.55, t: performance.now() });
   if (audio) { noise(220, 0.7, 0.45, 0.12); tone('sine', 90, 60, 0.25, 0.14); }
 }
 function netOffset(x, z, now) {
-  var off = 0;
-  for (var i = 0; i < netHits.length; i++) {
-    var n = netHits[i], t = (now - n.t) / 1000, g = Math.exp(-Math.pow((x - n.x) / 0.85, 2));
-    off += n.s * n.a * g * Math.min(1, z / 0.9) * Math.exp(-2.4 * t) * Math.cos(11 * t);
+  /* versie 258: een echt net. Onderaan hangt het bijna vast, bovenaan houdt de kabel het strak, in het midden geeft het het meest mee.
+     Een bal duwt een bult in het net, en van daar loopt er een golf naar de palen. Een racket of arm duwt het mee en laat het daarna terugveren (netRaak). En het hangt nooit helemaal stil */
+  var u = z / 0.9, sh = u < 0.55 ? 0.1 + 0.9 * smooth01(u / 0.55) : 1 - 0.45 * smooth01((u - 0.55) / 0.45), rand = Math.min(1, (court().Wd / 2 + 0.3 - Math.abs(x)) / 0.7), e = env(), s = now / 1000, i, t, d,
+    off = (e && e.licht === 'hal' ? 0.006 : 0.022) * sh * (Math.sin(x * 0.9 - s * 1.5) * (0.65 + 0.35 * Math.sin(s * 0.37 + x * 0.2)) + 0.45 * Math.sin(x * 2.3 + s * 2.3 + z * 1.4));
+  for (i = 0; i < netHits.length; i++) {
+    var n = netHits[i]; t = (now - n.t) / 1000; if (t < 0) continue; d = Math.abs(x - n.x);
+    off += n.s * n.a * (Math.exp(-d * d / 0.55) * (0.4 * sh + 0.6 * Math.exp(-Math.pow((z - n.h) / 0.32, 2)) * (0.4 + 0.6 * sh)) * netVeer(t) + 0.45 * sh * smooth01((d - 0.3) / 0.8) * Math.exp(-Math.pow((d - 5.5 * t) / 0.6, 2)) * Math.exp(-0.9 * t));
   }
-  return off;
+  for (i = 0; i < netDruk.length; i++) { var k = netDruk[i]; d = x - k.x; if (Math.abs(d) < 1.8) off += k.o * Math.exp(-d * d / 0.5) * (0.4 * sh + 0.6 * Math.exp(-Math.pow((z - k.z) / 0.4, 2))); }
+  return off * rand;
 }
+function netVeer(t) { return Math.sin(15.7 * t) * Math.exp(-2.4 * t); }   /* een bal duwt het net 0,2 s weg en het veert na */
+/* de bovenrand danst op en neer na een bal: een beetje bij een bal in het gaas, veel bij een bal op de band. Van achter je speler zie je dat het best */
+function netDans(x, now) {
+  var z = 0; for (var i = 0; i < netHits.length; i++) { var n = netHits[i], t = (now - n.t) / 1000, d = Math.abs(x - n.x); if (t < 0) continue; z -= n.a * (0.16 + 0.3 * smooth01((n.h - netTop(n.x) + 0.2) / 0.15)) * (Math.exp(-d * d / 0.8) + 0.5 * Math.exp(-Math.pow((d - 7 * t) / 0.7, 2)) * smooth01(d)) * Math.sin(19 * t) * Math.exp(-3 * t); }
+  return z * Math.min(1, (court().Wd / 2 + 0.3 - Math.abs(x)) / 0.7);
+}
+/* versie 258: waar een racket of hand voorbij het net komt (onder de bovenrand), duwt hij het net mee; daarna veert het terug */
+var netDruk = [];
+function netRaak(w, H3, hand, Yr, dt) {
+  var C = court(), nY = C.L / 2, f = w.team === 1 ? -1 : 1, K = H3.netK, diep = 0, px = 0, pz = 0; if (Math.abs(w.y - nY) > 1.8 && !K) return;
+  [0, 0.6, 1.1, 1.5].forEach(function (a) { var l = a * (BLAD[S.sport] || 0.3), x = hand.x + Yr.x * l, z = hand.y + Yr.y * l, v = (-(hand.z + Yr.z * l) - nY) * f + 0.03; if (z > 0.05 && z < netTop(x) && v > diep && v < 0.7 && Math.abs(x) < C.Wd / 2) { diep = v; px = x; pz = z; } });
+  if (diep && !K) { K = H3.netK = { x: px, z: pz, o: 0, v: 0 }; netDruk.push(K); }
+  if (!K) return; dt = clamp(dt, 0.002, 0.05);
+  if (diep) { var n = diep * f, k = 1 - Math.exp(-dt * 45), o0 = K.o; K.x += (px - K.x) * k; K.z += (pz - K.z) * k; K.o += (n - K.o) * k; K.v = clamp((K.o - o0) / dt, -3, 3); K.rust = 0; }
+  else { K.v += (-150 * K.o - 4.5 * K.v) * dt; K.o = clamp(K.o + K.v * dt, -0.6, 0.6); K.rust = Math.abs(K.o) + Math.abs(K.v) * 0.05 < 0.004 ? (K.rust || 0) + dt : 0; if (K.rust > 0.2) { netDruk.splice(netDruk.indexOf(K), 1); H3.netK = null; } }
+}
+/* niemand loopt door het net: een speler stopt er een halve meter voor */
+var NETPLAATS = 0.5;
+function vanNet(y, team) { var nY = court().L / 2; return team === 1 ? Math.max(y, nY + NETPLAATS) : Math.min(y, nY - NETPLAATS); }
 
 function drawFlashes(now) {
   var c = court(); if (!c.glass) return;
@@ -1699,7 +1727,7 @@ function startMatch() {
 /* vlot bewegen zoals een mens. Versie 219: even reageren, afzetten, op snelheid komen, op tijd afremmen. Niemand vertrekt nog in een oogwenk of samen met de anderen, en een andere richting wordt een bocht */
 function moveRunner(w, tx, ty, dt, now) {
   /* versie 194: wat nog ontbrak tot de bal op het raakmoment, glijdt in een paar beelden bij in plaats van te springen */
-  if (w.gl) { var gk = 1 - Math.exp(-dt * 7), gx = w.gl[0] * gk, gy = w.gl[1] * gk; w.x += gx; w.y += gy; w.gl[0] -= gx; w.gl[1] -= gy; if (Math.abs(w.gl[0]) + Math.abs(w.gl[1]) < 0.02) w.gl = null; }
+  if (w.gl) { var gk = 1 - Math.exp(-dt * 7), gx = w.gl[0] * gk, gy = w.gl[1] * gk; w.x += gx; w.y += gy; w.gl[0] -= gx; w.gl[1] -= gy; if (!w.tempo) w.y = vanNet(w.y, w.team); if (Math.abs(w.gl[0]) + Math.abs(w.gl[1]) < 0.02) w.gl = null; }
   var A = w.aard || (w.aard = { r: Math.random(), t: 0.92 + Math.random() * 0.16, b: Math.random() < 0.5 ? -1 : 1 }), haast = w.cT && w.cT > now, rust = !!MS && MS.state === 'wait', tl = haast ? (w.cT - now) / 1000 - 0.2 : 9;
   /* een nieuw doel: je lichaam heeft even nodig. Wie de bal krijgt reageert meteen (hij zag het aankomen), de anderen wat later en elk op zijn eigen moment */
   if (w.doelX == null) { w.doelX = tx; w.doelY = ty; }
@@ -1734,7 +1762,8 @@ function moveRunner(w, tx, ty, dt, now) {
   var ax = (ux * c - uy * s) * want - vx, ay = (ux * s + uy * c) * want - vy, m = Math.hypot(ax, ay), rem = vx * ax + vy * ay < 0, g = Math.min(m * (haast ? 16 : 9), rem ? Math.max(op, af * 1.25) : op) / (m || 1);
   var k = 1 - Math.exp(-dt * (haast ? 34 : 16)); w.ax = (w.ax || 0) + (ax * g - (w.ax || 0)) * k; w.ay = (w.ay || 0) + (ay * g - (w.ay || 0)) * k;
   w.vx = vx + w.ax * dt; w.vy = vy + w.ay * dt;
-  w.x += w.vx * dt; w.y += w.vy * dt;
+  if (!w.tempo) { var nogN = Math.abs(vanNet(w.y, w.team) - w.y) > 1e-6 ? 0 : Math.abs(vanNet(w.y + 9 * fs, w.team) - w.y), hardst = Math.sqrt(18 * nogN); if (w.vy * fs > hardst) { w.vy = hardst * fs; if (w.ay * fs > 0) w.ay = 0; } }   /* versie 258: op tijd afremmen voor het net, ook na een slag met veel vaart */
+  w.x += w.vx * dt; w.y += w.vy * dt; if (!w.tempo) w.y = vanNet(w.y, w.team);
   if (S.sport === 'padel' && !w.tempo) {
     // door het glas van de kooi mag niets: binnen blijven, met wat ruimte voor het lichaam
     var C0 = court(), hw0 = C0.Wd / 2 - 0.32, L0 = C0.L;
@@ -2084,7 +2113,7 @@ function serve(now) {
   if (srv.kind === 'human' && srv.p) {
     // jouw opslag: de tv wacht tot je zwaait
     MS.state = 'serveWait';
-    showShot(srv.name + (MS.srvFault ? ': tweede opslag' : ': jouw opslag') + (S.sport === 'tennis' ? '. Zwaai wanneer je klaar bent' : '. Beweeg je telefoon kort omlaag en sla als de bal opkomt'));
+    showShot(srv.name + (MS.srvFault ? ': tweede opslag' : ': jouw opslag') + '. Zwaai wanneer je klaar bent');
     sendTo(srv.p, { type: 'serveTurn', second: !!MS.srvFault });
     return;
   }
@@ -2125,7 +2154,7 @@ function botServe(info, now) {
   var bal = botSlag(from, st === 1, lx, ly, kmh * hard, opt); if (!bal.land || !goed(bal)) bal = botSlag(from, st === 1, -Math.sign(sx) * breed * 0.36, nY + f * serviceSpot(), kmh, { rpm: S.sport === 'tennis' ? 1200 : 100, vrij: 0.15 });
   if (!pk && Math.random() < 0.025) {
     // let: de bal raakt het net en valt in het vak, de opslag wordt overgedaan
-    showShot('Let: ' + srv.name + ' serveert opnieuw'); showOutBall(bal, false, now); var ref = MS; setTimeout(function () { if (MS === ref) netPulse(-lx * 0.3, f, 0.12); }, Math.abs(nY - from[1]) / (kmh / 3.6) * 1000);
+    showShot('Let: ' + srv.name + ' serveert opnieuw'); showOutBall(bal, false, now); var ref = MS; setTimeout(function () { if (MS === ref) netPulse(-lx * 0.3, f, 0.12, 0.9); }, Math.abs(nY - from[1]) / (kmh / 3.6) * 1000);
     MS.state = 'wait'; MS.after = 'serve'; MS.nextAt = now + 1700; return;
   }
   launchShot(srv, bal, recv, now, 'serve');
@@ -2159,7 +2188,7 @@ function humanServe(info, m, q) {
   var sim = schiet(ph, sm.v, el, sm.az, sm.rpm, oEf.zij), ok = sim.outcome === 'in' && inBox(sim.land, box);
   // let (tennis, padel): de bal raakte het net en viel in het vak: opslag overdoen. Bij pickleball speel je door.
   if (ok && S.sport !== 'pickleball' && sim.netClear != null && sim.netClear < 0.033) {
-    w.swingT = now; w.cT = now; playHit(speed / 60); netPulse(ph[0] * 0.5, mir ? -1 : 1, 0.14);
+    w.swingT = now; w.cT = now; playHit(speed / 60); netPulse(ph[0] * 0.5, mir ? -1 : 1, 0.14, 0.9);
     showOutBall(sim, mir, now); showVerdict('Let', 'good'); showShot(w.name + ': let, de bal raakte het net. Opnieuw');
     sendTo(w.p, { type: 'result', verdict: 'Let', hit: false, swung: false });
     MS.state = 'wait'; MS.after = 'serve'; MS.nextAt = now + 1600; return;
@@ -2206,9 +2235,10 @@ function matchTick(now) {
     var hb0 = MS.heldBall;
     var zelf = S.sport !== 'tennis';   /* versie 116: bij padel en pickleball beslis jij wanneer de bal stuit */
     if (!zelf && !hb0.tossT0 && !hb0.tossAt) hb0.tossAt = now + 1500;
-    MS.srvInfo.w.cT = hb0.tossT0 ? hb0.tossT0 + TOSS[S.sport].ideal : 0;   /* versie 218: je speler gaat mee met de opgooi */
+    MS.srvInfo.w.cT = hb0.sla ? hb0.sla.t : hb0.tossT0 ? hb0.tossT0 + TOSS[S.sport].ideal : 0;   /* versie 218: je speler gaat mee met de opgooi */
     if (!hb0.tossT0 && hb0.tossAt && now >= hb0.tossAt) { hb0.tossT0 = now; hb0.tossAt = 0; MS.srvInfo.t0 = now; if (MS.srvInfo.w.p) sendTo(MS.srvInfo.w.p, { type: 'tossNow' }); }
-    if (hb0.tossT0 && now - hb0.tossT0 > TOSS[S.sport].dur) opnieuwOpgooien(hb0, now);   // niet geraakt: geen fout, gewoon opnieuw opgooien
+    if (hb0.sla) { if (now >= hb0.sla.t) humanServe(MS.srvInfo, hb0.sla.m, 0.85); }
+    else if (hb0.tossT0 && now - hb0.tossT0 > TOSS[S.sport].dur) opnieuwOpgooien(hb0, now);   // niet geraakt: geen fout, gewoon opnieuw opgooien
   }
   if (MS.state === 'serveWait' && MS.srvInfo && now - (MS.srvInfo.begin || (MS.srvInfo.begin = now)) > (S.sport === 'tennis' ? 15000 : 30000)) humanServe(MS.srvInfo, { speed: 50, lift: 0, az: 0 });   // te lang gewacht: dan serveert de tv voor je
   if (MS.state === 'botServe' && MS.srvInfo && MS.heldBall) {
@@ -2467,7 +2497,7 @@ function mijnSlag(w, b, p, m, speed, now) {
     if (sp !== 'padel') return zet({ slag: 'over' });
     if (spin === 'topspin' && speed >= 40 && !m.block) { var u = uitSmash(p); if (u) return zet({ slag: 'uit3', sim: u, tekst: 'smash het veld uit!' }); }
     if (spin === 'slice') return speed >= 55 ? zet({ slag: 'vib', o: { rpm: -500, zij: w.hand === 'left' ? -1500 : 1500, k: 0.95, diep: 0.05 }, tekst: 'víbora' }) : zet({ slag: 'band', o: { rpm: -900, k: 0.85, diep: 0.14 }, tekst: 'bandeja' });
-    return zet({ slag: d > 7 ? 'band' : 'over' });
+    return zet({ slag: d > 7 || d > 4 && speed < 40 ? 'band' : 'over' });
   }
   if (m.block) return zet({ slag: 'v' + K });
   if (sp === 'padel' && !b.volley && p[1] < 0.95 && p[2] < 1.25) { var g = eigenGlas(p); if (g) return zet({ slag: 'eig', sim: g, tekst: 'via het eigen glas' }); }
@@ -2485,7 +2515,7 @@ function mijnSlag(w, b, p, m, speed, now) {
 }
 function showOutBall(sim, mir, now) {
   var L = court().L;
-  if (sim.outcome === 'net' && sim.netX != null) { var nx = mir ? -sim.netX : sim.netX; setTimeout(function () { netPulse(nx, mir ? -1 : 1, 0.24); }, Math.max(0, sim.tNet * 1000)); }
+  if (sim.outcome === 'net' && sim.netX != null) { var nx = mir ? -sim.netX : sim.netX; setTimeout(function () { netPulse(nx, mir ? -1 : 1, sim.netD, sim.netZ); }, Math.max(0, sim.tNet * 1000)); }
   var pts = sim.pts.map(function (q) { return mir ? [-q[0], L - q[1], q[2]] : q; });
   var bt = { kind: 'out', sim: { wallHits: (sim.wallHits || []).map(function (w) { return { t: w.t, glass: w.glass, p: mir ? [-w.p[0], L - w.p[1], w.p[2]] : w.p }; }), pts: pts, dt: sim.dt, bounceTimes: sim.bounceTimes, outcome: sim.outcome, tEvent: sim.tEvent, apex: sim.apex, land: sim.land, el: sim.el }, tr: now, bounceIdx: 0, dr: { type: 'ground' } };
   balls.push(bt);
@@ -2498,23 +2528,27 @@ function loopNog(w, p, kant) {
 /* naast het raakpunt gaan staan */
 function naarBal(w, p, sk, t, slag) {
   var f = w.team === 0 ? 1 : -1, hs = w.hand === 'left' ? -1 : 1, q = slagPlek(slag || (p[2] > 1.9 ? 'over' : sk === 'bh' ? 'bh' : 'fh'));
-  w.tx = inCageXT(p[0] - q[0] * hs * f); w.ty = inCageY(p[1] - q[1] * f); w.cT = t; w.raak = p.slice();
+  w.tx = inCageXT(p[0] - q[0] * hs * f); w.ty = vanNet(inCageY(p[1] - q[1] * f), w.team); w.cT = t; w.raak = p.slice();
+}
+/* versie 258: een zwaai is altijd een opslag. Ligt de bal nog in je hand, dan gaat hij eerst omhoog (tennis) of laat je speler hem stuiten, en raakt hij hem vanzelf op het juiste moment.
+   Zwaai je te vroeg, dan wacht de slag op de bal. Zelf eerst de bal loslaten en dan slaan kan nog altijd, dan telt je timing */
+var OPVAN = { tennis: 560, padel: 570, pickleball: 570 };   /* zoveel ms na het loslaten is de bal voor het eerst op slaghoogte */
+function opslagZwaai(info, m) {
+  var tz = TOSS[S.sport], hb = MS.heldBall, now = performance.now(), w = info.w, tp = S.swingAt != null ? S.swingAt : now - clamp(+m.lag || 0, 0, 400), van = OPVAN[S.sport]; if (!hb) return;   /* versie 181: het echte slagmoment, ook op traag wifi */
+  if (hb.sla) { if ((+m.speed || 0) > (+hb.sla.m.speed || 0)) hb.sla.m = m; return; }   /* de vorige was nog de uithaal: de snelste telt */
+  if (hb.tossT0 && tp >= hb.tossT0 + van && tp <= hb.tossT0 + tz.ideal + tz.win * 1.5) { humanServe(info, m, clamp(1 - Math.abs(tp - hb.tossT0 - tz.ideal) / tz.win * 0.8, 0, 1)); return; }
+  var T = slagVanW(w), v = w.voor || T.v, al = hb.tossT0 ? clamp((now - (hb.tossT0 + tz.ideal - v)) / v, 0, 0.9) : 0;
+  if (!hb.tossT0 || tp > hb.tossT0 + van) { if (!info.begin || now - info.begin < 350) return; hb.tossT0 = now; hb.tossAt = 0; info.t0 = now; al = 0; }
+  hb.sla = { m: m, t: Math.max(now, hb.tossT0 + van) }; w.voor = clamp((hb.sla.t - now) / (1 - al), 120, T.v); w.cT = hb.sla.t;
 }
 /* een speler raakt de bal met zijn telefoon */
 function onMatchSwing(pl, m) {
   if (MS.state === 'serveWait' && MS.srvInfo && MS.srvInfo.w.p === pl) {
-    var tz = TOSS[S.sport], hb = MS.heldBall, nowS = performance.now();
-    if (hb && hb.tossT0) {
-      var dtS = (S.swingAt != null ? S.swingAt : nowS - clamp(+m.lag || 0, 0, 400)) - (hb.tossT0 + tz.ideal);   /* versie 181: het echte slagmoment, ook op traag wifi */
-      if (Math.abs(dtS) > tz.win * 1.5) { opnieuwOpgooien(hb, nowS); showShot(dtS < 0 ? 'Te vroeg: nog een keer' : 'Te laat: nog een keer', pl); return; }
-      humanServe(MS.srvInfo, m, clamp(1 - Math.abs(dtS) / tz.win * 0.8, 0, 1)); return;
-    }
-    /* nog niet gestuit? Dan laat je zwaai de bal stuiten (padel en pickleball); bij tennis wachten we op de opgooi */
-    if (hb && S.sport !== 'tennis' && nowS - (hb.terug || 0) > 900) { hb.tossT0 = nowS; MS.srvInfo.t0 = nowS; showShot('Sla als de bal opkomt', pl); }
-    return;
+    opslagZwaai(MS.srvInfo, m); return;
   }
   var b = MS.ball, w = MS.receiver;
-  if (!b || b.judged || !w || w.kind !== 'human' || w.p !== pl || (b.wacht && !m.uitgesteld)) return;
+  if (!b || b.judged || !w || w.kind !== 'human' || w.p !== pl) return;
+  if (b.wacht && !m.uitgesteld) { if ((+m.speed || 0) > (+b.wacht.speed || 0)) b.wacht = m; return; }   /* versie 258: de vorige was nog de uithaal, de echte slag is de snelste */
   var now0 = performance.now(), tp = S.swingAt != null ? S.swingAt : now0 - clamp(+m.lag || 0, 0, 400) - NET_MS, now = Math.max(tp, now0 - 700);   // de bal vertrekt op het echte slagmoment
   if (!m.block && !m.uitgesteld && !nogRaakbaar(b, tp)) { b.laat = true; return; }   /* de bal is al voorbij */
   // jij kiest met je timing: het raakmoment dat het dichtst bij je zwaai ligt (volley, na de bots of via het glas)
@@ -2526,15 +2560,14 @@ function onMatchSwing(pl, m) {
   var kan = m.block || m.uitgesteld ? now : raakbaarVanaf(b, w.team === 1, now, w);   /* versie 194: wie gewacht heeft, slaat nu; niet nog eens zoeken */
   if (b.moetStuiten && !m.block && !m.uitgesteld) kan = Math.max(kan, Math.min(b.tContact, b.t0 + (b.baan.bounceTimes[0] || 0) * 1000 + 70));   /* versie 181: een opslag (en bij pickleball ook de return en de derde bal) mag je pas na de stuit slaan */
   if (kan > now0 + 20 && !m.uitgesteld) {   /* de bal is nog bij de tegenstander: even wachten en dan slaan */
-    b.volley = wasVolley; b.wacht = true; var pk = ballPos(b, kan), kz = m.dir === 'bh' ? 'bh' : 'fh'; if (loopNog(w, pk, kz) > 0.4 + 6.5 * (kan - now0) / 1000) kz = kz === 'bh' ? 'fh' : 'bh';   /* te ver om naar jouw kant te lopen: dan de andere kant */
-    naarBal(w, pk, kz, kan); var m2 = Object.assign({}, m, { uitgesteld: true, dd: d, lag: 0 });
-    later(function () { if (MS.ball === b && !b.judged) { S.swingAt = performance.now(); onMatchSwing(pl, m2); S.swingAt = null; } }, kan - now0);
+    b.volley = wasVolley; b.wacht = m; var pk = ballPos(b, kan), kz = m.dir === 'bh' ? 'bh' : 'fh'; if (loopNog(w, pk, kz) > 0.4 + 6.5 * (kan - now0) / 1000) kz = kz === 'bh' ? 'fh' : 'bh';   /* te ver om naar jouw kant te lopen: dan de andere kant */
+    naarBal(w, pk, kz, kan); later(function () { if (MS.ball === b && !b.judged) { S.swingAt = performance.now(); onMatchSwing(pl, Object.assign({}, b.wacht, { uitgesteld: true, dd: d, lag: 0 })); S.swingAt = null; } }, kan - now0);
     return;
   }
   now = Math.max(now, kan);
   /* versie 194: de hoogte en de stuit op het echte raakmoment bepalen welke slag het is */
   var pb = ballPos(b, now), uitL = !b.baan || !b.baan.bounceTimes.length || now < b.t0 + b.baan.bounceTimes[0] * 1000;
-  b.overhead = pb[2] > 1.9; b.volley = uitL; b.chosen = uitL ? (b.overhead ? 'over' : 'volley') : cand.kind === 'glass' ? 'glass' : 'bounce'; b.tContact = cand.t;
+  b.overhead = pb[2] > 1.9 - 0.45 * clamp((+m.h || 0) / 60, 0, 1); b.volley = uitL;   /* versie 258: wie boven het hoofd zwaait, smasht ook een bal vanaf 1,45 m */ b.chosen = uitL ? (b.overhead ? 'over' : 'volley') : cand.kind === 'glass' ? 'glass' : 'bounce'; b.tContact = cand.t;
   b.judged = true; w.swingT = now;
   var C = court(), L = C.L, perfect = !m.block && Math.abs(d) <= winPFor(b);
   w.sk = b.overhead ? 'over' : (m.dir === 'bh' ? 'bh' : 'fh');   // je eigen keuze
@@ -4488,7 +4521,11 @@ function neemHouding(H3, w, now, dt, live, spd) {
         [10, 15, 16, 18, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35].forEach(function (j) { r[j] += (sl[j] - r[j]) * mm; });
         for (var pj = 0; pj < 3; pj++) r[pj] += (sl[pj] - r[pj]) * mm * 0.75;   /* versie 221: en je hand gaat mee naar de bal */
       } else h.K = null;
-      h.lp = h.lp || r.slice(0, 3); for (var lj = 0; lj < 3; lj++) r[lj] = h.lp[lj] += (r[lj] - h.lp[lj]) * naar(p > 0 ? 22 : 12);
+      /* versie 258: bij een bal boven je hoofd (en de tennisopslag) doet je speler de hele slag zelf: racket omhoog en achter het hoofd, vrije hand naar de bal, gestrekte arm op het raakmoment.
+         Een gsm weet niet hoe hoog je hand is, daarom bleef die vroeger op borsthoogte hangen */
+      var bo = T.sk === 'over' && echt ? (p > 0 ? 1 - smooth01((p - 0.72) / 0.28) : smooth01(h.vk / 0.8)) : 0; h.bo = (h.bo || 0) + (bo - (h.bo || 0)) * naar(p > 0 ? 16 : 9);
+      if (h.bo > 0.01 && T.sk === 'over') r = mengHouding(r, p > 0 ? sl : T.k[0], h.bo * 0.94);
+      h.lp = h.lp || r.slice(0, 3); for (var lj = 0; lj < 3; lj++) r[lj] = h.lp[lj] += (r[lj] - h.lp[lj]) * naar(p > 0 ? 22 + 50 * h.bo : 12);
     }
     h.r = h.r ? mengRij(h.r, r, naar(p > 0 ? 20 : 11)) : r; for (i = 0; i < 9; i++) h.r[i] = r[i]; if (!(p > 0)) h.van = null; r = h.r;
   } else if (p > 0 && !w.cheer) { if (!h.van) h.van = h.r || rust; if (p <= 0.45 || !h.K || h.T !== T) h.K = raakRij(T, w, len, hs, fs); h.T = T; r = h.r = slagRij(T, h.K, h.van, p); }
@@ -4508,7 +4545,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
   }
   var jj = 0; if (w.cheer) { var jt = now / 1000 * 1.25 + h.zw; jj = Math.pow(Math.max(0, Math.sin(jt * 2 * Math.PI)), 0.8) * 0.13; }
   /* versie 195: een smash net boven je bereik: een klein sprongetje */
-  else if (p > 0.2 && p < 0.7 && w.sk === 'over' && w.raak && !live && !STUDIO) jj = clamp(w.raak[2] - (2.07 + (BLAD[S.sport] || 0.3)) * len, 0, 0.35) * smooth01(1 - Math.abs(p - 0.45) / 0.25);
+  else if (p > 0.2 && p < 0.7 && w.sk === 'over' && w.raak && (!live || h.bo > 0.5) && !STUDIO) jj = clamp(w.raak[2] - (2.07 + (BLAD[S.sport] || 0.3)) * len, 0, 0.35) * smooth01(1 - Math.abs(p - 0.45) / 0.25);
   var wieg = Math.sin(now / 1000 * 0.8 + h.zw) * (0.012 + 0.012 * h.klaar) * (1 - lk), veer = h.klaar * (S.phase === 'play' && !STUDIO ? Math.pow(Math.sin(now / 1000 * Math.PI * 1.55 + h.zw), 2) * 0.016 : 0);
   var inzak = w.cheer ? Math.max(0, -Math.sin((now / 1000 * 1.25 + h.zw) * 2 * Math.PI)) * 0.07 : 0;
   /* versie 218: klein sprongetje net voor de tegenstander slaat (split step), en zacht landen */
@@ -4595,19 +4632,19 @@ function neemHouding(H3, w, now, dt, live, spd) {
   if (X && dom[2]) { var rv = racketVrij(X, doelW, Yr, BLAD[S.sport] || 0.3, p > 0 ? 1 - smooth01(1 - Math.abs(p - 0.45) / 0.2) : 1, lk > 0.5 ? been2 : null); if (lk > 0.5) { rv = rv.clone().sub(doelW); h.rp = h.rp ? h.rp.lerp(rv, naar(11)) : rv; doelW = doelW.clone().add(h.rp); } else { h.rp = null; doelW = rv; } }
   var hl = (S.sport === 'tennis' ? 0.19 : S.sport === 'pickleball' ? 0.13 : 0.122) * 1.15, Fg = H3.fing && H3.fing[hs > 0 ? 'R' : 'L'], Fo = H3.fing && H3.fing[hs > 0 ? 'L' : 'R'], grip = null, fr = null, poleD = kant(r[19], r[20], r[21]); if (echt && los > 0.01) poleD.lerp(kant(0.22, -0.95, -0.25), los).normalize();
   if (H3.fingRest) H3.fingRest.forEach(function (q) { q[0].quaternion.copy(q[1]); });          // vingers eerst in rust, dan opnieuw sluiten
-  var vrij0 = off[2] ? wpos(off[2]) : null, gw = H3.gw || {}, kD = hs > 0 ? 'r' : 'l', kO = hs > 0 ? 'l' : 'r', stD = h.gD || (h.gD = { o: -schouderLaag(H3), v: 0, t: null }), stO = h.gO || (h.gO = { o: -schouderLaag(H3), v: 0, t: null }), kort = p > 0 && !live ? clamp(500 / (w.voor || 500), 1, 3) : lk ? 0.3 : 1;   /* een snelle volley: alles gaat vlugger */
+  var vrij0 = off[2] ? wpos(off[2]) : null, gw = H3.gw || {}, kD = hs > 0 ? 'r' : 'l', kO = hs > 0 ? 'l' : 'r', stD = h.gD || (h.gD = { o: -schouderLaag(H3), v: 0, t: null }), stO = h.gO || (h.gO = { o: -schouderLaag(H3), v: 0, t: null }), Lv = live ? 1 - (h.bo || 0) : 0, kort = p > 0 && Lv < 0.5 ? clamp(500 / (w.voor || 500), 1, 3) : lk ? 0.3 : 1;   /* een snelle volley: alles gaat vlugger */
   if (h.gh !== hs) { h.gh = hs; stD.t = stO.t = stD.e = stO.e = stD.f = stD.q = stO.q = stD.x = stD.u = stD.van = null; }
   sleutelbeen(H3, kD, doelW, poleD, stD, naar(p > 0 || live ? 22 : 10));
   var uit = kant(0.12, 0.98, 0.15); ikArm(dom[0], dom[1], dom[2], nietDicht(dom, doelW, uit), poleD);
   if (Fg && gw[kD + 'N'] && (fr = handFrame(Fg))) {
     /* versie 221: greep, pols, onderarm en elleboog worden samen gezocht (greepZoek) */
-    var bl = BLAD[S.sport] || 0.3, rk = live ? 1 : p > 0 ? smooth01(1 - Math.abs(p - 0.45) / 0.22) : 0, doelP = doelW.clone(); poleD = vloeiPool(dom, doelW, poleD, stD, dt, kort);
+    var bl = BLAD[S.sport] || 0.3, rk = Math.max(Lv, p > 0 ? smooth01(1 - Math.abs(p - 0.45) / 0.22) : 0), doelP = doelW.clone(); poleD = vloeiPool(dom, doelW, poleD, stD, dt, kort);
     /* rond het raakmoment zit het blad op de bal; daarna is de bal weg en zwaait de arm gewoon uit */
     var bij = w.raak && !STUDIO && p > 0.25 && p < 0.65 && Math.hypot(w.raak[0] - w.x, w.raak[1] - w.y) < 1.9 ? smooth01(1 - Math.abs(p - 0.45) / 0.2) : 0;
-    if (bij > 0.01) { if (!(p > 0.47 && h.mis && h.misT === w.cT)) { var rc = !live && h.K && h.K[slagVanW(w).c]; h.mis = T3(w.raak).addScaledVector(rc ? kant(rc[3], rc[4], rc[5]).normalize() : Yr, -bl).sub(rc ? plek(rc, 0) : doelW).clampLength(0, live ? 0.45 : 0.6); h.misT = w.cT; } doelP.addScaledVector(h.mis, bij); }
-    var wil = greepVoor(w, live ? 0 : p), ga = { S: wpos(dom[0]), L1: wpos(dom[0]).distanceTo(wpos(dom[1])), L2: wpos(dom[1]).distanceTo(wpos(dom[2])), P: doelP, Y: Yr, Z: Zr, pool: poleD, len: fr.len * 0.6, pn: palmDik(fr.len), chir: fr.chir, k: hl / 2 - 0.045, hs: hs, N: gw[kD + 'N'],
-      R: R, F: F, O: H3.g.position.clone(), len2: len, X: X, blad: bl, piv: live ? bij : rk, g0: wil, g180: 1, vol: 1, vlug: STUDIO && p <= 0 ? 6 : live ? 45 : p > 0.12 ? 55 : 25, n: p > 0.12 ? 5 : 3, hoog: p > 0 && w.sk === "over" ? 0.3 : 0, sch: p > 0 && w.sk === "over" ? 0.95 : 1.12,
-      wG: live ? 0.3 : 1, wR: live ? 14 : 0.3 + 0.7 * rk, wS: live ? 14 : 0.4 + 1.6 * rk, wT: live ? 0.3 + 1.3 * bij : 0.5 + 2.5 * rk, wE: 0.4 };
+    if (bij > 0.01) { if (!(p > 0.47 && h.mis && h.misT === w.cT)) { var rc = Lv < 0.5 && h.K && h.K[slagVanW(w).c]; h.mis = T3(w.raak).addScaledVector(rc ? kant(rc[3], rc[4], rc[5]).normalize() : Yr, -bl).sub(rc ? plek(rc, 0) : doelW).clampLength(0, live ? 0.45 : 0.6); h.misT = w.cT; } doelP.addScaledVector(h.mis, bij); }
+    var wil = greepVoor(w, Lv > 0.5 ? 0 : p), ga = { S: wpos(dom[0]), L1: wpos(dom[0]).distanceTo(wpos(dom[1])), L2: wpos(dom[1]).distanceTo(wpos(dom[2])), P: doelP, Y: Yr, Z: Zr, pool: poleD, len: fr.len * 0.6, pn: palmDik(fr.len), chir: fr.chir, k: hl / 2 - 0.045, hs: hs, N: gw[kD + 'N'],
+      R: R, F: F, O: H3.g.position.clone(), len2: len, X: X, blad: bl, piv: bij * Lv + rk * (1 - Lv), g0: wil, g180: 1, vol: 1, vlug: STUDIO && p <= 0 ? 6 : live ? 45 : p > 0.12 ? 55 : 25, n: p > 0.12 ? 5 : 3, hoog: p > 0 && w.sk === "over" ? 0.3 : 0, sch: p > 0 && w.sk === "over" ? 0.95 : 1.12,
+      wG: 1 - 0.7 * Lv, wR: 14 * Lv + (0.3 + 0.7 * rk) * (1 - Lv), wS: 14 * Lv + (0.4 + 1.6 * rk) * (1 - Lv), wT: (0.3 + 1.3 * bij) * Lv + (0.5 + 2.5 * rk) * (1 - Lv), wE: 0.4 };
     var uitk = greepZoek(stD, ga, Math.max(dt, 0.004)); Yr = uitk.Y; Zr = uitk.Z; h.gk = uitk;
     ikArm(dom[0], dom[1], dom[2], uitk.W, uitk.pool); fr = zetHand(Fg, uitk.f, uitk.n) || handFrame(Fg);
     h.knijp = (h.knijp == null ? 1 : h.knijp) + ((live || p > 0.1 && p < 0.75 ? 1.02 : 0.93 + 0.012 * Math.sin(now / 1000 * 1.3 + h.zw)) - (h.knijp == null ? 1 : h.knijp)) * naar(12);
@@ -4731,6 +4768,7 @@ function updateRigged(H3, w, now, live, dt) {
   setBasis(H3.racket, q.hand, new THREE.Vector3().crossVectors(q.Yr, q.Zr), q.Yr, q.Zr, 1.15, 1.15, 1.15);
   H3.racket.visible = true;
   H3.g.visible = true;
+  if (!STUDIO) netRaak(w, H3, q.hand, q.Yr, dt);
   lookAtBall(H3, w, now, dt);
   placeClothing(H3, q.fs);
   var hd = B.head ? wpos(B.head) : T3([w.x, w.y, 1.7]);
@@ -6290,7 +6328,8 @@ function buildNet3D() {
   /* versie 135: een zwart geknoopt net met een brede witte band, zoals op een toernooi */
   var tex = canvasTex('netmesh135', 64, 64, function (cx, w, h2) { cx.clearRect(0, 0, w, h2); cx.fillStyle = 'rgba(14,16,20,.10)'; cx.fillRect(0, 0, w, h2); cx.strokeStyle = 'rgba(13,15,19,.96)'; cx.lineWidth = 9; cx.strokeRect(0, 0, w, h2); cx.fillStyle = 'rgba(8,9,12,1)'; [[0, 0], [w, 0], [0, h2], [w, h2]].forEach(function (q) { cx.beginPath(); cx.arc(q[0], q[1], 9, 0, 6.3); cx.fill(); }); });
   var t2 = tex.clone(); t2.needsUpdate = true; t2.anisotropy = 8; t2.repeat.set(2 * hw / 0.075, 0.95 / 0.075);
-  var geo = new THREE.PlaneGeometry(1, 1, NX, NZ), mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t2, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 1 }));
+  var geo = new THREE.PlaneGeometry(1, 1, NX, NZ), mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t2, transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 1, vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 150 }));
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array((NX + 1) * (NZ + 1) * 3).fill(1), 3));   /* versie 258: een golf in het net vangt licht */
   var back = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x0b0d10, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }));
   var tgeo = new THREE.PlaneGeometry(1, 1, NX, 1), bandT = canvasTex('netband137', 512, 32, function (cx, w, hh) { cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, w, hh); for (var i = 0; i < 1400; i++) { cx.fillStyle = 'rgba(70,74,84,' + Math.random() * 0.09 + ')'; cx.fillRect(Math.random() * w, Math.random() * hh, 1 + Math.random() * 5, 1); } cx.strokeStyle = 'rgba(90,95,105,.55)'; cx.lineWidth = 1.3; cx.setLineDash([6, 4]); [5, hh - 5].forEach(function (y) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(w, y); cx.stroke(); }); }), tape = new THREE.Mesh(tgeo, M3('#ffffff', { map: bandT, side: THREE.DoubleSide, roughness: 0.6, emissive: new THREE.Color('#2a2a2a') })); bandT.wrapS = THREE.RepeatWrapping; bandT.repeat.set(hw * 1.6, 1);
   /* versie 137: echte netpalen met voet, dop, katrol en (rechts) een slinger; de maten worden door updateNet3D met de hoogte vermenigvuldigd */
@@ -6304,24 +6343,26 @@ function buildNet3D() {
   mesh.castShadow = true; tape.castShadow = true;
   mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t2, alphaTest: 0.5 });   // schaduw met het mazenpatroon
   /* de witte trekband in het midden (niet bij padel) */
-  var trek = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 1), M3('#f6f6f2', { side: THREE.DoubleSide, roughness: 0.6 })); trek.visible = S.sport !== 'padel';
+  var trek = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 1, 1, NZ), M3('#f6f6f2', { side: THREE.DoubleSide, roughness: 0.6 })); trek.visible = S.sport !== 'padel';
   G3.net = [mesh, back, tape, posts[0], posts[1], trek]; G3.net.forEach(function (m) { G3.scene.add(m); });
   G3.netNX = NX; G3.netNZ = NZ; G3.netHW = hw;
 }
 function updateNet3D(now) {
   var c = court(), hw = G3.netHW, nY = c.L / 2, NX = G3.netNX, NZ = G3.netNZ, pos = G3.net[0].geometry.attributes.position, tp = G3.net[2].geometry.attributes.position;
   netHits = netHits.filter(function (n) { return now - n.t < 2600; });
-  for (var iz = 0; iz <= NZ; iz++) for (var ix = 0; ix <= NX; ix++) {
-    var x = -hw + 2 * hw * ix / NX, fr = 1 - iz / NZ, z = 0.04 + (netTop(x) - 0.04) * fr, o = netOffset(x, z, now);
-    pos.setXYZ(iz * (NX + 1) + ix, x, z - Math.abs(o) * 0.5 * Math.min(1, z / 0.9), -(nY + o));
+  var W = NX + 1, P = pos.array, Q = tp.array, tk = G3.net[5].geometry.attributes.position, kl = G3.net[0].geometry.attributes.color, dx = 2 * hw / NX, iz, ix, i;
+  for (ix = 0; ix <= NX; ix++) {
+    var x = -hw + dx * ix, top = netTop(x), dans = netDans(x, now);
+    for (iz = 0; iz <= NZ; iz++) { var fr = 1 - iz / NZ, z = 0.04 + (top - 0.04) * fr, o = netOffset(x, z, now); i = (iz * W + ix) * 3; P[i] = x; P[i + 1] = z + (dans - Math.abs(o) * 0.3) * fr; P[i + 2] = -(nY + o); }
+    /* de witte band ligt precies op het net, anders schijnt het gaas erdoor */
+    i = ix * 3; var j = i + W * 3, u = 0.075 / Math.max(0.01, P[i + 1] - P[j + 1]); Q[i] = Q[j] = x; Q[i + 1] = P[i + 1] + 0.005; Q[j + 1] = P[i + 1] - 0.075; Q[i + 2] = P[i + 2] + 0.002; Q[j + 2] = P[i + 2] + (P[j + 2] - P[i + 2]) * u + 0.002;
   }
-  pos.needsUpdate = true;
-  for (var r = 0; r <= 1; r++) for (var ix2 = 0; ix2 <= NX; ix2++) {
-    var x2 = -hw + 2 * hw * ix2 / NX, top = netTop(x2), z2 = r ? top - 0.075 : top + 0.005, o2 = netOffset(x2, top, now);
-    tp.setXYZ(r * (NX + 1) + ix2, x2, z2 - Math.abs(o2) * 0.5, -(nY + o2) + 0.002);
+  for (iz = 0; iz <= NZ; iz++) for (ix = 0; ix <= NX; ix++) {
+    i = (iz * W + ix) * 3; var l = ix ? i - 3 : i, r = ix < NX ? i + 3 : i, b = iz ? i - W * 3 : i, d = iz < NZ ? i + W * 3 : i, hel = (P[l + 2] - P[r + 2]) / (P[r] - P[l]) * 0.7 - (P[b + 2] - P[d + 2]) / Math.max(0.05, P[b + 1] - P[d + 1]) * 0.7, li = clamp(1 + 22 * Math.max(0, hel - 0.03), 1, 11);
+    kl.array[i] = kl.array[i + 1] = kl.array[i + 2] = li;
   }
-  tp.needsUpdate = true;
-  var tk = G3.net[5], ot = netOffset(0, 0.5, now); tk.position.copy(T3([0, nY + ot - 0.006, (c.net - 0.03) / 2])); tk.scale.y = c.net - 0.03;
+  for (iz = 0; iz <= NZ; iz++) for (r = 0; r < 2; r++) { i = (iz * W + NX / 2) * 3; tk.setXYZ(iz * 2 + r, r ? 0.03 : -0.03, P[i + 1] - (iz ? 0 : 0.03), P[i + 2] + 0.006); }
+  pos.needsUpdate = tp.needsUpdate = tk.needsUpdate = kl.needsUpdate = true;
   [-hw, hw].forEach(function (px, i) { var pm = G3.net[3 + i], hgt = netTop(px) + 0.07; pm.position.copy(T3([px, nY, hgt / 2])); pm.scale.set(1, hgt, 1); });
 }
 /* de padelkooi in 3D */
@@ -6598,7 +6639,7 @@ function swingPhase(w, now) {
 function splitTijd(w) {
   var b = MS.ball; if (MS.state === 'rally' && b && !b.judged && b.recv && b.recv.team !== w.team) return b.tContact;
   var i = MS.srvInfo; if (!i || i.w.team === w.team) return 0;
-  return MS.state === 'botServe' ? i.raak : MS.state === 'serveWait' && MS.heldBall && MS.heldBall.tossT0 ? MS.heldBall.tossT0 + TOSS[S.sport].ideal : 0;
+  return MS.state === 'botServe' ? i.raak : MS.state === 'serveWait' && MS.heldBall && MS.heldBall.tossT0 ? (MS.heldBall.sla ? MS.heldBall.sla.t : MS.heldBall.tossT0 + TOSS[S.sport].ideal) : 0;
 }
 function botAvatar(w) {
   if (w.av) return w.av;
@@ -6822,7 +6863,7 @@ function volgEinde(q) {
 function volgEffect(f, a) {
   if (f === 'shot') showShot(vZ(a[0])); else if (f === 'oordeel') showVerdict(vZ(a[0]), /^[a-z]*$/.test(a[1]) ? a[1] : ''); else if (f === 'klaar') klaarZeg([], vZ(a[0]));
   else if (f === 'raak') playHit(clamp(vN(a[0]), 0, 4)); else if (f === 'perfect') playPerfect(); else if (f === 'schok') shake(clamp(vN(a[0]), 0, 2));
-  else if (f === 'vonk') burst(vP(a[0]), !!a[1]); else if (f === 'net') { var s = VOLG.sp ? -1 : 1; netPulse(vN(a[0]) * s, vN(a[1]) * s, clamp(vN(a[2]), 0, 0.5)); }
+  else if (f === 'vonk') burst(vP(a[0]), !!a[1]); else if (f === 'net') { var s = VOLG.sp ? -1 : 1; netPulse(vN(a[0]) * s, vN(a[1]) * s, clamp(vN(a[2]), 0, 0.5), clamp(vN(a[3]) || 0, 0, 1)); }
   else if (f === 'punt') puntFeest(vS(a[0]) || 0, clamp(vN(a[1]), 0, 2));
   else if (f === 'tel') { if (S.phase !== 'countdown') return; S.tour = null; klaarZeg([]); $('countNum').textContent = vN(a[0]) || ''; playCount(!a[0]); }
   else if (f === 'einde') volgEinde(a[0]);

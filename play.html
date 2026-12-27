@@ -632,7 +632,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '257';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '258';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek), MEE = (zoek.match(/[?&]mee=(\d{4})/) || [])[1] || null, MTOK = (zoek.match(/[?&]tok=(\w{4,12})/) || [])[1] || '';
 function $(id) { return document.getElementById(id); }
@@ -759,9 +759,9 @@ var LD_VELD = {
 /* tips moeten kloppen met het spel (zie de vragen onder Slaan in index.html); weetjes zijn nagekeken */
 var LD_TIP = {
   alle: ['Een kleine tik is genoeg. Je hoeft niet hard te zwaaien.', 'Begin elke slag op navelhoogte, recht naar het scherm.', 'Klopt de richting niet? Tik 3 keer snel op je telefoon.', 'Houd je racket stil voor je, met het blad naar het scherm. De bal kaatst er vanzelf af.', 'Je kunt met vier telefoons tegelijk op dit scherm spelen.'],
-  padel: ['Slice op een hoge bal is een bandeja. Harder wordt het een víbora.', 'Smash hard en met topspin, dicht bij het net. Dan vliegt de bal het veld uit.', 'Jouw opslag? Beweeg je telefoon kort omlaag, dan stuit de bal.'],
-  tennis: ['Zwaai van hoog naar laag voor een slice.', 'Zacht en met slice, van binnen het veld: dat is een dropshot.', 'Jouw opslag? Beweeg je telefoon kort omhoog, dan gaat de bal de lucht in.'],
-  pickleball: ['Tik de bal zacht terug aan het net. Dat heet een dink.', 'Wacht in de keuken altijd tot de bal gestuit is.', 'Jouw opslag? Beweeg je telefoon kort omlaag, dan stuit de bal.']
+  padel: ['Slice op een hoge bal is een bandeja. Harder wordt het een víbora.', 'Smash hard en met topspin, dicht bij het net. Dan vliegt de bal het veld uit.', 'Jouw opslag? Zwaai gewoon, de bal stuit vanzelf.'],
+  tennis: ['Zwaai van hoog naar laag voor een slice.', 'Zacht en met slice, van binnen het veld: dat is een dropshot.', 'Jouw opslag? Zwaai gewoon, de bal gaat vanzelf omhoog.'],
+  pickleball: ['Tik de bal zacht terug aan het net. Dat heet een dink.', 'Wacht in de keuken altijd tot de bal gestuit is.', 'Jouw opslag? Zwaai gewoon, de bal stuit vanzelf.']
 };
 var LD_WEET = {
   padel: ['Padel ontstond in 1969 in Acapulco, in Mexico.', 'De eerste spelregels van padel waren een verjaardagscadeau.'],

@@ -2707,7 +2707,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 257</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 258</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -3231,6 +3231,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
 var KEY = 'swinglab.v1';
 var MAX_KMH = 230;      // sneller kan een telefoon als racket niet echt: alles daarboven is ronddraaien of gooien
 var MAX_TURN = 220;     // een slag draait je racket hooguit zo'n 200 graden; ronddraaien gaat veel verder
+var MAX_HEEL = 600;     // versie 258: uithaal, zakken achter je hoofd en slaan samen; wie blijft ronddraaien gaat daar vlug over
 var SPORTS = {
   padel:      { name: 'Padel',      radius: 1.03, racket: 0.48 },   // hefboom: onderarm (0,55 m) + virtueel racket
   tennis:     { name: 'Tennis',     radius: 1.23, racket: 0.68 },
@@ -3465,33 +3466,42 @@ function judgeSwing(peak, mode, th) {
   }
   return peak >= th.power ? 'hit' : 'slow';
 }
-function createDetector() {
-  var inSwing = false, peak = 0, t0 = 0, judged = false, lastEnd = -1e9, blocked = false, peakVec = null, peakT = 0, turn = 0;
-  function reset() { inSwing = false; peak = 0; judged = false; turn = 0; }
+function createDetector(ver) {   /* ver = hoeveel graden een slag hooguit draait (standaard MAX_TURN) */
+  var inSwing = false, peak = 0, t0 = 0, judged = false, lastEnd = -1e9, blocked = false, peakVec = null, peakT = 0, turn = 0, dal = -1, heel = 0, nu = 0;
+  function reset() { inSwing = false; peak = 0; judged = false; turn = 0; dal = -1; heel = 0; }
   return {
     /* v = huidige snelheid (km/u), t = tijd (ms). Geeft een slag terug op het moment net na de top. */
     /* dTurn = hoeveel graden het racket sinds de vorige meting gedraaid is */
     push: function (v, t, mode, th, vec, dTurn) {
-      if (blocked) { if (v < ONSET_KMH * 0.6) { blocked = false; lastEnd = t; } return null; }
+      nu = v; if (blocked) { if (v < ONSET_KMH * 0.6) { blocked = false; lastEnd = t; } return null; }
       if (!inSwing) {
         if (v >= ONSET_KMH && t - lastEnd > 250) { inSwing = true; peak = v; t0 = t; judged = false; peakVec = vec ? vec.slice() : null; peakT = t; turn = dTurn || 0; }
         return null;
       }
-      turn += dTurn || 0;
-      if (turn > MAX_TURN) { reset(); blocked = true; return null; } // te ver rondgedraaid: geen slag
+      turn += dTurn || 0; heel += dTurn || 0;
+      if (dal >= 0) {   /* de vorige beweging was de uithaal: wachten tot het racket weer sneller gaat, dan begint de slag zelf */
+        if (v < ONSET_KMH * 0.6) { reset(); return null; }
+        if (heel > MAX_HEEL) { reset(); blocked = true; return null; }
+        if (v < dal) dal = v;
+        if (v < dal * 1.2 + 2) return null;
+        dal = -1; judged = false; turn = dTurn || 0; t0 = t; peak = v; peakVec = vec ? vec.slice() : null; peakT = t; return null;
+      }
+      if (turn > (ver || MAX_TURN)) { reset(); blocked = true; return null; } // te ver rondgedraaid: geen slag
       if (t - t0 > 1500) { reset(); blocked = true; return null; } // geen slag maar ronddraaien: wachten tot de telefoon stilvalt
       if (v > peak) { peak = v; peakVec = vec ? vec.slice() : null; peakT = t; }
       var ev = null;
       if (!judged && v < peak * 0.8) {
         judged = true;
-        ev = { peak: peak, result: judgeSwing(peak, mode, th), vec: peakVec, tPeak: peakT };
+        ev = { peak: peak, result: judgeSwing(peak, mode, th), vec: peakVec, tPeak: peakT, van: t0 };
       }
       if (v < ONSET_KMH * 0.6) {
-        if (!judged) ev = { peak: peak, result: judgeSwing(peak, mode, th), vec: peakVec, tPeak: peakT };
+        if (!judged) ev = { peak: peak, result: judgeSwing(peak, mode, th), vec: peakVec, tPeak: peakT, van: t0 };
         lastEnd = t; reset();
       }
       return ev;
     },
+    /* versie 258: wat net gemeld werd was geen slag maar de uithaal. De echte slag komt in dezelfde beweging, dus blijven kijken */
+    verder: function () { if (blocked) return; if (inSwing) { dal = nu; turn = 0; } else lastEnd = -1e9; },
     reset: function () { reset(); blocked = false; lastEnd = -1e9; }
   };
 }
@@ -4089,7 +4099,7 @@ var HP = { cat: '', lijst: [
   ]],
   ['slag', 'Slaan', [
     ['Hoe houd ik mijn telefoon vast?', ['De bovenkant is de racketkop, de onderkant het handvat.', 'Begin in de wachthouding: op navelhoogte, recht naar het scherm.', 'Zwaai vlot door de bal, niet duwen.']],
-    ['Hoe serveer ik?', ['<b>Tennis</b>: de bal gaat vanzelf omhoog, of meteen als je je telefoon kort omhoog beweegt.', '<b>Padel en pickleball</b>: beweeg je telefoon kort omlaag, dan stuit de bal.', 'Sla daarna met een gewone zwaai.']],
+    ['Hoe serveer ik?', ['Zwaai gewoon. De bal gaat vanzelf omhoog (tennis) of stuit (padel en pickleball), en je speler raakt hem op het juiste moment.', '<b>Zelf mikken met je timing?</b> Beweeg je telefoon eerst kort, omhoog bij tennis en omlaag bij padel en pickleball. Sla als de bal er is.']],
     ['Hoe sla ik een lob, volley of smash?', ['<b>Lob</b>: zwaai omhoog.', '<b>Volley</b>: sla vroeg, een korte tik is genoeg.', '<b>Smash</b>: wacht op een hoge bal en zwaai van boven.']],
     ['Hoe sla ik een slice, bandeja of dropshot?', ['<b>Slice</b>: zwaai van hoog naar laag.', '<b>Bandeja</b> (padel): slice op een hoge bal. Harder wordt het een <b>víbora</b>.', '<b>Het veld uit</b> (padel): smash hard en met topspin, dicht bij het net.', '<b>Dropshot</b>: zacht en met slice, van binnen het veld.', '<b>Dink</b> (pickleball): tik de bal zacht terug aan het net.']],
     ['Moet ik altijd zwaaien?', ['Nee. Houd je racket stil voor je, met het blad naar het scherm. De bal kaatst er vanzelf af.', 'Alleen bij je eigen opslag moet je wel slaan.']],
@@ -5137,7 +5147,7 @@ function bindHold(btn, fn) {
    De tv (of laptop) opent tv.html en toont een code. De telefoon maakt via PeerJS een rechtstreekse
    verbinding met dat scherm en stuurt elke slag door: snelheid, forehand of backhand, en hoe lang geleden de top was. */
 var TVS = null;
-var tvDet = createDetector();
+var tvDet = createDetector(350);   /* versie 258: een smash of opslag draait van achter je hoofd tot onderaan, dat is meer dan 220 graden */
 var TV_TH = { power: 0, ctrlMin: 0, ctrlMax: 999 };
 
 function tvPageUrl() {
@@ -5798,7 +5808,7 @@ function tvOnOrient(e) {
   if (!TVS || e.beta == null) return;
   var R = TVS.R = rotMat(e.alpha, e.beta, e.gamma);
   (TVS.oriHist || (TVS.oriHist = [])).push({ t: performance.now(), R: R });
-  if (TVS.oriHist.length > 40) TVS.oriHist.shift();
+  if (TVS.oriHist.length > 80) TVS.oriHist.shift();
   // voorlopige richting van de tv: terwijl je naar je scherm kijkt, wijst de achterkant naar het scherm
   if (TVS.yaw == null && TVS.conn && TVS.conn.open) TVS.yaw = heading([-R[2], -R[5], -R[8]]);
   var now = performance.now();
@@ -5813,8 +5823,10 @@ function tvFeed(v, t, vec, dTurn) {
   if (v < 0) { TVS.blockUntil = t + 600; tvDet.reset(); return; }
   if (TVS.blockUntil && t < TVS.blockUntil) return;
   var ev = tvDet.push(v, t, 'power', TV_TH, vec, dTurn);
-  if (ev && SERVE_MODE && performance.now() - TOSS.op < 350) return;   /* het opgooien zelf is geen slag */
-  if (ev) { SERVE_MODE = false; tvSwing(ev); }
+  if (!ev) return;
+  if (SERVE_MODE && performance.now() - TOSS.op < 350 && ev.peak < 26) { tvDet.verder(); return; }   /* het opgooien zelf is geen slag, een echte zwaai vlak erna wel */
+  /* versie 258: was dit de uithaal, dan blijft de herkenning kijken naar de slag die erop volgt. Bij je opslag laat de uithaal ook de bal vertrekken, zoals in het echt */
+  if (tvSwing(ev) === false) { tvDet.verder(); if (SERVE_MODE && ev.peak >= 14 && TOSS.armed && !TOSS.done) doToss(); } else SERVE_MODE = false;
 }
 
 /* Hoe stond het racket op het moment van de slag, en welke kant bewoog de kop uit?
@@ -5850,9 +5862,22 @@ function tvRacketAt(tPeak, S) {   /* S = het spel met laptop, of een training zo
   }
   return out;
 }
+/* versie 258: waar wees het racket op dit moment (op de baan)? */
+function tvWees(t) {
+  var hs = TVS.oriHist || [], b = null; if (t == null) return null; t += TVS.oriLag || 0;
+  for (var i = 0; i < hs.length; i++) if (!b || Math.abs(hs[i].t - t) < Math.abs(b.t - t)) b = hs[i];
+  return b && Math.abs(b.t - t) < 120 ? toCourt([b.R[1], b.R[4], b.R[7]], TVS.yaw) : null;
+}
+/* hoe recht omhoog wees het racket hooguit tussen deze twee momenten (1 = recht omhoog) */
+function tvHoogst(a, b) {
+  var m = -1, d = TVS.oriLag || 0; (TVS.oriHist || []).forEach(function (h) { if (h.t >= a + d && h.t <= b + d && h.R[7] > m) m = h.R[7]; }); return m;
+}
 function tvSwing(ev) {
-  if (!TVS || ev.peak < 14 || !ev.vec) return;   // ook een kort volleytikje telt
+  if (!TVS || !ev.vec) return;
+  if (ev.peak < 14) return TVS.step === 'play' ? false : undefined;   // ook een kort volleytikje telt
   ev.at = performance.now();
+  /* versie 258: vlak na een slag het racket terug naar de wachthouding brengen is geen nieuwe slag (dat gaat altijd veel trager) */
+  if (TVS.slag && TVS.step === 'play' && ev.at - TVS.slag.t < 950 && ev.peak < TVS.slag.v * 0.55) return false;
   if (TVS.step === 'calib') {
     // binnen 0,7 s telt alleen de snelste zwaai: zo valt de uithaal weg
     var p = TVS.pend;
@@ -5865,16 +5890,20 @@ function tvSwing(ev) {
   }
   if (TVS.step === 'play' && (TVS.vec || TVS.mode === 'ready')) {
     var dir;
-    var rel = null, az = null, rk = (TVS.mode === 'ready') ? tvRacketAt(ev.tPeak) : null;
+    var hoog = 0, effect = '', rel = null, az = null, rk = (TVS.mode === 'ready') ? tvRacketAt(ev.tPeak) : null;
     var Rp = rk ? rk.R : (ev.vec.length >= 12 ? ev.vec.slice(3, 12) : null);
     if (TVS.mode === 'ready' && Rp) {
       // bewegingsrichting van de racketkop (op de baan): uit de standgegevens, of anders uit de gyroscoop
       var vc = rk && rk.v ? norm3(toCourt(rk.v, TVS.yaw)) : null;
       if (!vc && TVS.sigma) vc = norm3(toCourt(mulRv(Rp, [-TVS.sigma * ev.vec[2], 0, TVS.sigma * ev.vec[0]]), TVS.yaw));
       // alleen slagen van achter naar voor, of van boven je hoofd naar beneden, tellen
-      if (vc && !(vc[1] > 0.25 || vc[2] < -0.6)) return;
-      // forehand of backhand: aan welke kant van je lichaam de racketkop is op het moment van de slag
+      // versie 258: naar beneden telt enkel met het racket voor je. Zakt het achter je hoofd of naar achter, dan is dat de uithaal
       var hs = data.settings.hand === 'left' ? -1 : 1, yc = toCourt([Rp[1], Rp[4], Rp[7]], TVS.yaw), score = hs * yc[0];
+      // Kwam het racket in deze zwaai van achter naar voor, dan is het een slag, ook als de kop op het snelste moment al opzij of omhoog gaat (forehand, onderhandse opslag, lob)
+      var y0 = tvWees(ev.van), kwam = !!y0 && yc[1] > 0.2 && yc[1] - y0[1] > 0.35;
+      if (vc && !(kwam || vc[1] > 0.25 || (vc[2] < -0.6 && yc[1] > 0 && (!y0 || yc[1] - y0[1] > -0.1)))) return false;
+      if (vc && y0 && y0[1] > 0.35 && Math.abs(vc[0]) > 0.65 && vc[1] < 0.6) return false;   /* vanuit de wachthouding opzij: ook uithaal */
+      // forehand of backhand: aan welke kant van je lichaam de racketkop is op het moment van de slag
       if (vc) score -= hs * vc[0] * 0.5; // bij twijfel: een forehand gaat van je sterke kant naar je andere kant
       dir = score >= 0 ? 'fh' : 'bh';
       // stand van het slagvlak: de kant die naar het net wijst
@@ -5885,18 +5914,27 @@ function tvSwing(ev) {
       // de bal vertrekt vooral in de richting van het blad, deels in de richting van de zwaai
       var pathElev = vc ? Math.asin(clampNum(vc[2], -1, 1)) * 180 / Math.PI : null;
       rel = Math.round(pathElev != null ? 0.6 * faceElev + 0.4 * (pathElev - LIFT_NEUTRAL) : 0.6 * faceElev);
+      /* versie 258: een slag boven je hoofd. Het racket wees omhoog en de kop ging naar voren of naar beneden, niet van onder naar boven.
+         Dat gaat altijd wat omlaag, dus het effect komt dan van het blad: recht achter de bal = smash, wat open = bandeja, eroverheen = topspin */
+      var top = tvHoogst(Math.max(ev.van || 0, ev.tPeak - 260), ev.tPeak + 40);
+      if (vc && top > 0.72 && yc[2] > -0.2 && vc[2] < 0.35) {
+        hoog = Math.round(100 * clampNum((top - 0.72) / 0.2, 0, 1)); dir = 'fh';
+        effect = rel >= 28 ? 'lob' : faceElev - pathElev > 24 ? 'slice' : faceElev - pathElev < -30 ? 'topspin' : 'vlak';
+      }
     } else {
       dir = dot3(ev.vec, TVS.vec) >= 0 ? 'fh' : 'bh';
       var lift = swingLift(ev.vec, TVS.sigma);
       if (lift != null && TVS.liftCal != null) rel = Math.round(lift - TVS.liftCal);
     }
     var msg = { type: 'swing', speed: Math.round(ev.peak), dir: dir, lag: Math.round(ev.at - ev.tPeak), tp: Math.round(ev.tPeak * 10) / 10 };
+    TVS.slag = { t: ev.at, v: ev.peak };
     if (rel != null) msg.lift = rel;
     if (az != null) msg.az = Math.round(az);
     // effect: sterk omhoog = lob, licht omhoog = topspin, omlaag of open blad = slice, anders vlak
-    msg.spin = rel == null ? 'vlak' : rel >= 28 ? 'lob' : rel >= 8 ? 'topspin' : rel <= -6 ? 'slice' : 'vlak';
+    msg.spin = effect || (rel == null ? 'vlak' : rel >= 28 ? 'lob' : rel >= 8 ? 'topspin' : rel <= -6 ? 'slice' : 'vlak');
+    if (hoog) msg.h = hoog;
     tvSend(msg);
-    $('tvSub').textContent = Math.round(ev.peak) + ' km/u, ' + (dir === 'fh' ? 'forehand' : 'backhand') + (rel != null && rel >= 20 ? ', omhoog' : '') + '. Terug naar de wachthouding.';
+    $('tvSub').textContent = Math.round(ev.peak) + ' km/u, ' + (hoog >= 60 ? 'boven je hoofd' : dir === 'fh' ? 'forehand' : 'backhand') + (rel != null && rel >= 20 ? ', omhoog' : '') + '. Terug naar de wachthouding.';
   }
 }
 function tvCalibTimer(ev) {
@@ -5963,7 +6001,7 @@ function tvOnData(m) {
   if (m.type === 'ga') { if (/^\d{4}$/.test(m.code)) { meld('mens', 'We spelen bij een vriend', 'Je telefoon gaat vanzelf mee.'); tvWissel(m.code, false); } return; }   /* versie 256: de gastheer van deze laptop gaat bij een vriend spelen */
   if (m.type === 'start') { if (TVS.isHost && TVS.step === 'settings') tvBeginReady(); return; }   /* versie 253: er is op de laptop op "Klik op start om te beginnen" geklikt */
   if (m.type === 'tossNow') { SERVE_MODE = true; TOSS.armed = false; TOSS.done = true; buzz([25]); $('tvVerdict').textContent = 'Nu slaan!'; return; }
-  if (m.type === 'serveTurn') { SERVE_MODE = true; showToss(); $('tvVerdict').textContent = m.second ? 'Tweede opslag' : 'Jouw opslag'; $('tvVerdict').className = 'tv-verdict num'; $('tvSub').textContent = TVS.sport === 'tennis' ? 'De bal gaat zo omhoog. Sla als hij valt.' : 'Beweeg je telefoon kort omlaag: de bal stuit. Sla als hij opkomt.'; buzz([30, 40, 30]); return; }
+  if (m.type === 'serveTurn') { SERVE_MODE = true; showToss(); $('tvVerdict').textContent = m.second ? 'Tweede opslag' : 'Jouw opslag'; $('tvVerdict').className = 'tv-verdict num'; $('tvSub').textContent = TVS.sport === 'tennis' ? 'Zwaai gewoon, de bal gaat vanzelf omhoog.' : 'Zwaai gewoon, de bal stuit vanzelf.'; buzz([30, 40, 30]); return; }
   if (m.type === 'goReady') { if (TVS.isHost === false && (TVS.step === 'wait' || TVS.step === 'play')) tvBeginReady(); return; }
   if (m.type === 'full') { tvFail(m.reason === 'vol' ? 'Dit scherm zit vol: er spelen al 4 spelers.' : 'Op dit scherm wordt nu gespeeld. Wacht tot de ronde voorbij is en probeer opnieuw.'); return; }
   if (m.type === 'score') { $('tvScore').hidden = false; $('tvScore').textContent = m.text; return; }
@@ -9492,7 +9530,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 257, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 258, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

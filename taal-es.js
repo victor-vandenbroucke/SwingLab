@@ -2124,6 +2124,18 @@ window.TAAL_WOORD=window.TAAL_WOORD||{};TAAL_WOORD.es={
 "Geen internet bij {}. De slagen zijn bewaard en tellen later mee.":"Sin internet para {}. Los golpes están guardados y contarán después.",
 "Je timing beslist":"Tu timing decide",
 "in de zone":"en la zona",
+"Zo begin je":"Así se empieza",
+"{} nieuwe trofeeën":"{} trofeos nuevos",
+"{}, {} en {} meer":"{}, {} y {} más",
+"Hoogste niveau, helemaal voltooid":"Nivel máximo, completado del todo",
+"Nieuwe trofee behaald":"Nuevo trofeo conseguido",
+"Niveau {} behaald":"Nivel {} conseguido",
+"Bekijk":"Ver",
+"{} smasht hem via het glas het veld uit!":"¡{} la saca de la pista con el cristal!",
+"{} smasht hem terug over het net!":"¡{} remata y la bola vuelve a cruzar la red!",
+"smash, # km/u!":"¡remate, # km/h!",
+"{}, terug over het net":"{}, de vuelta por encima de la red",
+"{}, het veld uit":"{}, fuera de la pista",
 ", het vierkantje met de pijl.":", el cuadrado con la flecha.",
 ", niet uitgespeeld":", sin terminar",
 ": geen verbinding. Controleer je internet":": sin conexión. Revisa tu internet",
@@ -2155,5 +2167,7 @@ window.TAAL_WOORD=window.TAAL_WOORD||{};TAAL_WOORD.es={
 ": gelijkspel.":": empate.",
 ": verloren.":": derrota.",
 ": racket":": raqueta",
-": fout":": falta"
+": fout":": falta",
+", terug over het net":", de vuelta por encima de la red",
+", het veld uit":", fuera de la pista"
 };

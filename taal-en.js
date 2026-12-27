@@ -2124,6 +2124,18 @@ window.TAAL_WOORD=window.TAAL_WOORD||{};TAAL_WOORD.en={
 "Geen internet bij {}. De slagen zijn bewaard en tellen later mee.":"No internet for {}. The shots are saved and will count later.",
 "Je timing beslist":"Your timing decides",
 "in de zone":"in the zone",
+"Zo begin je":"How to start",
+"{} nieuwe trofeeën":"{} new trophies",
+"{}, {} en {} meer":"{}, {} and {} more",
+"Hoogste niveau, helemaal voltooid":"Top level, fully completed",
+"Nieuwe trofee behaald":"New trophy earned",
+"Niveau {} behaald":"Level {} reached",
+"Bekijk":"View",
+"{} smasht hem via het glas het veld uit!":"{} smashes it off the glass and out!",
+"{} smasht hem terug over het net!":"{} smashes it back over the net!",
+"smash, # km/u!":"smash, # km/h!",
+"{}, terug over het net":"{}, back over the net",
+"{}, het veld uit":"{}, out of the court",
 ", het vierkantje met de pijl.":", the square with the arrow.",
 ", niet uitgespeeld":", not finished",
 ": geen verbinding. Controleer je internet":": no connection. Check your internet",
@@ -2155,5 +2167,7 @@ window.TAAL_WOORD=window.TAAL_WOORD||{};TAAL_WOORD.en={
 ": gelijkspel.":": draw.",
 ": verloren.":": you lost.",
 ": racket":": racket",
-": fout":": fault"
+": fout":": fault",
+", terug over het net":", back over the net",
+", het veld uit":", out of the court"
 };

@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=260"></script>
+<script src="taal.js?v=261"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d1424">
 <meta property="og:site_name" content="SwingLab">
@@ -34,22 +34,6 @@ body.solo{background:linear-gradient(#e6ecf4,#a9b9ce)}
 .dim{background:rgba(0,0,0,.72)}
 
 
-/* Koppelen */
-#pair{background:#000;align-items:stretch;justify-content:center}
-.pairgrid{display:grid;grid-template-columns:1.1fr 1fr;gap:6vw;align-items:center;max-width:150vh;margin:0 auto;width:100%}
-.brand{display:flex;align-items:center;gap:2vh;margin-bottom:5vh}
-.brand img{width:8vh;height:8vh;border-radius:2vh}
-.brand b{font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:5vh}
-.steps{margin:0;padding:0;list-style:none;text-align:left;counter-reset:s}
-.steps li{counter-increment:s;display:flex;gap:2.4vh;align-items:baseline;font-size:3.3vh;line-height:1.35;margin-bottom:3vh;color:var(--ink2)}
-.steps li::before{content:counter(s);font-family:var(--num);font-variation-settings:"wdth" 125;font-weight:800;color:#fff;font-size:3.6vh;min-width:3vh}
-.steps li b{color:#fff;font-weight:600}
-.codebox{text-align:center;padding:5vh 5vh 5.5vh;box-sizing:border-box}
-.codebox .lbl{font-size:2.6vh;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin-bottom:2.5vh}
-.code{font-size:19vh;line-height:1.05;letter-spacing:.08em;color:#fff;font-weight:800;text-align:center;width:100%;text-indent:.08em}
-.status{margin-top:5vh;font-size:2.8vh;color:var(--ink2);min-height:4vh}
-.status.err{color:var(--amber)}
-.pairbtns{display:flex;gap:2vh;justify-content:center;margin-top:4.5vh;flex-wrap:wrap}
 .btn{padding:2vh 3.4vh;border-radius:99px;background:rgba(255,255,255,.12);font-size:2.6vh;font-weight:600}
 .btn.primary{background:var(--lime);color:var(--lime-ink)}
 
@@ -81,7 +65,6 @@ body.solo{background:linear-gradient(#e6ecf4,#a9b9ce)}
 .ptimer{position:absolute;left:3vh;bottom:3vh;display:flex;align-items:center;gap:1.2vh;padding:.8vh 1.6vh .8vh .8vh;border-radius:99px;background-color:rgba(16,20,30,.55)!important;background-image:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.01))!important;border:1px solid rgba(255,255,255,.08)!important;font-size:1.8vh;color:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
 .ptimer i{width:4vh;height:4vh;border-radius:50%;background:conic-gradient(var(--lime) calc(var(--p,0)*360deg), rgba(255,255,255,.15) 0);-webkit-mask:radial-gradient(circle, transparent 52%, #000 54%);mask:radial-gradient(circle, transparent 52%, #000 54%)}
 .ptimer b{font-family:var(--num);font-weight:800;font-size:2.6vh;min-width:2vh;text-align:center}
-.pairtip{margin-top:2.4vh;font-size:1.7vh;line-height:1.5;color:rgba(255,255,255,.72);max-width:56vh}
 #watch{display:none}
 .mcall{margin-top:.4vh;text-align:center;font-size:1.4vh;font-weight:700;color:var(--lime)}
 .mrow .srv{width:1.4vh;height:1.4vh;border-radius:50%;background:var(--lime);visibility:hidden}
@@ -118,24 +101,17 @@ body.match .hud-top{display:none}
 .record{display:inline-block;margin-top:2vh;padding:.8vh 2vh;border-radius:99px;background:var(--lime);color:var(--lime-ink);font-weight:700;font-size:1.7vh}
 .again{font-size:2vh;color:var(--ink2)}
 
-@media (max-aspect-ratio:1/1){
-  .pairgrid{grid-template-columns:1fr;gap:4vh}
-  .code{font-size:14vh}
-}
 @media (prefers-reduced-motion:reduce){
   .verdict.show,.points.show{animation-duration:1.2s}
 }
 
 /* LIQUID GLASS (versie 49): scorebord, timer, codevak, knoppen en meldingen */
-.mboard,.ptimer,.codebox,.btn,.pairgrid>div:first-child,.mcall,.drill,.hud-top>*{
+.mboard,.ptimer,.btn,.mcall,.drill,.hud-top>*{
   background-color:rgba(20,26,40,.52)!important;
   background-image:linear-gradient(160deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,.02) 50%,rgba(255,255,255,.01) 100%)!important;
   border:1px solid rgba(255,255,255,.10)!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 20px 50px -24px rgba(0,0,0,.7)!important;
   -webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%)}
-.pairgrid>div:first-child{padding:5vh;border-radius:3.4vh}
-.codebox{border-radius:3.4vh;padding:6vh 5vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.codebox .lbl{font-size:3vh}
 .btn{border-radius:99px!important}
 .btn.primary{background:var(--lime)!important;background-image:none!important;color:#fff!important;border:0!important;box-shadow:none!important;font-weight:700}
 .dim{background:rgba(0,0,0,.42)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -173,29 +149,9 @@ body.match .hud-top{display:none!important}
 .hud-bottom:has(#hudSpeed:empty){display:none}
 .hud-bottom .small{color:rgba(255,255,255,.85)}
 
-#pair{--pk-bg:linear-gradient(165deg,#9dbcfb 0%,#c6dafb 42%,#e6eefb 72%,#a9e0f6 100%);--pk-kaart:rgba(255,255,255,.78);--pk-rand:rgba(255,255,255,.9);--pk-inkt:#14171c;--pk-zacht:#465062;background:var(--pk-bg);color:var(--pk-inkt)}
-@media (prefers-color-scheme:dark){#pair{--pk-bg:linear-gradient(165deg,#122a5c 0%,#0f1a33 45%,#0b0f18 75%,#0e2b45 100%);--pk-kaart:rgba(28,34,48,.78);--pk-rand:rgba(255,255,255,.12);--pk-inkt:#fff;--pk-zacht:#b4bfd2}}
-#pair .pairgrid>div:first-child,#pair .codebox{background-color:var(--pk-kaart)!important;background-image:none!important;border:1px solid var(--pk-rand)!important;box-shadow:0 3vh 6vh -3vh rgba(20,50,120,.45)!important}
-#pair .brand{justify-content:flex-start;margin-bottom:4vh}
-#pair .brand b{text-align:left;line-height:1.1}
-#pair .steps li{color:var(--pk-zacht)}
-#pair .steps li b,#pair .pairtip b,#pair .code{color:var(--pk-inkt)}
-#pair .steps li::before{color:var(--lime)}
-#pair .pairtip{margin:0 0 1vh;max-width:none;text-align:left;font-size:2.2vh;color:var(--pk-zacht)}
-#pair .codebox .lbl,#pair .status{color:var(--pk-zacht)}
-#pair .codebox .lbl{text-transform:none;letter-spacing:0;font-weight:600}
-#pair .status.err{color:#b45309}
-@media (prefers-color-scheme:dark){#pair .status.err{color:var(--amber)}}
 
 #diag{position:fixed;right:2vh;bottom:2vh;z-index:9999;white-space:pre;font:600 1.6vh/1.5 ui-monospace,Menlo,monospace;color:#e8f0ff;background:rgba(10,14,24,.78);padding:1vh 1.4vh;border-radius:1.2vh;border:1px solid rgba(255,255,255,.12);pointer-events:none}
 
-/* ---------- VERSIE 120: neutrale startpagina en laadscherm ----------
-   Zolang er geen telefoon verbonden is, kennen we de sport niet: grijs met de geelgroene bal van het logo. */
-#pair{--pk-bg:linear-gradient(165deg,#d3d7dd 0%,#e8ebef 42%,#f7f8f9 72%,#dce0e6 100%);--pk-rand:rgba(255,255,255,.95);--pk-zacht:#4a505a}
-@media (prefers-color-scheme:dark){#pair{--pk-bg:linear-gradient(165deg,#2a2d33 0%,#191b1f 45%,#0e0f12 75%,#212429 100%);--pk-kaart:rgba(38,41,47,.82);--pk-rand:rgba(255,255,255,.12);--pk-zacht:#b6bbc4}}
-#pair .pairgrid>div:first-child,#pair .codebox{box-shadow:0 3vh 6vh -3vh rgba(20,24,32,.35)!important}
-#pair .steps li::before{color:var(--pk-inkt)}
-#pair .btn.primary{background:#B9E631!important;color:#14171c!important}
 #geen3d{background:#0c0e12;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--lime) 34%,#0c0e12) 0%,#0c0e12 70%)}
 #geen3d img{width:9vh;height:9vh;border-radius:2.2vh;margin-bottom:3vh}
 #geen3d h1{font-family:var(--num);font-variation-settings:"wdth" 118;font-weight:800;font-size:7vh;line-height:1;margin:0 0 1.6vh}
@@ -205,9 +161,6 @@ body.match .hud-top{display:none!important}
 .lb span{display:block;height:.5em;min-height:6px;border-radius:99px;overflow:hidden;background:rgba(128,128,128,.28);background:color-mix(in srgb,currentColor 18%,transparent)}
 .lb i{display:block;height:100%;border-radius:99px;background:var(--lime);transform:translateX(-100%)}   /* versie 214: geen eigen beweging, anders loopt de balk achter op het getal zodra de gsm het druk heeft */
 .lb b{font-weight:700;text-align:right}
-#pair .codebox{position:relative}
-#pairStatus{position:relative}
-#pairBalk{height:0;overflow:visible;width:min(100%,calc(40*var(--u)));margin:0 auto;font-size:max(12px,calc(2.2*var(--u)));color:var(--pk-zacht)}
 #watchBalk{color:#fff;font:600 14px/1.3 system-ui,sans-serif}
 #soloLaad{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:rgba(20,28,40,.8);font:600 14px/1.3 var(--ui);pointer-events:none;transition:opacity .2s}
 #soloLaad.weg{opacity:0}
@@ -224,28 +177,6 @@ body.match .hud-top{display:none!important}
 #traag3d .btn{flex:none}
 #geen3d .btn.primary{background:#B9E631!important;color:#14171c!important}
 
-/* ---------- VERSIE 124: het codescherm past in elk venster ----------
-   --u is 1vh op een breed scherm en krimpt mee als het venster smaller is */
-#pair{--u:min(1vh,.6vw);padding:calc(5*var(--u)) 5vw;overflow:auto}
-#pair .pairgrid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:min(6vw,calc(9*var(--u)));max-width:calc(150*var(--u));margin:auto}
-#pair .pairgrid>div:first-child{padding:calc(5*var(--u))}
-#pair .brand{gap:calc(2*var(--u));margin-bottom:calc(4*var(--u))}
-#pair .brand img{width:calc(8*var(--u));height:calc(8*var(--u));border-radius:calc(2*var(--u))}
-#pair .brand b{font-size:calc(5*var(--u))}
-#pair .steps li{gap:calc(2.4*var(--u));font-size:calc(3.3*var(--u));margin-bottom:calc(3*var(--u))}
-#pair .steps li::before{font-size:calc(3.6*var(--u));min-width:calc(3*var(--u))}
-#pair .pairtip{font-size:max(12px,calc(2.2*var(--u)));overflow-wrap:anywhere}
-#pair .codebox{padding:calc(6*var(--u)) calc(3*var(--u))}
-#pair .codebox .lbl{font-size:calc(3*var(--u));margin-bottom:calc(2.5*var(--u))}
-#pair .code{font-size:calc(16.5*var(--u))}
-#pair .status{font-size:max(13px,calc(2.8*var(--u)));margin-top:calc(5*var(--u));min-height:calc(4*var(--u))}
-#pair .pairbtns{margin-top:calc(6*var(--u))}
-#pair .btn{font-size:max(13px,calc(2.6*var(--u)));padding:calc(2*var(--u)) calc(3.4*var(--u))}
-@media (max-aspect-ratio:1/1){
-  #pair{--u:min(.52vh,1vw)}
-  #pair .pairgrid{grid-template-columns:minmax(0,1fr);gap:calc(5*var(--u));max-width:calc(95*var(--u))}
-  #pair .codebox{order:-1}
-}
 
 /* ---------- VERSIE 250: hoeveel goede slagen al meetellen in het klassement (vraag van Victor) ----------
    Rechtsboven, tegenover de stand. Blijft staan op "Ronde klaar", daarom boven de lagen. */
@@ -364,9 +295,50 @@ body.match .hud-top{display:none!important}
 #laad.start .lr{transform:translate3d(100vw,0,0)}
 }
 @media (prefers-reduced-motion:reduce){.lr-k.nieuw,.lr-k em,.ld-start,.ld-start b{animation:none}.lr-k em{display:none}#laad.start .lr,#laad.start .ld-kop,#laad.start .ld-logo,#laad.start .ld-beeld{transform:none}}
-/* ===== VERSIE 255: elk een eigen scherm ===== */
-#pair .steps.ver,#pair.mee .steps.eigen,#pair.mee .pairtip{display:none}
+/* ===== VERSIE 261: het codescherm is hetzelfde scherm als de lobby (vraag van Victor) =====
+   Zelfde veld, logo en code op dezelfde plaats. Rechts staat de uitleg waar straks de spelers staan. Komt er iemand bij (toonLaden, prWeg), dan vloeit de uitleg weg en springt de kaart van die speler open.
+   #pair.gaat = het codescherm ligt nog even onder het nieuwe scherm terwijl het verdwijnt, #laad.zacht = het nieuwe scherm komt erover. De sport is nog niet gekend: de kleur is het geelgroen van het logo. */
+#pair{--u:min(1vh,.62vw);--lime:#b9e631;--lime-ink:#14171c;display:block;padding:0;text-align:left;overflow:hidden;background:#0a0d14;color:#fff}
+#pair .ld-beeld{background:radial-gradient(90% 90% at 78% 40%,#3b434f 0%,#0a0d14 78%)}
+#pair .ld-cijfers{min-height:calc(11.4*var(--u));transform:scale(1.5);transform-origin:0 0}
+#pair .ld-kop{bottom:calc(41.1*var(--u))}
+#pair .ld-kop p{position:absolute;left:0;right:0;top:100%}
+#pair .status.err{right:auto;width:-webkit-fit-content;width:fit-content;max-width:100%;box-sizing:border-box;padding:calc(1.5*var(--u)) calc(2.4*var(--u));border-radius:calc(2*var(--u));background:rgba(11,15,24,.84);color:var(--amber);font-size:max(14px,calc(2.9*var(--u)));font-weight:600}
+#pairBalk{position:absolute;left:calc(7*var(--u));bottom:calc(25*var(--u));width:calc(58*var(--u));font-size:max(13px,calc(2.6*var(--u)));color:#fff}
+#pair .btn.primary{position:absolute;left:calc(7*var(--u));bottom:calc(7*var(--u));padding:calc(2.1*var(--u)) calc(3.6*var(--u));font-size:max(13px,calc(2.75*var(--u)));background:var(--lime)!important;color:var(--lime-ink)!important}
+.pr-uitleg{position:absolute;right:calc(7*var(--u));top:calc(6.5*var(--u));bottom:calc(19*var(--u));width:calc(60*var(--u));box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:calc(2.6*var(--u)) calc(4.6*var(--u));border-radius:calc(3*var(--u));background:rgba(11,15,24,.84);overflow:hidden;animation:prIn .5s cubic-bezier(.2,.8,.25,1)}
+.pr-uitleg h2{margin:0 0 calc(3*var(--u));font-family:var(--num);font-variation-settings:"wdth" 116;font-weight:800;font-size:calc(5*var(--u));line-height:1.05;letter-spacing:-.01em}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;align-items:baseline;gap:calc(2.4*var(--u));margin-bottom:calc(2.4*var(--u));font-size:max(13px,calc(3*var(--u)));line-height:1.35;color:rgba(255,255,255,.86)}
+.steps li::before{content:counter(s);flex:none;min-width:calc(3.4*var(--u));font-family:var(--num);font-variation-settings:"wdth" 125;font-weight:800;font-size:1.25em;line-height:1;color:var(--lime)}
+.steps li b{font-weight:650;color:#fff}
+.pr-tips{margin-top:calc(1.4*var(--u));padding-top:calc(3*var(--u));border-top:1px solid rgba(255,255,255,.16)}
+.pr-tips p{margin:0 0 calc(1.1*var(--u));font-size:max(12px,calc(2.15*var(--u)));line-height:1.4;color:rgba(255,255,255,.76);overflow-wrap:anywhere}
+.pr-tips p:last-child{margin:0}
+.pr-tips b{font-weight:650;color:#fff}
+#pair .steps.ver,#pair.mee .steps.eigen,#pair.mee .pr-tips{display:none}
 #pair.mee .steps.ver{display:block}
+@keyframes prIn{from{opacity:0;transform:translate3d(0,calc(3*var(--u)),0)}}
+@keyframes prCijf{from{transform:scale(1.5)}}
+#pair.gaat{display:block!important;pointer-events:none}
+#pair.gaat .ld-logo,#pair.gaat .ld-code{visibility:hidden}
+#pair.gaat .pr-uitleg{animation:none;opacity:0;transform:translate3d(0,calc(-3*var(--u)),0) scale(.95);transition:opacity .3s ease-out,transform .42s cubic-bezier(.4,0,.7,.6)}
+#pair.gaat .ld-kop,#pair.gaat .btn.primary,#pair.gaat #pairBalk{opacity:0;transform:translate3d(0,calc(-2*var(--u)),0);transition:opacity .22s ease-out,transform .3s ease-in}
+#laad.zacht{background:none}
+#laad.zacht .ld-beeld{animation:prVeld .5s ease-out backwards}
+#laad.zacht .ld-kop,#laad.zacht .ld-voet{animation:prIn .5s cubic-bezier(.2,.8,.25,1) .16s backwards}
+#laad.zacht .ld-cijfers{transform-origin:0 0;animation:prCijf .6s cubic-bezier(.3,.7,.2,1) backwards}
+@keyframes prVeld{from{opacity:0}}
+@media (max-aspect-ratio:1/1){
+#pair{--u:min(.62vh,1.12vw)}
+#pair .ld-cijfers{min-height:calc(10.2*var(--u));transform:none}
+#laad.zacht .ld-cijfers{animation:none}
+#pair .ld-kop{bottom:calc(49.1*var(--u))}
+#pairBalk{bottom:calc(33*var(--u))}
+.pr-uitleg{left:calc(7*var(--u));top:calc(20*var(--u));bottom:auto;width:auto}
+}
+@media (prefers-reduced-motion:reduce){.pr-uitleg,#laad.zacht .ld-beeld,#laad.zacht .ld-kop,#laad.zacht .ld-voet,#laad.zacht .ld-cijfers{animation:none}#pair.gaat .pr-uitleg,#pair.gaat .ld-kop,#pair.gaat .btn.primary{transition:none}}
+/* ===== VERSIE 255: elk een eigen scherm ===== */
 .lr-s{position:absolute;right:calc(1.6*var(--u));top:calc(1.6*var(--u));z-index:1;display:flex;align-items:center;gap:.45em;padding:.3em .7em;border-radius:9em;background:rgba(7,10,17,.62);color:#fff;font:600 max(11px,calc(1.75*var(--u)))/1.2 var(--ui)}
 .lr-s.nog{opacity:.78}
 .lr-s svg{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -527,9 +499,14 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="wk-info" id="wkInfo" hidden></section>
 </div>
 <section id="pair" class="layer">
-  <div class="pairgrid">
-    <div>
-      <div class="brand"><img src="icon-192.png" alt=""><b>SwingLab op je laptop</b></div>
+  <div class="ld-beeld" aria-hidden="true"><img class="ld-veld" id="prVeld" alt=""><span class="ld-dim"></span><span class="ld-onder"></span></div>
+  <img class="ld-logo" src="icon-192.png" alt="">
+  <div class="ld-code"><p id="codeLbl">Meedoen? Tik deze code in op je telefoon.</p><div class="ld-cijfers num" id="code" role="img"></div></div>
+  <div class="ld-kop"><h1 translate="no">SwingLab</h1><p class="status" id="pairStatus">Code aanmaken</p></div>
+  <div class="lb" id="pairBalk" role="progressbar" aria-label="Verbinden" aria-valuemin="0" aria-valuemax="100"><span><i></i></span><b>0%</b></div>
+  <button type="button" class="btn primary" id="btnSound">Geluid en volledig scherm aan</button>
+  <div class="pr-uitleg">
+    <h2>Zo begin je</h2>
       <ol class="steps ver">
         <li><span>Open <b>SwingLab</b> op je telefoon, kies <b>Speel met laptop/computer</b> en tik deze code in.</span></li>
         <li><span>Jullie spelen dezelfde wedstrijd, elk op je eigen scherm.</span></li>
@@ -539,21 +516,11 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
         <li><span>Tik de code van dit scherm in op je telefoon.</span></li>
         <li><span>Hou je telefoon als een racket, recht naar het scherm.</span></li>
       </ol>
-      <p class="pairtip"><b>Vriend ergens anders?</b> Kies op je telefoon <b>Speel online met een vriend</b>.</p>
-      <p class="pairtip"><b>Op je tv?</b> Sluit je laptop aan via HDMI of AirPlay.</p>
-      <p class="pairtip"><b>Meekijken?</b> Dat kan op <b id="watchUrl">play.html?kijk=…</b></p>
-    </div>
-    <div class="codebox">
-      <div class="lbl" id="codeLbl">Jouw code</div>
-      <div class="code num" id="code">····</div>
-      <div class="status" id="pairStatus">Code aanmaken</div>
-      <div class="lb" id="pairBalk" role="progressbar" aria-label="Verbinden" aria-valuemin="0" aria-valuemax="100"><span><i></i></span><b>0%</b></div>
-      <div class="pairbtns">
-        <button type="button" class="btn primary" id="btnSound">Geluid en volledig scherm aan</button>
-
+      <div class="pr-tips">
+      <p><b>Vriend ergens anders?</b> Kies op je telefoon <b>Speel online met een vriend</b>.</p>
+      <p><b>Op je tv?</b> Sluit je laptop aan via HDMI of AirPlay.</p>
+      <p><b>Meekijken?</b> Dat kan op <b id="watchUrl">play.html?kijk=…</b></p>
       </div>
-    </div>
-
   </div>
 </section>
 
@@ -633,7 +600,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '260';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '261';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek), MEE = (zoek.match(/[?&]mee=(\d{4})/) || [])[1] || null, MTOK = (zoek.match(/[?&]tok=(\w{4,12})/) || [])[1] || '';
 function $(id) { return document.getElementById(id); }
@@ -820,6 +787,11 @@ function lrNaam(k) {
   var b = k.b, g, f, te = function () { return b.scrollWidth > b.clientWidth + 1 || b.offsetHeight > k.li.offsetHeight * 0.86; }, maak = function (soort, min) { b.style.whiteSpace = soort; for (f = 1; b.style.fontSize = (g * f).toFixed(1) + 'px', te() && f > min; f -= 0.04); return !te(); };
   b.style.fontSize = ''; g = parseFloat(getComputedStyle(b).fontSize); if (!maak('nowrap', 0.64)) maak('normal', 0.4);
 }
+/* "Victor Vandenbroucke doet mee!": het langste woord moet in de kaart passen */
+function lrMee(k) {
+  var e = k.em, s, f, g, p; if (!e) return; s = e.firstChild; e.style.fontSize = ''; g = getComputedStyle(e); p = parseFloat(g.paddingLeft) * 2; g = parseFloat(g.fontSize);
+  for (f = 0.96; f > 0.4 && (s.offsetWidth > e.clientWidth - p + 1.5 || s.offsetHeight > e.clientHeight * 0.9); f -= 0.04) e.style.fontSize = (g * f).toFixed(1) + 'px';
+}
 function lrTeken() {
   if ($('laad').hidden) return; var ol = $('ldLijst'), sp = document.body.getAttribute('data-sport'), l = B.spelers.filter(function (p) { return p.gemeld; }), id;
   if (!LR.hoofd && binnen['three.min.js'] === 1 && binnen[KERN[2]] === 1) lrStart();   /* staan de bestanden er nog niet, dan roept toonLaden lrTeken straks nog eens */
@@ -830,7 +802,7 @@ function lrTeken() {
   for (id in waar) { var d = waar[id] - LR.k[id].li.offsetTop, li = LR.k[id].li; if (d && li.animate && !LR_STIL) li.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.25,1)' }); }
   nieuw.forEach(function (p, i) { erbij(LR.k[p.id], p, i, eerste); }); lobbyZeg();
   l.forEach(function (p) {
-    var k = LR.k[p.id], m = lrMaat(k); if (k.b.textContent !== p.name || k.maat !== m.s) { k.b.textContent = p.name; lrNaam(k); if (k.em) k.em.firstChild.textContent = p.name + ' doet mee!'; }
+    var k = LR.k[p.id], m = lrMaat(k); if (k.b.textContent !== p.name || k.maat !== m.s) { k.b.textContent = p.name; lrNaam(k); if (k.em) { k.em.firstChild.textContent = p.name + ' doet mee!'; lrMee(k); } }
     schermTeken(k, p);
     if (!LR.werk && !LR.doe) return;
     var sig = sp + JSON.stringify((p.uiterlijk && p.uiterlijk.racket) || 0);
@@ -841,18 +813,33 @@ function lrTeken() {
   });
 }
 addEventListener('resize', function () { if (!$('laad').hidden) lrTeken(); });
+/* versie 261: het codescherm toont al het veld van de sport die hier het laatst gespeeld werd, dan verspringt er straks niets */
+function cijfers(id, code) { var c = $(id); if (c.getAttribute('aria-label') === code) return; c.setAttribute('aria-label', code); c.innerHTML = code.split('').map(function (x) { return '<b>' + x + '</b>'; }).join(''); }
+function prVeld() { var sp = ''; if (SOLO || zonder3D) return; try { sp = localStorage.getItem('swinglab.schermsport'); } catch (e) {} if (!NAAM[sp]) sp = 'padel'; $('prVeld').fetchPriority = 'low'; ldBeeld('prVeld', ldSrc(sp)[0]); }
+/* van het codescherm naar de lobby: de uitleg vloeit weg, het veld, het logo en de code blijven staan */
+var prT = 0, prKlaar = 0;
+function prWeg() {
+  var p = $('pair'), l = $('laad'), a = $('prVeld'), b = $('ldVeld'), i, j; if (p.hidden || !l.hidden) return;
+  prKlaar = LR_STIL ? 0 : performance.now() + 620;   /* het zware laden wacht hierop, anders staat het beeld stil in de overgang */
+  if (a.classList.contains('er') && a.getAttribute('src') === b.getAttribute('src')) { b.style.transition = 'none'; b.classList.add('er'); }
+  clearTimeout(prT); p.classList.add('gaat'); l.classList.add('zacht'); l.hidden = false;
+  try { i = a.getAnimations()[0]; j = b.getAnimations()[0]; j.currentTime = i.currentTime; } catch (e) {}   /* het veld zoomt traag: allebei even ver */
+  prT = setTimeout(function () { p.classList.remove('gaat'); l.classList.remove('zacht'); b.style.transition = ''; }, 900);
+}
+function prTerug() { clearTimeout(prT); $('pair').classList.remove('gaat'); $('laad').classList.remove('zacht'); $('ldVeld').style.transition = ''; prVeld(); }
 function toonLaden(sp) {
-  laadT0 = performance.now(); document.body.setAttribute('data-sport', sp); clearTimeout(ldUit); clearInterval(ldKlok); $('laad').classList.remove('weg', 'mis', 'klaar', 'start'); $('ldStart').hidden = true; lobbyOp = false; B.eerste[sp] = ldKies(sp);
+  laadT0 = performance.now(); document.body.setAttribute('data-sport', sp); try { localStorage.setItem('swinglab.schermsport', sp); } catch (e) {}
+  if (!B.mee) { $('ldStart').disabled = false; $('ldStart').querySelector('b').textContent = 'Klik op start om te beginnen'; $('ldCode').querySelector('p').textContent = 'Meedoen? Tik deze code in op je telefoon.'; }   /* na een spel bij een vriend stond hier nog de tekst van daar */ clearTimeout(ldUit); clearInterval(ldKlok); $('laad').classList.remove('weg', 'mis', 'klaar', 'start'); $('ldStart').hidden = true; lobbyOp = false; B.eerste[sp] = ldKies(sp);
   var src = ldSrc(sp); ldBeeld('ldVeld', src[0]); ldBeeld('ldBal', src[1]);
   $('laadNaam').textContent = NAAM[sp]; $('laadTekst').textContent = LD_VELD[sp][ldKies(sp)];
   /* om de beurt een tip en een weetje, telkens in een andere volgorde */
   var tips = LD_TIP[sp].concat(LD_TIP.alle).sort(function () { return Math.random() - 0.5; }), weet = LD_WEET[sp].slice().sort(function () { return Math.random() - 0.5; }); ldRij = [];
   tips.forEach(function (x, i) { ldRij.push(['tip', x]); if (i % 2 && weet.length) ldRij.push(['weet', weet.shift()]); }); ldTip(); ldKlok = setInterval(ldTip, 5000);
-  LAB.start(0.05); $('laadOpnieuw').hidden = true; $('laad').hidden = false; lrTeken(); Promise.all([ophalen('three.min.js'), ophalen(KERN[2])]).then(lrTeken);
+  LAB.start(0.05); $('laadOpnieuw').hidden = true; cijfers('ldCijfers', B.code); prWeg(); $('laad').hidden = false; lrTeken(); Promise.all([ophalen('three.min.js'), ophalen(KERN[2])]).then(lrTeken);
 }
 /* zacht = het spel staat klaar: het scherm vloeit weg in plaats van te verspringen */
 function verberg(zacht) {
-  var l = $('laad'), dicht = function () { l.hidden = true; l.classList.remove('weg', 'klaar', 'start'); LAB.weg(); lrRust(); }; clearTimeout(ldUit); clearInterval(ldKlok); volgLijst = null; laadNr++; lobbyOp = false; startFn = null; if (zacht !== true) lobbySp = '';   /* niemand meer verbonden: wie terugkomt krijgt weer balk en lobby */
+  var l = $('laad'), dicht = function () { l.hidden = true; l.classList.remove('weg', 'klaar', 'start'); LAB.weg(); lrRust(); }; clearTimeout(ldUit); clearInterval(ldKlok); volgLijst = null; laadNr++; lobbyOp = false; startFn = null; if (zacht !== true) { lobbySp = ''; prTerug(); }   /* niemand meer verbonden: wie terugkomt krijgt weer balk en lobby */
   if (zacht === true && !l.hidden) { l.classList.add('weg'); ldUit = setTimeout(dicht, 380); } else dicht();
 }
 /* spel.js bouwt het stadion in stappen zolang het laadscherm er staat, en meldt hier hoe ver het is (1 = het eerste echte beeld is getekend) */
@@ -888,7 +875,7 @@ B.start = function (fn) {
 };
 function gastheer() { return B.spelers.filter(function (p) { return p.host; })[0] || null; }
 function lobbyZeg() {
-  var c = $('ldCijfers'), h = gastheer(); if (c.getAttribute('aria-label') !== B.code) { c.setAttribute('aria-label', B.code); c.innerHTML = B.code.split('').map(function (x) { return '<b>' + x + '</b>'; }).join(''); }
+  var h = gastheer(); cijfers('ldCijfers', B.code);
   $('ldCode').classList.toggle('vol', B.spelers.length >= 4); $('ldWie').textContent = h && h.gemeld ? 'op de telefoon van ' + h.name : 'op je telefoon';
   if (B.mee) verLobby(h);
 }
@@ -915,7 +902,7 @@ $('ldStart').addEventListener('click', function () { if (!B.mee) stuur(gastheer(
    Alles staat in een keer klaar en beweegt met transform en opacity: zo loopt het door terwijl de pagina het stadion bouwt. */
 function erbij(k, p, i, eerste) {
   var li = k.li, w = LR_STIL ? 0 : (eerste ? 250 : 620) + i * 260, bal = $('ldBal'), l = $('laad'), van = $('ldCijfers').getBoundingClientRect(), r, em = k.em = document.createElement('em');
-  em.appendChild(document.createElement('span')).textContent = p.name + ' doet mee!'; li.appendChild(em); li.style.setProperty('--w', w + 'ms'); li.classList.add('nieuw');
+  em.appendChild(document.createElement('span')).textContent = p.name + ' doet mee!'; li.appendChild(em); lrMee(k); li.style.setProperty('--w', w + 'ms'); li.classList.add('nieuw');
   setTimeout(function () { lrZeg({ t: 'draai', id: k.nr }); }, w + 1250); setTimeout(function () { em.remove(); if (k.em === em) k.em = null; }, w + 2200);
   klank('erbij', w / 1000); if (LR_STIL || !li.animate) return;
   r = $('ldLijst').getBoundingClientRect(); var x = r.left + li.offsetLeft + li.offsetWidth / 2, y = r.top + li.offsetTop + li.offsetHeight / 2, u = parseFloat(getComputedStyle(l).fontSize) || 7, vak = document.createElement('div'), s, n, h, d; vak.className = 'ld-vuur'; l.appendChild(vak);
@@ -949,7 +936,7 @@ function laad(sp) {
   /* hoeveel moet er nog binnenkomen? Staat alles er al (meestal), dan is het bouwen het meeste werk; op traag internet zijn het de bestanden */
   var rest = lijst.reduce(function (n, s) { return n + (uit[s] ? 0 : kb(s) * (1 - (binnen[s] || 0))); }, 0);
   bouwVan = 0.15 + 0.5 * Math.min(1, rest / 600); gebouwd = false; volgLijst = { l: lijst, b: LAB, deel: bouwVan }; laadToon();
-  reeks(lijst).then(function () {
+  new Promise(function (r) { setTimeout(r, Math.max(0, prKlaar - performance.now())); }).then(function () { return reeks(lijst); }).then(function () {
     bezig = false; volgLijst = null; LAB.deel(bouwVan, bouwVan + 0.04);
     if (zonder3D) return;
     if (!B.spel) { mislukt(sp); return; }
@@ -979,10 +966,8 @@ function bericht(m, pl) {
   if (pl.scherm && (m.type === 'bye' || m.type === 'los' && !(B.spel && B.spel.bezig()))) { pl.scherm.stuur({ t: 'nee', r: 'los' }); schermDicht(pl.scherm); }   /* los = op de telefoon gekozen: toch op hetzelfde scherm. bye = die speler stopt. De laptop toont dan weer zijn eigen code */
   if (m.type === 'los') return;
   if (m.type === 'hello' || m.type === 'config') { pl.gemeld = true; if (m.av && typeof m.av === 'object') pl.uiterlijk = m.av; if ('ver' in m) pl.ver = !!m.ver; if (typeof m.tok === 'string') pl.tok = m.tok.slice(0, 12); if (pl.host && m.taal) TAAL.zet(m.taal); schermLobby(); }   /* versie 251: voor het racket in de lijst op het laadscherm. ver = deze speler heeft een eigen laptop (versie 255) */
-  if (!B.spel) {
-    if (m.type === 'bye') { weg(pl); return; }
-    if (m.type === 'hello' && typeof m.player === 'string' && m.player.trim()) { pl.name = kortNaam(m.player); lobby(); }
-  }
+  if (!B.spel && m.type === 'bye') { weg(pl); return; }
+  if (m.type === 'hello' && typeof m.player === 'string' && m.player.trim()) { pl.name = kortNaam(m.player); if (!B.spel) lobby(); }   /* ook als het spel al geladen is, anders stond er even "Speler 1" op de kaart */
   if (m.type === 'o' && (bezig || !B.spel)) return;   /* de stand van het racket hoeft niet bewaard te worden */
   rij.push([m, pl]); pomp(); if (pl.gemeld && !$('laad').hidden) lrTeken();
 }
@@ -1032,7 +1017,7 @@ function verbinding(c) {
 }
 function startPeer() {
   var s = ''; for (var i = 0; i < 4; i++) s += Math.floor(Math.random() * 10);
-  B.code = B.eigen = s; if (!MEE) $('code').textContent = s;
+  B.code = B.eigen = s; if (!MEE) cijfers('code', s);
   $('watchUrl').textContent = location.host + location.pathname.replace(/[^/]*$/, '') + 'play.html?kijk=' + s;
   if (!MEE) status('Verbinden met de koppelserver', false, [0.35, 1]);
   var peer = B.peer = new Peer('swinglab-' + s, Object.assign({ debug: 0 }, window.SWINGLAB_PEER_OPTS || {}));
@@ -1130,7 +1115,7 @@ function gaNaar(code, tok) {
 function verTerug(t) {
   var M = B.mee; if (!M) return; M.dicht = true; clearInterval(M.klok); clearTimeout(M.straks); B.mee = null; try { if (M.c) M.c.close(); } catch (e) {}
   B.spelers.length = 0; rij = []; verTekst(''); if (B.spel) B.spel.volgKlaar(); verberg(); document.body.removeAttribute('data-sport');
-  $('pair').classList.remove('mee'); $('pair').hidden = false; $('codeLbl').textContent = 'Jouw code'; B.code = $('code').textContent = B.eigen; status(t || 'Wacht op je telefoon…', !!t);
+  $('pair').classList.remove('mee'); $('pair').hidden = false; $('codeLbl').textContent = 'Meedoen? Tik deze code in op je telefoon.'; B.code = B.eigen; cijfers('code', B.eigen); status(t || 'Wacht op je telefoon…', !!t);
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
 }
 function verStart(code, tok) {
@@ -1166,7 +1151,7 @@ function verStart(code, tok) {
   bel();
 }
 function verBeeld(code) {
-  $('pair').classList.add('mee'); $('codeLbl').textContent = 'Code van je vriend'; $('code').textContent = code;
+  $('pair').classList.add('mee'); $('codeLbl').textContent = 'Code van je vriend'; cijfers('code', code);
 }
 function verWacht() { status(B.mee.tok ? 'Verbonden met je vriend.' : 'Verbonden. Tik deze code nu ook in op je telefoon.'); }
 function verBericht(m) {
@@ -1334,7 +1319,7 @@ if (SOLO) {   /* jouw speler in 3D, in een venster van de telefoon-app */
   if (!kan3D()) B.geen3D('start');
   else reeks(soloLijst).then(function () { volgLijst = null; }, function () { volgLijst = null; SOB.weg(); $('soloLaad').querySelector('p').textContent = 'Laden lukt niet. Controleer je internet.'; });
 } else if (!KIJK && !kan3D(true)) { PB.weg(); B.geen3D('start'); }
-else { if (KIJK) PB.weg(); else { WAB.weg(); status('Code aanmaken', false, [0.05, 0.35]); } haal('peerjs.min.js').then(function () {
+else { if (KIJK) PB.weg(); else { WAB.weg(); prVeld(); status('Code aanmaken', false, [0.05, 0.35]); } haal('peerjs.min.js').then(function () {
   if (KIJK) startWatch(KIJK);
   else { if (MEE) verBeeld(MEE); startPeer(); setTimeout(function () { haalVooraf(KERN.concat([SPEL])).then(ldVooraf); }, 1500); }
 }, function () { status('Het koppelonderdeel kon niet laden. Herlaad de pagina.', true); }); }

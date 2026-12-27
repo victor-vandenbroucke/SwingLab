@@ -2584,6 +2584,11 @@ body[data-sport="pickleball"] #tvplay{--kz1:#1f9049;--kz2:#136a34}
 @media (max-height:600px){.kz-in{margin:10px 0;padding:14px 16px}.kz-in .kp-vak{margin-top:12px}.kz-in .kp-vak span{height:52px}#tvSetup{padding:4px 0}.kp-link{padding-top:8px;padding-bottom:8px}}
 @media (max-width:359px){.kz-held h2{font-size:26px}.kz-in h2{font-size:22px}.kz-in p{font-size:13.5px}#tvplay .kz-held{--kx:84%}#tvplay .kz-in{--kx:86%;--kh:215px}.kz-soort b{font-size:14px}.kz-oef button{gap:8px;padding:7px 8px}.kz-oef b{font-size:13px}.kz-baan{width:38px;height:26px}}
 @media (orientation:landscape) and (max-height:500px){#tvplay:has(#tvSettings:not([hidden])) .t-head{max-width:760px}#tvSettings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto auto 1fr;column-gap:24px;max-width:760px}.kz-keus{grid-area:1/2/4/3}.kz-keus>:first-child,.kz-keus #lblDrill{margin-top:0}.kz-start{position:static;margin:14px 0 0;padding:0;background:none}.kz-in{margin:12px 0 0;padding:14px 18px 16px}.kz-in .kp-vak{margin-top:12px}}
+/* ===== VERSIE 255: elk een eigen scherm. Op het wachtscherm kies je of je op hetzelfde scherm speelt of op je eigen laptop ===== */
+.kz-ver{margin-top:10px;font-size:14.5px;line-height:1.4;color:var(--ink2)}
+.kz-ver p{display:flex;gap:10px;align-items:flex-start;margin:10px 4px 0}.kz-ver p b{color:var(--ink)}
+.kz-ver .ok{align-items:center;font-weight:600;color:var(--ink)}.kz-ver .ok .li{flex:none;width:22px;height:22px;color:var(--lime)}
+#tvWait .kz-ver .kp-link{margin-top:0}
 </style>
 <script>/* versie 238: een oudere Safari (iOS 15) kent de gemengde kleuren niet; oud.js rekent ze om voor er iets getekend is */
 if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blue)')))document.write('<script src="oud.js"><\/script>')</script>
@@ -2688,7 +2693,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 254</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 255</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2935,6 +2940,9 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
     <div class="kz-held" id="kzHeld2"><div class="kz-doek"></div><div class="kz-txt"><h2></h2><span class="kz-ok"><i></i>Verbonden</span><div class="kz-code"></div></div></div>
     <div class="lobbylist" id="tvWaitList"></div>
     <p class="tv-sub" id="tvWaitMsg">De eerste speler kiest de sport en de speelvorm.</p>
+    <div class="tv-lbl" id="lblVer">Waar speel je?</div>
+    <div class="seg" role="group" aria-labelledby="lblVer" id="segVer"><button type="button" data-ver="0">Zelfde scherm</button><button type="button" data-ver="1">Eigen laptop</button></div>
+    <div class="kz-ver" id="tvVer" role="status" hidden></div>
     <div class="tv-lbl" id="lblHand2">Ik speel met</div>
     <div class="seg" role="group" aria-labelledby="lblHand2" id="segHand2"><button type="button" data-hand="left">Links</button><button type="button" data-hand="right">Rechts</button></div>
   </div>
@@ -4054,8 +4062,8 @@ var HP = { cat: '', lijst: [
   ['spel', 'Het spel', [
     ['Hoe speel ik met mijn laptop?', ['Tik op <b>Speel met laptop/computer</b>.', 'Open op je laptop de link die je dan ziet.', 'Tik de code van je laptop in op je telefoon.']],
     ['Kan het ook op mijn tv?', ['Ja, verbind je laptop met je tv via <b>HDMI</b> of <b>AirPlay</b>.']],
-    ['Met hoeveel kunnen we spelen?', ['Tot 4 telefoons op één scherm, met dezelfde code.', 'Ontbreekt er iemand? Dan speelt een bot mee.']],
-    ['Kan ik samen spelen op afstand?', ['Ja. Open <b>Meldingen</b>, tik op een vriend, kies een sport en tik op <b>Speel samen</b>.', 'Doet je vriend mee? Tik op <b>Start het spel</b> en verbind met je laptop. De code komt vanzelf in het gesprek.', 'Je vriend tikt daar op <b>Meedoen</b>.', 'Heeft je vriend nog geen SwingLab? Kies dan <b>Stuur je vriend een bericht</b>. Je vriend krijgt de link en jouw vriendcode.']],
+    ['Met hoeveel kunnen we spelen?', ['Tot 4 telefoons, met dezelfde code. Ook als jullie niet samen zitten.', 'Ontbreekt er iemand? Dan speelt een bot mee.']],
+    ['Kan ik samen spelen op afstand?', ['Ja. Open <b>Meldingen</b>, tik op een vriend, kies een sport en tik op <b>Speel samen</b>.', 'Doet je vriend mee? Tik op <b>Start het spel</b> en verbind met je laptop. De code komt vanzelf in het gesprek.', 'Je vriend tikt daar op <b>Meedoen</b> en ziet dan hoe een tweede laptop meedoet: SwingLab openen en jouw code intikken bij <b>Meespelen</b>.', 'Jullie zien dezelfde wedstrijd, elk op je eigen scherm en vanaf je eigen kant.', 'Heeft je vriend nog geen SwingLab? Kies dan <b>Stuur je vriend een bericht</b>. Je vriend krijgt de link en jouw vriendcode.']],
     ['Kan ik chatten met mijn vrienden?', ['Ja. Open <b>Meldingen</b>, tik op een vriend, typ je bericht en tik op het pijltje.', 'Een bericht is hooguit 500 tekens lang en blijft 30 dagen staan.', 'Deel nooit je wachtwoord of je adres.']],
     ['Hoe blokkeer ik iemand?', ['Open de pagina van die vriend en tik onderaan op <b>Blokkeer</b>.', 'Jullie zijn dan geen vrienden meer en kunnen elkaar niets meer sturen. De ander krijgt daar geen melding van.', 'Opheffen? Tik bij <b>Mijn vrienden</b> onderaan op <b>Deblokkeer</b>.']],
     ['Wat betekenen de bolletjes naast mijn bericht?', ['Ze staan naast het laatste bericht dat je stuurde.', '<b>Twee lege</b>: nog niet afgeleverd. Je vriend opende SwingLab nog niet.', '<b>Eén vol</b>: afgeleverd.', '<b>Twee groene</b>: gelezen.']],
@@ -5253,11 +5261,21 @@ function kzPloegHTML() {
     return '<div class="kz-helft">' + q.map(function (s) { return s ? '<span class="kz-sp"><i>' + esc((s.name || '?').trim().charAt(0).toUpperCase()) + '</i><b>' + esc(s.name) + '</b></span>' : '<span class="kz-sp bot"><i><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8.500" width="16" height="11" rx="3"/><path d="M12 8.500V5M9 13.500v1M15 13.500v1"/><circle cx="12" cy="3.800" r="1.200"/></svg></i><b>Bot</b></span>'; }).join('') + '</div>';
   }).join('<i class="kz-net" aria-hidden="true"></i>');
 }
+/* versie 255: speel je ergens anders, dan opent je eigen laptop dezelfde wedstrijd. Welke laptop bij jou hoort, regelt het grote scherm (schermKoppel in play.html) */
+function verTeken() {
+  var ver = !!(TVS && TVS.ver), ik = (TVS && TVS.lobby || []).filter(function (q) { return q.id === TVS.you; })[0], aan = !!(ik && ik.scherm), h = '';
+  if (aan) ver = true;
+  Array.prototype.forEach.call(document.querySelectorAll('#segVer button'), function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-ver') === '1') === ver)); });
+  if (aan) h = '<p class="ok"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500l5 5L20 6.500"/></svg><span>Je laptop doet mee. Jij ziet de wedstrijd vanaf je eigen kant.</span></p>';
+  else if (ver) h = '<button type="button" class="kp-link" data-verlink><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="10.500" rx="1.600"/><path d="M2.500 19h19"/></svg></span><span><small>1. Open deze link op je laptop</small><b>' + esc(tvPageUrl().replace(/^https?:\/\//, '')).replace(/\//g, '/<wbr>') + '</b></span></button><p><span>2. Tik daar onder <b>Is je vriend ergens anders?</b> de code <b>' + esc(TVS.code) + '</b> in en klik op <b>Meespelen</b>.</span></p>';
+  var el = $('tvVer'); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } el.hidden = !h;
+}
 function renderWait() {
   kzHeld('kzHeld2', TVS && SPORTS[TVS.sport] ? TVS.sport : data.settings.sport);
   $('tvWaitList').innerHTML = lobbyHTML();
   var hp = (TVS && TVS.lobby || []).filter(function (q) { return q.host; })[0];
   $('tvWaitMsg').textContent = (hp ? hp.name : 'De eerste speler') + ' kiest de sport en de speelvorm. Daarna neem je de wachthouding aan.';
+  verTeken();
   Array.prototype.forEach.call(document.querySelectorAll('#segHand2 button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-hand') === data.settings.hand)); });
 }
 var VENUE_PRICE = { wimbledon: 20000, rolandgarros: 20000 };
@@ -5291,7 +5309,7 @@ function renderTvSettings() {
     var v = b.getAttribute('data-pm'), dicht = v !== 'match' && n > 1, h = '<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">' + kzSoortIc(v, s.sport) + '</svg><b>' + { train: 'Training', match: 'Wedstrijd', ranked: 'Ranking' }[v] + '</b>' + (dicht ? '<small>Alleen solo</small>' : n > 1 ? '<small>' + n + ' spelers</small>' : '');
     if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } b.setAttribute('aria-pressed', String(v === pm)); b.disabled = dicht;
   });
-  $('trainOpts').hidden = pm !== 'train'; $('matchOpts').hidden = pm !== 'match'; $('rankOpts').hidden = pm !== 'ranked';
+  $('trainOpts').hidden = pm !== 'train'; $('matchOpts').hidden = pm !== 'match'; $('rankOpts').hidden = pm !== 'ranked'; $('btnInvite').hidden = pm === 'ranked';   /* versie 255, vraag van Victor: Ranking speel je alleen */
   renderVenuePick(); $('kzPloeg').innerHTML = pm === 'match' ? kzPloegHTML() : ''; $('kzPloeg').setAttribute('aria-label', lineupPloegen().map(function (q) { return q.map(function (s) { return s ? s.name : 'bot'; }).join(' en '); }).join(' tegen '));
   $('botsBox').hidden = pm === 'match' && !lineupPloegen().some(function (q) { return q.indexOf(null) >= 0; });   /* vier spelers: er doet geen bot mee */
   $('lblLevel').hidden = pm !== 'train'; $('segLevel').hidden = pm !== 'train';
@@ -5355,7 +5373,7 @@ function openTv(tik) {
   document.body.style.overflow = 'hidden';
   kzHeld('kzHeld0', data.settings.sport);
   loadPeer().catch(function () {});
-  var jc = joinCode(); if (!jc) return;
+  var jc = joinCode(); tvVer = !!jc; if (!jc) return;
   tvDigits = jc; tvRenderCode();
   if (tik === true) { tvConnect(); return; }
   meld('gsm', 'Code ' + jc + ' staat klaar', 'Tik op het scherm om mee te doen.', 6000);
@@ -5369,7 +5387,7 @@ function closeTvSetup() {
   renderHome();
 }
 
-var tvDigits = '', tvMis = '';
+var tvDigits = '', tvMis = '', tvVer = false;   /* tvVer: je kwam binnen via een uitnodiging, dus waarschijnlijk zitten jullie niet samen */
 /* versie 222: de vakjes, de titel en de toetsen volgen de code. tvMis = net mislukt: je code blijft staan, zodat je opnieuw kunt proberen of een cijfer verbetert. Alleen bij 'code' (bestaat niet) worden de vakjes rood */
 function tvRenderCode() {
   var v = $('tvSetup'), n = tvDigits.length, bezig = v.classList.contains('bezig'), mis = bezig ? '' : tvMis;
@@ -5426,7 +5444,7 @@ function tvConnect() {
 
 function tvStartSession(code) {
   var s = data.settings;
-  TVS = { code: code, peer: null, conn: null, step: 'busy', calib: [], calibRaw: [], pend: null, vec: null, sigma: 0, yaw: null, liftCal: null, R: null, lastO: 0, mode: '', readySince: 0, readyRef: null, readyTimer: 0, sigAcc: 0, prevRm: null, tvPhase: '', tauAcc: 0, vel: [0, 0, 0], pos: [0, 0, 0], lastAccT: 0, sport: s.sport, radius: SPORTS[s.sport].radius,
+  TVS = { code: code, ver: tvVer, peer: null, conn: null, step: 'busy', calib: [], calibRaw: [], pend: null, vec: null, sigma: 0, yaw: null, liftCal: null, R: null, lastO: 0, mode: '', readySince: 0, readyRef: null, readyTimer: 0, sigAcc: 0, prevRm: null, tvPhase: '', tauAcc: 0, vel: [0, 0, 0], pos: [0, 0, 0], lastAccT: 0, sport: s.sport, radius: SPORTS[s.sport].radius,
           start: Date.now(), swings: 0, hits: 0, peak: 0, sumPeak: 0, rounds: 0, wake: null, timeout: 0 };
   var me = TVS, peer;
   try { peer = new Peer(undefined, Object.assign({ debug: 0 }, window.SWINGLAB_PEER_OPTS || {})); } catch (e) { tvFail('Je browser ondersteunt geen rechtstreekse verbinding.'); return; }
@@ -5626,10 +5644,10 @@ function tvConfigMsg(type) {
   var s = data.settings, mt = s.match;
   return Object.assign({ type: type || 'config', sport: s.sport, hand: s.hand, level: s.level, drill: curTvDrill(),
     mode: playMode(), team: mt.team, bots: mt.bots, length: playMode() === 'ranked' ? 'kort' : mt.length, tennis: lobbyCount() > 2 ? 'dubbel' : mt.tennis, deuce: mt.deuce || 'golden',
-    opp: playMode() === 'ranked' ? aiOpponent(s.sport) : null, av: myAv(), first: myFirst(), venue: '' }, tvPlayerInfo());
+    opp: playMode() === 'ranked' ? aiOpponent(s.sport) : null, av: myAv(), first: myFirst(), venue: '', ver: !!(TVS && TVS.ver) }, tvPlayerInfo());
 }
 function tvSendConfig() {
-  if (TVS && TVS.isHost === false) { tvSend(Object.assign({ type: 'hello', hand: data.settings.hand, av: myAv() }, tvPlayerInfo())); return; }
+  if (TVS && TVS.isHost === false) { tvSend(Object.assign({ type: 'hello', hand: data.settings.hand, av: myAv(), ver: !!TVS.ver }, tvPlayerInfo())); return; }
   tvSend(tvConfigMsg('config'));
 }
 function tvSettingsChanged() {
@@ -7436,7 +7454,7 @@ function inviteText(code) {
     vraag: 'Hoi! Speel je nu mee met mij? Ik sta klaar voor een spelletje ' + SPORTS[data.settings.sport].name.toLowerCase() + '.',
     label: 'Code van het spel', code: code,
     stappen: ['Open de link hieronder op je telefoon', 'Tik op "Speel met laptop/computer"', 'Vul de code in'],
-    extra: 'Liever kijken? Open dit op je laptop:\n' + appLink() + 'play.html?kijk=' + code
+    extra: 'Zitten we niet samen? Open dan ook dit op je laptop, zo zie je de wedstrijd op je eigen scherm:\n' + appLink() + 'play.html?mee=' + code + '\n\nLiever kijken? Open dit op je laptop:\n' + appLink() + 'play.html?kijk=' + code
   });
 }
 function vriendTekst(code) {
@@ -9285,6 +9303,8 @@ $('tvSettingsOk').addEventListener('click', function () { if (TVS) tvBeginReady(
   $('tvVenues').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) venuePick(b.getAttribute('data-v') || '', b.getAttribute('data-i') || ''); });
   matchSeg('segPlayMode', 'data-pm', 'mode'); matchSeg('segTennisFmt', 'data-fmt', 'tennis'); matchSeg('segTeam', 'data-team', 'team');
   matchSeg('segBots', 'data-bots', 'bots'); matchSeg('segLen', 'data-len', 'length'); matchSeg('segDeuce', 'data-deuce', 'deuce');
+  $('segVer').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || !TVS) return; TVS.ver = b.getAttribute('data-ver') === '1'; renderWait(); tvSendConfig(); });
+  $('tvVer').addEventListener('click', function (e) { if (e.target.closest('[data-verlink]') && TVS && navigator.clipboard) navigator.clipboard.writeText(tvPageUrl() + '?mee=' + TVS.code).then(function () { meld('kopie', 'Link gekopieerd', 'Open hem op je laptop en klik op Meespelen.'); }, function () {}); });
   $('segHand2').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; data.settings.hand = b.getAttribute('data-hand'); save(); renderWait(); tvSendConfig(); });
   $('tvReady').addEventListener('click', tvReadyTap);
   $('tvReady').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tvReadyTap(); } });
@@ -9387,7 +9407,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 254, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 255, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

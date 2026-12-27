@@ -266,18 +266,19 @@ function noise(freq, q, vol, dur) {
   src.connect(bp); bp.connect(g); g.connect(audio.destination); src.start(t); src.stop(t + dur + 0.02);
 }
 function playHit(strength) {
+  mee('raak', strength || 1);
   var p = SOUND[S.sport] || SOUND.padel, s = clamp(strength || 1, 0.6, 1.3);
   noise(p.nf, p.nq, p.nv * s, p.nd); tone('sine', p.f0, p.f1, p.bv * s, p.bd);
 }
 function playBounce(vol) { noise(900, 1.5, 0.35 * vol, 0.03); tone('sine', 160, 90, 0.25 * vol, 0.05); }
-function playPerfect() { tone('sine', 880, 880, 0.18, 0.12, 0.05); tone('sine', 1320, 1320, 0.16, 0.18, 0.13); }
+function playPerfect() { mee('perfect'); tone('sine', 880, 880, 0.18, 0.12, 0.05); tone('sine', 1320, 1320, 0.16, 0.18, 0.13); }
 function playGlass() { noise(500, 0.8, 0.5, 0.08); tone('sine', 110, 70, 0.35, 0.12); }
 function playMiss() { tone('triangle', 220, 140, 0.12, 0.25); }
 function playCount(last) { tone('sine', last ? 880 : 520, last ? 880 : 520, 0.2, last ? 0.3 : 0.12); }
 
 /* ---------- Fases ---------- */
 function setPhase(p) {
-  S.phase = p;
+  S.phase = p; mee('fase', p);
   if (p === 'pair') document.body.removeAttribute('data-sport');   /* het codescherm heeft geen sportkleur */
   $('pair').hidden = p !== 'pair';
   if (START.fase) START.fase(p);   /* versie 253: de lobby is het laadscherm van play.html */
@@ -288,9 +289,15 @@ function setPhase(p) {
   broadcast({ type: 'phase', phase: p });   /* versie 115: alle telefoons volgen dezelfde stand, niet alleen de gastheer */
 }
 
+function veldNaam() {
+  var E = env();
+  $('vTier').textContent = E && E.tier ? E.tier : ''; $('vTier').hidden = !E || !E.tier;
+  $('vCity').textContent = E ? E.city + ', ' + E.land : '';
+  $('vName').textContent = E ? E.venue : '';
+}
 function startCountdown() {
   if (MS && MS.winner != null) MS = null;
-  $('pauseTimer').hidden = true;
+  $('pauseTimer').hidden = true; if (!MS) meeNieuw();
   if (!MS) { document.body.classList.remove('match'); $('matchBoard').hidden = true; $('done').querySelector('h1').textContent = 'Ronde klaar'; $('doneMiss').parentNode.hidden = false; }
   // de eerste ronde speelt op de locatie die al in beeld stond; pas daarna een nieuwe
   if (!env() || S.venueUsed) pickVenue();
@@ -298,10 +305,7 @@ function startCountdown() {
   S.venueUsed = true;
   setCamera();
   if (MS) camTarget = camFor(1);
-  var E = env();
-  $('vTier').textContent = E && E.tier ? E.tier : ''; $('vTier').hidden = !E || !E.tier;
-  $('vCity').textContent = E ? E.city + ', ' + E.land : '';
-  $('vName').textContent = E ? E.venue : '';
+  veldNaam();
   balls = []; parts = [];
   R = { balls: 0, score: 0, streak: 0, perfect: 0, good: 0, miss: 0, outs: 0, best: 0, inc: null, nextLaunch: 0, lastJudge: 0, endAt: 0, pending: 0 };
   if (!MS) { oefVast = null; R.volg = oefPlan(R, 0); }
@@ -309,22 +313,26 @@ function startCountdown() {
   $('hudDrill').textContent = (env() ? env().city + '\n' : '') + SPORTNAME() + ', ' + curDrill().name.toLowerCase() + playerLine();
   $('hudSpeed').textContent = ''; $('hudSpeedLbl').textContent = '';
   setPhase('countdown');
-  var n = 3, nr = S.telNr = (S.telNr || 0) + 1;   /* versie 245: valt je gsm weg en start je opnieuw, dan stopt de vorige aftelling */
+  var klaarT = 0, n = 3, nr = S.telNr = (S.telNr || 0) + 1;   /* versie 245: valt je gsm weg en start je opnieuw, dan stopt de vorige aftelling */
   $('countNum').textContent = ''; klaarZeg([]); wachtAf();
   /* versie 253: na Start in de lobby vliegt de camera meteen, en intussen neemt iedereen de wachthouding aan. Pas als het laadscherm open is, de vlucht voorbij is en iedereen klaarstaat, telt het af */
   function wachtAf() {
     if (S.phase !== 'countdown' || nr !== S.telNr) return;
     var nu = performance.now(), voor = !!(START.voor && START.voor()), mist = S.wachtOp ? wieMist() : [];
     if (voor && S.tour) S.tour.t0 = nu;
-    if (!voor && !mist.length && !(S.tour && nu - S.tour.t0 < S.tour.dur - 200)) { S.wachtOp = false; klaarZeg([]); runCount(); return; }
+    if (!voor && !mist.length && !(S.tour && nu - S.tour.t0 < S.tour.dur - 200)) {
+      var sm = schermMist(); klaarT = klaarT || nu;   /* versie 255: ook wachten op het eigen scherm van wie op afstand speelt, hooguit 25 seconden */
+      if (sm.length && nu - klaarT < 25000) { klaarZeg([], 'Wachten op het scherm van ' + sm.map(function (q) { return q.name; }).join(' en ')); setTimeout(wachtAf, 60); return; }
+      S.wachtOp = false; klaarZeg([]); runCount(); return;
+    }
     klaarZeg(voor || S.tour && nu - S.tour.t0 < 900 ? [] : mist); setTimeout(wachtAf, 60);
   }
   function runCount() {
-  $('countNum').textContent = n; playCount(false);
+  $('countNum').textContent = n; playCount(false); mee('tel', n);
   var iv = setInterval(function () {
     n--;
     if (S.phase !== 'countdown' || nr !== S.telNr) { clearInterval(iv); return; }
-    if (n > 0) { $('countNum').textContent = n; playCount(false); return; }
+    mee('tel', n); if (n > 0) { $('countNum').textContent = n; playCount(false); return; }
     clearInterval(iv); playCount(true);
     R.nextLaunch = performance.now() + 400;
     setPhase('play');
@@ -484,7 +492,18 @@ function tossPos(b, now) {
   z2 = Math.max(0.03, z2);
   return [px, py, z2];
 }
+/* versie 255, enkel op een tweede scherm: wachtOp = de computer raakt de bal nu, zijn slag is nog onderweg. glij = een slag die iets te laat binnenkomt schuift in 130 ms op zijn plaats in plaats van te springen */
 function ballPos(b, now) {
+  var g = b.glij, p, u;
+  if (b.wachtOp && now > b.wachtOp) {
+    if (now < b.wachtOp + 170) return balPlek(b, b.wachtOp);
+    p = balPlek(b, b.wachtOp); u = balPlek(b, now); b.wachtOp = 0; g = b.glij = { t: now, d: [p[0] - u[0], p[1] - u[1], p[2] - u[2]] };
+  }
+  p = balPlek(b, now); if (!g) return p;
+  u = clamp(1 - (now - g.t) / 130, 0, 1); if (!u) { b.glij = null; return p; }
+  u *= u; return [p[0] + g.d[0] * u, p[1] + g.d[1] * u, Math.max(0.03, p[2] + g.d[2] * u)];
+}
+function balPlek(b, now) {
   if (b.tossT0) return tossPos(b, now);
   if (b.kind === 'in') {
     if (b.baan) return langs(b.baan, (now - b.t0) / 1000);
@@ -777,7 +796,10 @@ function resolveShot(b, perfect, speed, timingPts) {
   }
   updateHud();
 }
-function showShot(t) { var el = $('hudShot'); el.textContent = t; el.className = 'shot show'; clearTimeout(showShot._t); showShot._t = setTimeout(function () { el.className = 'shot'; }, 1600); }
+function showShot(t, pl) {   /* pl = enkel voor deze speler: heeft hij een eigen scherm, dan staat het daar (versie 255) */
+  if (pl && pl.scherm) { if (pl.scherm.aan) meeNaar([pl.scherm], { t: 'e', f: 'shot', a: [t] }); return; }
+  if (!pl) mee('shot', t);
+  var el = $('hudShot'); el.textContent = t; el.className = 'shot show'; clearTimeout(showShot._t); showShot._t = setTimeout(function () { el.className = 'shot'; }, 1600); }
 
 function finalizeMiss(b, now) {
   b.judged = true;
@@ -891,6 +913,7 @@ function updateHud() {
   $('hudCombo').textContent = 'x' + m.toFixed(1).replace('.', ',') + ' reeks';
 }
 function showVerdict(text, cls) {
+  mee('oordeel', text, cls);
   var el = $('verdict');
   el.className = 'verdict'; void el.offsetWidth;
   el.textContent = text; el.className = 'verdict show ' + cls;
@@ -901,6 +924,7 @@ function showPoints(text) {
   el.textContent = text; el.className = 'points num show';
 }
 function burst(p, perfect) {
+  mee('vonk', p.map(mm), perfect ? 1 : 0);
   for (var i = 0; i < (perfect ? 26 : 14); i++) {
     var a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 3;
     parts.push({ x: p[0], y: p[1], z: p[2], vx: Math.cos(a) * sp, vy: Math.random() * 2, vz: Math.sin(a) * sp, t: performance.now(), lime: perfect || Math.random() < 0.4 });
@@ -962,6 +986,7 @@ function netTop(x) {
 }
 var netHits = [];
 function netPulse(x, sign, amp) {
+  mee('net', mm(x), sign || 1, amp || 0.22);
   netHits.push({ x: x, s: sign || 1, a: amp || 0.22, t: performance.now() });
   if (audio) { noise(220, 0.7, 0.45, 0.12); tone('sine', 90, 60, 0.25, 0.14); }
 }
@@ -1153,7 +1178,7 @@ function lobbyBeeld(now) {
 /* wie straks in een wedstrijd meespeelt staat in de lobby ook al klaar (per beeld een erbij): de andere spelers, en computers tot er vier zijn. startMatch neemt dezelfde figuren over (_wid, av) */
 function voorSpelers() {
   var l = players.filter(function (q) { return !q.host && q.av; }).map(function (q) { return q.voor || (q.voor = { kind: 'human', p: q, _wid: ++WID }); });
-  while (VOOR.bots.length < 3) VOOR.bots.push({ kind: 'bot', _wid: ++WID });
+  while (!START.mee && VOOR.bots.length < 3) VOOR.bots.push({ kind: 'bot', _wid: ++WID });   /* versie 255: op een ander scherm komen de computers van de baas */
   l = l.concat(VOOR.bots.slice(0, Math.max(0, 4 - players.length)));
   l.forEach(function (w, i) { if (w.x == null) { w.team = 0; w.idx = 1; w.x = w.tx = (i - 1) * 1.6; w.y = w.ty = -court().L * 0.3; w.spd = 0; w.runPh = 0; w.cT = 0; w.zone = 'back'; } if (w.p) { w.name = w.p.name; w.hand = w.p.hand; w.av = w.p.av; } else { w.name = 'Bot'; w.hand = 'right'; botAvatar(w); } });
   return l;
@@ -1317,7 +1342,8 @@ function drawFrame(now) {
   if (fade > 0 && S.tour) { ctx.save(); ctx.globalAlpha = clamp(fade, 0, 1); renderTour(now, true); ctx.restore(); }   // de vlucht vervaagt in het spelbeeld
 }
 function drawFrameMain(now) {
-  if (MS) matchTick(now);
+  if (VOLG) volgTick(now);
+  else if (MS) { matchTick(now); meeTik(now); }
   else if (R && S.phase === 'play') {
     oefTik(now); if (R.balls < BALLS && (!R.inc || R.inc.judged) && now >= R.nextLaunch) launchBall(now);
     var b = R.inc;
@@ -1358,7 +1384,7 @@ function hostPlayer() { for (var i = 0; i < players.length; i++) if (players[i].
 function sendTo(pl, m) { if (pl && pl.conn && pl.conn.open) { try { pl.conn.send(m); } catch (e) {} } }
 function broadcast(m) { players.forEach(function (pl) { sendTo(pl, m); }); }
 function lobbyMsg() {
-  var list = players.map(function (q) { return { id: q.id, name: q.name, host: q.host, ready: !!q.ready }; });
+  var list = players.map(function (q) { return { id: q.id, name: q.name, host: q.host, ready: !!q.ready, scherm: !!q.scherm }; });
   players.forEach(function (pl) { sendTo(pl, { type: 'lobby', you: pl.id, host: pl.host, players: list, mode: S.mode, sport: S.sport }); });
   toonCode();
 }
@@ -1403,9 +1429,9 @@ function startSpel() {
   });
 }
 function wieMist() { return (MS ? players : players.filter(function (q) { return q.host; })).filter(function (q) { return !q.cal; }); }
-function klaarZeg(l) {
-  var el = $('klaarMsg'), t = !l.length ? '' : (l.length < players.length && players.length > 1 ? l.map(function (q) { return q.name; }).join(', ').replace(/, ([^,]*)$/, ' en $1') + ': racket' : 'Racket') + ' op navelhoogte, recht naar het scherm. Tik dan op je telefoon.';
-  if (el.textContent !== t) el.textContent = t; el.hidden = !t;
+function klaarZeg(l, tekst) {
+  var el = $('klaarMsg'), t = !l.length ? tekst || '' : (l.length < players.length && players.length > 1 ? l.map(function (q) { return q.name; }).join(', ').replace(/, ([^,]*)$/, ' en $1') + ': racket' : 'Racket') + ' op navelhoogte, recht naar het scherm. Tik dan op je telefoon.';
+  if (el.textContent !== t) { el.textContent = t; mee('klaar', t); } el.hidden = !t;
 }
 /* versie 116: de code blijft zichtbaar zolang er nog iemand bij kan */
 function toonCode() {
@@ -1476,7 +1502,7 @@ function addWatcher(c) {
   } catch (e) {}
 }
 function onData(m, pl) {
-  try { handleData(m, pl || hostPlayer() || { host: true, name: 'Speler', hand: S.hand }); } catch (err) { if (window.console) console.error('SwingLab tv bericht:', err); }
+  try { handleData(m, pl || hostPlayer() || { host: true, name: 'Speler', hand: S.hand }); if (m && (m.type === 'swing' || m.type === 'toss')) meeTik(performance.now()); } catch (err) { if (window.console) console.error('SwingLab tv bericht:', err); }
 }
 function handleData(m, pl) {
   if (!m || typeof m !== 'object') return;
@@ -1631,12 +1657,12 @@ function startMatch() {
   MS = { ranked: S.mode === 'ranked' && !!S.opp, teams: [A, B], who: who, dbl: dbl, hwIn: (S.sport === 'tennis' && !dbl) ? 4.115 : hw,
          pts: [0, 0], games: [0, 0], server: 0, serveIdx: [0, 0], ball: null, receiver: null, state: 'start', after: '', nextAt: 0, winner: null,
          fmt: matchFormat(S.sport, len), sets: [], setsWon: [0, 0], tb: false, superTB: false, tbTarget: 7, tbFirst: 0, tbBase: [0, 0], deuce: S.deuce || 'golden', deuceN: 0,
-         pk: { team: 0, startTeam: 0, num: 2, first: true, sideRight: true, right: [1, 1], switched: false } };
-  players.forEach(function (q) { q.ready = false; }); S.wilStart = false;
+         pk: { team: 0, startTeam: 0, num: 2, first: true, sideRight: true, right: [1, 1], switched: false }, nr: ++MEE.nr };
+  meeNieuw(); players.forEach(function (q) { q.ready = false; }); S.wilStart = false;
   document.body.classList.add('match');
   $('matchBoard').hidden = false;
   startCountdown();
-  updateMatchHud();
+  updateMatchHud(); meeTik(performance.now());
 }
 /* vlot bewegen zoals een mens. Versie 219: even reageren, afzetten, op snelheid komen, op tijd afremmen. Niemand vertrekt nog in een oogwenk of samen met de anderen, en een andere richting wordt een bocht */
 function moveRunner(w, tx, ty, dt, now) {
@@ -1928,7 +1954,7 @@ function launchShot(hitter, baan, recv, now, kind) {
   b.haast = loopSnelheid(recv, [cx, cy], Tf) / loopMax(recv); b.bijz = X;
   b.nietTeHalen = recv.kind === 'bot' && !X && (b.haast > 1 || cz > 2.75 || Math.random() < (b.haast - 0.7) * 0.9);   /* een ver geplaatste bal is soms gewoon te goed */
   if (overhead && recv.kind === 'human') showShot(recv.name + ': hoge bal, smash!');
-  if (hitter && kind !== 'serve' && hitter.sk === 'over' && !/^(band|vib)$/.test(hitter.slag || '')) shake(0.5);
+  if (hitter && kind !== 'serve' && hitter.sk === 'over' && !/^(band|vib)$/.test(hitter.slag || '')) { shake(0.5); mee('schok', 0.5); }
   // aan welke kant van de ontvanger komt de bal: forehand of backhand?
   var rel = (cx - recv.x) * (recv.team === 0 ? 1 : -1), right = rel >= 0;
   b.expDir = (recv.hand === 'left') ? (right ? 'bh' : 'fh') : (right ? 'fh' : 'bh');
@@ -1958,7 +1984,7 @@ function launchShot(hitter, baan, recv, now, kind) {
   }
   balls.push(b);
   MS.ball = b; MS.receiver = recv; MS.state = 'rally';
-  if (R) R.inc = recv.kind === 'human' ? b : null;
+  if (R) R.inc = recv.kind === 'human' && !(recv.p && recv.p.scherm) ? b : null;   /* versie 255: wie een eigen scherm heeft, ziet de cirkel daar */
 }
 function serverNow() {
   var st, srv, right;
@@ -2183,7 +2209,7 @@ function matchTick(now) {
     }
   });
   if (MS.state === 'start') { MS.state = 'wait'; MS.after = 'serve'; MS.nextAt = now + 700; opstelling(); MS.who.forEach(function (w) { w.x = w.tx; w.y = w.ty; }); }
-  if (MS.state === 'wait' && now >= MS.nextAt) {
+  if (MS.state === 'wait' && now >= MS.nextAt && !(MS.wachtS && schermWacht(now))) {
     if (MS.after === 'serve') { if (!MS.opg) opstelling(); if (opZijnPlek() || now > MS.nextAt + 1600) serve(now); }
     else if (MS.after === 'end') endMatch();
   }
@@ -2448,11 +2474,11 @@ function onMatchSwing(pl, m) {
     var tz = TOSS[S.sport], hb = MS.heldBall, nowS = performance.now();
     if (hb && hb.tossT0) {
       var dtS = (S.swingAt != null ? S.swingAt : nowS - clamp(+m.lag || 0, 0, 400)) - (hb.tossT0 + tz.ideal);   /* versie 181: het echte slagmoment, ook op traag wifi */
-      if (Math.abs(dtS) > tz.win * 1.5) { opnieuwOpgooien(hb, nowS); showShot(dtS < 0 ? 'Te vroeg: nog een keer' : 'Te laat: nog een keer'); return; }
+      if (Math.abs(dtS) > tz.win * 1.5) { opnieuwOpgooien(hb, nowS); showShot(dtS < 0 ? 'Te vroeg: nog een keer' : 'Te laat: nog een keer', pl); return; }
       humanServe(MS.srvInfo, m, clamp(1 - Math.abs(dtS) / tz.win * 0.8, 0, 1)); return;
     }
     /* nog niet gestuit? Dan laat je zwaai de bal stuiten (padel en pickleball); bij tennis wachten we op de opgooi */
-    if (hb && S.sport !== 'tennis' && nowS - (hb.terug || 0) > 900) { hb.tossT0 = nowS; MS.srvInfo.t0 = nowS; showShot('Sla als de bal opkomt'); }
+    if (hb && S.sport !== 'tennis' && nowS - (hb.terug || 0) > 900) { hb.tossT0 = nowS; MS.srvInfo.t0 = nowS; showShot('Sla als de bal opkomt', pl); }
     return;
   }
   var b = MS.ball, w = MS.receiver;
@@ -2516,6 +2542,11 @@ function onMatchSwing(pl, m) {
     later(function () { pointTo(1 - w.team, w.name + (sim.outcome === 'net' ? ' slaat in het net' : ' slaat uit')); }, Math.max(300, sim.tEvent * 1000));
   }
 }
+function puntFeest(t, mens) {   /* mens = hoe hard het publiek juicht voor een echte speler, 0 = een punt voor de computer */
+  mee('punt', t, mens);
+  if (mens) { celebrate(mens); shake(1.2); } else { applause(0.4); shake(0.7); if (G3 && G3.crowd) crowdCheer(0.4); }
+  if (G3 && G3.props) G3.props.coaches.forEach(function (co) { if (co.team === t) co.cheerUntil = performance.now() + 2600; });   // de coach van dat team juicht
+}
 /* punt, game en wedstrijd volgens de regels van de sport */
 function pointTo(t, reason) {
   if (!MS || MS.winner != null) return;
@@ -2526,8 +2557,7 @@ function pointTo(t, reason) {
   var won = S.sport === 'pickleball' ? pkPoint(t) : tpPoint(t);
   showShot(reason + (noteTxt ? '. ' + noteTxt : '') + (S.sport === 'pickleball' && !won ? '. Stand: ' + pkCall() : ''));
   showVerdict(scoort ? 'Punt voor ' + teamName(t) : (MS.pk.team === t ? 'Opslag voor ' + teamName(t) : 'Tweede opslagbeurt'), MS.teams[t].some(function (w) { return w.kind === 'human'; }) ? 'perfect' : 'bad');
-  if (MS.teams[t].some(function (w) { return w.kind === 'human'; })) { celebrate(MS.ranked ? 1.3 : 1); shake(1.2); } else { applause(0.4); shake(0.7); if (G3 && G3.crowd) crowdCheer(0.4); }
-  if (G3 && G3.props) G3.props.coaches.forEach(function (co) { if (co.team === t) co.cheerUntil = performance.now() + 2600; });   // de coach van dat team juicht
+  puntFeest(t, MS.teams[t].some(function (w) { return w.kind === 'human'; }) ? (MS.ranked ? 1.3 : 1) : 0);
   if (won) MS.winner = t;
   updateMatchHud();
   MS.state = 'wait'; MS.after = 'serve'; MS.nextAt = performance.now() + 3000; MS.pauseFrom = performance.now();   // 3 s om de stand te bekijken
@@ -2551,7 +2581,7 @@ function endMatch() {
   modelMax = Math.min(4, modelMax + 1);   /* volgende wedstrijd mag er een ander model bij */
   humans.forEach(function (w) { if (w.p) sendTo(w.p, { type: 'matchEnd', ranked: MS.ranked, oppDiv: S.opp && S.opp.div != null ? S.opp.div : null, won: w.team === t, text: (w.team === t ? 'Gewonnen ' : 'Verloren ') + score, st: w.st }); });
   R && (R.endAt = performance.now());
-  setPhase('done');
+  mee('einde', eindeTekst()); setPhase('done');
 }
 
 /* kleren van de spelers (zelfde namen als op de telefoon) */
@@ -4421,7 +4451,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
       /* versie 218: je arm volgt je gsm, je benen en heupen doen de stap, de uitval of de sprong van de slag */
       if (echt && h.vk > 0.01) { r[9] += (clamp(T.k[0][9], -1, 1) - r[9]) * h.vk * 0.6; r[25] += (T.k[0][25] - r[25]) * h.vk * 0.6; }
       if (p > 0) {
-        if (!h.van) h.van = h.r || rust; if (p <= 0.45 || !h.K) h.K = raakRij(T, w, len, hs, fs);
+        if (!h.van) h.van = h.r || rust; if (p <= 0.45 || !h.K || h.T !== T) h.K = raakRij(T, w, len, hs, fs); h.T = T;   /* versie 255: ook bij een speler met een gsm. Wisselde de slag halverwege, dan klopten de houdingen niet en viel dat beeld weg */
         var sl = slagRij(T, h.K, h.van, p), mm = smooth01(p / 0.2) * (1 - smooth01((p - 0.75) / 0.25)); r[9] += (clamp(sl[9], -1.45, 1.45) - r[9]) * mm * 0.85; r[11] += sl[11] * mm;
         [10, 15, 16, 18, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35].forEach(function (j) { r[j] += (sl[j] - r[j]) * mm; });
         for (var pj = 0; pj < 3; pj++) r[pj] += (sl[pj] - r[pj]) * mm * 0.75;   /* versie 221: en je hand gaat mee naar de bal */
@@ -6551,6 +6581,232 @@ function botAvatar(w) {
   return w.av;
 }
 
+/* ---------- VERSIE 255: elk een eigen scherm ----------
+   Spelen op afstand: elke speler heeft thuis een laptop en ziet dezelfde wedstrijd vanaf zijn eigen kant. Er is altijd maar één baas: de laptop met de code.
+   Die speelt het spel zoals altijd (alle gsm's praten met hem) en stuurt door wat er verandert. De andere laptops rekenen niets uit, ze tekenen alleen.
+   - baas: START.schermen (play.html) = de andere laptops. meeTik vergelijkt na elk beeld met wat al verstuurd is en stuurt alleen het verschil. mee(...) stuurt tekst, geluid en effecten.
+   - ander scherm: VOLG. volgBericht krijgt alles binnen, volgTick laat de spelers lopen. Tijden worden omgerekend naar de eigen klok (START.klok.off = klok van de baas min de onze).
+   Speelt de speler van dat scherm aan de overkant, dan wordt alles bij het binnenkomen gespiegeld (VOLG.sp): hij staat zo ook onderaan. */
+var MEE = { nr: 0, bid: 0, v: { b: {}, w: [], m: '', p: 0 } }, VOLG = null, MEE_MS = 60;
+function mm(v) { return Math.round(v * 1000) / 1000; }
+function mt(t) { return t ? Math.round(t * 10) / 10 : 0; }
+function meeNaar(l, m) { l.forEach(function (q) { q.stuur(m); }); }
+function meeAan() { return VOLG ? [] : START.schermen.filter(function (q) { return q.aan; }); }
+function mee(f) { var l = START.schermen.length ? meeAan() : []; if (l.length) meeNaar(l, { t: 'e', f: f, a: Array.prototype.slice.call(arguments, 1) }); }
+function wieNr(w) { return w && MS ? MS.who.indexOf(w) : -1; }
+/* er begint iets nieuws: elk scherm krijgt het opnieuw van bij het begin */
+function meeNieuw() {
+  MEE.v = { b: {}, w: [], m: '', p: 0 };
+  START.schermen.forEach(function (q) { q.aan = 0; if (!MS && q.mag) q.stuur({ t: 'oefen' }); });
+}
+function meeAlles(q) { q.mag = 1; q.aan = 0; if (MS) meeTik(performance.now()); else if (S.phase === 'play' || S.phase === 'countdown') q.stuur({ t: 'oefen' }); }
+function schermMist() { return !MS ? [] : players.filter(function (pl) { return pl.scherm && pl.scherm.klaar !== MS.nr; }); }
+/* valt een scherm weg tijdens een wedstrijd, dan wacht het volgende punt even */
+function schermWeg(q) {
+  var pl = q.p; if (!MS || MS.winner != null || !pl || !q.aan || S.phase !== 'play' || players.indexOf(pl) < 0) return;
+  MS.wachtS = performance.now() + 20000; MS.wachtP = pl; showShot('Even wachten op het scherm van ' + pl.name);
+}
+function schermWacht(now) {
+  var pl = MS.wachtP, q = pl.scherm, terug = !!q && q.aan && q.klaar === MS.nr; if (!terug && now < MS.wachtS && players.indexOf(pl) >= 0) return true;
+  MS.wachtS = 0; MS.nextAt = now + 1500; if (terug) showShot(pl.name + ' is er weer'); return true;
+}
+/* een bal: de hele baan in één keer, in millimeter en telkens het verschil met het vorige punt (ongeveer 3 kB) */
+function meeBal(b) {
+  var s = b.baan || b.sim, a = b.kind === 'in', v = [0, 0, 0], p = [], o = { i: b._bid, k: b.kind, h: b.held ? 1 : 0, t: mt(a ? b.t0 : b.tr), dt: s.dt, o: s.outcome, te: mm(s.tEvent || 0), ap: mm(s.apex || 0), bt: (s.bounceTimes || []).map(mm),
+    wh: (s.wallHits || []).map(function (w) { return [mm(w.t)].concat(w.p.map(mm), w.glass ? 1 : 0); }), s: b.side || 0, ty: b.dr && b.dr.type, hi: wieNr(b.hitter), ri: wieNr(b.recv) };
+  s.pts.forEach(function (q) { for (var j = 0; j < 3; j++) { var n = Math.round(q[j] * 1000); p.push(n - v[j]); v[j] = n; } }); o.p = p;
+  if (s.uitT) o.u = mm(s.uitT);
+  if (a) { o.Tf = mm(b.Tf); o.c = b.c.map(mm); o.sh = b.shot; o.nh = b.nietTeHalen ? 1 : 0; }
+  return Object.assign(o, meeBalKlein(b));
+}
+function meeBalKlein(b) { return { i: b._bid, j: b.judged ? 1 : 0, tt: mt(b.tossT0), ta: mt(b.tossAt), na: b.naar ? b.naar.map(mm) : 0, tc: mt(b.tContact), vo: b.volley ? 1 : 0, ov: b.overhead ? 1 : 0, gl: b.viaGlass ? 1 : 0 }; }
+function meeSpeler(w) {
+  return { k: w.kind === 'human' ? 1 : 0, n: w.name, f: w.first || w.p && w.p.first || '', h: w.hand, tx: mm(w.tx), ty: mm(w.ty != null ? w.ty : w.y0), cT: mt(w.cT), sT: mt(w.swingT), sk: w.sk || '', sl: w.slag || '', v: Math.round(w.voor || 0), r: w.raak ? w.raak.map(mm) : 0, z: w.zone, ch: w.cheer ? 1 : 0 };
+}
+function meeStand() {
+  var i = MS.state === 'serveWait' || MS.state === 'botServe' ? MS.srvInfo : null, n = MS.nu, k = MS.pk;
+  return { st: MS.state, na: MS.after, nt: mt(MS.nextAt), pf: mt(MS.pauseFrom), rv: wieNr(MS.receiver), bal: MS.ball ? MS.ball._bid : 0, held: MS.heldBall ? MS.heldBall._bid : 0, sf: MS.srvFault ? 1 : 0,
+    srv: i ? [wieNr(i.w), wieNr(i.recv), mt(i.t0), mt(i.op), mt(i.raak)] : 0, nu: n ? [mm(n.c[0]), mm(n.c[1]), mm(n.c[2]), wieNr(n.recv), mm(n.haast || 0), n.overhead ? 1 : 0] : 0,
+    T: { s: MS.server, si: MS.serveIdx, g: MS.games, p: MS.pts, se: MS.sets, sw: MS.setsWon, tb: MS.tb ? 1 : 0, stb: MS.superTB ? 1 : 0, tt: MS.tbTarget, tf: MS.tbFirst, tba: MS.tbBase, d: MS.deuceN, w: MS.winner, pk: [k.team, k.startTeam, k.num, k.first ? 1 : 0, k.sideRight ? 1 : 0, k.right[0], k.right[1], k.switched ? 1 : 0] } };
+}
+function meePlek(now) {
+  return { t: 'p', n: mt(now), w: MS.who.map(function (w) { return [w.x, w.y, w.vx || 0, w.vy || 0, w.tx, w.ty != null ? w.ty : w.y0].map(mm); }),
+    r: MS.who.map(function (w) { var k = w.kind === 'human' && w.p && w.p.rk; return k && k.y && k.z && now - k.t < 400 ? k.y.concat(k.z).map(mm) : 0; }) };
+}
+function eindeTekst() {
+  var g = function (id) { return $(id).textContent; };
+  return { kop: $('done').querySelector('h1').textContent, wint: g('doneScore'), stand: g('doneRecord'), waar: g('doneDrill'), p: g('donePerfect'), g: g('doneGood'), o: g('doneOut'), b: g('doneBest'), weer: g('doneAgain') };
+}
+function meeTik(now) {
+  if (!START.schermen.length || !MS || VOLG) return;
+  var V = MEE.v, oud = meeAan(), ids = {}, weg = [], ballen = [], klein = [], sig;
+  balls.forEach(function (b) { if (!b._bid) b._bid = ++MEE.bid; ids[b._bid] = 1; });
+  Object.keys(V.b).forEach(function (i) { if (!ids[i]) { weg.push(+i); delete V.b[i]; } });
+  balls.forEach(function (b) {
+    var g = b.kind + (b.kind === 'in' ? b.t0 : b.tr), s = JSON.stringify(meeBalKlein(b)), v = V.b[b._bid]; if (v && v[0] === g && v[1] === s) return;
+    if (!v || v[0] !== g) ballen.push(b); else klein.push(b); V.b[b._bid] = [g, s];
+  });
+  if (oud.length) {
+    ballen.forEach(function (b) { meeNaar(oud, { t: 'b', q: meeBal(b), weg: weg }); weg = []; });
+    klein.forEach(function (b) { meeNaar(oud, { t: 'k', q: meeBalKlein(b) }); });
+    if (weg.length) meeNaar(oud, { t: 'weg', l: weg });
+  }
+  sig = JSON.stringify(meeStand()); if (sig !== V.m) { V.m = sig; if (oud.length) meeNaar(oud, { t: 'm', q: JSON.parse(sig) }); }
+  MS.who.forEach(function (w, i) {
+    var q = meeSpeler(w), v = V.w[i], s = JSON.stringify([q.k, q.n, q.f, q.h, q.cT, q.sT, q.sk, q.sl, q.v, q.r, q.z, q.ch]);
+    if (v && v.s === s && v.av === w.av && Math.abs(v.tx - q.tx) + Math.abs(v.ty - q.ty) < 0.25) return;
+    if (v && v.av !== w.av) q.av = w.av || 0; V.w[i] = { s: s, av: w.av, tx: q.tx, ty: q.ty }; if (oud.length) { q.t = 'w'; q.i = i; meeNaar(oud, q); }
+  });
+  if (oud.length && now - V.p >= MEE_MS) { V.p = now; var vrij = oud.filter(function (q) { return !q.druk(); }); if (vrij.length) meeNaar(vrij, meePlek(now)); }
+  START.schermen.forEach(function (q) { if (!q.aan && q.mag && q.open()) meeStart(q, now); });
+}
+/* alles in één keer: bij het begin van een wedstrijd, en als een scherm er later bijkomt of terugkomt */
+function meeStart(q, now) {
+  q.aan = 1; q.klaar = 0;
+  q.stuur({ t: 'match', nr: MS.nr, sport: S.sport, veld: (VENUES[S.sport] || []).indexOf(env()), dbl: MS.dbl ? 1 : 0, hw: MS.hwIn, ranked: MS.ranked ? 1 : 0, deuce: MS.deuce, ik: q.p ? MS.who.map(function (w) { return w.p; }).indexOf(q.p) : -1,
+    fase: S.phase, tour: S.tour ? 1 : 0, einde: S.phase === 'done' ? eindeTekst() : 0,
+    wie: MS.who.map(function (w) { return Object.assign(meeSpeler(w), { id: w.p ? w.p.id : '', av: w.av || (w.kind === 'bot' ? botAvatar(w) : 0), team: w.team, idx: w.idx }); }),
+    m: meeStand(), b: balls.map(meeBal), p: meePlek(now) });
+  MS.who.forEach(function (w, i) { if (MEE.v.w[i]) MEE.v.w[i].av = w.av; });
+}
+
+/* ---------- het andere scherm ---------- */
+function vN(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
+function vT(t) { t = vN(t); return t ? t - START.klok.off : 0; }                      /* tijd van de baas naar onze klok */
+function vZ(t) { return String(t == null ? '' : t).slice(0, 160); }
+function vP(p) { p = (Array.isArray(p) ? p : []).map(vN); return VOLG.sp ? [-p[0], court().L - p[1]].concat(p.slice(2)) : p; }   /* plaats, gespiegeld als wij aan de overkant spelen */
+function vS(t) { return t === 0 || t === 1 ? VOLG.sp ? 1 - t : t : null; }             /* ploeg */
+function v2(a) { a = Array.isArray(a) ? a : [0, 0]; return VOLG.sp ? [vN(a[1]), vN(a[0])] : [vN(a[0]), vN(a[1])]; }
+function vW(i) { return MS.who[i] || null; }
+function volgVeld(sport, i) {
+  if (COURTS[sport] && S.sport !== sport) { S.sport = sport; S.venue = null; }
+  document.body.dataset.sport = S.sport; var l = VENUES[S.sport] || [];
+  if (l[i] && S.venue !== l[i]) { if (START.eerste) START.eerste[S.sport] = i; pickVenue(); } if (!env()) pickVenue();
+}
+function volgBericht(m) {
+  if (m.t === 'lobby') { if (S.phase === 'done' && S.sport !== m.sport && COURTS[m.sport]) volgUit();   /* na de wedstrijd koos de gastheer een andere sport: zoals bij de baas terug naar de lobby */
+    if (S.phase !== 'play' && S.phase !== 'countdown') { S.mode = 'match'; volgVeld(m.sport, m.veld); setCamera(); if (S.phase === 'pair') setPhase('connected'); if (m.bots) volgBots(m.bots); voorladen(); } return; }
+  if (m.t === 'match') {
+    if (S.phase === 'play' || S.phase === 'countdown') { MS = null; balls = []; }
+    var V = VOLG = { nr: m.nr, rij: [], b: {}, sp: false, ik: null };
+    START.start(function () { if (VOLG === V && V.rij) volgBouw(m, V); }); return;
+  }
+  if (m.t === 'oefen') { volgUit(); return; }
+  if (!VOLG) return;
+  if (VOLG.rij) { if (m.t !== 'p') VOLG.rij.push(m); return; }
+  volgDoe(m);
+}
+/* dezelfde computerspelers als bij de baas klaarzetten. Wie er al staat, blijft staan */
+function volgBots(l) {
+  var oud = VOOR.bots; VOOR.bots = l.map(function (av) { var s = JSON.stringify(av), i = oud.findIndex(function (b) { return JSON.stringify(b.av) === s; }); return i >= 0 ? oud.splice(i, 1)[0] : { kind: 'bot', _wid: ++WID, av: av }; });
+}
+function volgUit() {
+  VOLG = null; MS = null; balls = []; S.tour = null; document.body.classList.remove('match'); $('matchBoard').hidden = $('pauseTimer').hidden = true; klaarZeg([]);
+  if (S.phase !== 'connected' && S.phase !== 'pair') setPhase('connected');
+}
+function volgDoe(m) {
+  var now = performance.now();
+  if (m.t === 'b') volgBal1(m.q, m.weg, now);
+  else if (m.t === 'k') volgBalKlein(m.q);
+  else if (m.t === 'weg') volgWeg(m.l);
+  else if (m.t === 'm') volgStand(m.q);
+  else if (m.t === 'w') volgSpeler(vW(m.i), m);
+  else if (m.t === 'p') volgPlek(m, now);
+  else if (m.t === 'e') volgEffect(m.f, Array.isArray(m.a) ? m.a : []);
+}
+function volgBouw(m, V) {
+  var now = performance.now(), wie = m.wie || [], laat = m.fase === 'play' || m.fase === 'done', ik = wie[m.ik], hw = vN(m.hw), rij = V.rij, L; V.rij = null; V.sp = !!ik && ik.team === 1;
+  S.mode = 'match'; volgVeld(m.sport, m.veld); L = court().L;
+  MS = { volg: true, nr: m.nr, ranked: !!m.ranked, teams: [[], []], who: [], dbl: !!m.dbl, hwIn: hw || court().Wd / 2, pts: [0, 0], games: [0, 0], server: 0, serveIdx: [0, 0], ball: null, receiver: null, state: 'start', after: '', nextAt: 0, winner: null, sets: [], setsWon: [0, 0], tbBase: [0, 0], deuce: vZ(m.deuce), deuceN: 0, pk: { right: [1, 1] } };
+  wie.slice(0, 4).forEach(function (q, i) {
+    var pl = q.k ? players.filter(function (p) { return p.id === q.id; })[0] || { id: q.id, name: vZ(q.n) } : null, av = pl && pl.av || (q.av && typeof q.av === 'object' ? q.av : null), t = vS(q.team ? 1 : 0), s = JSON.stringify(av);
+    var bot = pl ? null : VOOR.bots.filter(function (b) { return b.av && JSON.stringify(b.av) === s; })[0]; if (bot) { VOOR.bots.splice(VOOR.bots.indexOf(bot), 1); av = bot.av; }
+    var w = { p: pl, av: av, team: t, idx: vN(q.idx), spd: 0, runPh: 0, cT: 0, st: {}, _wid: !pl ? bot && bot._wid : pl.host ? trainW && trainW._wid : pl.voor && pl.voor._wid }, k = vP(m.p.w[i]);
+    MS.who.push(w); MS.teams[t].push(w); volgSpeler(w, q); w.x = w.x0 = k[0]; w.y = w.y0 = k[1]; if (i === m.ik) V.ik = w; if (av) loadModel(modelFor(av));
+  });
+  VOOR.bots = []; players.forEach(function (q) { q.voor = null; });
+  balls = []; parts = []; R = { balls: 0, score: 0, streak: 0, perfect: 0, good: 0, miss: 0, outs: 0, best: 0, inc: null, nextLaunch: 0, lastJudge: 0, endAt: 0, pending: 0 };
+  document.body.classList.add('match'); $('matchBoard').hidden = false; $('pauseTimer').hidden = true; $('countNum').textContent = ''; klaarZeg([]);
+  S.tour = null; if (m.tour && !laat) startTour(); S.venueUsed = true; setCamera(); camTarget = camFor(1); veldNaam(); updateHud(); $('hudSpeed').textContent = $('hudSpeedLbl').textContent = '';
+  (m.b || []).forEach(function (q) { volgBal1(q, null, now); }); volgStand(m.m); volgPlek(m.p, now);
+  setPhase('countdown'); updateMatchHud(); if (laat) setPhase('play'); if (m.fase === 'done') volgEinde(m.einde);
+  rij.forEach(volgDoe); volgKlaar(V);
+}
+/* zeg tegen de baas dat we zover zijn: het laadscherm is open en de vlucht voorbij. Dan pas telt hij af */
+function volgKlaar(V) {
+  if (VOLG !== V) return; var nu = performance.now(), voor = !!(START.voor && START.voor()); if (!V.t0) V.t0 = nu; if (voor && S.tour) S.tour.t0 = nu;
+  if (voor || S.tour && S.phase === 'countdown' && nu - S.tour.t0 < S.tour.dur - 200 || !(V.n >= 3) && nu - V.t0 < 8000) { setTimeout(function () { volgKlaar(V); }, 60); return; }   /* V.n = zoveel beelden zijn er al getekend: een nieuw stadion bouwen duurt even */
+  START.zeg({ t: 'klaar', nr: V.nr });
+}
+function volgSpeler(w, q) {
+  if (!w) return; w.kind = q.k ? 'human' : 'bot'; if (!q.k) w.p = null; w.name = vZ(q.n); if (q.f) w.first = vZ(q.f); w.hand = q.h === 'left' ? 'left' : 'right'; if (q.av && typeof q.av === 'object' && w.st.av) { w.av = q.av; loadModel(modelFor(q.av)); } w.st.av = 1;
+  var k = vP([q.tx, q.ty]); w.tx = k[0]; w.ty = k[1]; w.cT = vT(q.cT); w.swingT = vT(q.sT) || undefined; w.sk = vZ(q.sk) || undefined; w.slag = SLAG[S.sport + '_' + q.sl] || SLAG[q.sl] ? q.sl : ''; w.voor = vN(q.v); w.raak = q.r ? vP(q.r) : null; w.zone = q.z === 'net' ? 'net' : 'back'; w.cheer = !!q.ch;
+  if (VOLG.telling && MS.teams[0].length && $('matchBoard').innerHTML && w.bord !== w.name) {   /* eerst moet de stand er zijn: na een andere sport stond hier nog het oude bord */ w.bord = w.name; updateMatchHud(); }
+}
+function volgPlek(m, now) {
+  (m.w || []).forEach(function (q, i) {
+    var w = vW(i), k, s = VOLG.sp ? -1 : 1, r = m.r && m.r[i]; if (!w) return; k = vP([q[0], q[1]]); w.net = { x: k[0], y: k[1], vx: vN(q[2]) * s, vy: vN(q[3]) * s, t: vT(m.n) }; k = vP([q[4], q[5]]); w.tx = k[0]; w.ty = k[1];
+    if (r && w.p) w.p.rk = { y: r.slice(0, 3).map(vN), z: r.slice(3, 6).map(vN), t: now };
+  });
+}
+function volgStand(q) {
+  var T = q.T, k = T.pk, i = q.srv, n = q.nu, oud = VOLG.telling, s = JSON.stringify(T);
+  MS.state = vZ(q.st); MS.after = vZ(q.na); MS.nextAt = vT(q.nt); MS.pauseFrom = vT(q.pf); MS.receiver = vW(q.rv); MS.ball = VOLG.b[q.bal] || null; MS.heldBall = VOLG.b[q.held] || null; MS.srvFault = q.sf ? 1 : 0;
+  MS.srvInfo = i ? { w: vW(i[0]), recv: vW(i[1]), t0: vT(i[2]), op: vT(i[3]), raak: vT(i[4]) } : null; if (MS.srvInfo && !MS.srvInfo.w) MS.srvInfo = null;
+  MS.nu = n ? { c: vP(n.slice(0, 3)), recv: vW(n[3]), haast: vN(n[4]), overhead: !!n[5] } : null;
+  if (R) R.inc = VOLG.ik && MS.ball && MS.ball.recv === VOLG.ik && !MS.ball.judged ? MS.ball : null;
+  if (s === oud) return; VOLG.telling = s;
+  MS.server = vS(T.s) || 0; MS.serveIdx = v2(T.si); MS.games = v2(T.g); MS.pts = v2(T.p); MS.setsWon = v2(T.sw); MS.tbBase = v2(T.tba); MS.tb = !!T.tb; MS.superTB = !!T.stb; MS.tbTarget = vN(T.tt); MS.tbFirst = vS(T.tf) || 0; MS.deuceN = vN(T.d); MS.winner = vS(T.w);
+  MS.sets = (T.se || []).map(function (a) { var b = v2(a); if (a[2] === 'stb') b.push('stb'); return b; });
+  MS.pk = { team: vS(k[0]) || 0, startTeam: vS(k[1]) || 0, num: vN(k[2]), first: !!k[3], sideRight: !!k[4], right: v2([k[5], k[6]]), switched: !!k[7] };
+  updateMatchHud();
+}
+/* een nieuwe bal, of dezelfde bal die nu iets anders doet. Hij was al even onderweg toen het bericht vertrok: dan schuift hij vlot naar zijn plaats in plaats van te springen */
+function volgBal1(q, weg, now) {
+  var b = VOLG.b[q.i], van = b || Array.isArray(weg) && VOLG.b[weg[0]], hier = van && balls.indexOf(van) >= 0 && !van.held && van.p3 ? ballPos(van, now) : null, pts = [], v = [0, 0, 0], p = Array.isArray(q.p) ? q.p : [], i, sim, t = vT(q.t), oud;
+  for (i = 0; i + 2 < p.length && i < 3000; i += 3) { v = [v[0] + vN(p[i]), v[1] + vN(p[i + 1]), v[2] + vN(p[i + 2])]; pts.push(vP([v[0] / 1000, v[1] / 1000, v[2] / 1000])); }
+  if (!pts.length) return;
+  sim = { pts: pts, dt: vN(q.dt) || 1, outcome: vZ(q.o), tEvent: vN(q.te), apex: vN(q.ap), bounceTimes: (q.bt || []).map(vN), wallHits: (q.wh || []).map(function (w) { return { t: vN(w[0]), p: vP(w.slice(1, 4)), glass: !!w[4] }; }), uitT: vN(q.u) };
+  volgWeg(weg); if (b) balls = balls.filter(function (x) { return x !== b; });
+  oud = (now - t) / 1000 - 0.15;   /* wat al even voorbij is, hoor je niet meer */
+  b = { _bid: q.i, kind: q.k === 'in' ? 'in' : 'out', match: true, held: !!q.h, sim: sim, dr: { type: vZ(q.ty) || 'ground' }, side: vN(q.s) * (VOLG.sp ? -1 : 1), anySide: false, hitter: vW(q.hi), recv: vW(q.ri), spoor: van && !van.held ? van.spoor : [],
+    bounceIdx: sim.bounceTimes.filter(function (x) { return x < oud; }).length, wallIdx: sim.wallHits.filter(function (x) { return x.t < oud; }).length };
+  if (b.kind === 'in') {
+    b.t0 = t; b.Tf = vN(q.Tf); b.baan = sim; b.wps = baanPunten(sim, b.Tf); b.evIdx = 1; while (b.evIdx < b.wps.length - 1 && b.wps[b.evIdx].t < oud) b.evIdx++; b.c = vP(q.c); b.shot = vZ(q.sh);
+  } else b.tr = t;
+  VOLG.b[q.i] = b; volgBalKlein(q); if (b.kind === 'in' && b.recv && b.recv.kind === 'bot' && !q.nh) b.wachtOp = b.tContact;
+  if (hier) { var h = ballPos(b, now), d = [hier[0] - h[0], hier[1] - h[1], hier[2] - h[2]], a = Math.hypot(d[0], d[1], d[2]); if (a > 0.04 && a < 9) b.glij = { t: now, d: d }; }
+  balls.push(b);
+}
+function volgBalKlein(q) {
+  var b = VOLG.b[q.i]; if (!b) return; b.judged = !!q.j; b.tossT0 = vT(q.tt); b.tossAt = vT(q.ta); b.naar = q.na ? vP(q.na) : null; b.tContact = vT(q.tc); b.volley = !!q.vo; b.overhead = !!q.ov; b.viaGlass = !!q.gl; if (b.judged) { b.wachtOp = 0; if (R && R.inc === b) R.inc = null; }
+}
+function volgWeg(l) { if (!Array.isArray(l) || !l.length) return; balls = balls.filter(function (b) { return l.indexOf(b._bid) < 0; }); l.forEach(function (i) { delete VOLG.b[i]; }); }
+function volgEinde(q) {
+  if (!q || typeof q !== 'object') return; $('done').querySelector('h1').textContent = vZ(q.kop); $('doneRecord').hidden = false; $('doneMiss').parentNode.hidden = true;
+  [['doneScore', 'wint'], ['doneRecord', 'stand'], ['doneDrill', 'waar'], ['donePerfect', 'p'], ['doneGood', 'g'], ['doneOut', 'o'], ['doneBest', 'b'], ['doneAgain', 'weer']].forEach(function (x) { $(x[0]).textContent = vZ(q[x[1]]); });
+  setPhase('done');
+}
+function volgEffect(f, a) {
+  if (f === 'shot') showShot(vZ(a[0])); else if (f === 'oordeel') showVerdict(vZ(a[0]), /^[a-z]*$/.test(a[1]) ? a[1] : ''); else if (f === 'klaar') klaarZeg([], vZ(a[0]));
+  else if (f === 'raak') playHit(clamp(vN(a[0]), 0, 4)); else if (f === 'perfect') playPerfect(); else if (f === 'schok') shake(clamp(vN(a[0]), 0, 2));
+  else if (f === 'vonk') burst(vP(a[0]), !!a[1]); else if (f === 'net') { var s = VOLG.sp ? -1 : 1; netPulse(vN(a[0]) * s, vN(a[1]) * s, clamp(vN(a[2]), 0, 0.5)); }
+  else if (f === 'punt') puntFeest(vS(a[0]) || 0, clamp(vN(a[1]), 0, 2));
+  else if (f === 'tel') { if (S.phase !== 'countdown') return; S.tour = null; klaarZeg([]); $('countNum').textContent = vN(a[0]) || ''; playCount(!a[0]); }
+  else if (f === 'einde') volgEinde(a[0]);
+  else if (f === 'fase') { if (a[0] === 'play') { S.tour = null; klaarZeg([]); if (S.phase !== 'play') setPhase('play'); } else if (a[0] === 'connected' || a[0] === 'pair') volgUit(); }
+}
+function volgTick(now) {
+  VOLG.n = (VOLG.n || 0) + 1; if (!MS) return; pauseTimer(now); if (S.phase === 'done') return;
+  var dt = MS.lastT ? clamp((now - MS.lastT) / 1000, 0.001, 0.05) : 0.016; MS.lastT = now;
+  MS.who.forEach(function (w) {
+    moveRunner(w, w.tx, w.ty, dt, now); var n = w.net, a, ex, ey, k; if (!n) return;
+    a = clamp((now - n.t) / 1000, 0, 0.25); ex = n.x + n.vx * a - w.x; ey = n.y + n.vy * a - w.y;
+    if (Math.abs(ex) + Math.abs(ey) > 2.6) { w.x += ex; w.y += ey; w.vx = n.vx; w.vy = n.vy; w.gl = w.nx = null; w.doelX = null; return; }
+    k = 1 - Math.exp(-dt * 6); w.x += ex * k; w.y += ey * k; w.vx += (n.vx - w.vx) * k; w.vy += (n.vy - w.vy) * k;
+  });
+}
+
 /* ---------- Bediening op dit scherm ---------- */
 $('btnSound').addEventListener('click', unlockAudio);   /* volledig scherm en de tekst op de knop regelt play.html */
 if (START.audio) unlockAudio();
@@ -6582,7 +6838,10 @@ if (SOLO) startSolo();
 START.spel = {
   open: function (pl) { if (pl.host) conn = pl.conn; lobbyMsg(); kijkersStand('live'); },
   data: onData, weg: removePlayer, kijker: addWatcher, sport: neemSport,
-  bezig: function () { return S.phase === 'play' || S.phase === 'countdown'; }, lobby: function () { return S.phase !== 'play' && S.phase !== 'countdown'; }
+  bezig: function () { return S.phase === 'play' || S.phase === 'countdown'; }, lobby: function () { return S.phase !== 'play' && S.phase !== 'countdown'; },
+  /* versie 255: elk een eigen scherm */
+  lobbyUit: lobbyMsg, alles: meeAlles, schermWeg: schermWeg, volg: volgBericht, telt: toonTelt,
+  stand: function () { var aan = S.phase === 'play' || S.phase === 'countdown' || S.phase === 'done'; return { soort: aan ? (MS ? 'match' : 'oefen') : '', nr: MS ? MS.nr : 0, sport: S.sport, veld: S.venue ? (VENUES[S.sport] || []).indexOf(S.venue) : -1, bots: VOOR.bots.map(function (b) { return b.av || 0; }) }; }
 };
 
 window.__view = {

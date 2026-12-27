@@ -2,6 +2,9 @@
    Oorsprong = midden van de greep, blad naar boven (+y), slagvlak naar +z. */
 var SwingRackets = (function () {
   var MM = 0.001, FIJN = true;
+  var SPORT = { padel: '#2f7bff', tennis: '#ff8a2a', pickleball: '#2fbf5b' };   /* gelijk aan kleur in sport-*.js */
+  var KLEUR = { brons: '#b0703a', platina: '#dfe9f2', diamant: '#7fd8ff', pro: '#0d0f13', legende: '#6a2cc8', zwart: '#1b1d22', wit: '#f2f2f2', rood: '#d63b3b', blauw: '#2f7bff', groen: '#2fbf5b', oranje: '#ff8a2a', roze: '#ff5fa2', geel: '#f2d43a', paars: '#7a4be0', navy: '#1d2a4a', goud: '#e6b53a', neon: '#c6ff3a', zilver: '#b9bec6',
+    grijs: '#6f7782', lichtblauw: '#8ccaf2', turkoois: '#19b5ad', bordeaux: '#7d2036', zand: '#d9c7a3', olijf: '#66723f', koraal: '#ff6f5e', lavendel: '#b7a3ea', titanium: '#7c848f', rosegoud: '#d99a86', parelmoer: '#efe8f3', chroom: '#d3dae2' };
   function lin(hex) { var c = new THREE.Color(hex); return FIJN ? c.convertSRGBToLinear() : c; }   /* het spel tekent zonder sRGB-uitvoer */
   function tint(hex, f) { var c = new THREE.Color(hex), t = new THREE.Color(f < 0 ? '#000' : '#fff'); return '#' + c.lerp(t, Math.abs(f)).getHexString(); }
   function licht(hex) { var c = new THREE.Color(hex); return c.r * 0.3 + c.g * 0.59 + c.b * 0.11 > 0.55; }
@@ -369,6 +372,11 @@ var SwingRackets = (function () {
 
   return {
     vormen: { padel: [['standaard', 'Standaard'], ['rond', 'Rond'], ['traan', 'Traan'], ['diamant', 'Diamant'], ['dubbel', 'Dubbele brug'], ['aero', 'Aero']], tennis: [['standaard', 'Standaard'], ['oversize', 'Groot blad'], ['compact', 'Compact'], ['klassiek', 'Klassiek'], ['aero', 'Aero']], pickleball: [['standaard', 'Standaard'], ['lang', 'Lang'], ['breed', 'Breed'], ['ovaal', 'Ovaal'], ['open', 'Open hals']] },
+    /* versie 251: van de keuzes van een speler (av.racket) naar vorm en kleuren. Gebruikt door spel.js en laadracket.js */
+    kleur: function (n, sport, def) { return n === 'sport' ? SPORT[sport] : (KLEUR[n] || def); },
+    ontwerp: function (av, sport) { var d = (av && av.racket && av.racket[sport]) || {}; return { shape: d.shape || 'standaard', frame: d.frame || 'sport', face: d.face || 'zwart', grip: d.grip || 'zwart', strings: d.strings || 'wit', print: d.print || 'strepen', wrap: d.wrap || 'standaard' }; },
+    kleuren: function (d, sport) { var k = this.kleur; return { print: d.print, wrap: d.wrap, frame: k(d.frame, sport, SPORT[sport]), face: k(d.face, sport, '#1b1d22'), grip: k(d.grip, sport, '#1b1d22'), strings: k(d.strings, sport, '#f2f2f2') }; },
+    vorm: function (sport, shape) { return this.vormen[sport].some(function (v) { return v[0] === shape; }) ? shape : 'standaard'; },
     /* kleuren: { frame, face, grip, strings (hex), print: patroon, wrap: wikkeling } */
     maak: function (sport, vorm, kleuren, detail) {
       kleuren = Object.assign({ print: 'strepen', wrap: 'standaard' }, kleuren); FIJN = detail !== false; var g = new THREE.Group(); (sport === 'padel' ? padel : sport === 'tennis' ? tennis : pickle)(g, vorm, kleuren, detail !== false);

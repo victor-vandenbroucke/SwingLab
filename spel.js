@@ -57,7 +57,9 @@ function BALL_R() { return S.sport === 'pickleball' ? 0.037 : 0.033; }
 function pickVenue() {
   var list = VENUES[S.sport] || VENUES.padel, i;
   if (S.wantVenue) { var wv = list.filter(function (v) { return v.venue === S.wantVenue; })[0]; if (wv) { S.venue = wv; S.venueUsed = false; envCache.key = ''; lastVenue[S.sport] = wv; if (typeof setAmbience === 'function') setAmbience(); return; } }
-  do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && list[i] === lastVenue[S.sport]);
+  var eerst = START.eerste && START.eerste[S.sport];   /* versie 251: het veld dat op het laadscherm stond, een keer */
+  if (eerst != null && list[eerst]) { i = eerst; START.eerste[S.sport] = null; }
+  else do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && list[i] === lastVenue[S.sport]);
   lastVenue[S.sport] = list[i];
   S.venue = list[i]; S.venueUsed = false; envCache.key = '';
   if (typeof setAmbience === 'function') setAmbience();
@@ -6096,17 +6098,12 @@ function updateTrainer(now, dt) {
 function padPunt(s) { var p = TRAINER.pad, l = TRAINER.len, i = 1; while (i < p.length - 1 && s > l[i]) i++; var k = clamp((s - l[i - 1]) / Math.max(0.01, l[i] - l[i - 1]), 0, 1); return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k]; }
 
 /* rackets in 3D, op ware grootte: oorsprong in het midden van het handvat, de kop naar boven, het blad kijkt naar voren */
-var RACKET_COL = { brons: '#b0703a', platina: '#dfe9f2', diamant: '#7fd8ff', pro: '#0d0f13', legende: '#6a2cc8', zwart: '#1b1d22', wit: '#f2f2f2', rood: '#d63b3b', blauw: '#2f7bff', groen: '#2fbf5b', oranje: '#ff8a2a', roze: '#ff5fa2', geel: '#f2d43a', paars: '#7a4be0', navy: '#1d2a4a', goud: '#e6b53a', neon: '#c6ff3a', zilver: '#b9bec6',
-  grijs: '#6f7782', lichtblauw: '#8ccaf2', turkoois: '#19b5ad', bordeaux: '#7d2036', zand: '#d9c7a3', olijf: '#66723f', koraal: '#ff6f5e', lavendel: '#b7a3ea', titanium: '#7c848f', rosegoud: '#d99a86', parelmoer: '#efe8f3', chroom: '#d3dae2' };
-function racketColor(n, sport, def) { return n === 'sport' ? SPORT_HEX[sport] : (RACKET_COL[n] || def); }
-function racketDesign(av, sport) {
-  var d = (av && av.racket && av.racket[sport]) || {};
-  return { shape: d.shape || 'standaard', frame: d.frame || 'sport', face: d.face || 'zwart', grip: d.grip || 'zwart', strings: d.strings || 'wit', print: d.print || 'strepen', wrap: d.wrap || 'standaard' };
-}
+/* versie 251: de kleuren en keuzes staan in rackets3d.js, ook het laadscherm gebruikt ze */
+function racketDesign(av, sport) { return SwingRackets.ontwerp(av, sport); }
 /* rackets in 3D, met jouw ontwerp: vorm en kleuren van frame, blad, grip en snaren */
 var RACKET_CACHE = {};
-function racketKleuren(d, sport) { return { print: d.print, wrap: d.wrap, frame: racketColor(d.frame, sport, SPORT_HEX[sport]), face: racketColor(d.face, sport, '#1b1d22'), grip: racketColor(d.grip, sport, '#1b1d22'), strings: racketColor(d.strings, sport, '#f2f2f2') }; }
-function racketVorm(sport, shape) { return SwingRackets.vormen[sport].some(function (v) { return v[0] === shape; }) ? shape : 'standaard'; }
+function racketKleuren(d, sport) { return SwingRackets.kleuren(d, sport); }
+function racketVorm(sport, shape) { return SwingRackets.vorm(sport, shape); }
 /* versie 109: de modellen staan in rackets3d.js. In de hand een lichte versie, een keer gebouwd per ontwerp */
 function makeRacket3D(sport, design) {
   design = design || racketDesign(null, sport);

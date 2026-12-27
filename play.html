@@ -208,16 +208,15 @@ body.match .hud-top{display:none!important}
 #pair .pairgrid>div:first-child,#pair .codebox{box-shadow:0 3vh 6vh -3vh rgba(20,24,32,.35)!important}
 #pair .steps li::before{color:var(--pk-inkt)}
 #pair .btn.primary{background:#B9E631!important;color:#14171c!important}
-#laad,#geen3d{z-index:40;background:#0c0e12;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--lime) 34%,#0c0e12) 0%,#0c0e12 70%)}
-#laad img,#geen3d img{width:9vh;height:9vh;border-radius:2.2vh;margin-bottom:3vh}
-#laad h1,#geen3d h1{font-family:var(--num);font-variation-settings:"wdth" 118;font-weight:800;font-size:7vh;line-height:1;margin:0 0 1.6vh}
-#laad p,#geen3d p{font-size:2.4vh;color:rgba(255,255,255,.75);margin:0 0 4vh}
+#geen3d{background:#0c0e12;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--lime) 34%,#0c0e12) 0%,#0c0e12 70%)}
+#geen3d img{width:9vh;height:9vh;border-radius:2.2vh;margin-bottom:3vh}
+#geen3d h1{font-family:var(--num);font-variation-settings:"wdth" 118;font-weight:800;font-size:7vh;line-height:1;margin:0 0 1.6vh}
+#geen3d p{font-size:2.4vh;color:rgba(255,255,255,.75);margin:0 0 4vh}
 /* versie 205: een laadbalk met het percentage ernaast, overal dezelfde (vraag van Victor) */
 .lb{display:grid;grid-template-columns:minmax(0,1fr) 2.7em;align-items:center;gap:.6em;text-align:left;font-variant-numeric:tabular-nums}
 .lb span{display:block;height:.5em;min-height:6px;border-radius:99px;overflow:hidden;background:rgba(128,128,128,.28);background:color-mix(in srgb,currentColor 18%,transparent)}
 .lb i{display:block;height:100%;border-radius:99px;background:var(--lime);transform:translateX(-100%)}   /* versie 214: geen eigen beweging, anders loopt de balk achter op het getal zodra de gsm het druk heeft */
 .lb b{font-weight:700;text-align:right}
-#laad .lb{width:54vh;max-width:80vw;font-size:2.4vh}
 #pair .codebox{position:relative}
 #pairStatus{position:relative}
 #pairBalk{height:0;overflow:visible;width:min(100%,calc(40*var(--u)));margin:0 auto;font-size:max(12px,calc(2.2*var(--u)));color:var(--pk-zacht)}
@@ -227,7 +226,6 @@ body.match .hud-top{display:none!important}
 #soloLaad .lb{width:min(230px,70vw)}
 #soloLaad p{margin:0;width:min(230px,70vw);text-align:center;text-wrap:balance}
 @media (prefers-color-scheme:dark){#soloLaad{color:rgba(255,255,255,.85)}}
-#laad .btn{margin-top:4vh}
 /* versie 225: er is alleen nog 3D. #geen3d dekt alles af (geen 3D of het beeld viel weg), #traag3d is een kaartje boven het spel */
 #geen3d{z-index:60;padding:0 6vw}
 #geen3d h1{font-size:min(6vh,7vw);line-height:1.1;text-wrap:balance}
@@ -272,6 +270,66 @@ body.match .hud-top{display:none!important}
 #telt b{flex:none;font-family:var(--num);font-weight:800;font-size:2.4vh;font-variant-numeric:tabular-nums}
 #telt b small{margin-left:.8vh;font-size:1.6vh;font-weight:700;color:var(--amber)}
 #telt p{margin:.8vh 0 0;padding-top:.9vh;border-top:1px solid rgba(255,255,255,.12);font-size:1.7vh;line-height:1.35;text-wrap:balance}
+/* ===== VERSIE 251: het laadscherm als in een echte game =====
+   Lagen: veld, donker verloop, strepen, lijst van wie meedoet, tekst. Alleen transform en opacity bewegen. --u = 1 % van de kleinste kant, zodat alles op elk scherm in verhouding blijft. */
+#laad{--u:min(1vh,.62vw);z-index:40;display:block;padding:0;text-align:left;overflow:hidden;background:#0a0d14;transition:opacity .36s ease-out}
+#laad[hidden]{display:none}
+#laad.weg{opacity:0;pointer-events:none}
+.ld-beeld,.ld-beeld>*{position:absolute;inset:0}
+.ld-beeld{background:radial-gradient(90% 90% at 78% 40%,color-mix(in srgb,var(--lime) 62%,#0a0d14) 0%,#0a0d14 78%)}
+.ld-beeld img,.lb-bal img{opacity:0;transition:opacity .45s ease-out}
+.ld-beeld img.er,.lb-bal img.er{opacity:1}
+.ld-beeld>.ld-veld{width:100%;height:100%;object-fit:cover;animation:ldVeld 16s ease-in-out infinite alternate}
+.ld-dim{background:linear-gradient(90deg,rgba(7,10,17,.88) 0%,rgba(7,10,17,.66) 34%,rgba(7,10,17,.2) 66%,rgba(7,10,17,.12) 100%)}
+.ld-onder{background:linear-gradient(0deg,rgba(7,10,17,.96) 0%,rgba(7,10,17,.72) 15%,rgba(7,10,17,0) 40%)}
+
+.ld-str{overflow:hidden}
+.ld-str i{position:absolute;left:0;top:var(--y);width:calc(64*var(--u));height:calc(var(--d)*var(--u));border-radius:99px;background:linear-gradient(90deg,#fff,var(--lime) 30%,transparent);opacity:.55;transform:translate3d(150vw,-60vh,0) rotate(-24deg);animation:ldStreep var(--t) linear var(--w) infinite}
+.ld-str i:nth-child(1){--y:34%;--d:.7;--t:2.6s;--w:.1s}
+.ld-str i:nth-child(2){--y:62%;--d:.35;--t:3.4s;--w:.9s}
+.ld-str i:nth-child(3){--y:12%;--d:.45;--t:3s;--w:1.5s}
+.ld-str i:nth-child(4){--y:78%;--d:.8;--t:4.2s;--w:2s}
+.ld-str i:nth-child(5){--y:48%;--d:.25;--t:2.2s;--w:.6s}
+.ld-str i:nth-child(6){--y:92%;--d:.4;--t:3.8s;--w:1.1s}
+@keyframes ldVeld{from{transform:scale(1.03) translate3d(-1%,0,0)}to{transform:scale(1.12) translate3d(1.6%,-1%,0)}}
+
+@keyframes ldStreep{0%{transform:translate3d(130vw,-57vw,0) rotate(-24deg)}45%,100%{transform:translate3d(-70vw,32vw,0) rotate(-24deg)}}
+.ld-logo{position:absolute;left:calc(7*var(--u));top:calc(6.5*var(--u));width:calc(8.5*var(--u));height:calc(8.5*var(--u));border-radius:calc(2.1*var(--u))}
+.ld-kop{position:absolute;left:calc(7*var(--u));bottom:calc(35*var(--u));width:calc(100% - 76*var(--u))}
+.ld-kop h1{margin:0;font-family:var(--num);font-variation-settings:"wdth" 122;font-weight:850;font-size:calc(13*var(--u));line-height:.95;letter-spacing:-.02em}
+.ld-kop p{margin:calc(1.8*var(--u)) 0 0;font-size:max(15px,calc(3.3*var(--u)));line-height:1.3;color:rgba(255,255,255,.92);text-wrap:balance}
+
+.ld-kop .btn{margin-top:calc(3.4*var(--u))}
+.ld-voet{position:absolute;left:calc(7*var(--u));right:calc(7*var(--u));bottom:calc(6*var(--u))}
+.ld-tip{display:flex;align-items:center;gap:calc(2.2*var(--u));width:min(calc(86*var(--u)),100%);min-height:calc(14.8*var(--u));margin-bottom:calc(4.4*var(--u));padding:calc(1.8*var(--u)) calc(3*var(--u)) calc(1.8*var(--u)) calc(2.4*var(--u));border-radius:calc(2.6*var(--u));background:rgba(12,16,25,.8)}
+.ld-tip svg{flex:none;width:calc(5.4*var(--u));height:calc(5.4*var(--u));fill:none;stroke:var(--lime);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ld-tip p{margin:0;font-size:max(14px,calc(2.75*var(--u)));line-height:1.35;color:#fff;text-wrap:pretty}
+.ld-tip strong{display:block;font-weight:700;color:color-mix(in srgb,var(--lime) 62%,#fff)}
+.ld-tip.in svg,.ld-tip.in p{animation:ldTip .4s cubic-bezier(.2,.8,.25,1)}
+@keyframes ldTip{from{opacity:.55;transform:translate3d(calc(1.4*var(--u)),0,0)}to{opacity:1;transform:none}}
+#laad .lb{position:relative;grid-template-columns:minmax(0,1fr) auto;gap:calc(4*var(--u));font-size:calc(2.6*var(--u))}
+#laad .lb span{grid-area:1/1;height:calc(1.5*var(--u));min-height:7px;background:rgba(255,255,255,.2)}
+#laad .lb b{min-width:3.1em;font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:max(20px,calc(5*var(--u)));line-height:1}
+#laad .lb-bal{grid-area:1/1;height:0;pointer-events:none}
+.lb-bal img{display:block;width:max(20px,calc(5*var(--u)));height:max(20px,calc(5*var(--u)));margin:calc(max(20px,5*var(--u))/-2)}
+#laad.mis .ld-tip{display:none}
+/* de lijst van wie meedoet: een kaart per speler. Het racket en de gloed erachter komen uit laadracket.js */
+.lr{position:absolute;right:calc(7*var(--u));top:calc(6.5*var(--u));bottom:calc(19*var(--u));width:calc(60*var(--u));display:flex;flex-direction:column;justify-content:center;gap:calc(2.2*var(--u));margin:0;padding:0;list-style:none}
+.lr-k{position:relative;flex:1 1 0;min-height:0;max-height:calc(36*var(--u));overflow:hidden;border-radius:calc(3*var(--u));background:rgba(11,15,24,.72);animation:lrIn .5s cubic-bezier(.2,.8,.25,1) calc(var(--i)*90ms) both}
+.lr.n1 .lr-k{max-height:none}
+.lr-k canvas{position:absolute;left:0;top:0}
+.lr-k b{position:absolute;left:calc(4*var(--u));width:51%;top:50%;transform:translateY(-50%);font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:calc(5*var(--u));line-height:1.08;letter-spacing:-.01em;color:#fff}
+.lr.n1 .lr-k b{top:auto;bottom:calc(4*var(--u));width:calc(100% - 8*var(--u));transform:none;font-size:calc(7*var(--u))}
+@keyframes lrIn{from{opacity:0;transform:translate3d(calc(9*var(--u)),0,0)}to{opacity:1;transform:none}}
+/* staand of smal venster: de lijst bovenaan, alles eronder */
+@media (max-aspect-ratio:1/1){
+#laad{--u:min(.62vh,1.12vw)}
+.ld-dim{background:linear-gradient(0deg,rgba(7,10,17,.9) 0%,rgba(7,10,17,.5) 45%,rgba(7,10,17,.1) 100%)}
+.ld-onder{background:linear-gradient(0deg,rgba(7,10,17,.98) 0%,rgba(7,10,17,.86) 34%,rgba(7,10,17,0) 62%)}
+.lr{left:calc(7*var(--u));top:calc(20*var(--u));bottom:auto;width:auto;height:calc(66*var(--u))}
+.ld-kop{bottom:calc(37*var(--u));width:calc(100% - 14*var(--u))}
+}
+@media (prefers-reduced-motion:reduce){.ld-veld,.lr-k,.ld-tip.in svg,.ld-tip.in p{animation:none}.ld-str{display:none}}
 </style>
 <script>/* versie 238: een oudere Safari kent de gemengde kleuren niet, oud.js rekent ze om */
 if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blue)')))document.write('<script src="oud.js"><\/script>')</script>
@@ -306,11 +364,22 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
 </section>
 
 <section id="laad" class="layer" hidden>
-  <img src="icon-192.png" alt="">
-  <h1 id="laadNaam">Padel</h1>
-  <p id="laadTekst">Het veld wordt klaargemaakt</p>
-  <div class="lb" id="laadBalk" role="progressbar" aria-label="Het veld wordt klaargemaakt" aria-valuemin="0" aria-valuemax="100"><span><i></i></span><b>0%</b></div>
-  <button type="button" class="btn primary" id="laadOpnieuw" hidden>Opnieuw proberen</button>
+  <div class="ld-beeld" aria-hidden="true">
+    <img class="ld-veld" id="ldVeld" alt=""><span class="ld-dim"></span>
+    <span class="ld-str"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="ld-onder"></span>
+  </div>
+  <img class="ld-logo" src="icon-192.png" alt="">
+  <div class="ld-kop">
+    <h1 id="laadNaam">Padel</h1>
+    <p id="laadTekst">Het veld wordt klaargemaakt</p>
+    <button type="button" class="btn primary" id="laadOpnieuw" hidden>Opnieuw proberen</button>
+  </div>
+  <ol class="lr" id="ldLijst" aria-label="Wie doet er mee"></ol>
+  <div class="ld-voet">
+    <div class="ld-tip" id="laadTip"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="laadIc" d=""/></svg><p><strong></strong><span></span></p></div>
+    <div class="lb" id="laadBalk" role="progressbar" aria-label="Het veld wordt klaargemaakt" aria-valuemin="0" aria-valuemax="100"><span><i></i></span><em class="lb-bal" aria-hidden="true"><img id="ldBal" alt=""></em><b>0%</b></div>
+  </div>
 </section>
 
 <section id="geen3d" class="layer" role="alert" hidden>
@@ -374,15 +443,16 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '250';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '251';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek);
 function $(id) { return document.getElementById(id); }
 /* ---------- Eén laadbalk met het percentage ernaast (versie 205) ----------
    deel(van, tot): zoveel is er echt klaar, en tot waar de volgende stap loopt. Daartussen schuift de balk rustig verder, steeds trager, nooit voorbij die stap. */
 function maakBalk(id) {
-  var el = $(id), i = el.querySelector('i'), n = el.querySelector('b'), klok = 0, van = 0, tot = 1, t = 0, p = 0;
-  function teken(w) { p = w; i.style.transform = 'translateX(' + (w * 100 - 100).toFixed(1) + '%)'; var g = Math.floor(w * 100 + 1e-6); n.textContent = g + '%'; el.setAttribute('aria-valuenow', g); }
+  var el = $(id), i = el.querySelector('i'), n = el.querySelector('b'), bal = el.querySelector('.lb-bal'), klok = 0, van = 0, tot = 1, t = 0, p = 0;
+  function teken(w) { p = w; i.style.transform = 'translateX(' + (w * 100 - 100).toFixed(1) + '%)'; var g = Math.floor(w * 100 + 1e-6); n.textContent = g + '%'; el.setAttribute('aria-valuenow', g);
+    if (bal) { bal.style.transform = 'translateX(' + (w * 100).toFixed(1) + '%)'; bal.firstChild.style.transform = 'rotate(' + (w * 2880).toFixed(0) + 'deg)'; } }   /* versie 251: de bal rolt mee, precies op het einde van de balk */
   function tik() { var d = Math.max(p, Math.min(0.99, van + (tot - van) * (1 - 1 / (1 + (performance.now() - t) / 600)))); teken(d - p < 0.004 ? d : p + (d - p) * 0.35); }   /* het zachte lopen zit in het getal zelf: balk en percentage zijn altijd hetzelfde */
   function deel(v, e) { if (!klok || v < van) return; if (v > van || e !== tot) { van = v; tot = Math.max(v, e); t = performance.now(); tik(); } }
   return {
@@ -441,7 +511,7 @@ var KERN = ['three.min.js', 'three-extra.js'].concat(['rackets3d.js', 'kleding3d
 function sportBestand(sp) { return 'sport-' + sp + '.js?v=' + VERSIE; }
 /* versie 205: de bestanden zelf ophalen en de bytes tellen, zodat het percentage echt klopt. Daarna staat het bestand in de cache en voert de gewone <script> het uit.
    KB = ongeveer hoe groot elk bestand is. Klopt dat niet meer helemaal, dan loopt de balk iets sneller of trager, meer niet. */
-var KB = { 'three.min.js': 600, 'three-extra.js': 95, 'rackets3d.js': 40, 'kleding3d.js': 138, 'kapsel3d.js': 47, 'uitpak3d.js': 10, 'spel.js': 618 }, halen = {}, binnen = {}, volgLijst = null;
+var KB = { 'three.min.js': 600, 'three-extra.js': 95, 'rackets3d.js': 40, 'kleding3d.js': 138, 'kapsel3d.js': 47, 'uitpak3d.js': 10, 'laadracket.js': 10, 'spel.js': 618 }, halen = {}, binnen = {}, volgLijst = null;
 function kb(src) { return KB[src.split('?')[0]] || 4; }
 function ophalen(src, rustig) {
   if (halen[src]) return halen[src];
@@ -477,27 +547,125 @@ function reeks(lijst) {
   return lijst.reduce(function (p, src) { return p.then(function () { return haal(src); }); }, Promise.resolve());
 }
 /* alles alvast in de achtergrond ophalen (alleen downloaden, nog niets uitvoeren), zodat het na de code snel gaat */
-function haalVooraf(lijst) { lijst.forEach(function (src) { ophalen(src, true); }); }
+function haalVooraf(lijst) { return Promise.all(lijst.map(function (src) { return ophalen(src, true); })); }
 function metSport(sp, klaar) {
   if (!NAAM[sp]) return;
   haal(sportBestand(sp)).then(function () { if (B.spel) B.spel.sport(sp); klaar(); }, function () {});
 }
 
-/* ---------- Het laadscherm, in de kleur van je sport ---------- */
-function toonLaden(sp) {
-  laadT0 = performance.now(); document.body.setAttribute('data-sport', sp);
-  $('laadNaam').textContent = NAAM[sp]; $('laadTekst').textContent = 'Het veld wordt klaargemaakt';
-  LAB.start(0.05); $('laadOpnieuw').hidden = true; $('laad').hidden = false;
+/* ---------- Het laadscherm ----------
+   Versie 251 (vraag van Victor: leuke dingen zoals in een echte game): het veld waar je straks speelt, een lijst van wie meedoet met ieders eigen draaiende racket, tips en een bal die met de balk meerolt.
+   De beelden staan in laad/ en zijn gemaakt met Voorbeelden/bron/speler/laadkunst.js. Alles beweegt met transform en opacity: dat loopt door terwijl het stadion gebouwd wordt.
+   LD_VELD = de velden in dezelfde volgorde als in sport-*.js. B.eerste zegt aan spel.js welk veld het eerst komt, zodat het beeld klopt met waar je echt speelt. */
+var LD_VELD = {
+  padel: ['Foro Italico, Rome', 'Palau Sant Jordi, Barcelona', 'Gare Maritime, Brussel', 'Newgiza Sports Club, Gizeh'],
+  tennis: ['Wimbledon, Londen', 'Roland Garros, Parijs', 'Indian Wells, Verenigde Staten', 'Arena GNP Seguros, Acapulco'],
+  pickleball: ['Portorož Beach Arena, Slovenië', 'Queensland Tennis Centre, Brisbane', 'Kai Tak Arena, Hongkong', 'JOCO Pickleball, Rijsel']
+};
+/* tips moeten kloppen met het spel (zie de vragen onder Slaan in index.html); weetjes zijn nagekeken */
+var LD_TIP = {
+  alle: ['Een kleine tik is genoeg. Je hoeft niet hard te zwaaien.', 'Begin elke slag op navelhoogte, recht naar het scherm.', 'Klopt de richting niet? Tik 3 keer snel op je telefoon.', 'Houd je racket stil voor je, met het blad naar het scherm. De bal kaatst er vanzelf af.', 'Je kunt met vier telefoons tegelijk op dit scherm spelen.'],
+  padel: ['Slice op een hoge bal is een bandeja. Harder wordt het een víbora.', 'Smash hard en met topspin, dicht bij het net. Dan vliegt de bal het veld uit.', 'Jouw opslag? Beweeg je telefoon kort omlaag, dan stuit de bal.'],
+  tennis: ['Zwaai van hoog naar laag voor een slice.', 'Zacht en met slice, van binnen het veld: dat is een dropshot.', 'Jouw opslag? Beweeg je telefoon kort omhoog, dan gaat de bal de lucht in.'],
+  pickleball: ['Tik de bal zacht terug aan het net. Dat heet een dink.', 'Wacht in de keuken altijd tot de bal gestuit is.', 'Jouw opslag? Beweeg je telefoon kort omlaag, dan stuit de bal.']
+};
+var LD_WEET = {
+  padel: ['Padel ontstond in 1969 in Acapulco, in Mexico.', 'De eerste spelregels van padel waren een verjaardagscadeau.'],
+  tennis: ['De langste tenniswedstrijd duurde 11 uur en 5 minuten, verdeeld over drie dagen.', 'De langste set ooit op Wimbledon eindigde op 70-68.'],
+  pickleball: ['Pickleball ontstond in 1965 op een eiland in de Verenigde Staten.', 'Het allereerste pickleballveld was een badmintonveld.']
+};
+var LD_IC = { tip: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.700 10.700c.7.600 1.200 1.400 1.200 2.300h5c0-.900.5-1.700 1.200-2.300A6 6 0 0 0 12 3z', weet: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.300 9.300a2.800 2.800 0 0 1 5.400.9c0 1.800-2.700 2.200-2.700 3.800M12 17.200v.1' };
+var ldKeus = {}, ldUit = 0, ldKlok = 0, ldRij = [];
+B.eerste = {};
+function ldKies(sp) { if (ldKeus[sp] == null) B.eerste[sp] = ldKeus[sp] = Math.floor(Math.random() * LD_VELD[sp].length); return ldKeus[sp]; }
+function ldSrc(sp) { return ['laad/veld-' + sp + '-' + ldKies(sp) + '.webp', 'laad/bal-' + sp + '.webp']; }
+function ldBeeld(id, src) { var el = $(id); if (el.getAttribute('src') === src && el.classList.contains('er')) return; el.classList.remove('er'); el.onload = function () { el.classList.add('er'); }; el.onerror = function () { el.removeAttribute('src'); }; el.src = src; }
+/* pas als het spel zelf binnen is, en een voor een: de beelden mogen het laden nooit ophouden */
+function ldVooraf() { lrStart(); Object.keys(NAAM).reduce(function (l, sp) { return l.concat(ldSrc(sp)); }, []).reduce(function (p, src) { return p.then(function () { return new Promise(function (r) { var b = new Image(); b.onload = b.onerror = r; b.fetchPriority = 'low'; b.src = src; }); }); }, Promise.resolve()); }
+function ldTip() {
+  var t = ldRij.shift(), el = $('laadTip'); if (!t) return; ldRij.push(t); el.classList.remove('in');
+  $('laadIc').setAttribute('d', LD_IC[t[0]]); el.querySelector('strong').textContent = t[0] === 'tip' ? 'Tip' : 'Wist je dat'; el.querySelector('span').textContent = t[1]; void el.offsetWidth; el.classList.add('in');   /* eerst de tekst, dan binnenschuiven: zo is de tip nooit leeg als de pagina even vastzit */
 }
-function verberg() { $('laad').hidden = true; LAB.weg(); volgLijst = null; }
+/* ---- de lijst van wie meedoet (vraag van Victor), elk met zijn eigen racket dat draait zoals op de profielpagina ----
+   Tekenen gebeurt in laadracket.js, in een eigen draad. Lukt dat niet (oudere browser), dan in de pagina zelf. Na het laden tekent het niets meer (lrRust), het staat enkel klaar voor een andere sport. */
+var LR = { werk: null, doe: null, hoofd: false, k: {}, klaar: null, nr: 0 }, LR_STIL = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), LR_BEST = 'laadracket.js?v=' + VERSIE;
+function lrStart() {
+  if (LR.werk || LR.doe || LR.hoofd) return;
+  if (window.Worker && window.OffscreenCanvas && window.HTMLCanvasElement && HTMLCanvasElement.prototype.transferControlToOffscreen) {
+    try { var w = LR.werk = new Worker(LR_BEST); w.onmessage = function (e) { if (LR.werk === w) lrMeld(e.data); }; w.onerror = function () { if (LR.werk === w) lrHoofd(); }; lrKlaar(); w.postMessage({ t: 'warm' }); return; } catch (e) {}
+  }
+  lrHoofd();
+}
+function lrHoofd() {
+  if (LR.werk) { LR.werk.terminate(); LR.werk = null; } LR.hoofd = true; lrLeeg();
+  haal('three.min.js').then(function () { return haal(KERN[2]); }).then(function () { return haal(LR_BEST); }).then(function () { LR.doe = LaadRackets(lrMeld); lrTeken(); }).catch(function () {});
+}
+function lrMeld(m) {
+  if (m.t === 'mis') { if (LR.werk) lrHoofd(); return; }
+  if (m.t === 'ok') for (var id in LR.k) if (LR.k[id].nr === m.id) LR.k[id].li.classList.add('er');   /* er = het racket staat er, voor de proeven */
+}
+function lrZeg(o, mee) { if (LR.werk) LR.werk.postMessage(o, mee || []); else if (LR.doe) LR.doe(o); }
+function lrLeeg() { for (var id in LR.k) LR.k[id].li.remove(); LR.k = {}; if (LR.klaar) { LR.klaar.li.remove(); LR.klaar = null; } }
+function lrKaart() { var li = document.createElement('li'); li.className = 'lr-k'; li.innerHTML = '<canvas aria-hidden="true"></canvas><b></b>'; $('ldLijst').appendChild(li); return { li: li, b: li.querySelector('b'), cv: li.querySelector('canvas'), sig: '', nr: ++LR.nr }; }
+/* de kaart voor de eerste speler staat al klaar op het codescherm, op de juiste maat. Een browser heeft de pagina nodig om het allereerste beeld van een nieuw doek te tonen, en die zit bij het laden enkele seconden vast */
+function lrKlaar() {
+  var l = $('laad'), dicht = l.hidden; if (!LR.werk || LR.klaar || Object.keys(LR.k).length) return;
+  l.style.visibility = 'hidden'; l.hidden = false; $('ldLijst').className = 'lr n1'; var k = LR.klaar = lrKaart(), m = lrMaat(k); l.hidden = dicht; l.style.visibility = '';
+  k.over = true; k.maat = ''; var c = k.cv.transferControlToOffscreen(); LR.werk.postMessage({ t: 'leeg', id: k.nr, canvas: c, cw: m.cw, ch: m.ch }, [c]);
+}
+function lrRust() { lrZeg({ t: 'rust' }); for (var id in LR.k) { LR.k[id].sig = ''; LR.k[id].li.classList.remove('er'); } }
+/* w en h = de kaart. cw en ch = het doek, altijd zo groot als de hele lijst: komt er iemand bij, dan wordt de kaart kleiner maar blijft het doek even groot. Een doek van maat veranderen toont pas weer iets als de pagina tijd heeft */
+function lrMaat(k) {
+  var d = Math.min(window.devicePixelRatio || 1, 2), ol = $('ldLijst'), a = ol.offsetWidth, b = ol.offsetHeight, r = function (v) { return Math.max(2, Math.round(v * d)); }; k.cv.style.width = a + 'px'; k.cv.style.height = b + 'px';
+  var m = { w: r(k.li.offsetWidth), h: r(k.li.offsetHeight), cw: r(a), ch: r(b), x: k.li.offsetWidth / k.li.offsetHeight > 1.3 ? 0.23 : 0.04 }; m.s = [m.w, m.h, m.cw, m.ch].join(); return m;
+}
+/* een naam breekt nooit midden in een woord: eerst op een regel (tot een derde kleiner), past dat niet dan over twee regels */
+function lrNaam(k) {
+  var b = k.b, g, f, te = function () { return b.scrollWidth > b.clientWidth + 1 || b.offsetHeight > k.li.offsetHeight * 0.86; }, maak = function (soort, min) { b.style.whiteSpace = soort; for (f = 1; b.style.fontSize = (g * f).toFixed(1) + 'px', te() && f > min; f -= 0.04); return !te(); };
+  b.style.fontSize = ''; g = parseFloat(getComputedStyle(b).fontSize); if (!maak('nowrap', 0.64)) maak('normal', 0.4);
+}
+function lrTeken() {
+  if ($('laad').hidden) return; var ol = $('ldLijst'), sp = document.body.getAttribute('data-sport'), l = B.spelers.filter(function (p) { return p.gemeld; }), id;
+  if (!LR.hoofd && binnen['three.min.js'] === 1 && binnen[KERN[2]] === 1) lrStart();   /* staan de bestanden er nog niet, dan roept toonLaden lrTeken straks nog eens */
+  for (id in LR.k) if (!l.some(function (p) { return p.id === id; })) { lrZeg({ t: 'weg', id: LR.k[id].nr }); LR.k[id].li.remove(); delete LR.k[id]; }
+  ol.className = 'lr n' + l.length;
+  l.forEach(function (p, i) {
+    if (LR.k[p.id]) return; var k = LR.k[p.id] = LR.klaar || lrKaart(); LR.klaar = null; k.li.style.setProperty('--i', i);
+  });
+  l.forEach(function (p) {
+    var k = LR.k[p.id], m = lrMaat(k); if (k.b.textContent !== p.name || k.maat !== m.s) { k.b.textContent = p.name; lrNaam(k); }
+    if (!LR.werk && !LR.doe) return;
+    var sig = sp + JSON.stringify((p.uiterlijk && p.uiterlijk.racket) || 0);
+    if (k.sig === sig) { if (k.maat !== m.s) lrZeg({ t: 'maat', id: k.nr, w: m.w, h: m.h, cw: m.cw, ch: m.ch, x: m.x }); k.maat = m.s; return; }
+    var o = { t: 'zet', id: k.nr, w: m.w, h: m.h, cw: m.cw, ch: m.ch, x: m.x, sport: sp, av: { racket: (p.uiterlijk && p.uiterlijk.racket) || {} }, stil: LR_STIL }, mee = [];
+    if (!k.over) { k.over = true; o.canvas = LR.werk ? k.cv.transferControlToOffscreen() : k.cv; if (LR.werk) mee.push(o.canvas); }
+    k.sig = sig; k.maat = m.s; k.li.classList.remove('er'); lrZeg(o, mee);
+  });
+}
+addEventListener('resize', function () { if (!$('laad').hidden) lrTeken(); });
+function toonLaden(sp) {
+  laadT0 = performance.now(); document.body.setAttribute('data-sport', sp); clearTimeout(ldUit); clearInterval(ldKlok); $('laad').classList.remove('weg', 'mis');
+  var src = ldSrc(sp); ldBeeld('ldVeld', src[0]); ldBeeld('ldBal', src[1]);
+  $('laadNaam').textContent = NAAM[sp]; $('laadTekst').textContent = LD_VELD[sp][ldKies(sp)];
+  /* om de beurt een tip en een weetje, telkens in een andere volgorde */
+  var tips = LD_TIP[sp].concat(LD_TIP.alle).sort(function () { return Math.random() - 0.5; }), weet = LD_WEET[sp].slice().sort(function () { return Math.random() - 0.5; }); ldRij = [];
+  tips.forEach(function (x, i) { ldRij.push(['tip', x]); if (i % 2 && weet.length) ldRij.push(['weet', weet.shift()]); }); ldTip(); ldKlok = setInterval(ldTip, 5000);
+  LAB.start(0.05); $('laadOpnieuw').hidden = true; $('laad').hidden = false; lrTeken(); Promise.all([ophalen('three.min.js'), ophalen(KERN[2])]).then(lrTeken);
+}
+/* zacht = het spel staat klaar: het scherm vloeit weg in plaats van te verspringen */
+function verberg(zacht) {
+  var l = $('laad'), dicht = function () { l.hidden = true; l.classList.remove('weg'); LAB.weg(); lrRust(); }; clearTimeout(ldUit); clearInterval(ldKlok); volgLijst = null;
+  if (zacht === true && !l.hidden) { l.classList.add('weg'); ldUit = setTimeout(dicht, 380); } else dicht();
+}
 /* spel.js bouwt het stadion in stappen zolang het laadscherm er staat, en meldt hier hoe ver het is (1 = het eerste echte beeld is getekend) */
 var laadT0 = 0, laadNr = 0, bouwVan = 0.2, gebouwd = false;
-B.laadt = function () { return !bezig && !gebouwd && !$('laad').hidden; };
+B.lijst = function () { return { draad: !!LR.werk, pagina: !!LR.doe, kaarten: Object.keys(LR.k).length }; };   /* voor de proeven */
+B.laadt = function () { return !bezig && !gebouwd && !$('laad').hidden && !$('laad').classList.contains('weg'); };
 B.laadBouw = function (f) { gebouwd = f >= 1; f = bouwVan + (0.85 - bouwVan) * f; LAB.deel(f, Math.min(0.99, f + 0.04)); };
 /* pas weg als het stadion er echt staat en het beeld vlot loopt (de eerste beelden na het bouwen haperen: de grafische chip laadt), en nooit zo kort dat het flitst */
 function verbergZodraGetekend() {
   var nr = ++laadNr, vorig = 0, vlot = 0, eerste = 0, f = 0.85, klaar = false, nood;
-  function weg() { if (klaar) return; klaar = true; clearTimeout(nood); if (bezig || nr !== laadNr) return; LAB.vol(); var t0 = performance.now(), dicht = function () { if (t0 && !bezig && nr === laadNr) { t0 = 0; verberg(); } };
+  function weg() { if (klaar) return; klaar = true; clearTimeout(nood); if (bezig || nr !== laadNr) return; LAB.vol(); var t0 = performance.now(), dicht = function () { if (t0 && !bezig && nr === laadNr) { t0 = 0; verberg(true); } };
     (function wacht() { requestAnimationFrame(function () { if (performance.now() - t0 > 120) dicht(); else wacht(); }); })(); setTimeout(dicht, 400); }   /* per beeld kijken: een gewone klok komt bij het haperen pas veel later aan de beurt */
   nood = setTimeout(weg, 9000);   /* nooit blijven hangen, ook niet in een tabblad op de achtergrond */
   (function kijk() {
@@ -532,7 +700,7 @@ function laad(sp) {
 function mislukt(sp) {
   if (zonder3D) return;
   if (!B.spelers.length) { verberg(); return; }
-  LAB.weg(); volgLijst = null; $('laadTekst').textContent = 'Laden lukt niet. Controleer je internet.';
+  LAB.weg(); volgLijst = null; clearInterval(ldKlok); $('laad').classList.add('mis'); $('laadTekst').textContent = 'Laden lukt niet. Controleer je internet.';
   var k = $('laadOpnieuw'); k.hidden = false; k.onclick = function () { laad(sp); };
 }
 
@@ -543,12 +711,13 @@ function kortNaam(n) { n = n.trim().replace(/\s+/g, ' '); if (n.length <= 20) re
 function bericht(m, pl) {
   if (!m || typeof m !== 'object') return;
   if (m.type === 'ping') { stuur(pl, { type: 'pong', p: m.p, t: performance.now() }); return; }
+  if (m.type === 'hello' || m.type === 'config') { pl.gemeld = true; if (m.av && typeof m.av === 'object') pl.uiterlijk = m.av; }   /* versie 251: voor het racket in de lijst op het laadscherm */
   if (!B.spel) {
     if (m.type === 'bye') { weg(pl); return; }
     if (m.type === 'hello' && typeof m.player === 'string' && m.player.trim()) { pl.name = kortNaam(m.player); lobby(); }
   }
   if (m.type === 'o' && (bezig || !B.spel)) return;   /* de stand van het racket hoeft niet bewaard te worden */
-  rij.push([m, pl]); pomp();
+  rij.push([m, pl]); pomp(); if (pl.gemeld && !$('laad').hidden) lrTeken();
 }
 function pomp() {
   while (rij.length && !bezig) {
@@ -567,9 +736,10 @@ function stuur(pl, m) { if (pl && pl.conn && pl.conn.open) { try { pl.conn.send(
 function lobby() {   /* zolang het spel nog laadt: de telefoon weet zo meteen of hij de gastheer is */
   var l = B.spelers.map(function (q) { return { id: q.id, name: q.name, host: q.host, ready: false }; });
   B.spelers.forEach(function (pl) { stuur(pl, { type: 'lobby', you: pl.id, host: pl.host, players: l }); });
+  if (!$('laad').hidden) lrTeken();
 }
 function weg(pl) {
-  if (B.spel) { B.spel.weg(pl); return; }
+  if (B.spel) { B.spel.weg(pl); lrTeken(); return; }
   var i = B.spelers.indexOf(pl); if (i < 0) return;
   B.spelers.splice(i, 1);
   if (!B.spelers.length) { verberg(); document.body.removeAttribute('data-sport'); status('Verbinding met je telefoon verbroken. Tik de code opnieuw in om verder te spelen.', true); return; }
@@ -669,7 +839,7 @@ if (SOLO) {   /* jouw speler in 3D, in een venster van de telefoon-app */
 } else if (!KIJK && !kan3D(true)) { PB.weg(); B.geen3D('start'); }
 else { if (KIJK) PB.weg(); else { WAB.weg(); status('Code aanmaken', false, [0.05, 0.35]); } haal('peerjs.min.js').then(function () {
   if (KIJK) startWatch(KIJK);
-  else { startPeer(); setTimeout(function () { haalVooraf(KERN.concat([SPEL])); }, 1500); }
+  else { startPeer(); setTimeout(function () { haalVooraf(KERN.concat([SPEL])).then(ldVooraf); }, 1500); }
 }, function () { status('Het koppelonderdeel kon niet laden. Herlaad de pagina.', true); }); }
 })();
 </script>

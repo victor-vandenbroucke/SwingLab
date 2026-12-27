@@ -878,10 +878,6 @@ input,select,textarea{font-size:16px!important}
 #tvplay .iostip{display:none!important}
 .tv-ok{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:700;color:#2fbf5b;margin:4px 0 16px}
 .tv-ok i{width:9px;height:9px;border-radius:50%;background:#2fbf5b}
-#tvSettings .sportbadge{display:none!important}
-#tvSettings .mainmodes button span{display:none!important}
-#tvSettings .mainmodes button{padding:14px 10px!important;min-height:0!important}
-#tvSettings .tv-lbl{margin-top:16px}
 .moreopts{margin:18px 0 6px;border-radius:16px;background:color-mix(in srgb, var(--ink) 5%, transparent)!important;border:0!important;box-shadow:none!important}
 .moreopts>summary{padding:14px 16px;font-size:15px;font-weight:700;color:var(--ink2);list-style:none;cursor:pointer}
 .moreopts .more-in{padding:0 14px 14px}
@@ -926,9 +922,6 @@ html{background-color:var(--topband,var(--topc))!important}
 
 /* versie 86: de hele app staat altijd verticaal; draai de telefoon horizontaal, dan draait de inhoud terug */
 /* geen gedwongen verticale stand meer: het scherm volgt je telefoon */
-/* 2. trainingen 2 per 2 */
-#tvDrills,#tvDrillsPlay{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px;overflow:visible!important;white-space:normal!important}
-#tvDrills button,#tvDrillsPlay button{width:auto!important;white-space:normal!important}
 
 /* versie 93: tijdens het spelen alleen je racket, info pas als je klaar bent */
 .rkface{display:none}
@@ -1138,7 +1131,6 @@ body.modal-open .toast{top:calc(var(--sat) + 14px);bottom:auto}
 #rankOptsTxt{display:flex;flex-direction:column;align-items:center;gap:4px;margin:14px 0 4px!important;padding:18px 16px;border-radius:20px;background:color-mix(in srgb,var(--lime) 12%,transparent);text-align:center;color:var(--ink)}
 #rankOptsTxt b{font-size:18px}#rankOptsTxt small{font-size:13px;color:var(--ink2);line-height:1.4}
 .ro-emb{width:56px;height:56px}.ro-emb svg{width:100%;height:100%;display:block}
-#tvSettings .mainmodes button{align-items:center!important;justify-content:center!important;text-align:center!important}
 
 .tv-code{margin:-8px 0 14px;text-align:center;font-size:14px;color:var(--ink2)}
 .tv-code:empty{display:none}
@@ -2484,7 +2476,7 @@ html.gat body{position:relative;height:var(--gat)!important}
 /* ===== VERSIE 245: geen verbinding op Profiel staat rechtstreeks op de achtergrond, dus gewone tekstkleur ===== */
 #pfLaad .vk-leeg{color:var(--ink)}
 /* ===== VERSIE 248: lange namen. In een lijst over twee regels, altijd per woord. naamMaat maakt de letter kleiner als het langste woord niet past ===== */
-.vk-wie b,.cp-lid b,.bd-rij>b,#rankSheet .rk-wie b,.ad-wie b,.vp-stand>div>span,.dl-wie button>span:last-child,.ch-wie button>span:last-child,.pd-tr>b,.nm-twee{white-space:normal!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.2;overflow-wrap:break-word}
+.vk-wie b,.cp-lid b,.bd-rij>b,#rankSheet .rk-wie b,.ad-wie b,.kz-sp b,.vp-stand>div>span,.dl-wie button>span:last-child,.ch-wie button>span:last-child,.pd-tr>b,.nm-twee{white-space:normal!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.2;overflow-wrap:break-word}
 .gp-wie .vk-wie b:not(.nm-twee){white-space:nowrap!important;display:block!important;text-overflow:ellipsis}
 .gp-wie .vk-wie b.nm-twee{line-height:1.12}
 .nm-een.nm-een.nm-een,#rankSheet .rk-wie b.nm-een{display:block!important;max-width:100%;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}
@@ -2509,6 +2501,89 @@ body.gated{--lime:#b9e631;--lime-ink:#14171c}
 .ad-let+.ad-rij{border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
 .ad-div em{white-space:nowrap}
 .ad-div em.let{background:rgba(255,159,10,.24)}
+/* ---------- VERSIE 254: het codescherm, het keuzescherm en wachten op de gastheer hebben dezelfde stijl (vraag van Victor) ----------
+   Bovenaan een stukje veld van je sport, van boven gezien, met je eigen racket en de bal erop (.kz-held). Daaronder tegels (--kzv = vlak, --kzr = rand). */
+#tvplay{--kzv:rgba(255,255,255,.66);--kzr:rgba(10,30,70,.09);--kz1:#2a69e2;--kz2:#1748ad}
+body[data-sport="tennis"] #tvplay{--kz1:#cb5a2a;--kz2:#a5421a}
+body[data-sport="pickleball"] #tvplay{--kz1:#1f9049;--kz2:#136a34}
+.kz-held{position:relative;flex:none;isolation:isolate;overflow:hidden;width:100%;height:clamp(140px,21vh,184px);border-radius:26px;color:#fff;background:linear-gradient(150deg,var(--kz1),var(--kz2));box-shadow:0 14px 28px -16px color-mix(in srgb,var(--kz2) 80%,#000)}
+.kz-doek{position:absolute;inset:0;z-index:-1}
+.kz-veld{position:absolute;inset:0;width:100%;height:100%;stroke:rgba(255,255,255,.82);stroke-width:5;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.16) 34%,#000 62%);mask-image:linear-gradient(90deg,rgba(0,0,0,.16) 34%,#000 62%)}   /* achter de tekst zijn de lijnen zacht */.kz-veld .kz-keuken{fill:rgba(255,255,255,.13);stroke:none}
+/* --kx en --ky = waar het midden van het blad ligt, daar ligt ook de bal. --kh = hoe groot het racket is */
+.kz-held{--kx:77%;--ky:46%;--kh:290px}body[data-sport="tennis"] .kz-held{--kh:330px}body[data-sport="pickleball"] .kz-held{--kx:79%;--kh:262px}
+.kz-tik{position:absolute;inset:0;pointer-events:none;-webkit-tap-highlight-color:transparent}.kz-rk{pointer-events:auto}
+.kz-rk{position:absolute;left:var(--kx);top:var(--ky);height:var(--kh);transform-origin:50% 30%;translate:-50% -30%;rotate:-24deg}
+.kz-rk>img,.kz-rk>svg{display:block;height:100%;width:auto;max-width:none;filter:drop-shadow(-10px 16px 9px rgba(4,12,34,.42))}
+.kz-bal,.kz-schaduw{position:absolute;left:var(--kx);top:var(--ky);width:40px;height:40px;margin:-20px 0 0 -20px;object-fit:contain}
+.kz-schaduw{margin:-13px 0 0 -27px;border-radius:50%;background:radial-gradient(closest-side,rgba(2,6,18,.62) 45%,transparent)}
+.kz-txt{position:absolute;left:20px;top:0;bottom:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;pointer-events:none}
+.kz-held h2{margin:0;font-size:32px;line-height:1.05;color:#fff;text-shadow:0 1px 10px rgba(4,12,34,.28)}
+.kz-ok{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:14px;font-weight:600}.kz-ok i{width:9px;height:9px;border-radius:50%;background:#8df0a8;box-shadow:0 0 0 3px rgba(141,240,168,.28)}
+.kz-code{margin-top:14px;font-size:12.5px;line-height:1.3;font-weight:600}.kz-code:empty{display:none}.kz-code span{display:block;margin-bottom:4px}
+.kz-code b{display:inline-block;padding:4px 9px 4px 11px;border-radius:10px;font-family:var(--num);font-variation-settings:"wdth" 118;font-size:18px;line-height:1.15;font-weight:800;letter-spacing:.14em;color:#14171c;background:rgba(255,255,255,.94)}
+/* drie grote tegels: training, wedstrijd, ranking */
+#tvSettings{justify-content:flex-start}
+.kz-soort{display:grid;flex:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.kz-soort button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:82px;padding:10px 4px;border-radius:20px;color:var(--ink);background:var(--kzv);box-shadow:inset 0 0 0 1px var(--kzr);transition:background-color .2s,color .2s,transform .15s}
+.kz-soort button:active{transform:scale(.96)}
+.kz-soort b{font-size:15px;line-height:1.2;font-weight:700}.kz-soort small{font-size:11.5px;line-height:1.1;color:var(--ink2)}
+.kz-soort button[aria-pressed="true"]{color:var(--lime-ink);background:var(--lime);box-shadow:0 10px 20px -12px color-mix(in srgb,var(--lime) 80%,#000)}
+.kz-soort button:disabled{opacity:.5}
+#tvplay .ln{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#tvSettings .tv-lbl{margin:16px 2px 8px}
+.kz-duel{margin:12px 0 0;padding:11px 14px;border-radius:16px;font-size:14px;line-height:1.35;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--lime) 16%,transparent)}.kz-duel:empty{display:none}.kz-duel.nee{background:rgba(255,159,10,.2)}
+/* de trainingen: elk een tekeningetje van de bal */
+.kz-oef{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kz-oef button{display:flex;align-items:center;gap:10px;min-height:54px;padding:7px 10px;border-radius:18px;text-align:left;color:var(--ink);background:var(--kzv);box-shadow:inset 0 0 0 1px var(--kzr);transition:background-color .2s,box-shadow .2s,transform .15s}
+.kz-oef button:active{transform:scale(.97)}.kz-oef button:disabled{opacity:.45}
+.kz-oef button:last-child:nth-child(odd){grid-column:1/-1;justify-content:center}
+.kz-oef b{min-width:0;font-size:14px;line-height:1.2;font-weight:650}
+.kz-oef button[aria-pressed="true"]{background:color-mix(in srgb,var(--lime) 17%,var(--kzv));box-shadow:inset 0 0 0 2.5px var(--lime)}
+.kz-baan{flex:none;width:44px;height:30px;overflow:visible}
+.kz-grond{stroke:var(--ink2);stroke-width:1.8;opacity:.6}.kz-pad{stroke:var(--lime);stroke-width:2.1;stroke-dasharray:.1 3.7}.kz-pad.dun{opacity:.5}
+.kz-punt{fill:var(--lime);stroke:none}
+/* wie speelt met wie: het veld van boven, met het net in het midden */
+.kz-ploeg{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);min-height:88px;border-radius:20px;background:color-mix(in srgb,var(--lime) 13%,var(--kzv));box-shadow:inset 0 0 0 2.5px color-mix(in srgb,var(--lime) 55%,transparent)}
+.kz-net{width:0;margin:-5px 0;border-left:3px dotted color-mix(in srgb,var(--lime) 80%,var(--ink))}
+.kz-helft{display:flex;flex-direction:column;justify-content:center;gap:9px;min-width:0;padding:11px 12px}
+.kz-sp{display:flex;align-items:center;gap:9px;min-width:0}
+.kz-sp i{display:flex;flex:none;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font:800 13.5px/1 var(--num);color:var(--lime-ink);background:var(--lime)}
+.kz-sp b{min-width:0;flex:1;font-size:15px;line-height:1.2;font-weight:700;overflow-wrap:break-word}
+.kz-sp.bot i{color:var(--ink2);background:color-mix(in srgb,var(--ink) 10%,transparent)}.kz-sp.bot b{font-weight:600;color:var(--ink2)}#tvplay .kz-sp .ln{width:18px;height:18px}
+#teamBox,#fmtBox{margin-top:9px}
+.kz-niv button{display:flex;flex-direction:column;align-items:center;gap:6px}.kz-niv i{display:flex;gap:3px}
+.kz-niv u{width:9px;height:9px;border-radius:50%;background:color-mix(in srgb,var(--ink) 17%,transparent)}
+.kz-niv button:nth-child(1) u:nth-child(-n+1),.kz-niv button:nth-child(2) u:nth-child(-n+2),.kz-niv button:nth-child(3) u{background:var(--lime)}
+/* ranking */
+.kz-rang b{display:block}.kz-rang p{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0 0}.kz-rang p span{padding:4px 9px;border-radius:9px;font-size:12.5px;line-height:1.25;font-weight:700;white-space:nowrap}
+.kz-rang .op{color:#0d6b2e;background:rgba(47,191,91,.2)}.kz-rang .af{color:var(--ink2);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+/* meer opties: wat er nu ingesteld is, staat ernaast */
+#tvMore{margin:14px 0 0;border-radius:18px;background:var(--kzv)!important;box-shadow:inset 0 0 0 1px var(--kzr)!important}
+#tvMore>summary{display:flex;align-items:center;gap:10px;padding:13px 16px;color:var(--ink)}#tvMore small{flex:1;min-width:0;text-align:right;font-size:13px;line-height:1.3;font-weight:500;color:var(--ink2)}
+#tvMore .more-in>.tv-lbl:first-of-type,#tvMore #deuceBox .tv-lbl{margin-top:4px}#tvMore .tv-sub.small{margin:8px 2px 0;text-align:left}
+/* Start staat altijd in beeld, ook als je scrolt */
+.kz-start{position:sticky;bottom:calc(0px - var(--sab) - 22px);z-index:3;flex:none;margin:auto -22px calc(0px - var(--sab) - 30px);padding:14px 22px calc(var(--sab) + 18px);pointer-events:none;background:linear-gradient(180deg,transparent,var(--topc,var(--bg)) 34%)}
+.kz-start .start{margin:0;pointer-events:auto}
+/* het codescherm: de vakjes liggen op het veld */
+#tvSetup{--kp:var(--kzv);--kpr:var(--kzr)}
+.kp-link{background:var(--kzv);box-shadow:inset 0 0 0 1px var(--kzr)}
+.kz-in{height:auto;margin:auto 0;padding:22px 20px 20px;text-align:left}
+#tvplay .kz-in{--kx:82%;--ky:30%;--kh:250px}body[data-sport="tennis"] #tvplay .kz-in{--kh:285px}body[data-sport="pickleball"] #tvplay .kz-in{--kx:84%;--kh:225px}
+.kz-in h2{font-size:25px;max-width:62%}.kz-in p{max-width:50%;margin-top:7px;font-size:14.5px;line-height:1.35;font-weight:500;color:#fff}
+.kz-in .kp-vak{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.kz-in .kp-vak span{color:#14171c;background:rgba(255,255,255,.95);box-shadow:0 8px 16px -9px rgba(4,12,34,.6)}
+.kz-in .kp-vak span:not(.vol){background:rgba(255,255,255,.34);box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}
+.kz-in .kp-vak .next:not(.vol){background:rgba(255,255,255,.95);box-shadow:0 8px 16px -9px rgba(4,12,34,.6)}
+.kz-in .kz-rk{rotate:-20deg}
+.rood .kz-in .kp-vak span{color:#c8242c;box-shadow:inset 0 0 0 3px #e5484d}
+/* wachten op de gastheer */
+#tvWait{justify-content:flex-start}#tvWait .lobbylist{margin-top:18px}
+@media (prefers-color-scheme:dark){#tvplay{--kzv:rgba(255,255,255,.085);--kzr:rgba(255,255,255,.07);--kz1:#1f56c4;--kz2:#12398c}body[data-sport="tennis"] #tvplay{--kz1:#b04b20;--kz2:#873413}body[data-sport="pickleball"] #tvplay{--kz1:#19783c;--kz2:#0f5529}.kz-rang .op{color:#7be39a}}
+.kz-soort button[aria-pressed="true"] small{color:inherit}
+@media (max-height:720px){.kz-held h2{font-size:28px}.kz-code{margin-top:9px}.kz-in{padding:18px 18px 16px}.kz-in h2{font-size:23px}.kz-in .kp-vak{margin-top:16px}#tvplay .kz-held{--kh:250px}#tvplay .kz-in{--kh:225px}}
+@media (max-height:600px){.kz-in{margin:10px 0;padding:14px 16px}.kz-in .kp-vak{margin-top:12px}.kz-in .kp-vak span{height:52px}#tvSetup{padding:4px 0}.kp-link{padding-top:8px;padding-bottom:8px}}
+@media (max-width:359px){.kz-held h2{font-size:26px}.kz-in h2{font-size:22px}.kz-in p{font-size:13.5px}#tvplay .kz-held{--kx:84%}#tvplay .kz-in{--kx:86%;--kh:215px}.kz-soort b{font-size:14px}.kz-oef button{gap:8px;padding:7px 8px}.kz-oef b{font-size:13px}.kz-baan{width:38px;height:26px}}
+@media (orientation:landscape) and (max-height:500px){#tvplay:has(#tvSettings:not([hidden])) .t-head{max-width:760px}#tvSettings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto auto 1fr;column-gap:24px;max-width:760px}.kz-keus{grid-area:1/2/4/3}.kz-keus>:first-child,.kz-keus #lblDrill{margin-top:0}.kz-start{position:static;margin:14px 0 0;padding:0;background:none}.kz-in{margin:12px 0 0;padding:14px 18px 16px}.kz-in .kp-vak{margin-top:12px}}
 </style>
 <script>/* versie 238: een oudere Safari (iOS 15) kent de gemengde kleuren niet; oud.js rekent ze om voor er iets getekend is */
 if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blue)')))document.write('<script src="oud.js"><\/script>')</script>
@@ -2613,7 +2688,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 253</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 254</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2802,7 +2877,8 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
       <span><small>Open deze link op je laptop</small><b id="tvUrlTekst"></b></span>
       <svg class="li" viewBox="0 0 24 24" role="img" aria-label="Kopiëren"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.500 5.500h-8a3 3 0 0 0-3 3v7"/></svg>
     </button>
-    <div class="kp-mid">
+    <div class="kz-held kz-in kp-mid" id="kzHeld0">
+      <div class="kz-doek"></div>
       <h2 id="lblCode">Tik de code in</h2>
       <p id="tvCodeUit" role="status">De 4 cijfers staan op je laptop.</p>
       <div class="kp-vak" id="tvCode" role="group" aria-labelledby="lblCode"><span></span><span></span><span></span><span></span></div>
@@ -2820,48 +2896,43 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
 
 
   <div class="tv-step" id="tvSettings" hidden>
-    <div class="sportbadge" id="tvSportBadge">Padel</div>
-    <div class="tv-ok"><i></i>Verbonden met je laptop</div>
-    <p class="tv-code" id="tvCodeNu"></p>
-    <p class="tv-code" id="tvDuel" aria-live="polite"></p>
-    <div class="lobbylist" id="tvLobby"></div>
-    <button type="button" class="pill online-btn" id="btnInvite">Iemand online uitnodigen</button>
-    <p class="tv-sub small">Online: je vriend tikt jouw code in en kijkt mee op een eigen laptop.</p>
-    <div class="tv-lbl" id="lblMain">Kies je spel</div>
-    <div class="mainmodes" role="group" aria-labelledby="lblMain" id="segMain">
-      <button type="button" data-main="punten"><b>Training &amp; wedstrijd</b><span>Verdien punten voor kleding, rackets en banen</span></button>
-      <button type="button" data-main="ranking"><b>Ranking</b><span>Divisies van Brons tot Legende, titels en exclusieve items</span></button>
-    </div>
-    <div class="tv-lbl" id="lblPlayMode">Speelvorm</div>
-    <div class="seg" role="group" aria-labelledby="lblPlayMode" id="segPlayMode"><button type="button" data-pm="train">Training</button><button type="button" data-pm="match">Wedstrijd</button><button type="button" data-pm="ranked" hidden>Ranking</button></div>
-    <div id="rankOpts" hidden><p class="sheet-p" id="rankOptsTxt" style="margin-top:14px"></p></div>
+    <!-- versie 254: bovenaan een stukje veld van je sport met je eigen racket en de bal, daaronder alles wat je kiest -->
+    <div class="kz-held" id="kzHeld"><div class="kz-doek"></div><div class="kz-txt"><h2></h2><span class="kz-ok"><i></i>Verbonden</span><div class="kz-code"></div></div></div>
+    <div class="kz-soort" role="group" aria-label="Wat speel je?" id="segPlayMode"><button type="button" data-pm="train"></button><button type="button" data-pm="match"></button><button type="button" data-pm="ranked"></button></div>
+    <div class="kz-keus">
+    <p class="kz-duel" id="tvDuel" aria-live="polite"></p>
+    <div id="rankOpts" hidden><div class="kz-rang" id="rankOptsTxt"></div></div>
     <div id="trainOpts">
-    <div class="tv-lbl" id="lblDrill">Training</div>
-    <div class="chips" role="group" aria-labelledby="lblDrill" id="tvDrills"></div>
+      <div class="tv-lbl" id="lblDrill">Wat oefen je?</div>
+      <div class="kz-oef" role="group" aria-labelledby="lblDrill" id="tvDrills"></div>
     </div>
     <div id="matchOpts" hidden>
-      <div id="fmtBox"><div class="tv-lbl" id="lblFmt">Tennis</div>
-        <div class="seg" role="group" aria-labelledby="lblFmt" id="segTennisFmt"><button type="button" data-fmt="enkel">Enkel</button><button type="button" data-fmt="dubbel">Dubbel</button></div></div>
-      <div id="teamBox"><div class="tv-lbl" id="lblTeam">Jullie twee</div>
-        <div class="seg" role="group" aria-labelledby="lblTeam" id="segTeam"><button type="button" data-team="samen">Samen</button><button type="button" data-team="tegen">Tegen elkaar</button></div></div>
-      <div class="tv-lbl" id="lblBots">Niveau van de bots</div>
-      <div class="seg" role="group" aria-labelledby="lblBots" id="segBots"><button type="button" data-bots="makkelijk">Makkelijk</button><button type="button" data-bots="normaal">Normaal</button><button type="button" data-bots="moeilijk">Moeilijk</button></div>
+      <div class="tv-lbl" id="lblPloeg">Wie speelt met wie?</div>
+      <div class="kz-ploeg" id="kzPloeg"></div>
+      <div id="fmtBox"><div class="seg" role="group" aria-label="Enkel of dubbel" id="segTennisFmt"><button type="button" data-fmt="enkel">Enkel</button><button type="button" data-fmt="dubbel">Dubbel</button></div></div>
+      <div id="teamBox"><div class="seg" role="group" aria-label="Jullie twee" id="segTeam"><button type="button" data-team="samen">Samen</button><button type="button" data-team="tegen">Tegen elkaar</button></div></div>
+      <div id="botsBox"><div class="tv-lbl" id="lblBots">Niveau van de bots</div>
+      <div class="seg kz-niv" role="group" aria-labelledby="lblBots" id="segBots"><button type="button" data-bots="makkelijk"><i aria-hidden="true"><u></u><u></u><u></u></i>Makkelijk</button><button type="button" data-bots="normaal"><i aria-hidden="true"><u></u><u></u><u></u></i>Normaal</button><button type="button" data-bots="moeilijk"><i aria-hidden="true"><u></u><u></u><u></u></i>Moeilijk</button></div></div>
+    </div>
+    <details class="moreopts" id="tvMore"><summary><span>Meer opties</span><small id="kzKort"></small></summary><div class="more-in">
       <div id="deuceBox"><div class="tv-lbl" id="lblDeuce">Bij 40-40</div>
         <div class="seg" role="group" aria-labelledby="lblDeuce" id="segDeuce"><button type="button" data-deuce="golden">Gouden punt</button><button type="button" data-deuce="star">Star point</button><button type="button" data-deuce="adv">Voordeel</button></div></div>
       <div class="tv-lbl" id="lblLen">Lengte</div>
       <div class="seg" role="group" aria-labelledby="lblLen" id="segLen"><button type="button" data-len="kort">Kort</button><button type="button" data-len="middel">Middel</button><button type="button" data-len="lang">Lang</button></div>
       <p class="tv-sub small" id="lineupHint"></p>
-    </div>
+      <div class="tv-lbl" id="lblHand">Ik speel met</div>
+      <div class="seg" role="group" aria-labelledby="lblHand" id="segHand"><button type="button" data-hand="left">Links</button><button type="button" data-hand="right">Rechts</button></div>
+      <div class="tv-lbl" id="lblLevel">Tempo</div>
+      <div class="seg" role="group" aria-labelledby="lblLevel" id="segLevel" data-train="1"><button type="button" data-level="rustig">Rustig</button><button type="button" data-level="normaal">Normaal</button><button type="button" data-level="snel">Snel</button></div>
+      <button type="button" class="pill online-btn" id="btnInvite">Iemand online uitnodigen</button>
+    </div></details>
     <div id="venueBox" hidden><div class="chips" id="tvVenues"></div></div>
-    <div class="tv-lbl" id="lblHand">Ik speel met</div>
-    <div class="seg" role="group" aria-labelledby="lblHand" id="segHand"><button type="button" data-hand="left">Links</button><button type="button" data-hand="right">Rechts</button></div>
-    <div class="tv-lbl" id="lblLevel">Tempo</div>
-    <div class="seg" role="group" aria-labelledby="lblLevel" id="segLevel" data-train="1"><button type="button" data-level="rustig">Rustig</button><button type="button" data-level="normaal">Normaal</button><button type="button" data-level="snel">Snel</button></div>
-    <button type="button" class="start" id="tvSettingsOk">Start</button>
+    </div>
+    <div class="kz-start"><button type="button" class="start" id="tvSettingsOk">Start</button></div>
   </div>
 
   <div class="tv-step" id="tvWait" hidden>
-    <div class="tv-big">Lobby</div>
+    <div class="kz-held" id="kzHeld2"><div class="kz-doek"></div><div class="kz-txt"><h2></h2><span class="kz-ok"><i></i>Verbonden</span><div class="kz-code"></div></div></div>
     <div class="lobbylist" id="tvWaitList"></div>
     <p class="tv-sub" id="tvWaitMsg">De eerste speler kiest de sport en de speelvorm.</p>
     <div class="tv-lbl" id="lblHand2">Ik speel met</div>
@@ -2891,7 +2962,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
     <div class="tv-verdict num" id="tvVerdict">Kijk naar je scherm</div>
     <p class="tv-sub" id="tvSub">Raak de bal.</p>
     <div class="tv-lbl" id="lblNextDrill">Training voor de volgende ronde</div>
-    <div class="chips" role="group" aria-labelledby="lblNextDrill" id="tvDrillsPlay"></div>
+    <div class="kz-oef" role="group" aria-labelledby="lblNextDrill" id="tvDrillsPlay"></div>
     <p class="tv-sub small" id="tvDrillHint">Kiezen kan zodra de ronde voorbij is.</p>
     <button type="button" class="start" id="tvNext" hidden>Volgende ronde</button>
     <button type="button" class="textbtn" id="tvRecal">Wachthouding opnieuw instellen</button>
@@ -5082,9 +5153,69 @@ function dot3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
 function drillChips(el, enabled) {
   var sp = data.settings.sport, cur = curTvDrill();
-  el.innerHTML = TV_DRILLS[sp].map(function (d) {
-    return '<button type="button" data-drill="' + d[0] + '" aria-pressed="' + (d[0] === cur) + '"' + (enabled ? '' : ' disabled') + '>' + d[1] + '</button>';
-  }).join('');
+  bdZet(el.id, TV_DRILLS[sp].map(function (d) {
+    return '<button type="button" data-drill="' + d[0] + '" aria-pressed="' + (d[0] === cur) + '"' + (enabled ? '' : ' disabled') + '>' + kzBaan(d[0], enabled && d[0] === cur) + '<b>' + d[1].split(',')[0] + '</b></button>';
+  }).join(''));
+}
+/* ---------- versie 254: het keuzescherm na de code ---------- */
+/* een klein veld van opzij: jij staat links, het net in het midden. De bal legt af wat je gaat oefenen; bij de training die je koos beweegt hij echt */
+var KZ_PAD = { basis: 'M5 19Q22-1 39 24.500', volley: 'M15 12Q26 12 38 24.500', bandeja: 'M12 4Q26 6 37 24.500', smash: 'M13 3.500 36 24.500', glas: 'M19 11 11.500 24.500 4.500 15Q20-2 39 24.500', kort: 'M40 14Q25 0 16 24.500 12.500 14 9 20', opslag: 'M8 20V4.500Q24 4 37 24.500', 'return': 'M40 7 8 21Q24-3 38 24.500', dink: 'M13 21Q22 7 30 24.500' };
+function kzBaan(id, leeft) {
+  var p = KZ_PAD[id] || KZ_PAD.basis, mix = id === 'mix', start = /^M([\d.]+) ([\d.]+)/.exec(p);
+  return '<svg class="kz-baan" viewBox="0 0 44 30" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="kz-grond" d="M2 27.500h40M22 27.500V17' + (id === 'glas' ? 'M1.800 27.500V7' : '') + '"/>' +
+    (mix ? '<path class="kz-pad dun" d="' + KZ_PAD.dink + '"/><path class="kz-pad dun" d="' + KZ_PAD.smash + '"/>' : '') + '<path class="kz-pad" d="' + p + '"/>' +
+    (leeft && !kzStil() ? '<circle class="kz-punt" r="3"><animateMotion path="' + p + '" dur="1.7s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;.62;1"/></circle>' : '<circle class="kz-punt" r="3" cx="' + start[1] + '" cy="' + start[2] + '"/>') + '</svg>';
+}
+function kzStil() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches); }
+/* twee gekruiste rackets in de vorm van je sport */
+var KZ_RK = { padel: '<path d="M12 1.500c2.700 0 4.400 1.900 4.400 4.300 0 2.300-1.600 4-3.300 4.800h-2.200c-1.700-.8-3.300-2.500-3.300-4.800 0-2.400 1.700-4.300 4.400-4.300z"/><path d="M12 10.600v9.900M10.700 5.600h.01M13.300 5.600h.01"/>',
+  tennis: '<ellipse cx="12" cy="6" rx="4" ry="4.800"/><path d="M12 10.800v9.700M12 1.500v9M8.200 6h7.600"/>', pickleball: '<rect x="8" y="1.500" width="8" height="9.500" rx="2.600"/><path d="M12 11v9.500"/>' };
+function kzSoortIc(m, sp) {
+  return m === 'train' ? VG_IC.doel : m === 'ranked' ? VG_IC.beker : '<g transform="rotate(40 12 13)">' + KZ_RK[sp] + '</g><g transform="rotate(-40 12 13)">' + KZ_RK[sp] + '</g>';
+}
+/* de lijnen van het veld, van boven gezien */
+var KZ_LIJN = { padel: '<path d="M-80 74H460M176 74V-120M-80 214H460"/>', tennis: '<path d="M-80 128H460M150 128v-15M252 300V-120M304 300V-120"/>', pickleball: '<path class="kz-keuken" d="M-80-200H460V62H-80z"/><path d="M-80 62H460M170 62V320"/>' };
+/* het blok bovenaan (codescherm, keuzescherm en wachten): het veld, je racket en de bal. Er begint niets opnieuw als er alleen een speler bijkomt */
+function kzHeld(id, sp) {
+  var el = $(id), d = el && el.querySelector('.kz-doek'); if (!d) return; var code = TVS && TVS.code && lobbyCount() < 4 ? TVS.code : '', c = el.querySelector('.kz-code');
+  if (el.dataset.sp !== sp) {
+    el.dataset.sp = sp; el.dataset.rk = ''; if (c) el.querySelector('h2').textContent = SPORTS[sp].name;
+    d.innerHTML = '<svg class="kz-veld" viewBox="0 0 346 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="rotate(-13 173 88)" fill="none">' + KZ_LIJN[sp] + '</g></svg>' +
+      '<div class="kz-tik" aria-hidden="true"><span class="kz-rk"></span><span class="kz-schaduw"></span><img class="kz-bal" alt="" src="laad/bal-' + sp + '.webp"></div>';
+    d.querySelector('.kz-tik').addEventListener('click', function () { kzSla(el); });
+  }
+  if (c) { var h = code ? '<span>Meer spelers? Code</span><b>' + esc(code) + '</b>' : ''; if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; } }
+  kzRacket(el);
+}
+/* de eerste keer duurt de foto van je racket even: zolang ligt er alleen een bal. Lukt de foto niet, dan komt de tekening */
+function kzRacket(el, teken) {
+  var sp = el.dataset.sp; if (!sp) return; var f = racketFoto(sp); clearTimeout(el.kzT);
+  if (!f && RKFOTO.key && !teken) { if (!el.dataset.rk) el.kzT = setTimeout(function () { kzRacket(el, true); }, 3000); return; }
+  var k = f ? f.url : 'teken' + JSON.stringify(myAv().racket[sp] || {}); if (el.dataset.rk === k) return;
+  var eerst = !el.dataset.rk; el.dataset.rk = k; el.querySelector('.kz-rk').innerHTML = f ? '<img alt="" src="' + f.url + '">' : racketFaceSVG(sp);
+  if (eerst) kzBinnen(el);
+}
+/* het racket schuift binnen en de bal valt op het veld */
+function kzBinnen(el) {
+  if (kzStil() || !el.animate) return; var z = function (q, k, o) { var e = el.querySelector(q); if (e && e.animate) e.animate(k, Object.assign({ fill: 'backwards' }, o)); };
+  z('.kz-rk', [{ transform: 'translate(90px,60px) rotate(34deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.2,.9,.25,1.12)' });
+  kzStuit(el, 380);
+}
+/* van boven gezien: hoger = groter, en de schaduw schuift weg */
+function kzStuit(el, na) {
+  var op = [[0, 1.9, 0], [.42, 1, 1], [.62, 1.26, 0], [.78, 1, 1], [.89, 1.08, 0], [1, 1, 1]], b = el.querySelector('.kz-bal'), s = el.querySelector('.kz-schaduw');
+  var uit = 'cubic-bezier(.2,.7,.4,1)', neer = 'cubic-bezier(.6,0,.8,.3)';
+  b.animate(op.map(function (p) { return { offset: p[0], transform: 'scale(' + p[1] + ')', easing: p[2] ? uit : neer, opacity: p[0] ? 1 : 0 }; }), { duration: 900, delay: na || 0, fill: 'backwards' });
+  s.animate(op.map(function (p) { var h = p[1] - 1; return { offset: p[0], transform: 'translate(' + h * 34 + 'px,' + h * 40 + 'px) scale(' + (1 + h * .3) + ')', easing: p[2] ? uit : neer, opacity: p[0] ? 1 - h * .5 : 0 }; }), { duration: 900, delay: na || 0, fill: 'backwards' });
+}
+/* tik op het racket: de bal gaat omhoog (naar je toe) en valt terug op het blad */
+function kzSla(el) {
+  if (kzStil() || !el.animate) return; var r = el.querySelector('.kz-rk'), b = el.querySelector('.kz-bal'), s = el.querySelector('.kz-schaduw');
+  if (el.kzBezig && performance.now() - el.kzBezig < 900) return; el.kzBezig = performance.now(); buzz([12]);
+  r.animate([{ transform: 'none' }, { transform: 'scale(.95) rotate(3deg)', offset: .22, easing: 'cubic-bezier(.5,0,.9,.5)' }, { transform: 'scale(1.09) rotate(-4deg)', offset: .4, easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: 'none' }], { duration: 480 });
+  var kf = [[0, 0, 1], [.14, 0, .96], [.48, -12, 2], [.78, -3, 1], [.89, 0, 1.18], [1, 0, 1]];
+  b.animate(kf.map(function (p) { return { offset: p[0], transform: 'translateX(' + p[1] + 'px) scale(' + p[2] + ') rotate(' + Math.round(p[0] * -360) + 'deg)', easing: p[2] > 1.1 ? 'cubic-bezier(.6,0,.8,.3)' : 'cubic-bezier(.2,.7,.4,1)' }; }), { duration: 900 });
+  s.animate(kf.map(function (p) { var h = p[2] - 1; return { offset: p[0], transform: 'translate(' + (p[1] + h * 34) + 'px,' + h * 40 + 'px) scale(' + (1 + h * .3) + ')', opacity: 1 - h * .5, easing: p[2] > 1.1 ? 'cubic-bezier(.6,0,.8,.3)' : 'cubic-bezier(.2,.7,.4,1)' }; }), { duration: 900 });
 }
 function renderPlayDrills() {
   var ok = !!TVS && (TVS.tvPhase === 'done' || TVS.tvPhase === 'connected'), match = playMode() !== 'train';
@@ -5106,18 +5237,24 @@ function lobbyHTML() {
     return '<span class="' + (q.host ? 'host' : '') + (TVS && q.id === TVS.you ? ' me' : '') + '">' + esc(q.name) + '</span>';
   }).join('');
 }
-/* wie speelt met wie: dezelfde verdeling als op je laptop */
-function lineupText() {
-  var mt = data.settings.match, n = lobbyCount(), names = (TVS && TVS.lobby ? TVS.lobby : [{ name: 'Jij' }]).map(function (q) { return q.name; });
-  var dbl = data.settings.sport !== 'tennis' || mt.tennis === 'dubbel' || n > 2, A, B;
-  if (!dbl) { A = [names[0]]; B = [n > 1 ? names[1] : 'Bot']; }
-  else if (n <= 1) { A = [names[0], 'Bot']; B = ['Bot', 'Bot']; }
-  else if (n === 2) { if (mt.team === 'tegen') { A = [names[0], 'Bot']; B = [names[1], 'Bot']; } else { A = [names[0], names[1]]; B = ['Bot', 'Bot']; } }
-  else if (n === 3) { A = [names[0], names[1]]; B = [names[2], 'Bot']; }
-  else { A = [names[0], names[1]]; B = [names[2], names[3]]; }
-  return A.join(' & ') + ' tegen ' + B.join(' & ') + '.';
+/* wie speelt met wie: dezelfde verdeling als op je laptop. null = een bot */
+function lineupPloegen() {
+  var mt = data.settings.match, n = lobbyCount(), p = (TVS && TVS.lobby && TVS.lobby.length ? TVS.lobby : [{ name: 'Jij' }]);
+  var dbl = data.settings.sport !== 'tennis' || mt.tennis === 'dubbel' || n > 2;
+  if (!dbl) return [[p[0]], [n > 1 ? p[1] : null]];
+  if (n <= 1) return [[p[0], null], [null, null]];
+  if (n === 2) return mt.team === 'tegen' ? [[p[0], null], [p[1], null]] : [[p[0], p[1]], [null, null]];
+  if (n === 3) return [[p[0], p[1]], [p[2], null]];
+  return [[p[0], p[1]], [p[2], p[3]]];
+}
+/* versie 254: het veld van boven, met iedereen op zijn helft */
+function kzPloegHTML() {
+  return lineupPloegen().map(function (q) {
+    return '<div class="kz-helft">' + q.map(function (s) { return s ? '<span class="kz-sp"><i>' + esc((s.name || '?').trim().charAt(0).toUpperCase()) + '</i><b>' + esc(s.name) + '</b></span>' : '<span class="kz-sp bot"><i><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8.500" width="16" height="11" rx="3"/><path d="M12 8.500V5M9 13.500v1M15 13.500v1"/><circle cx="12" cy="3.800" r="1.200"/></svg></i><b>Bot</b></span>'; }).join('') + '</div>';
+  }).join('<i class="kz-net" aria-hidden="true"></i>');
 }
 function renderWait() {
+  kzHeld('kzHeld2', TVS && SPORTS[TVS.sport] ? TVS.sport : data.settings.sport);
   $('tvWaitList').innerHTML = lobbyHTML();
   var hp = (TVS && TVS.lobby || []).filter(function (q) { return q.host; })[0];
   $('tvWaitMsg').textContent = (hp ? hp.name : 'De eerste speler') + ' kiest de sport en de speelvorm. Daarna neem je de wachthouding aan.';
@@ -5147,23 +5284,24 @@ function venuePick(name, iconic) {
 }
 function renderTvSettings() {
   var s = data.settings, mt = s.match, n = lobbyCount(), pm = playMode();
-  $('tvLobby').innerHTML = n > 1 ? lobbyHTML() : '';
-  $('tvCodeNu').innerHTML = TVS && TVS.code && n < 4 ? 'Meer spelers? Laat ze code <b>' + esc(TVS.code) + '</b> intikken.' : '';
+  kzHeld('kzHeld', s.sport);
   var ch = pm === 'train' && ACTIVE_CH;   /* versie 245: zeg het als een andere training of een ander tempo niet telt voor je duel */
-  $('tvDuel').textContent = !ch ? '' : duelNu() ? 'Dit is je duel tegen ' + ch.vs + '.' : 'Telt niet voor je duel tegen ' + ch.vs + '. Kies ' + (ch.sport !== s.sport ? SPORTS[ch.sport].name + ', ' : '') + drillName(ch.sport, ch.drill) + ' en tempo ' + LEVEL_NAMES[ch.level] + '.';
-  Array.prototype.forEach.call(document.querySelectorAll('#segPlayMode button'), function (b) { var v = b.getAttribute('data-pm'); b.setAttribute('aria-pressed', String(v === pm)); b.disabled = (v === 'train' || v === 'ranked') && n > 1; });
+  $('tvDuel').textContent = !ch ? '' : duelNu() ? 'Dit is je duel tegen ' + ch.vs + '.' : 'Telt niet voor je duel tegen ' + ch.vs + '. Kies ' + (ch.sport !== s.sport ? SPORTS[ch.sport].name + ', ' : '') + drillName(ch.sport, ch.drill) + ' en tempo ' + LEVEL_NAMES[ch.level] + '.'; $('tvDuel').classList.toggle('nee', !!ch && !duelNu());
+  Array.prototype.forEach.call(document.querySelectorAll('#segPlayMode button'), function (b) {
+    var v = b.getAttribute('data-pm'), dicht = v !== 'match' && n > 1, h = '<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">' + kzSoortIc(v, s.sport) + '</svg><b>' + { train: 'Training', match: 'Wedstrijd', ranked: 'Ranking' }[v] + '</b>' + (dicht ? '<small>Alleen solo</small>' : n > 1 ? '<small>' + n + ' spelers</small>' : '');
+    if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } b.setAttribute('aria-pressed', String(v === pm)); b.disabled = dicht;
+  });
   $('trainOpts').hidden = pm !== 'train'; $('matchOpts').hidden = pm !== 'match'; $('rankOpts').hidden = pm !== 'ranked';
-  Array.prototype.forEach.call(document.querySelectorAll('#segMain button'), function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-main') === 'ranking') === (pm === 'ranked'))); b.disabled = b.getAttribute('data-main') === 'ranking' && n > 1; });
-  $('lblPlayMode').hidden = pm === 'ranked'; $('segPlayMode').hidden = pm === 'ranked';
-  renderVenuePick();
+  renderVenuePick(); $('kzPloeg').innerHTML = pm === 'match' ? kzPloegHTML() : ''; $('kzPloeg').setAttribute('aria-label', lineupPloegen().map(function (q) { return q.map(function (s) { return s ? s.name : 'bot'; }).join(' en '); }).join(' tegen '));
+  $('botsBox').hidden = pm === 'match' && !lineupPloegen().some(function (q) { return q.indexOf(null) >= 0; });   /* vier spelers: er doet geen bot mee */
   $('lblLevel').hidden = pm !== 'train'; $('segLevel').hidden = pm !== 'train';
   if (pm === 'ranked') {
     var o = nextOpponent(s.sport), r = myRank(s.sport);
     var dv = divOf(s.sport), nx = DIVS[Math.min(DIVS.length - 1, dv.div + 1)];
     var kl = DIV_COL[DIVS[dv.div][0]];
-    $('rankOptsTxt').innerHTML = '<span class="ro-emb">' + divEmblemSVG(kl) + '</span><b>' + esc(divLabel()) + '</b><small>Tegen een AI op jouw niveau. Winst +25 SP, verlies -12 SP.</small>';
+    $('rankOptsTxt').innerHTML = '<span class="ro-emb">' + divEmblemSVG(kl) + '</span><div><b>' + esc(divLabel()) + '</b><small>Tegen een AI op jouw niveau</small><p><span class="op">Winst +25 SP</span><span class="af">Verlies -12 SP</span></p></div>';
   }
-  $('fmtBox').hidden = s.sport !== 'tennis';
+  $('fmtBox').hidden = s.sport !== 'tennis' || n > 2;   /* met drie of vier is het altijd dubbel */
   if (n > 2) mt.tennis = 'dubbel';
   Array.prototype.forEach.call(document.querySelectorAll('#segTennisFmt button'), function (b) { var v = b.getAttribute('data-fmt'); b.setAttribute('aria-pressed', String(v === mt.tennis)); b.disabled = v === 'enkel' && n > 2; });
   $('teamBox').hidden = !(n === 2 && (s.sport !== 'tennis' || mt.tennis === 'dubbel'));
@@ -5178,12 +5316,12 @@ function renderTvSettings() {
   var lenTxt = LEN[s.sport][mt.length] || LEN[s.sport].kort;
   $('deuceBox').hidden = s.sport !== 'padel';
   Array.prototype.forEach.call(document.querySelectorAll('#segDeuce button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-deuce') === (mt.deuce || 'golden'))); });
-  $('lineupHint').textContent = lineupText() + ' Je speelt ' + lenTxt + '.';
+  $('lineupHint').textContent = lenTxt.charAt(0).toUpperCase() + lenTxt.slice(1) + '.';
   /* versie 180: keuzes voor een wedstrijd alleen bij een wedstrijd (40-40 telt ook bij Ranking) */
   if (pm !== 'match') { $('fmtBox').hidden = true; $('teamBox').hidden = true; } if (pm === 'train') $('deuceBox').hidden = true;
   ['lblLen', 'segLen', 'lineupHint'].forEach(function (id) { $(id).hidden = pm !== 'match'; });
-  $('tvSportBadge').textContent = SPORTS[s.sport].name;
   drillChips($('tvDrills'), true);
+  $('kzKort').textContent = [s.hand === 'left' ? 'Links' : 'Rechts'].concat(pm === 'train' ? ['tempo ' + LEVEL_NAMES[s.level].toLowerCase()] : [], pm === 'match' ? [mt.length] : [], pm !== 'train' && s.sport === 'padel' ? [{ golden: 'gouden punt', star: 'star point', adv: 'voordeel' }[mt.deuce || 'golden']] : []).join(', ');
   Array.prototype.forEach.call(document.querySelectorAll('#segHand button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-hand') === s.hand)); });
   Array.prototype.forEach.call(document.querySelectorAll('#segLevel button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-level') === s.level)); });
 }
@@ -5209,11 +5347,13 @@ function openTv(tik) {
   if (needsCleanReload()) { cleanReload('tv'); return; }
   $('iosTip').hidden = !(isIOS() && !isStandalone());
   renderTvSetup();
+  ['kzHeld0', 'kzHeld', 'kzHeld2'].forEach(function (id) { $(id).dataset.sp = ''; });   /* versie 254: elke keer opnieuw binnenkomen */
   tvDigits = ''; tvMis = '';
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   tvStep('setup');
   $('tvplay').hidden = false;
   document.body.style.overflow = 'hidden';
+  kzHeld('kzHeld0', data.settings.sport);
   loadPeer().catch(function () {});
   var jc = joinCode(); if (!jc) return;
   tvDigits = jc; tvRenderCode();
@@ -6391,17 +6531,6 @@ function liveRefresh(force) {
   try { CLOUD.syncedAt = 0; cloudRefresh(); } catch (e) {}
 }
 (function () {
-  function moveMore() {
-    var st = $('tvSettings'), ok = $('tvSettingsOk'); if (!st || !ok || $('tvMore')) return;
-    var d = document.createElement('details'); d.className = 'moreopts'; d.id = 'tvMore'; d.innerHTML = '<summary>Meer opties</summary><div class="more-in"></div>';
-    var box = d.querySelector('.more-in');
-    ['fmtBox', 'teamBox', 'deuceBox', 'lblLen', 'segLen', 'lineupHint', 'lblHand', 'segHand', 'lblLevel', 'segLevel', 'btnInvite'].forEach(function (id) { var el = $(id); if (el) box.appendChild(el); });
-    var inv = st.querySelector('.tv-sub.small'); if (inv) inv.remove();
-    st.insertBefore(d, ok);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', moveMore); else moveMore();
-})();
-(function () {
   function split(sheetSel, headSel, keepSel) {
     var sh = document.querySelector(sheetSel); if (!sh || sh.querySelector('.sheet-scroll')) return;
     var head = sh.querySelector(headSel); if (!head) return;
@@ -6520,26 +6649,56 @@ function racketFaceSVG(sp, eigen) {
   return '<svg viewBox="0 0 ' + W + ' ' + Math.round(H) + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Jouw racket">' + defs + '<g filter="url(#' + id + 'sh)">' + body + '</g></svg>';
 }
 
-/* versie 115: tijdens het spelen zie je je echte 3D-racket. Eén foto per ontwerp, gemaakt in een klein onzichtbaar venster; tot die klaar is (of zonder 3D) de tekening */
-var RKFOTO = { klaar: {}, fr: null, key: '' };
+/* versie 115: tijdens het spelen zie je je echte 3D-racket. Eén foto per ontwerp; tot die klaar is (of zonder 3D) de tekening.
+   Versie 254: gemaakt in een eigen draad (racketfoto.js) en bewaard op het toestel (vak), dus de volgende keer staat ze er meteen. Kan een toestel geen eigen draad (geenDraad), dan pas na het koppelen in een klein venster: dat houdt de gsm even op, en zolang je de code tikt mag dat niet */
+var RKFOTO = { klaar: {}, fr: null, key: '', vak: 'swinglab-racket-1', geenDraad: !(window.Worker && window.OffscreenCanvas && window.OffscreenCanvas.prototype.convertToBlob) };
+function rkBewaard(key) { return 'racketfoto/' + encodeURIComponent(key); }
+function rkKlaar(key, f) {
+  RKFOTO.klaar[key] = f; if (RKFOTO.key === key) RKFOTO.key = '';
+  if (TVS && TVS.step === 'play') updateRacketFace();
+  if (!$('tvplay').hidden) ['kzHeld0', 'kzHeld', 'kzHeld2'].forEach(function (id) { kzRacket($(id)); });
+}
+function rkMaak(v) {
+  var venster = function () {
+    if (!TVS) { if (RKFOTO.key === v.key) RKFOTO.key = ''; kzRacket($('kzHeld0')); return; }
+    if (RKFOTO.fr) RKFOTO.fr.remove();
+    var f = RKFOTO.fr = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+    f.style.cssText = 'position:fixed;left:-60px;top:0;width:20px;height:20px;border:0;opacity:0;pointer-events:none';
+    f.src = 'racketfoto.html#' + encodeURIComponent(JSON.stringify(v)); document.body.appendChild(f);
+  };
+  if (RKFOTO.geenDraad) { venster(); return; }
+  var w, mis = function () { if (!w) return; w.terminate(); w = null; RKFOTO.geenDraad = true; venster(); };
+  try { w = new Worker('racketfoto.js'); } catch (e) { RKFOTO.geenDraad = true; venster(); return; }
+  w.onerror = mis;
+  w.onmessage = function (e) {
+    var d = e.data; if (!w) return; if (!d || d.fout || !d.blob) { mis(); return; } w.terminate(); w = null;
+    rkKlaar(d.key, { url: URL.createObjectURL(d.blob), w: d.w, h: d.h });
+    /* bewaren, een foto per sport */
+    if (window.caches) caches.open(RKFOTO.vak).then(function (c) {
+      return c.keys().then(function (l) { return Promise.all(l.filter(function (q) { return decodeURIComponent(q.url.split('racketfoto/')[1] || '').split('|')[0] === v.sport; }).map(function (q) { return c.delete(q); })); })
+        .then(function () { return c.put(rkBewaard(d.key), new Response(d.blob, { headers: { 'Content-Type': 'image/png', 'X-Maat': d.w + 'x' + d.h } })); });
+    }).catch(function () {});
+  };
+  w.postMessage(v);
+}
 function racketFoto(sp) {
   var r = myAv().racket[sp] || {}, kl = { frame: rkColor(r.frame || 'sport', sp), face: rkColor(r.face || 'zwart', sp), grip: rkColor(r.grip || 'zwart', sp), strings: rkColor(r.strings || 'wit', sp) };
   kl.print = r.print || 'strepen'; kl.wrap = r.wrap || 'standaard';
   var key = [sp, r.shape, kl.frame, kl.face, kl.grip, kl.strings, kl.print, kl.wrap].join('|');
   if (RKFOTO.klaar[key]) return RKFOTO.klaar[key];
-  if (RKFOTO.klaar[key] === undefined && RKFOTO.key !== key) {
-    RKFOTO.key = key; if (RKFOTO.fr) RKFOTO.fr.remove();
-    var f = RKFOTO.fr = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
-    f.style.cssText = 'position:fixed;left:-60px;top:0;width:20px;height:20px;border:0;opacity:0;pointer-events:none';
-    f.src = 'racketfoto.html#' + encodeURIComponent(JSON.stringify({ key: key, sport: sp, vorm: r.shape || 'standaard', kleuren: kl })); document.body.appendChild(f);
+  if (RKFOTO.klaar[key] === undefined && RKFOTO.key !== key && (TVS || !RKFOTO.geenDraad)) {
+    RKFOTO.key = key; var v = { key: key, sport: sp, vorm: r.shape || 'standaard', kleuren: kl };
+    var eerst = !window.caches ? Promise.resolve(null) : caches.open(RKFOTO.vak).then(function (c) { return c.match(rkBewaard(key)); }).then(function (a) {
+      var m = a && /^(\d+)x(\d+)$/.exec(a.headers.get('X-Maat') || ''); return m ? a.blob().then(function (b) { return b.size ? { url: URL.createObjectURL(b), w: +m[1], h: +m[2] } : null; }) : null;
+    }).catch(function () { return null; });
+    eerst.then(function (f) { if (RKFOTO.klaar[key]) return; if (f) rkKlaar(key, f); else rkMaak(v); });
   }
   return null;
 }
 window.addEventListener('message', function (e) {
   if (e.origin !== location.origin || !e.data || e.data.type !== 'swinglab-racketfoto') return;
-  RKFOTO.klaar[e.data.key] = e.data.fout ? false : { url: e.data.url, w: e.data.w, h: e.data.h }; RKFOTO.key = '';
   if (RKFOTO.fr) { RKFOTO.fr.remove(); RKFOTO.fr = null; }
-  if (TVS && TVS.step === 'play') updateRacketFace();
+  rkKlaar(e.data.key, e.data.fout ? false : { url: e.data.url, w: e.data.w, h: e.data.h });
 });
 function updateRacketFace() {
   var el = $('tvRacket'), sp = TVS ? TVS.sport : data.settings.sport; if (!el) return;
@@ -7233,7 +7392,7 @@ function deleteAccountNu() {
    Een naam breekt nooit midden in een woord (gemeld door Victor). Past het langste woord niet, of zou er een regel wegvallen, dan wordt de letter kleiner.
    In lijsten mag een naam over twee regels (CSS "VERSIE 248"). Alleen lange namen worden gemeten, en pas opnieuw als de tekst of de breedte verandert.
    Nieuwe plaats met een naam? Zet ze hier in NAAM bij en kijk na met proef-lang.js. */
-var NAAM = '.vp-wie h2,.vp-stand>div>span,.vp-club em,.cp-held h2,.cp-lid b,.pf-name,.ad-held b,.ad-wie b,.vk-wie b,.bd-rij>b,.pd-tr>b,.rk-wie b,.du-rij b,.dl-wie button>span:last-child,.ch-wie button>span:last-child,#gkWie small,.md-t b,.gp-club strong';
+var NAAM = '.vp-wie h2,.vp-stand>div>span,.vp-club em,.cp-held h2,.cp-lid b,.pf-name,.ad-held b,.ad-wie b,.kz-sp b,.vk-wie b,.bd-rij>b,.pd-tr>b,.rk-wie b,.du-rij b,.dl-wie button>span:last-child,.ch-wie button>span:last-child,#gkWie small,.md-t b,.gp-club strong';
 function naamPast(e, los) {
   if (e.scrollWidth > e.clientWidth + 1 || (los === true && e.scrollHeight > e.clientHeight + 2)) return false;
   var T = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), r = document.createRange(), n, re, m, q, i, onder = e.getBoundingClientRect().bottom - 3;   /* een derde regel zie je niet, daar staan dan puntjes */
@@ -9116,13 +9275,13 @@ function bind() {
   $('tvRecal').addEventListener('click', function () { if (TVS) tvBeginReady(); });
 
   $('tvDrills').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; data.settings.drills[data.settings.sport] = b.getAttribute('data-drill'); tvSettingsChanged(); });
-  $('tvSettingsOk').addEventListener('click', function () { if (TVS) tvBeginReady(); });
+  /* versie 254: wat openklapt schuift boven de knop Start, zodat je het meteen ziet */
+$('tvMore').addEventListener('toggle', function () { if (!this.open || $('tvSettings').hidden) return; var v = $('tvplay'), r = this.getBoundingClientRect(), y = Math.min(r.bottom + 100 - innerHeight, r.top - 90); if (y > 0) v.scrollBy({ top: y, behavior: kzStil() ? 'auto' : 'smooth' }); });
+$('tvSettingsOk').addEventListener('click', function () { if (TVS) tvBeginReady(); });
   function matchSeg(id, attr, key) {
     $(id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; data.settings.match[key] = b.getAttribute(attr); tvSettingsChanged(); });
   }
-  Array.prototype.forEach.call(document.querySelectorAll('#segMain button'), function (b) { b.addEventListener('click', function () {
-    var mt = data.settings.match; if (b.getAttribute('data-main') === 'ranking') { if (mt.mode !== 'ranked') mt.lastMode = mt.mode; mt.mode = 'ranked'; } else if (mt.mode === 'ranked') mt.mode = mt.lastMode && mt.lastMode !== 'ranked' ? mt.lastMode : 'train';
-    tvSettingsChanged(); }); });
+
   $('tvVenues').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) venuePick(b.getAttribute('data-v') || '', b.getAttribute('data-i') || ''); });
   matchSeg('segPlayMode', 'data-pm', 'mode'); matchSeg('segTennisFmt', 'data-fmt', 'tennis'); matchSeg('segTeam', 'data-team', 'team');
   matchSeg('segBots', 'data-bots', 'bots'); matchSeg('segLen', 'data-len', 'length'); matchSeg('segDeuce', 'data-deuce', 'deuce');
@@ -9228,7 +9387,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 253, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 254, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

@@ -2613,7 +2613,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 252</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 253</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2857,7 +2857,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
     <div class="seg" role="group" aria-labelledby="lblHand" id="segHand"><button type="button" data-hand="left">Links</button><button type="button" data-hand="right">Rechts</button></div>
     <div class="tv-lbl" id="lblLevel">Tempo</div>
     <div class="seg" role="group" aria-labelledby="lblLevel" id="segLevel" data-train="1"><button type="button" data-level="rustig">Rustig</button><button type="button" data-level="normaal">Normaal</button><button type="button" data-level="snel">Snel</button></div>
-    <button type="button" class="start" id="tvSettingsOk">Verder</button>
+    <button type="button" class="start" id="tvSettingsOk">Start</button>
   </div>
 
   <div class="tv-step" id="tvWait" hidden>
@@ -5734,6 +5734,7 @@ function tvOnData(m) {
     return;
   }
   if (m.type === 'pong') { clockPong(m); return; }
+  if (m.type === 'start') { if (TVS.isHost && TVS.step === 'settings') tvBeginReady(); return; }   /* versie 253: er is op de laptop op "Klik op start om te beginnen" geklikt */
   if (m.type === 'tossNow') { SERVE_MODE = true; TOSS.armed = false; TOSS.done = true; buzz([25]); $('tvVerdict').textContent = 'Nu slaan!'; return; }
   if (m.type === 'serveTurn') { SERVE_MODE = true; showToss(); $('tvVerdict').textContent = m.second ? 'Tweede opslag' : 'Jouw opslag'; $('tvVerdict').className = 'tv-verdict num'; $('tvSub').textContent = TVS.sport === 'tennis' ? 'De bal gaat zo omhoog. Sla als hij valt.' : 'Beweeg je telefoon kort omlaag: de bal stuit. Sla als hij opkomt.'; buzz([30, 40, 30]); return; }
   if (m.type === 'goReady') { if (TVS.isHost === false && (TVS.step === 'wait' || TVS.step === 'play')) tvBeginReady(); return; }
@@ -9227,7 +9228,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 252, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 253, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

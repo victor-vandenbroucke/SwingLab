@@ -2,7 +2,7 @@
    Zelfde model, licht, stand en tempo als renderRacketStudio in spel.js (de pagina van een vriend).
    Draait in een eigen draad (Worker): zo blijven ze vloeiend terwijl de pagina het stadion bouwt, en houden ze het laden niet op.
    Kan een browser dat niet, dan laadt play.html ditzelfde bestand gewoon in de pagina en gebruikt window.LaadRackets.
-   Opdrachten: warm | leeg {id, canvas, cw, ch} (doek klaarzetten) | zet {id, canvas, w, h, cw, ch, sport, av, x, stil} | maat {id, w, h, cw, ch, x} | weg {id} | rust. Antwoord: ok {id} bij het eerste beeld, mis als 3D hier niet kan. */
+   Opdrachten: warm | leeg {id, canvas, cw, ch} (doek klaarzetten) | zet {id, canvas, w, h, cw, ch, sport, av, x, stil} | maat {id, w, h, cw, ch, x} | weg {id} | draai {id} (een extra snelle draai, zonder id allemaal) | rust. Antwoord: ok {id} bij het eerste beeld, mis als 3D hier niet kan. */
 (function () {
   var draad = typeof window === 'undefined';
   function maak(meld) {
@@ -35,7 +35,8 @@
       var z = Math.max(1, Math.min(1.6, 0.4 + a * 0.36)), ver = Math.max(m.h / 2 / tan, m.b / 2 / tan / a) * 1.1 / z + 0.1, y = z > 1 ? Math.max(0, m.h * 0.485 - (ver - 0.1) * tan * 0.93) : a < 1.3 ? -m.h * 0.05 : 0;   /* een hoge kaart: iets hoger, de naam staat eronder */
       CAM.aspect = a; CAM.position.set(0, y, ver); CAM.setViewOffset(r.w, r.h, -r.w * r.x, 0, r.w, r.h); CAM.updateProjectionMatrix();
       /* komt met een snelle draai binnen en draait dan rustig verder, zoals op de profielpagina */
-      draai.rotation.set(0.06, -0.5 + (r.stil ? 0 : 0.5 * d - 6.283 * Math.exp(-d / 0.6)), -0.24, 'ZYX');
+      var x = r.extra ? (t - r.extra) / 1000 : 9;   /* versie 253: iemand komt erbij, of het spel begint: een ronde vlug rond, vloeiend in en uit */
+      draai.rotation.set(0.06, -0.5 + (r.stil ? 0 : 0.5 * d - 6.283 * Math.exp(-d / 0.6) + (x < 1.1 ? 6.283 * (1 - Math.pow(1 - x / 1.1, 3)) : 0)), -0.24, 'ZYX');
       draai.add(m.g); R.render(SC, CAM); draai.remove(m.g);
       var kom = r.stil ? 1 : Math.min(1, d / 0.45); r.c.clearRect(0, 0, r.w, r.h); gloed(r, kom); r.c.globalAlpha = kom; r.c.drawImage(gl, 0, 0); r.c.globalAlpha = 1;
       if (!r.ok) { r.ok = true; meld({ t: 'ok', id: r.id }); }
@@ -61,6 +62,7 @@
         if (r.sleutel !== sleutel) { ruim(r.m); r.m = bouw(o.sport, o.av); r.sleutel = sleutel; }
         r.t0 = performance.now(); r.ok = false; r.rust = false; start();
       } else if (o.t === 'maat' && r) { doek(r, o); r.w = o.w; r.h = o.h; r.x = o.x; if (r.m && !r.rust) een(r, performance.now()); }
+      else if (o.t === 'draai') { for (var nr in L) if (!o.id || L[nr] === r) L[nr].extra = performance.now(); }
       else if (o.t === 'weg' && r) { ruim(r.m); delete L[o.id]; }
       else if (o.t === 'rust') for (var id in L) { L[id].rust = true; L[id].c.clearRect(0, 0, L[id].cv.width, L[id].cv.height); }   /* het spel is begonnen: niets meer tekenen */
     };

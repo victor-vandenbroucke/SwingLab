@@ -31,7 +31,7 @@ body.solo{background:linear-gradient(#e6ecf4,#a9b9ce)}
 @media (prefers-color-scheme:dark){body.solo{background:linear-gradient(#3a475c,#182130)}}
 .layer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6vh 6vw}
 .dim{background:rgba(0,0,0,.72)}
-.topmsg{justify-content:flex-start;padding-top:7vh;background:linear-gradient(rgba(0,0,0,.8),rgba(0,0,0,0) 45%)}
+
 
 /* Koppelen */
 #pair{background:#000;align-items:stretch;justify-content:center}
@@ -52,9 +52,8 @@ body.solo{background:linear-gradient(#e6ecf4,#a9b9ce)}
 .btn{padding:2vh 3.4vh;border-radius:99px;background:rgba(255,255,255,.12);font-size:2.6vh;font-weight:600}
 .btn.primary{background:var(--lime);color:var(--lime-ink)}
 
-/* Verbonden */
-#connected h1,#done h1{font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:4.3vh;margin:0 0 2vh}
-#connected p{font-size:2.1vh;color:var(--ink2);margin:0;max-width:110vh}
+#done h1{font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:4.3vh;margin:0 0 2vh}
+
 
 /* Aftellen */
 #countdown .num{font-size:18.6vh;line-height:1;text-shadow:0 .6vh 3vh rgba(0,0,0,.6)}
@@ -70,9 +69,7 @@ body.solo{background:linear-gradient(#e6ecf4,#a9b9ce)}
 .score{font-size:5.6vh;line-height:.95}
 .drill{position:absolute;left:0;right:0;top:0;text-align:center;font-size:1.7vh;color:rgba(255,255,255,.7);pointer-events:none;white-space:pre-line;line-height:1.35}
 .target-note{color:var(--lime)}
-.lobby{display:flex;gap:2vh;justify-content:center;flex-wrap:wrap;margin:1vh 0 2.4vh}
-.lp{padding:1.4vh 2.4vh;border-radius:2vh;background:rgba(255,255,255,.1);font-size:1.9vh;font-weight:700;min-width:20vh}
-.lp small{display:block;font-size:1.2vh;font-weight:500;color:rgba(255,255,255,.65);margin-top:.4vh}
+
 .lp.host{box-shadow:inset 0 0 0 .4vh var(--lime)}
 .mboard{position:absolute;left:3vh;top:3vh;max-width:46vh;background-color:rgba(16,20,30,.55)!important;background-image:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.01))!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:2vh;padding:1.6vh 2.2vh;font-size:1.7vh;min-width:38vh;box-shadow:0 1.6vh 3.4vh -1.8vh rgba(0,0,0,.7)!important;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
 .mboard{max-width:min(56vh,60vw)}
@@ -181,10 +178,7 @@ body.match .hud-top{display:none!important}
 .hud-bottom{left:0;right:0;width:-webkit-fit-content;width:fit-content;margin-inline:auto;padding:1.5vh 3.2vh;border-radius:2.4vh;background:rgba(12,16,26,.74)}
 .hud-bottom:has(#hudSpeed:empty){display:none}
 .hud-bottom .small{color:rgba(255,255,255,.85)}
-#connected{padding-top:22vh;background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,0) 60%)}
-#connected .kaart{max-width:96vh;padding:3.4vh 5vh 3.8vh;border-radius:3vh;background:rgba(12,16,26,.82);border:1px solid rgba(255,255,255,.12);box-shadow:0 3vh 7vh -3vh rgba(0,0,0,.8)}
-#connected .kaart p{color:rgba(255,255,255,.85);line-height:1.45}
-.lobby:empty{display:none}
+
 #pair{--pk-bg:linear-gradient(165deg,#9dbcfb 0%,#c6dafb 42%,#e6eefb 72%,#a9e0f6 100%);--pk-kaart:rgba(255,255,255,.78);--pk-rand:rgba(255,255,255,.9);--pk-inkt:#14171c;--pk-zacht:#465062;background:var(--pk-bg);color:var(--pk-inkt)}
 @media (prefers-color-scheme:dark){#pair{--pk-bg:linear-gradient(165deg,#122a5c 0%,#0f1a33 45%,#0b0f18 75%,#0e2b45 100%);--pk-kaart:rgba(28,34,48,.78);--pk-rand:rgba(255,255,255,.12);--pk-inkt:#fff;--pk-zacht:#b4bfd2}}
 #pair .pairgrid>div:first-child,#pair .codebox{background-color:var(--pk-kaart)!important;background-image:none!important;border:1px solid var(--pk-rand)!important;box-shadow:0 3vh 6vh -3vh rgba(20,50,120,.45)!important}
@@ -332,6 +326,50 @@ body.match .hud-top{display:none!important}
 .ld-kop{bottom:calc(37*var(--u));width:calc(100% - 14*var(--u))}
 }
 @media (prefers-reduced-motion:reduce){.ld-veld,.lr-k,.ld-tip.in svg,.ld-tip.in p{animation:none}.ld-str{display:none}}
+
+/* ===== VERSIE 253: het laadscherm is ook de lobby =====
+   De code staat erop, wie erbij komt krijgt een onthaal (erbij in de code), en als de balk vol is komt "Klik op start om te beginnen" in de plaats van de balk. */
+.ld-code{position:absolute;left:calc(7*var(--u));top:calc(18.5*var(--u));transition:opacity .3s,transform .3s}
+.ld-code.vol{opacity:0;transform:translate3d(0,calc(-2*var(--u)),0)}
+.ld-code p{margin:0 0 calc(1.7*var(--u));font-size:max(14px,calc(2.75*var(--u)));line-height:1.3;font-weight:600;color:#fff;text-shadow:0 0 calc(1.8*var(--u)) rgba(7,10,17,.75)}
+.ld-cijfers{display:flex;gap:calc(1.2*var(--u));width:max-content}
+.ld-cijfers b{display:block;width:calc(9*var(--u));padding:calc(1.7*var(--u)) 0;border-radius:calc(2*var(--u));background:linear-gradient(rgba(255,255,255,.15),rgba(255,255,255,.15)),rgba(12,16,25,.86);font-weight:800;font-size:calc(8*var(--u));line-height:1;text-align:center;color:#fff}
+.lr-k{animation:none}
+.lr-k.nieuw{animation:lrPop .55s cubic-bezier(.25,1.35,.45,1) var(--w) both}
+@keyframes lrPop{from{opacity:0;transform:scale(.55)}30%{opacity:1}to{opacity:1;transform:none}}
+.lr-k em{position:absolute;inset:0;z-index:2;display:flex;align-items:center;padding:0 calc(4*var(--u));background:var(--lime);color:var(--lime-ink);font-style:normal;font-family:var(--num);font-variation-settings:"wdth" 112;font-weight:800;font-size:calc(4.8*var(--u));line-height:1.1;letter-spacing:-.01em;animation:lrMee 1.7s cubic-bezier(.6,0,.2,1) var(--w) both}
+.lr.n1 .lr-k em{font-size:calc(6.4*var(--u))}
+@keyframes lrMee{0%,72%{transform:none}100%{transform:translate3d(101%,0,0)}}
+.ld-vuur{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ld-vuur>*{position:absolute;left:0;top:0;will-change:transform,opacity}
+.ld-vuur .bal{width:calc(7*var(--u));height:calc(7*var(--u));margin:calc(-3.5*var(--u))}
+.ld-vuur .ring{width:calc(84*var(--u));height:calc(84*var(--u));margin:calc(-42*var(--u));border-radius:50%;border:calc(1.6*var(--u)) solid color-mix(in srgb,var(--lime) 60%,#fff)}
+.ld-vuur .snip{width:calc(2.6*var(--u));height:calc(1.1*var(--u));margin:calc(-.55*var(--u)) calc(-1.3*var(--u));border-radius:calc(.4*var(--u));background:var(--lime)}
+.ld-vuur .snip.wit{background:#fff}
+.ld-start{position:absolute;left:0;bottom:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:calc(.6*var(--u)) calc(2.2*var(--u));padding:0;background:none;color:#fff;text-align:left;font-size:max(15px,calc(3*var(--u)));line-height:1.25;text-shadow:0 0 calc(1.8*var(--u)) rgba(7,10,17,.8);animation:ldKom .45s cubic-bezier(.2,.8,.25,1) both}
+.ld-start b{font-family:var(--num);font-variation-settings:"wdth" 116;font-weight:800;font-size:max(22px,calc(5.8*var(--u)));line-height:1.05;letter-spacing:-.015em;animation:ldPols 1.7s ease-in-out .5s infinite}
+@keyframes ldKom{from{opacity:0;transform:translate3d(0,calc(2.5*var(--u)),0)}to{opacity:1;transform:none}}
+@keyframes ldPols{0%,100%{opacity:1}50%{opacity:.62}}
+#laad.klaar .lb{visibility:hidden}
+/* Start: de kaarten schieten weg en het beeld springt naar voren, dan gaat het stadion open */
+#laad.start .ld-start,#laad.start .ld-tip,#laad.start .ld-code{opacity:0;transition:opacity .2s}
+#laad.start .ld-start{animation:none}
+#laad.start .lr{transform:translate3d(calc(72*var(--u)),0,0);transition:transform .5s cubic-bezier(.6,0,.9,.4)}
+#laad.start .ld-kop,#laad.start .ld-logo{transform:translate3d(calc(-90*var(--u)),0,0);transition:transform .5s cubic-bezier(.6,0,.9,.4)}
+#laad.start .ld-beeld{transform:scale(1.14);transition:transform .9s cubic-bezier(.5,0,.8,.6)}
+.klaarmsg{position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);width:max-content;max-width:86vw;margin:0;padding:1.7vh 3.4vh;border-radius:3vh;background:rgba(12,16,26,.84);font-size:max(15px,2.7vh);line-height:1.35;font-weight:600;color:#fff;text-wrap:balance}
+@media (max-aspect-ratio:1/1){
+.ld-code{left:calc(19*var(--u));right:calc(7*var(--u));top:calc(5.4*var(--u));display:flex;align-items:center;justify-content:flex-end;gap:calc(2.4*var(--u))}
+.ld-code p{margin:0;max-width:calc(25*var(--u));text-align:right;font-size:max(12px,calc(2.5*var(--u)))}
+.ld-cijfers{gap:calc(.8*var(--u))}
+.ld-cijfers b{width:calc(7.4*var(--u));font-size:calc(6.8*var(--u))}
+.ld-tip{margin-bottom:calc(10*var(--u))}
+.ld-kop{bottom:calc(43*var(--u))}
+.lr{height:calc(62*var(--u))}
+.ld-start b{font-size:max(15px,min(calc(5.8*var(--u)),5.3vw))}
+#laad.start .lr{transform:translate3d(100vw,0,0)}
+}
+@media (prefers-reduced-motion:reduce){.lr-k.nieuw,.lr-k em,.ld-start,.ld-start b{animation:none}.lr-k em{display:none}#laad.start .lr,#laad.start .ld-kop,#laad.start .ld-logo,#laad.start .ld-beeld{transform:none}}
 </style>
 <script>/* versie 238: een oudere Safari kent de gemengde kleuren niet, oud.js rekent ze om */
 if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blue)')))document.write('<script src="oud.js"><\/script>')</script>
@@ -377,10 +415,12 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
     <p id="laadTekst">Het veld wordt klaargemaakt</p>
     <button type="button" class="btn primary" id="laadOpnieuw" hidden>Opnieuw proberen</button>
   </div>
+  <div class="ld-code" id="ldCode"><p>Meedoen? Tik deze code in op je telefoon.</p><div class="ld-cijfers num" id="ldCijfers" role="img"></div></div>
   <ol class="lr" id="ldLijst" aria-label="Wie doet er mee"></ol>
   <div class="ld-voet">
     <div class="ld-tip" id="laadTip"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="laadIc" d=""/></svg><p><strong></strong><span></span></p></div>
     <div class="lb" id="laadBalk" role="progressbar" aria-label="Het veld wordt klaargemaakt" aria-valuemin="0" aria-valuemax="100"><span><i></i></span><em class="lb-bal" aria-hidden="true"><img id="ldBal" alt=""></em><b>0%</b></div>
+    <button type="button" class="ld-start" id="ldStart" hidden><b>Klik op start om te beginnen</b> <span id="ldWie"></span></button>
   </div>
 </section>
 
@@ -392,18 +432,11 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
 </section>
 <div id="traag3d" role="status" hidden><p>Deze laptop is te traag voor het spel, dus de timing klopt niet. Sluit andere programma's of neem een andere laptop.</p><button type="button" class="btn" id="traagKnop">Sluiten</button></div>
 
-<section id="connected" class="layer topmsg" hidden>
-  <div class="kaart">
-    <h1 id="connectedTitle">Telefoon verbonden</h1>
-    <div class="lobby" id="lobbyList"></div>
-    <p id="connectedMsg">Racket op navelhoogte, recht naar het scherm. Tik dan op je telefoon.</p>
-    <div class="lobbycode" hidden></div>
-  </div>
-</section>
 
 <section id="countdown" class="layer" hidden>
   <div class="venue" id="venueBox"><div class="v-tier" id="vTier"></div><div class="v-city" id="vCity"></div><div class="v-name" id="vName"></div></div>
   <div class="num" id="countNum">3</div>
+  <p class="klaarmsg" id="klaarMsg" role="status" hidden></p>
 </section>
 
 <section id="hud" hidden>
@@ -445,7 +478,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '252';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '253';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek);
 function $(id) { return document.getElementById(id); }
@@ -558,7 +591,8 @@ function metSport(sp, klaar) {
 /* ---------- Het laadscherm ----------
    Versie 251 (vraag van Victor: leuke dingen zoals in een echte game): het veld waar je straks speelt, een lijst van wie meedoet met ieders eigen draaiende racket, tips en een bal die met de balk meerolt.
    De beelden staan in laad/ en zijn gemaakt met Voorbeelden/bron/speler/laadkunst.js. Alles beweegt met transform en opacity: dat loopt door terwijl het stadion gebouwd wordt.
-   LD_VELD = de velden in dezelfde volgorde als in sport-*.js. B.eerste zegt aan spel.js welk veld het eerst komt, zodat het beeld klopt met waar je echt speelt. */
+   LD_VELD = de velden in dezelfde volgorde als in sport-*.js. B.eerste zegt aan spel.js welk veld het eerst komt, zodat het beeld klopt met waar je echt speelt.
+   Versie 253 (vraag van Victor): dit scherm is ook de lobby. Het blijft staan tot de gastheer op Start klikt, met de code erop, zie "De lobby" hieronder. */
 var LD_VELD = {
   padel: ['Foro Italico, Rome', 'Palau Sant Jordi, Barcelona', 'Gare Maritime, Brussel', 'Newgiza Sports Club, Gizeh'],
   tennis: ['Wimbledon, Londen', 'Roland Garros, Parijs', 'Indian Wells, Verenigde Staten', 'Arena GNP Seguros, Acapulco'],
@@ -576,17 +610,18 @@ var LD_WEET = {
   tennis: ['De langste tenniswedstrijd duurde 11 uur en 5 minuten, verdeeld over drie dagen.', 'De langste set ooit op Wimbledon eindigde op 70-68.'],
   pickleball: ['Pickleball ontstond in 1965 op een eiland in de Verenigde Staten.', 'Het allereerste pickleballveld was een badmintonveld.']
 };
-var LD_IC = { tip: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.700 10.700c.7.600 1.200 1.400 1.200 2.300h5c0-.900.5-1.700 1.200-2.300A6 6 0 0 0 12 3z', weet: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.300 9.300a2.800 2.800 0 0 1 5.400.9c0 1.800-2.700 2.200-2.700 3.800M12 17.200v.1' };
-var ldKeus = {}, ldUit = 0, ldKlok = 0, ldRij = [];
+var LD_IC = { start: 'M8 5v14l11-7z', tip: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.700 10.700c.7.600 1.200 1.400 1.200 2.300h5c0-.900.5-1.700 1.200-2.300A6 6 0 0 0 12 3z', weet: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.300 9.300a2.800 2.800 0 0 1 5.400.9c0 1.800-2.700 2.200-2.700 3.800M12 17.200v.1' };
+var ldKeus = {}, ldVorig = {}, ldUit = 0, ldKlok = 0, ldRij = [];
 B.eerste = {};
-function ldKies(sp) { if (ldKeus[sp] == null) B.eerste[sp] = ldKeus[sp] = Math.floor(Math.random() * LD_VELD[sp].length); return ldKeus[sp]; }
+function ldKies(sp) { if (ldKeus[sp] == null) do { ldKeus[sp] = Math.floor(Math.random() * LD_VELD[sp].length); } while (ldKeus[sp] === ldVorig[sp]); return ldKeus[sp]; }   /* nooit twee keer na elkaar hetzelfde veld */
 function ldSrc(sp) { return ['laad/veld-' + sp + '-' + ldKies(sp) + '.webp', 'laad/bal-' + sp + '.webp']; }
 function ldBeeld(id, src) { var el = $(id); if (el.getAttribute('src') === src && el.classList.contains('er')) return; el.classList.remove('er'); el.onload = function () { el.classList.add('er'); }; el.onerror = function () { el.removeAttribute('src'); }; el.src = src; }
 /* pas als het spel zelf binnen is, en een voor een: de beelden mogen het laden nooit ophouden */
 function ldVooraf() { lrStart(); Object.keys(NAAM).reduce(function (l, sp) { return l.concat(ldSrc(sp)); }, []).reduce(function (p, src) { return p.then(function () { return new Promise(function (r) { var b = new Image(); b.onload = b.onerror = r; b.fetchPriority = 'low'; b.src = src; }); }); }, Promise.resolve()); }
+var LD_KOP = { tip: 'Tip', weet: 'Wist je dat', start: 'Klaar om te spelen' };
 function ldTip() {
   var t = ldRij.shift(), el = $('laadTip'); if (!t) return; ldRij.push(t); el.classList.remove('in');
-  $('laadIc').setAttribute('d', LD_IC[t[0]]); el.querySelector('strong').textContent = t[0] === 'tip' ? 'Tip' : 'Wist je dat'; el.querySelector('span').textContent = t[1]; void el.offsetWidth; el.classList.add('in');   /* eerst de tekst, dan binnenschuiven: zo is de tip nooit leeg als de pagina even vastzit */
+  $('laadIc').setAttribute('d', LD_IC[t[0]]); el.querySelector('strong').textContent = LD_KOP[t[0]]; el.querySelector('span').textContent = t[1]; void el.offsetWidth; el.classList.add('in');   /* eerst de tekst, dan binnenschuiven: zo is de tip nooit leeg als de pagina even vastzit */
 }
 /* ---- de lijst van wie meedoet (vraag van Victor), elk met zijn eigen racket dat draait zoals op de profielpagina ----
    Tekenen gebeurt in laadracket.js, in een eigen draad. Lukt dat niet (oudere browser), dan in de pagina zelf. Na het laden tekent het niets meer (lrRust), het staat enkel klaar voor een andere sport. */
@@ -630,12 +665,13 @@ function lrTeken() {
   if ($('laad').hidden) return; var ol = $('ldLijst'), sp = document.body.getAttribute('data-sport'), l = B.spelers.filter(function (p) { return p.gemeld; }), id;
   if (!LR.hoofd && binnen['three.min.js'] === 1 && binnen[KERN[2]] === 1) lrStart();   /* staan de bestanden er nog niet, dan roept toonLaden lrTeken straks nog eens */
   for (id in LR.k) if (!l.some(function (p) { return p.id === id; })) { lrZeg({ t: 'weg', id: LR.k[id].nr }); LR.k[id].li.remove(); delete LR.k[id]; }
+  var nieuw = l.filter(function (p) { return !LR.k[p.id]; }), waar = {}, eerste = !Object.keys(LR.k).length; if (nieuw.length) for (id in LR.k) waar[id] = LR.k[id].li.offsetTop;
   ol.className = 'lr n' + l.length;
-  l.forEach(function (p, i) {
-    if (LR.k[p.id]) return; var k = LR.k[p.id] = LR.klaar || lrKaart(); LR.klaar = null; k.li.style.setProperty('--i', i);
-  });
+  nieuw.forEach(function (p) { LR.k[p.id] = LR.klaar || lrKaart(); LR.klaar = null; });
+  for (id in waar) { var d = waar[id] - LR.k[id].li.offsetTop, li = LR.k[id].li; if (d && li.animate && !LR_STIL) li.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.25,1)' }); }
+  nieuw.forEach(function (p, i) { erbij(LR.k[p.id], p, i, eerste); }); lobbyZeg();
   l.forEach(function (p) {
-    var k = LR.k[p.id], m = lrMaat(k); if (k.b.textContent !== p.name || k.maat !== m.s) { k.b.textContent = p.name; lrNaam(k); }
+    var k = LR.k[p.id], m = lrMaat(k); if (k.b.textContent !== p.name || k.maat !== m.s) { k.b.textContent = p.name; lrNaam(k); if (k.em) k.em.firstChild.textContent = p.name + ' doet mee!'; }
     if (!LR.werk && !LR.doe) return;
     var sig = sp + JSON.stringify((p.uiterlijk && p.uiterlijk.racket) || 0);
     if (k.sig === sig) { if (k.maat !== m.s) lrZeg({ t: 'maat', id: k.nr, w: m.w, h: m.h, cw: m.cw, ch: m.ch, x: m.x }); k.maat = m.s; return; }
@@ -646,7 +682,7 @@ function lrTeken() {
 }
 addEventListener('resize', function () { if (!$('laad').hidden) lrTeken(); });
 function toonLaden(sp) {
-  laadT0 = performance.now(); document.body.setAttribute('data-sport', sp); clearTimeout(ldUit); clearInterval(ldKlok); $('laad').classList.remove('weg', 'mis');
+  laadT0 = performance.now(); document.body.setAttribute('data-sport', sp); clearTimeout(ldUit); clearInterval(ldKlok); $('laad').classList.remove('weg', 'mis', 'klaar', 'start'); $('ldStart').hidden = true; lobbyOp = false; B.eerste[sp] = ldKies(sp);
   var src = ldSrc(sp); ldBeeld('ldVeld', src[0]); ldBeeld('ldBal', src[1]);
   $('laadNaam').textContent = NAAM[sp]; $('laadTekst').textContent = LD_VELD[sp][ldKies(sp)];
   /* om de beurt een tip en een weetje, telkens in een andere volgorde */
@@ -656,7 +692,7 @@ function toonLaden(sp) {
 }
 /* zacht = het spel staat klaar: het scherm vloeit weg in plaats van te verspringen */
 function verberg(zacht) {
-  var l = $('laad'), dicht = function () { l.hidden = true; l.classList.remove('weg'); LAB.weg(); lrRust(); }; clearTimeout(ldUit); clearInterval(ldKlok); volgLijst = null;
+  var l = $('laad'), dicht = function () { l.hidden = true; l.classList.remove('weg', 'klaar', 'start'); LAB.weg(); lrRust(); }; clearTimeout(ldUit); clearInterval(ldKlok); volgLijst = null; laadNr++; lobbyOp = false; startFn = null; if (zacht !== true) lobbySp = '';   /* niemand meer verbonden: wie terugkomt krijgt weer balk en lobby */
   if (zacht === true && !l.hidden) { l.classList.add('weg'); ldUit = setTimeout(dicht, 380); } else dicht();
 }
 /* spel.js bouwt het stadion in stappen zolang het laadscherm er staat, en meldt hier hoe ver het is (1 = het eerste echte beeld is getekend) */
@@ -664,25 +700,89 @@ var laadT0 = 0, laadNr = 0, bouwVan = 0.2, gebouwd = false;
 B.lijst = function () { return { draad: !!LR.werk, pagina: !!LR.doe, kaarten: Object.keys(LR.k).length }; };   /* voor de proeven */
 B.laadt = function () { return !bezig && !gebouwd && !$('laad').hidden && !$('laad').classList.contains('weg'); };
 B.laadBouw = function (f) { gebouwd = f >= 1; f = bouwVan + (0.85 - bouwVan) * f; LAB.deel(f, Math.min(0.99, f + 0.04)); };
-/* pas weg als het stadion er echt staat en het beeld vlot loopt (de eerste beelden na het bouwen haperen: de grafische chip laadt), en nooit zo kort dat het flitst */
-function verbergZodraGetekend() {
+/* de balk is pas vol als het stadion er echt staat en het beeld vlot loopt (de eerste beelden na het bouwen haperen: de grafische chip laadt), en nooit zo vlug dat het flitst */
+function volZodraGetekend() {
   var nr = ++laadNr, vorig = 0, vlot = 0, eerste = 0, f = 0.85, klaar = false, nood;
-  function weg() { if (klaar) return; klaar = true; clearTimeout(nood); if (bezig || nr !== laadNr) return; LAB.vol(); var t0 = performance.now(), dicht = function () { if (t0 && !bezig && nr === laadNr) { t0 = 0; verberg(true); } };
-    (function wacht() { requestAnimationFrame(function () { if (performance.now() - t0 > 120) dicht(); else wacht(); }); })(); setTimeout(dicht, 400); }   /* per beeld kijken: een gewone klok komt bij het haperen pas veel later aan de beurt */
-  nood = setTimeout(weg, 9000);   /* nooit blijven hangen, ook niet in een tabblad op de achtergrond */
+  function vol() { if (klaar) return; klaar = true; clearTimeout(nood); if (!bezig && nr === laadNr) lobbyVol(); }
+  nood = setTimeout(vol, 9000);   /* nooit blijven hangen, ook niet in een tabblad op de achtergrond */
   (function kijk() {
     requestAnimationFrame(function (t) {
       if (klaar || bezig || nr !== laadNr) return;
-      if (gebouwd) { if (!eerste) eerste = t; else { vlot = t - vorig < 70 ? vlot + 1 : 0; f += (0.98 - f) * 0.25; LAB.deel(f, f); } if (vlot >= 3 && t - laadT0 > 600 || t - eerste > 3000) { weg(); return; } }
+      if (gebouwd) { if (!eerste) eerste = t; else { vlot = t - vorig < 70 ? vlot + 1 : 0; f += (0.98 - f) * 0.25; LAB.deel(f, f); } if (vlot >= 3 && t - laadT0 > 600 || t - eerste > 3000) { vol(); return; } }
       vorig = t; kijk();
     });
   })();
 }
 
+/* ---------- De lobby (versie 253, vraag van Victor) ----------
+   Balk vol = lobbyVol: "Klik op start om te beginnen". De gastheer klikt op Start op de telefoon (spel.js roept B.start), of iemand klikt op de knop hier op het scherm.
+   Dan vertrek(): de kaarten schieten weg, het spel bouwt achter het scherm, en pas als het beeld vlot loopt gaat het scherm open en begint de vlucht door het stadion.
+   Klikte de gastheer al op Start terwijl het nog laadt, dan vertrekt het vanzelf zodra de balk vol is. */
+var lobbyOp = false, lobbySp = '', startFn = null;
+B.lobbyOp = function () { return lobbyOp; };   /* spel.js tekent niets zolang de lobby alles afdekt */
+B.voor = function () { return !$('laad').hidden && !$('laad').classList.contains('weg'); };   /* ligt dit scherm nog voor het spel? */
+B.fase = function (p) { if (p === 'pair') verberg(); else if (p !== 'connected' && lobbyOp) verberg(true); };   /* begint het spel langs een andere weg, dan mag de lobby er nooit voor blijven staan */
+B.start = function (fn) {
+  if (!B.voor()) { fn(); return; } startFn = fn; if (lobbyOp) { vertrek(); return; }
+  ldRij = [['start', 'Het spel begint zodra alles geladen is.']]; clearInterval(ldKlok); ldTip();
+};
+function gastheer() { return B.spelers.filter(function (p) { return p.host; })[0] || null; }
+function lobbyZeg() {
+  var c = $('ldCijfers'), h = gastheer(); if (c.getAttribute('aria-label') !== B.code) { c.setAttribute('aria-label', B.code); c.innerHTML = B.code.split('').map(function (x) { return '<b>' + x + '</b>'; }).join(''); }
+  $('ldCode').classList.toggle('vol', B.spelers.length >= 4); $('ldWie').textContent = h && h.gemeld ? 'op de telefoon van ' + h.name : 'op je telefoon';
+}
+function lobbyVol() {
+  LAB.vol(); if (B.spel.bezig()) { verberg(true); return; } lobbyOp = true; if (startFn) { vertrek(); return; }
+  setTimeout(function () { if (lobbyOp) { lobbyZeg(); $('ldStart').hidden = false; $('laad').classList.add('klaar'); } }, 350);   /* eerst even 100% tonen */
+}
+function vertrek() {
+  var fn = startFn, l = $('laad'), sp = document.body.getAttribute('data-sport'), nr = laadNr, t0 = performance.now(), begonnen = false, open = false, vorig = 0, vlot = 0; startFn = null; lobbyOp = false; if (!fn) return;
+  ldVorig[sp] = ldKeus[sp]; ldKeus[sp] = null; clearInterval(ldKlok); l.classList.add('start'); lrZeg({ t: 'draai' }); klank('start');
+  function begin() { if (begonnen || nr !== laadNr) return; begonnen = true; fn(); }
+  function gaOpen() { if (open || nr !== laadNr) return; open = true; begin(); verberg(true); }
+  setTimeout(begin, 250); setTimeout(gaOpen, 3000);   /* ook als het tabblad op de achtergrond staat */
+  (function kijk() {
+    requestAnimationFrame(function (t) {
+      if (open || nr !== laadNr) return; if (begonnen) vlot = t - vorig < 70 ? vlot + 1 : 0; else if (performance.now() - t0 > 60) begin();
+      vorig = t; if (vlot >= 3 && performance.now() - t0 > 520) gaOpen(); else kijk();
+    });
+  })();
+}
+$('ldStart').addEventListener('click', function () { stuur(gastheer(), { type: 'start' }); });
+/* ---- er komt iemand bij ----
+   Een bal vliegt van de code naar de lijst, en waar hij inslaat springt de kaart van die speler open: eerst "Emma doet mee!", dan het racket met een snelle draai.
+   Alles staat in een keer klaar en beweegt met transform en opacity: zo loopt het door terwijl de pagina het stadion bouwt. */
+function erbij(k, p, i, eerste) {
+  var li = k.li, w = LR_STIL ? 0 : (eerste ? 250 : 620) + i * 260, bal = $('ldBal'), l = $('laad'), van = $('ldCijfers').getBoundingClientRect(), r, em = k.em = document.createElement('em');
+  em.appendChild(document.createElement('span')).textContent = p.name + ' doet mee!'; li.appendChild(em); li.style.setProperty('--w', w + 'ms'); li.classList.add('nieuw');
+  setTimeout(function () { lrZeg({ t: 'draai', id: k.nr }); }, w + 1250); setTimeout(function () { em.remove(); if (k.em === em) k.em = null; }, w + 2200);
+  klank('erbij', w / 1000); if (LR_STIL || !li.animate) return;
+  r = $('ldLijst').getBoundingClientRect(); var x = r.left + li.offsetLeft + li.offsetWidth / 2, y = r.top + li.offsetTop + li.offsetHeight / 2, u = parseFloat(getComputedStyle(l).fontSize) || 7, vak = document.createElement('div'), s, n, h, d; vak.className = 'ld-vuur'; l.appendChild(vak);
+  function zet(soort, stappen, o) { s = document.createElement(soort === 'bal' ? 'img' : 'i'); s.className = soort; s.alt = ''; vak.appendChild(s); s.animate(stappen, Object.assign({ fill: 'both' }, o)); return s; }
+  if (!eerste && bal.getAttribute('src') && van.width) {
+    var a = van.left + van.width / 2, b = van.top + van.height / 2, st = [], top = Math.min(b, y) - l.clientHeight * 0.16; for (n = 0; n <= 14; n++) { h = n / 14; d = (1 - h) * (1 - h) * b + 2 * h * (1 - h) * (2 * top - (b + y) / 2) + h * h * y; st.push({ transform: 'translate3d(' + (a + (x - a) * h).toFixed(1) + 'px,' + d.toFixed(1) + 'px,0) rotate(' + Math.round(h * 900) + 'deg) scale(' + (0.7 + 0.9 * h).toFixed(2) + ')', opacity: 1 }); }
+    zet('bal', st, { duration: 560, delay: w - 560, fill: 'backwards' }).src = bal.src; s.style.opacity = 0;
+    Array.prototype.forEach.call($('ldCijfers').children, function (c, j) { c.animate([{ transform: 'none' }, { transform: 'translateY(-14%) scale(1.08)', background: 'var(--lime)', color: 'var(--lime-ink)' }, { transform: 'none' }], { duration: 420, delay: w - 620 + j * 60, easing: 'ease-out' }); });
+  }
+  zet('ring', [{ transform: 'translate3d(' + x + 'px,' + y + 'px,0) scale(.2)', opacity: 0.9 }, { transform: 'translate3d(' + x + 'px,' + y + 'px,0) scale(1)', opacity: 0 }], { duration: 620, delay: w, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'none' }).style.opacity = 0;
+  for (n = 0; n < 26; n++) {
+    h = n / 26 * 6.283 + Math.random() * 0.24; d = (22 + Math.random() * 26) * u; var ex = x + Math.cos(h) * d * 1.25, ey = y + Math.sin(h) * d * 0.8, t = Math.round(Math.random() * 540 - 270);
+    zet(n % 3 ? 'snip' : 'snip wit', [{ transform: 'translate3d(' + x + 'px,' + y + 'px,0) rotate(0deg)', opacity: 1, easing: 'cubic-bezier(.1,.75,.35,1)' }, { transform: 'translate3d(' + ex.toFixed(0) + 'px,' + ey.toFixed(0) + 'px,0) rotate(' + t + 'deg)', opacity: 1, offset: 0.55, easing: 'ease-in' }, { transform: 'translate3d(' + ex.toFixed(0) + 'px,' + (ey + 16 * u).toFixed(0) + 'px,0) rotate(' + t * 2 + 'deg)', opacity: 0 }], { duration: 1150 + Math.random() * 350, delay: w, fill: 'backwards' }).style.opacity = 0;
+  }
+  setTimeout(function () { vak.remove(); }, w + 1800);
+}
+/* korte geluidjes, enkel als het geluid op het codescherm is aangezet */
+function klank(soort, w) {
+  var a = B.audio; if (!a || a.state !== 'running') return; var t = a.currentTime + (w || 0);
+  function toon(f, s, duur, vol, e) { var o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(f, t + s); if (e) o.frequency.exponentialRampToValueAtTime(e, t + s + duur); g.gain.setValueAtTime(0.0001, t + s); g.gain.linearRampToValueAtTime(vol, t + s + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + s + duur); o.connect(g); g.connect(a.destination); o.start(t + s); o.stop(t + s + duur + 0.02); }
+  if (soort === 'erbij') { toon(260, 0, 0.09, 0.32, 120); [659, 880, 1319].forEach(function (f, i) { toon(f, 0.09 + i * 0.085, 0.22, 0.11); }); }
+  else [523, 659, 784, 1047].forEach(function (f, i) { toon(f, i * 0.075, i === 3 ? 0.45 : 0.18, 0.12); });
+}
+
 var bezig = false, rij = [];
 function sportVan(m) { return (m.type === 'hello' || m.type === 'config') ? (NAAM[m.sport] ? m.sport : B.sport || 'padel') : null; }
 function laad(sp) {
-  if (bezig) return; bezig = true;
+  if (bezig) return; bezig = true; lobbySp = sp;
   toonLaden(sp); if (!B.spel) B.sport = sp;
   var lijst = [sportBestand(sp)].concat(B.spel ? [] : KERN.concat([SPEL]));
   /* hoeveel moet er nog binnenkomen? Staat alles er al (meestal), dan is het bouwen het meeste werk; op traag internet zijn het de bestanden */
@@ -696,7 +796,7 @@ function laad(sp) {
     if (!B.spelers.length) { verberg(); document.body.removeAttribute('data-sport'); rij = []; return; }
     B.spelers.forEach(function (pl) { B.spel.open(pl); });
     kijkers.splice(0).forEach(function (c) { B.spel.kijker(c); });
-    pomp(); verbergZodraGetekend();
+    pomp(); if (!bezig) volZodraGetekend();
   }, function () { bezig = false; mislukt(sp); });
 }
 function mislukt(sp) {
@@ -725,7 +825,7 @@ function pomp() {
   while (rij.length && !bezig) {
     var m = rij[0][0], pl = rij[0][1], sp = pl.host ? sportVan(m) : null;
     if (B.spelers.indexOf(pl) < 0) { rij.shift(); continue; }
-    if (sp && (!B.spel || !B.SPORT[sp])) { laad(sp); return; }
+    if (sp && (!B.spel || !B.SPORT[sp] || B.spel.lobby() && lobbySp !== sp)) { laad(sp); return; }   /* versie 253: ook een sport die al geladen was komt met balk en lobby */
     if (!B.spel) return;
     rij.shift(); B.spel.data(m, pl);
   }

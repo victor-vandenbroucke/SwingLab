@@ -280,7 +280,7 @@ function setPhase(p) {
   S.phase = p;
   if (p === 'pair') document.body.removeAttribute('data-sport');   /* het codescherm heeft geen sportkleur */
   $('pair').hidden = p !== 'pair';
-  $('connected').hidden = p !== 'connected';
+  if (START.fase) START.fase(p);   /* versie 253: de lobby is het laadscherm van play.html */
   $('countdown').hidden = p !== 'countdown';
   $('hud').hidden = !(p === 'play' || p === 'countdown');
   $('done').hidden = p !== 'done';
@@ -310,8 +310,15 @@ function startCountdown() {
   $('hudSpeed').textContent = ''; $('hudSpeedLbl').textContent = '';
   setPhase('countdown');
   var n = 3, nr = S.telNr = (S.telNr || 0) + 1;   /* versie 245: valt je gsm weg en start je opnieuw, dan stopt de vorige aftelling */
-  if (tour) { $('countNum').textContent = ''; setTimeout(function () { if (S.phase === 'countdown' && nr === S.telNr) runCount(); }, S.tour.dur - 200); }
-  else runCount();
+  $('countNum').textContent = ''; klaarZeg([]); wachtAf();
+  /* versie 253: na Start in de lobby vliegt de camera meteen, en intussen neemt iedereen de wachthouding aan. Pas als het laadscherm open is, de vlucht voorbij is en iedereen klaarstaat, telt het af */
+  function wachtAf() {
+    if (S.phase !== 'countdown' || nr !== S.telNr) return;
+    var nu = performance.now(), voor = !!(START.voor && START.voor()), mist = S.wachtOp ? wieMist() : [];
+    if (voor && S.tour) S.tour.t0 = nu;
+    if (!voor && !mist.length && !(S.tour && nu - S.tour.t0 < S.tour.dur - 200)) { S.wachtOp = false; klaarZeg([]); runCount(); return; }
+    klaarZeg(voor || S.tour && nu - S.tour.t0 < 900 ? [] : mist); setTimeout(wachtAf, 60);
+  }
   function runCount() {
   $('countNum').textContent = n; playCount(false);
   var iv = setInterval(function () {
@@ -1134,10 +1141,28 @@ function drawParts(now) {
   });
 }
 
+/* versie 253: in de lobby dekt het laadscherm alles af. We tekenen enkel nu en dan een beeld, om de beurt het spelbeeld en een stuk van de vlucht: zo staat alles al klaar op de grafische chip en hapert het niet als het begint */
+var lobbyN = 0, lobbyT = 0, lobbyRand = false, VOOR = { bots: [], wie: null };
+function lobbyBeeld(now) {
+  if (RAND.taak) lobbyRand = true; else if (lobbyRand) { lobbyRand = false; lobbyN = Math.min(lobbyN, 6); }   /* de mensen rond het veld zijn net klaar: ook die eens tekenen */
+  perf3.last = 0; perf3.t0 = 0; perf3.n = 0; if (now - lobbyT < (lobbyN < 14 || RAND.taak ? 90 : 900)) return;
+  var k = lobbyN++ % 6; S.tour = k ? { t0: now - (k - 1) * 195, dur: 1000, proef: true } : null; VOOR.wie = voorSpelers().slice(0, lobbyN - 1);
+  try { drawFrame(now); } catch (err) { if (window.console) console.error('SwingLab tv:', err); }
+  S.tour = null; VOOR.wie = null; perf3.last = 0; lobbyT = performance.now();
+}
+/* wie straks in een wedstrijd meespeelt staat in de lobby ook al klaar (per beeld een erbij): de andere spelers, en computers tot er vier zijn. startMatch neemt dezelfde figuren over (_wid, av) */
+function voorSpelers() {
+  var l = players.filter(function (q) { return !q.host && q.av; }).map(function (q) { return q.voor || (q.voor = { kind: 'human', p: q, _wid: ++WID }); });
+  while (VOOR.bots.length < 3) VOOR.bots.push({ kind: 'bot', _wid: ++WID });
+  l = l.concat(VOOR.bots.slice(0, Math.max(0, 4 - players.length)));
+  l.forEach(function (w, i) { if (w.x == null) { w.team = 0; w.idx = 1; w.x = w.tx = (i - 1) * 1.6; w.y = w.ty = -court().L * 0.3; w.spd = 0; w.runPh = 0; w.cT = 0; w.zone = 'back'; } if (w.p) { w.name = w.p.name; w.hand = w.p.hand; w.av = w.p.av; } else { w.name = 'Bot'; w.hand = 'right'; botAvatar(w); } });
+  return l;
+}
 /* Elk beeld apart beveiligd: een fout in één beeld mag het spel nooit laten bevriezen */
 function frame(now) {
   if (S.phase === 'pair' && !STUDIO && !S.demo && !window.SWINGLAB_VIEWER) { perf3.last = 0; perf3.t0 = 0; perf3.n = 0; requestAnimationFrame(frame); return; }   /* versie 120: het codescherm dekt alles af, dus niet tekenen */
-  bouwtNog = false;
+  if (START.lobbyOp && START.lobbyOp() && !WATCHERS.length) { lobbyBeeld(now); requestAnimationFrame(frame); return; }
+  bouwtNog = false; lobbyN = 0;
   try { drawFrame(now); } catch (err) { if (window.console) console.error('SwingLab tv:', err); }
   if (!bouwtNog && START.laadt && START.laadt()) START.laadBouw(1);
   requestAnimationFrame(frame);
@@ -1283,6 +1308,7 @@ function drawFrame(now) {
   cameraMotion(now);
   var fade = 0;
   if (S.tour) {
+    if (!S.tour.proef && START.voor && START.voor()) { S.tour.t0 = now; perf3.last = 0; }   /* versie 253: de vlucht begint pas als het laadscherm opengaat */
     var tu = (now - S.tour.t0) / S.tour.dur;
     if (tu < 1) { if (tu < 0.9) { if (renderTour(now)) return; } else fade = (1 - tu) / 0.1; }
     else S.tour = null;
@@ -1334,7 +1360,7 @@ function broadcast(m) { players.forEach(function (pl) { sendTo(pl, m); }); }
 function lobbyMsg() {
   var list = players.map(function (q) { return { id: q.id, name: q.name, host: q.host, ready: !!q.ready }; });
   players.forEach(function (pl) { sendTo(pl, { type: 'lobby', you: pl.id, host: pl.host, players: list, mode: S.mode, sport: S.sport }); });
-  renderLobby();
+  toonCode();
 }
 function removePlayer(pl) {
   var i = players.indexOf(pl); if (i < 0) return;
@@ -1350,7 +1376,6 @@ function removePlayer(pl) {
   lobbyMsg(); toonTelt();
   if (MS && MS.winner == null) updateMatchHud();
   if (S.phase === 'done' && isMatchMode()) $('doneAgain').textContent = opnieuwTekst();
-  if (S.phase === 'connected') showConnectedMsg();
   magStarten();
 }
 /* versie 115: de start van een wedstrijd op één plaats. Wordt opnieuw bekeken bij elke wijziging: iemand staat klaar, komt erbij of gaat weg.
@@ -1366,7 +1391,21 @@ function magStarten() {
     if (mist.length) { mist.forEach(vraagHouding); $('doneAgain').textContent = 'Wacht op ' + mist.map(function (q) { return q.name; }).join(' en ') + ': neem de wachthouding aan en tik op je telefoon.'; return; }
     startMatch(); return;
   }
-  if ((S.phase === 'connected' || S.phase === 'pair') && players.every(function (q) { return q.ready; })) startMatch();
+  if ((S.phase === 'connected' || S.phase === 'pair') && players.every(function (q) { return q.ready; })) startSpel();
+}
+/* versie 253 (vraag van Victor): de gastheer klikte op Start. Het laadscherm gaat open (B.start in play.html, als alles geladen is), de vlucht door het stadion begint,
+   en intussen neemt iedereen op zijn telefoon de wachthouding aan: zie wachtAf in startCountdown. S.startKomt = er is geklikt maar het scherm is nog niet open, S.wachtOp = dit begin wacht op de wachthouding */
+function startSpel() {
+  if (S.startKomt) return; S.startKomt = true;
+  (START.start || function (f) { f(); })(function () {
+    S.startKomt = false; if (S.phase === 'play' || S.phase === 'countdown') return;
+    S.wachtOp = true; TRAINER.on = false; if (isMatchMode()) startMatch(); else { MS = null; startCountdown(); }
+  });
+}
+function wieMist() { return (MS ? players : players.filter(function (q) { return q.host; })).filter(function (q) { return !q.cal; }); }
+function klaarZeg(l) {
+  var el = $('klaarMsg'), t = !l.length ? '' : (l.length < players.length && players.length > 1 ? l.map(function (q) { return q.name; }).join(', ').replace(/, ([^,]*)$/, ' en $1') + ': racket' : 'Racket') + ' op navelhoogte, recht naar het scherm. Tik dan op je telefoon.';
+  if (el.textContent !== t) el.textContent = t; el.hidden = !t;
 }
 /* versie 116: de code blijft zichtbaar zolang er nog iemand bij kan */
 function toonCode() {
@@ -1375,14 +1414,7 @@ function toonCode() {
     el.hidden = !kan; el.innerHTML = kan ? '<span>Nog iemand erbij? Tik deze code in op je telefoon:</span><b class="num">' + code + '</b>' : '';
   });
 }
-function renderLobby() {
-  toonCode();
-  var many = players.length > 1 || S.mode === 'match' || S.mode === 'ranked';
-  $('connectedTitle').textContent = many ? 'Lobby' : 'Telefoon verbonden';
-  $('lobbyList').innerHTML = many ? players.map(function (q) {
-    return '<div class="lp' + (q.host ? ' host' : '') + '">' + escTv(q.name) + '<small>' + (q.host ? 'stelt alles in' : 'speler') + (q.ready ? ', klaar' : '') + '</small></div>';
-  }).join('') : '';
-}
+
 function escTv(t) { return String(t || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
 /* ---------- jouw speler in 3D op de telefoon (in een venster van de app) ---------- */
@@ -1454,7 +1486,8 @@ function handleData(m, pl) {
     if (m.hand === 'left' || m.hand === 'right') pl.hand = m.hand;
     if (m.av && typeof m.av === 'object') pl.av = m.av;
     if (typeof m.first === 'string' && m.first.trim()) pl.first = m.first.trim().slice(0, 20);
-    if (!pl.host) { lobbyMsg(); if (m.type === 'hello' && S.phase === 'connected' && S.step === 'ready') vraagHouding(pl); return; }   // alleen de gastheer kiest de instellingen
+    if (MS && S.phase === 'countdown') MS.who.forEach(function (w) { if (w.p === pl) { w.name = pl.name; w.hand = pl.hand; w.av = pl.av; } });   /* versie 253: het spel is al gebouwd als de wachthouding komt */
+    if (!pl.host) { lobbyMsg(); if (m.type === 'hello' && (S.phase === 'connected' && S.step === 'ready' || S.wachtOp)) vraagHouding(pl); return; }   // alleen de gastheer kiest de instellingen
     // gekozen baan (bijvoorbeeld Wimbledon of Roland Garros); leeg = verrassing
     var wv = null;   // banen altijd willekeurig
     if (wv !== S.wantVenue) { S.wantVenue = wv; S.venueUsed = true; }
@@ -1469,7 +1502,7 @@ function handleData(m, pl) {
     S.opp = m.opp && typeof m.opp.name === 'string' ? { name: m.opp.name.slice(0, 30), partner: String(m.opp.partner || 'Partner').slice(0, 30), div: m.opp && m.opp.div != null ? +m.opp.div : null, lvl: clamp(+m.opp.lvl || 0, 0, 1), rank: m.opp.rank | 0 } : null;
   }
   if (m.type === 'hello' || m.type === 'config') {
-    if (COURTS[m.sport]) S.sport = m.sport;
+    var anders = COURTS[m.sport] && S.sport !== m.sport; if (COURTS[m.sport]) S.sport = m.sport;
     document.body.dataset.sport = S.sport;
     if (pl && pl.host) sendTo(pl, { type: 'venues', sport: S.sport, list: (VENUES[S.sport] || []).map(function (v) { return { n: v.venue, c: v.city, i: v.iconic || '' }; }) });
     if (m.hand === 'left' || m.hand === 'right') S.hand = m.hand;
@@ -1477,11 +1510,12 @@ function handleData(m, pl) {
     if (typeof m.drill === 'string') S.drill = drillDef(m.drill).id;
     S.player = typeof m.player === 'string' ? m.player.slice(0, 40) : '';
     S.challenge = m.challenge && typeof m.challenge.vs === 'string' ? { vs: m.challenge.vs.slice(0, 40), target: typeof m.challenge.target === 'number' ? m.challenge.target : null } : null;
-    if (S.phase !== 'play') { if (!env()) pickVenue(); setCamera(); }
+    /* versie 253: een andere sport na het spel = terug naar de lobby. En het veld is altijd dat van het beeld in de lobby */
+    if (S.phase === 'done' && anders) { MS = null; R = null; balls = []; document.body.classList.remove('match'); $('matchBoard').hidden = true; setPhase('connected'); }
+    if (S.phase !== 'play' && S.phase !== 'countdown') { if (!env() || S.phase !== 'done' && START.eerste && START.eerste[S.sport] != null) pickVenue(); setCamera(); }
     if (S.phase === 'done') $('doneAgain').textContent = isMatchMode() ? opnieuwTekst() : 'Volgende ronde: ' + curDrill().name.toLowerCase() + '. Zwaai om te starten.';
     if (S.phase === 'pair') { S.demo = false; setPhase('connected'); }
     voorladen();
-    showConnectedMsg();
     lobbyMsg();
     send({ type: 'phase', phase: S.phase });
   } else if (m.type === 'recal') {
@@ -1490,10 +1524,10 @@ function handleData(m, pl) {
     if (!pl.host) return;
     if (S.phase === 'pair') setPhase('connected');
     S.step = m.step;
-    if (m.step === 'ready' && S.phase !== 'play' && S.phase !== 'countdown') { S.wilStart = false; players.forEach(function (q) { q.ready = false; q.cal = false; q.gevraagd = true; }); broadcast({ type: 'goReady' }); }
-    showConnectedMsg();
+    if (m.step === 'ready' && S.phase !== 'play' && S.phase !== 'countdown') { S.wilStart = false; players.forEach(function (q) { q.ready = false; q.cal = false; q.gevraagd = true; }); broadcast({ type: 'goReady' }); if (S.phase === 'connected') startSpel(); }
   } else if (m.type === 'ready') {
     pl.ready = true; pl.cal = true;   /* ook onthouden als de gastheer nog niet klaar is */
+    if (S.startKomt || S.phase === 'countdown') { lobbyMsg(); return; }   /* versie 253: er is al op Start geklikt, wachtAf gaat vanzelf verder */
     if (isMatchMode()) {
       lobbyMsg();
       if (S.phase === 'done' && pl.host) S.wilStart = true;
@@ -1501,7 +1535,7 @@ function handleData(m, pl) {
       return;
     }
     if (!pl.host) return;
-    if (S.phase === 'connected' || S.phase === 'done' || S.phase === 'pair') startCountdown();
+    if (S.phase === 'done') startCountdown(); else if (S.phase === 'connected' || S.phase === 'pair') startSpel();
   } else if (m.type === 'again') {
     if (S.phase === 'done') startCountdown();
   } else if (m.type === 'toss') {
@@ -1530,20 +1564,7 @@ function handleData(m, pl) {
   }
 }
 
-function showConnectedMsg() {
-  renderLobby();
-  if (S.mode === 'match' || S.mode === 'ranked' || players.length > 1) {
-    var hp = hostPlayer();
-    $('connectedMsg').textContent = S.step === 'ready'
-      ? 'Iedereen: neem de wachthouding aan en tik op je telefoon. De wedstrijd start zodra iedereen klaar is.'
-      : (hp ? hp.name : 'De eerste speler') + ' kiest op zijn telefoon de sport en de speelvorm.';
-    return;
-  }
-  var what = SPORTNAME() + ', ' + curDrill().name.toLowerCase() + ', tempo ' + S.level + ', ' + (S.hand === 'left' ? 'linkshandig' : 'rechtshandig') + '.';
-  $('connectedMsg').textContent = S.step === 'ready'
-    ? 'Racket op navelhoogte, recht naar het scherm. Tik dan op je telefoon.'
-    : 'Kies op je telefoon je sport, training en tempo. Nu: ' + what;
-}
+
 /* versie 250: rechtsboven staat hoeveel goede slagen al meetellen in het klassement. De gsm meldt het (telt): n = geteld, w = wachten nog, net = internet.
    Zo zie je meteen dat er niets verloren gaat als het internet wegvalt. Wie niet in het klassement staat of geen account heeft, staat er gewoon niet bij. */
 function toonTelt() {
@@ -1559,7 +1580,7 @@ function toonTelt() {
   else if (l.some(function (q) { return q.telt.vol && q.telt.w; })) maak('p', 'Maximum voor vandaag bereikt.', vak);
 }
 function phoneGone() {
-  conn = null; MS = null; players.length = 0; S.wilStart = false; S.step = ''; document.body.classList.remove('match'); $('matchBoard').hidden = true; $('pauseTimer').hidden = true;
+  conn = null; MS = null; players.length = 0; S.wilStart = S.wachtOp = S.startKomt = false; S.step = ''; document.body.classList.remove('match'); $('matchBoard').hidden = true; $('pauseTimer').hidden = true;
   if (S.demo) return;
   R = null; balls = [];
   setPhase('pair');
@@ -1578,7 +1599,7 @@ function startMatch() {
   var C = court(), L = C.L, hw = C.Wd / 2;
   var hum = players.slice(0, 4), dbl = S.sport !== 'tennis' || S.tennisFmt === 'dubbel' || hum.length > 2;
   function bot() { return { kind: 'bot', name: 'Bot', hand: 'right' }; }
-  function hu(q) { return { kind: 'human', p: q, name: q.name, hand: q.hand, av: q.av }; }
+  function hu(q) { return { kind: 'human', p: q, name: q.name, hand: q.hand, av: q.av, _wid: q.host ? trainW && trainW._wid : q.voor && q.voor._wid }; }
   var A, B;
   if (!hum.length) {
     // geen telefoons: bots tegen bots (voor de veldenviewer)
@@ -1601,9 +1622,11 @@ function startMatch() {
       w.zone = 'back'; w.x0 = sx; w.y0 = zoneY(ti, 'back'); w.x = sx; w.y = w.y0; w.tx = sx; w.ty = w.y0; w.spd = 0; w.runPh = 0; w.cT = 0;
       w.st = { swings: 0, hits: 0, perfect: 0, best: 0 };
       if (w.kind === 'human' && w.p) w.av = w.p.av;
+      else if (VOOR.bots.length) { var vb = VOOR.bots.shift(); if (vb.av) { w.av = vb.av; w._wid = vb._wid; } }
       who.push(w);
     });
   });
+  VOOR.bots = []; players.forEach(function (q) { q.voor = null; });
   var len = S.length || 'kort';
   MS = { ranked: S.mode === 'ranked' && !!S.opp, teams: [A, B], who: who, dbl: dbl, hwIn: (S.sport === 'tennis' && !dbl) ? 4.115 : hw,
          pts: [0, 0], games: [0, 0], server: 0, serveIdx: [0, 0], ball: null, receiver: null, state: 'start', after: '', nextAt: 0, winner: null,
@@ -6094,7 +6117,7 @@ function updateTrainer(now, dt) {
     TRAINER.len = [0]; for (i = 1; i < pad.length; i++) TRAINER.len.push(TRAINER.len[i - 1] + dist2(pad[i], pad[i - 1]));
     TRAINER.pad = pad; TRAINER.s = 0; TRAINER.spot = doel; TRAINER.arrived = false;
     if (nieuw) {   /* de ronde begint al: dan vertrekt hij dichter bij het veld, zodat je niet op hem moet wachten */
-      var L0 = TRAINER.len[pad.length - 1]; if (S.phase !== 'connected') TRAINER.s = Math.max(0, L0 - 6.2); var p0 = padPunt(TRAINER.s), p1 = padPunt(TRAINER.s + 0.3); T.x = p0[0]; T.y = p0[1];
+      var L0 = TRAINER.len[pad.length - 1]; if (S.phase !== 'connected') TRAINER.s = Math.max(0, L0 - (S.tour ? 12 : 6.2)); var p0 = padPunt(TRAINER.s), p1 = padPunt(TRAINER.s + 0.3); T.x = p0[0]; T.y = p0[1];
       TRAINER.r = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]); T.vx = 0.5 * Math.cos(TRAINER.r); T.vy = 0.5 * Math.sin(TRAINER.r); T.doelX = null; TRAINER.mand = null;
     }
   }
@@ -6435,7 +6458,7 @@ function render3D(now, tourCam) {
     var E = env(), vk = E ? E.city + E.venue : '';
     if (G3.venue !== vk) { G3.venue = vk; setLights3D(E); }
     // spelers
-    var list = MS ? MS.who.slice() : [], tp = trainingParticipant(now); if (tp) list.push(tp);
+    var list = MS ? MS.who.slice() : [], tp = trainingParticipant(now); if (tp) list.push(tp); if (VOOR.wie && !MS) list = list.concat(VOOR.wie);
     G3.humans.forEach(function (H3) { H3.g.visible = false; H3.used = false; if (H3.racket && H3.rig) H3.racket.visible = false; if (H3.cloth) H3.cloth.g.visible = false; if (H3.blob) H3.blob.visible = false; });
     var dt3 = G3.lastT ? clamp((now - G3.lastT) / 1000, 0.001, 0.05) : 0.016; G3.lastT = now;
     list.forEach(function (w) {
@@ -6559,7 +6582,7 @@ if (SOLO) startSolo();
 START.spel = {
   open: function (pl) { if (pl.host) conn = pl.conn; lobbyMsg(); kijkersStand('live'); },
   data: onData, weg: removePlayer, kijker: addWatcher, sport: neemSport,
-  bezig: function () { return S.phase === 'play' || S.phase === 'countdown'; }
+  bezig: function () { return S.phase === 'play' || S.phase === 'countdown'; }, lobby: function () { return S.phase !== 'play' && S.phase !== 'countdown'; }
 };
 
 window.__view = {

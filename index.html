@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=261"></script>
+<script src="taal.js?v=262"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#E9EEF3" media="(prefers-color-scheme: light)" id="themeLight">
 <meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)" id="themeDark">
@@ -2743,7 +2743,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 261</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 262</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -3454,13 +3454,13 @@ function strokeSpeed(wx, wy, wz, radius) {
   var om = Math.sqrt(wx * wx + wz * wz), f = armDeel(om), v = speedKmh(om, radius) * (0.3 + 0.7 * f);
   // de armbeweging telt alleen mee tijdens een echte draai (een slag); stilhouden = 0 km/u, anders herkent de app de wachthouding niet
   if (om > 300 && LIN && LIN.ok) v += Math.min(6, linV()) * 3.6 * 1.2 * f;
-  if (v > MAX_KMH) return Math.abs(wx) * Math.PI / 180 * radius * 3.6 > MAX_KMH ? -1 : MAX_KMH;   // onmogelijk snel: weggooien
+  if (v > MAX_KMH) return Math.abs(wx) * Math.PI / 180 * radius * 3.6 > MAX_KMH * 1.5 ? -1 : MAX_KMH;   /* onmogelijk snel: weggooien. Versie 262: pas vanaf anderhalve keer het maximum, een heel harde slag is gewoon 230 */
   return v;
 }
 /* Een echte slag verplaatst je hele telefoon snel, loodrecht op het scherm (zoals een racketblad naar voren gaat)
    of van boven naar onder. Een draai in je hand of een polsflik op de plaats doet dat niet.
    Uit de versnellingsmeter: hoe snel beweegt de telefoon zelf? Dat begrenst de snelheid. */
-var LIN = { vx: 0, vz: 0, r: 0, ya: 0, t: 0, ok: false };
+var LIN = { vx: 0, vz: 0, r: 0, ya: 0, t: 0, ok: false, rij: [] };
 window.__lin = LIN;  // alleen voor tests
 /* versie 116: de draaisensor geeft zijn assen als x, y, z (alpha, beta, gamma), zo doen Safari en Chrome het.
    Vroeger las SwingLab ze in een andere volgorde, waardoor een polsdraai rond het handvat als een volle zwaai telde. */
@@ -3478,8 +3478,12 @@ function linTrack(e, wx, wy, wz) {
   var k = Math.exp(-dt / (stil ? 0.1 : 0.6)), vx = LIN.vx + (ax - wy * d * LIN.vz) * dt, vz = LIN.vz + (az + wy * d * LIN.vx) * dt;
   LIN.vx = vx * k; LIN.vz = vz * k;
   var w = Math.sqrt(wx * wx + wz * wz) * d;
-  var ya = Math.abs(ay), rn = ya / (w * w || 1), vol = ya >= 70 || (ya > 35 && Math.abs(ya - LIN.ya) < 0.6); LIN.ya = ya;
-  if (w < 3) LIN.r = 0; else if (w > 5) LIN.r = vol ? Math.max(LIN.r, rn) : rn;
+  /* versie 262: de sensor loopt vast op zijn maximum mét de zwaartekracht erbij, dus daar kijken we naar. Vroeger zag de app dat niet altijd, en dan telde een heel harde slag als een polsflik */
+  var ag = e.accelerationIncludingGravity, yr = ag && ag.y != null ? Math.abs(ag.y) : Math.abs(ay);
+  var ya = Math.abs(ay), rn = ya / (w * w || 1), vol = yr >= 68 || (yr > 35 && Math.abs(yr - LIN.ya) < 0.6); LIN.ya = yr;
+  /* versie 262: de middelste van de laatste drie metingen. Bij een harde slag draait de kracht even van teken, en dan leek een zwaai een beeld lang op een polsflik */
+  if (w < 3) { LIN.r = 0; LIN.rij = []; }
+  else if (w > 5) { LIN.rij.push(vol ? Math.max(LIN.r, rn) : rn); if (LIN.rij.length > 3) LIN.rij.shift(); var rs = LIN.rij.slice().sort(function (a, b) { return a - b; }); LIN.r = rs[(rs.length - 1) >> 1]; }
 }
 function linV() { return Math.sqrt(LIN.vx * LIN.vx + LIN.vz * LIN.vz); }
 /* Komt de draai uit je arm (1) of alleen uit je pols (0)? De afstand tussen de telefoon en het draaipunt verraadt het:
@@ -3504,15 +3508,19 @@ function judgeSwing(peak, mode, th) {
   return peak >= th.power ? 'hit' : 'slow';
 }
 function createDetector(ver) {   /* ver = hoeveel graden een slag hooguit draait (standaard MAX_TURN) */
-  var inSwing = false, peak = 0, t0 = 0, judged = false, lastEnd = -1e9, blocked = false, peakVec = null, peakT = 0, turn = 0, dal = -1, heel = 0, nu = 0;
-  function reset() { inSwing = false; peak = 0; judged = false; turn = 0; dal = -1; heel = 0; }
+  var inSwing = false, peak = 0, t0 = 0, judged = false, lastEnd = -1e9, blocked = false, peakVec = null, peakT = 0, turn = 0, dal = -1, heel = 0, nu = 0, wTop = 0, gem = 0, laag = 0, vorig = 0, wT = 0, wVec = null, wV = 0;
+  function reset() { inSwing = false; peak = 0; judged = false; turn = 0; dal = -1; heel = 0; wTop = 0; gem = 0; laag = 0; }
+  function nieuw(v, t, vec, dTurn, w) { inSwing = true; dal = -1; judged = false; turn = dTurn || 0; t0 = t; peak = v; peakVec = vec ? vec.slice() : null; peakT = t; wTop = w || 0; gem = 0; wT = t; wVec = peakVec; wV = v; }
+  /* versie 262: het moment van de slag is wanneer het racket het snelst draait. De berekende snelheid schommelt bij een harde slag een paar beelden */
+  function slag(mode, th) { var g = wTop > 0 && wV > peak * 0.6 && Math.abs(wT - peakT) < 130; return { peak: peak, result: judgeSwing(peak, mode, th), vec: g ? wVec : peakVec, tPeak: g ? wT : peakT, van: t0 }; }
   return {
     /* v = huidige snelheid (km/u), t = tijd (ms). Geeft een slag terug op het moment net na de top. */
     /* dTurn = hoeveel graden het racket sinds de vorige meting gedraaid is */
-    push: function (v, t, mode, th, vec, dTurn) {
+    /* w = hoe snel het racket draait (graden per seconde). v schommelt soms even omdat de versnellingsmeter bij een harde slag vastloopt; w niet */
+    push: function (v, t, mode, th, vec, dTurn, w) {
       nu = v; if (blocked) { if (v < ONSET_KMH * 0.6) { blocked = false; lastEnd = t; } return null; }
       if (!inSwing) {
-        if (v >= ONSET_KMH && t - lastEnd > 250) { inSwing = true; peak = v; t0 = t; judged = false; peakVec = vec ? vec.slice() : null; peakT = t; turn = dTurn || 0; }
+        if (v >= ONSET_KMH && (t - lastEnd > 250 || v > vorig * 1.25 + 6)) nieuw(v, t, vec, dTurn, w);   /* vlak na een slag telt enkel iets wat duidelijk harder is */
         return null;
       }
       turn += dTurn || 0; heel += dTurn || 0;
@@ -3521,25 +3529,32 @@ function createDetector(ver) {   /* ver = hoeveel graden een slag hooguit draait
         if (heel > MAX_HEEL) { reset(); blocked = true; return null; }
         if (v < dal) dal = v;
         if (v < dal * 1.2 + 2) return null;
-        dal = -1; judged = false; turn = dTurn || 0; t0 = t; peak = v; peakVec = vec ? vec.slice() : null; peakT = t; return null;
+        nieuw(v, t, vec, dTurn, w); return null;
+      }
+      /* versie 262: was wat net gemeld werd maar het begin (een uithaal, een kleine duw), en komt de echte slag er in dezelfde beweging achter? Dan telt die ook nog.
+         Vroeger bleef het bij die eerste, en dan stond er 15 km/u bij een keiharde slag */
+      if (judged && heel < MAX_HEEL) {
+        laag = Math.min(laag, v); if (v > gem * 1.25 + 6 && v > laag * 1.2 + 2) { nieuw(v, t, vec, dTurn, w); return null; }
       }
       if (turn > (ver || MAX_TURN)) { reset(); blocked = true; return null; } // te ver rondgedraaid: geen slag
       if (t - t0 > 1500) { reset(); blocked = true; return null; } // geen slag maar ronddraaien: wachten tot de telefoon stilvalt
       if (v > peak) { peak = v; peakVec = vec ? vec.slice() : null; peakT = t; }
+      if (w > wTop) { wTop = w; wT = t; wV = v; wVec = vec ? vec.slice() : null; }
       var ev = null;
-      if (!judged && v < peak * 0.8) {
-        judged = true;
-        ev = { peak: peak, result: judgeSwing(peak, mode, th), vec: peakVec, tPeak: peakT, van: t0 };
+      /* pas voorbij de top als het racket ook echt trager draait (of als het te lang duurt) */
+      if (!judged && v < peak * 0.8 && (w == null || w < wTop * 0.85 || t - peakT > 130)) {
+        judged = true; gem = laag = peak;
+        ev = slag(mode, th);
       }
       if (v < ONSET_KMH * 0.6) {
-        if (!judged) ev = { peak: peak, result: judgeSwing(peak, mode, th), vec: peakVec, tPeak: peakT, van: t0 };
-        lastEnd = t; reset();
+        if (!judged) ev = slag(mode, th);
+        lastEnd = t; vorig = peak; reset();
       }
       return ev;
     },
     /* versie 258: wat net gemeld werd was geen slag maar de uithaal. De echte slag komt in dezelfde beweging, dus blijven kijken */
     verder: function () { if (blocked) return; if (inSwing) { dal = nu; turn = 0; } else lastEnd = -1e9; },
-    reset: function () { reset(); blocked = false; lastEnd = -1e9; }
+    reset: function () { reset(); blocked = false; lastEnd = -1e9; vorig = 0; }
   };
 }
 /* ---------- DETECTOR END ---------- */
@@ -4780,7 +4795,7 @@ function showView(name) {
 
 /* ---------- Training ---------- */
 var T = null; // lopende training
-var detector = createDetector();
+var detector = createDetector(350);   /* versie 262: zoals bij het spel, een smash of opslag draait verder dan 220 graden */
 var DIAL_C = 578;
 
 function requestMotion() {
@@ -4879,14 +4894,15 @@ function onMotion(e) {
   linTrack(e, wx, ga[1], wz);
 
   var vs = strokeSpeed(wx, ga[1], wz, T.radius);
-  feed(vs < 0 ? vs : Math.min(vs, linCap()), now, Math.sqrt(wx * wx + wz * wz) * dt);
+  var om = Math.sqrt(wx * wx + wz * wz);
+  feed(vs < 0 ? vs : Math.min(vs, linCap()), now, om * dt, om);
 }
 
-function feed(v, t, dTurn) {
+function feed(v, t, dTurn, om) {
   if (v < 0) { T.blockUntil = t + 600; detector.reset(); return; } // rondgetold of gegooid
   if (T.blockUntil && t < T.blockUntil) return;
   if (v > T.live) T.live = v;
-  var ev = detector.push(v, t, T.mode, T.th, null, dTurn);
+  var ev = detector.push(v, t, T.mode, T.th, null, dTurn, om);
   if (ev) onSwing(ev);
 }
 
@@ -4897,6 +4913,8 @@ function onSwing(ev) {
   if (T.over) return;
   ev.peak = Math.round(ev.peak);
   ev.at = performance.now();
+  /* versie 262: was de vorige slag maar het begin van deze (in dezelfde beweging, en deze is duidelijk harder)? Dan is het een slag, met deze snelheid */
+  var vr = T.vorige; if (vr && ev.tPeak - vr.ev.tPeak < BACKSWING_MS && ev.peak > vr.sw.p * 1.2) { soloBeter(vr, ev); return; }
   if (T.pending) {
     clearTimeout(T.pending.timer);
     var prev = T.pending; T.pending = null;
@@ -4909,6 +4927,20 @@ function onSwing(ev) {
   } else {
     commitSwing(ev);
   }
+}
+
+/* v = de slag die al genoteerd stond, ev = dezelfde slag op zijn hardst */
+function soloBeter(v, ev) {
+  var sw = v.sw, st = data.stats, k = dayKey(), dial = $('dial'), rec = ev.peak > (st.best[T.sport] || 0);
+  T.sumPeak += ev.peak - sw.p; if (ev.peak > T.peak) T.peak = ev.peak; if (rec) st.best[T.sport] = ev.peak;
+  sw.p = ev.peak; v.ev.peak = ev.peak; v.ev.tPeak = ev.tPeak; v.ev.van = ev.van;
+  if (sw.r === 'hit' && ev.result === 'fast') {   /* in Controle was de echte slag toch te hard */
+    sw.r = v.ev.result = 'fast'; sw.reeks = 0; T.reeks = 0; T.hits--; st.hits--; if (st.days[k] && st.days[k].h) st.days[k].h--;
+    if (!metAccount() || T.hits < 300) data.settings.points = Math.max(0, (data.settings.points || 0) - 10);
+    playWarn(); buzz([60, 40, 60]); dial.classList.remove('hit'); dial.classList.add('fast'); $('tVerdict').textContent = 'Te hard'; $('tHits').textContent = T.hits; $('tReeks').textContent = 0; $('tReeksVak').className = '';
+  } else if (sw.r === 'hit') { if (rec) { sw.rec = true; T.rec = true; $('tVerdict').textContent = 'Nieuw record'; } playHit(T.sport, T.mode === 'power' ? ev.peak / T.th.power : 1); }
+  $('tSpeed').textContent = ev.peak; $('tBest').textContent = fmt(st.best[T.sport]);
+  if (sw.af) soloToon(sw); soloGrafiek(); save();
 }
 
 function showSwing(ev) {
@@ -4946,7 +4978,7 @@ function commitSwing(ev) {
     T.hitAt = ev.at; sw.reeks = ++T.reeks; T.topReeks = Math.max(T.topReeks, T.reeks); if (sw.rec) T.rec = true;
     if (T.vorm === 'minuut' && !T.m1) T.m1 = performance.now() + 6e4;
   } else T.reeks = 0;
-  T.log.push(sw); soloGrafiek();
+  T.log.push(sw); soloGrafiek(); T.vorige = ev.result === 'slow' ? null : { sw: sw, ev: ev };
   /* de stand van je gsm komt iets later binnen dan de slag: even wachten, dan weten we of het een forehand of backhand was */
   if (ev.result === 'hit') { var S = T, taak = function () { clearTimeout(tt); if (T === S) soloAf(sw, ev); }, tt = setTimeout(taak, 140); T.af.push(taak); if (T.af.length > 4) T.af.shift(); } else soloAf(sw, ev);
   if (T.vorm === 'minuut') minTeken();
@@ -5884,7 +5916,7 @@ function tvOnOrient(e) {
 function tvFeed(v, t, vec, dTurn) {
   if (v < 0) { TVS.blockUntil = t + 600; tvDet.reset(); return; }
   if (TVS.blockUntil && t < TVS.blockUntil) return;
-  var ev = tvDet.push(v, t, 'power', TV_TH, vec, dTurn);
+  var ev = tvDet.push(v, t, 'power', TV_TH, vec, dTurn, Math.sqrt(vec[0] * vec[0] + vec[2] * vec[2]));
   if (!ev) return;
   if (SERVE_MODE && performance.now() - TOSS.op < 350 && ev.peak < 26) { tvDet.verder(); return; }   /* het opgooien zelf is geen slag, een echte zwaai vlak erna wel */
   /* versie 258: was dit de uithaal, dan blijft de herkenning kijken naar de slag die erop volgt. Bij je opslag laat de uithaal ook de bal vertrekken, zoals in het echt */
@@ -9634,7 +9666,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 261, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 262, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

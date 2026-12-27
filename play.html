@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=261"></script>
+<script src="taal.js?v=262"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d1424">
 <meta property="og:site_name" content="SwingLab">
@@ -160,7 +160,8 @@ body.match .hud-top{display:none!important}
 .lb{display:grid;grid-template-columns:minmax(0,1fr) 2.7em;align-items:center;gap:.6em;text-align:left;font-variant-numeric:tabular-nums}
 .lb span{display:block;height:.5em;min-height:6px;border-radius:99px;overflow:hidden;background:rgba(128,128,128,.28);background:color-mix(in srgb,currentColor 18%,transparent)}
 .lb i{display:block;height:100%;border-radius:99px;background:var(--lime);transform:translateX(-100%)}   /* versie 214: geen eigen beweging, anders loopt de balk achter op het getal zodra de gsm het druk heeft */
-.lb b{font-weight:700;text-align:right}
+.lb b{display:inline-flex;justify-content:flex-end;margin:-.25em 0;font-weight:700;line-height:1.6;white-space:pre}
+.lb u{display:block;height:1.6em;margin:0 -.3em;padding:0 .3em;overflow:hidden;text-align:right;text-decoration:none}.lb s{display:block;text-decoration:none}   /* versie 262: de cijfers zijn een rolletje dat verschuift, zo lopen ze gelijk met de balk, ook als de pagina vastzit */
 #watchBalk{color:#fff;font:600 14px/1.3 system-ui,sans-serif}
 #soloLaad{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:rgba(20,28,40,.8);font:600 14px/1.3 var(--ui);pointer-events:none;transition:opacity .2s}
 #soloLaad.weg{opacity:0}
@@ -230,7 +231,7 @@ body.match .hud-top{display:none!important}
 @keyframes ldTip{from{opacity:.55;transform:translate3d(calc(1.4*var(--u)),0,0)}to{opacity:1;transform:none}}
 #laad .lb{position:relative;grid-template-columns:minmax(0,1fr) auto;gap:calc(4*var(--u));font-size:calc(2.6*var(--u))}
 #laad .lb span{grid-area:1/1;height:calc(1.5*var(--u));min-height:7px;background:rgba(255,255,255,.2)}
-#laad .lb b{min-width:3.1em;font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:max(20px,calc(5*var(--u)));line-height:1}
+#laad .lb b{min-width:3.1em;font-family:var(--num);font-variation-settings:"wdth" 115;font-weight:800;font-size:max(20px,calc(5*var(--u)));line-height:1.6}
 #laad .lb-bal{grid-area:1/1;height:0;pointer-events:none}
 .lb-bal img{display:block;width:max(20px,calc(5*var(--u)));height:max(20px,calc(5*var(--u)));margin:calc(max(20px,5*var(--u))/-2)}
 #laad.mis .ld-tip{display:none}
@@ -600,30 +601,70 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '261';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '262';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek), MEE = (zoek.match(/[?&]mee=(\d{4})/) || [])[1] || null, MTOK = (zoek.match(/[?&]tok=(\w{4,12})/) || [])[1] || '';
 function $(id) { return document.getElementById(id); }
-/* ---------- Eén laadbalk met het percentage ernaast (versie 205) ----------
-   deel(van, tot): zoveel is er echt klaar, en tot waar de volgende stap loopt. Daartussen schuift de balk rustig verder, steeds trager, nooit voorbij die stap. */
+/* ---------- Eén laadbalk met het percentage ernaast (versie 205, vloeiend sinds 262) ----------
+   Vraag van Victor: "maak dat het balkje op de computer als het spel aan het laden is niet verklikt maar smooth verschuift".
+   Bij het bouwen van het stadion staat de pagina soms seconden vast. Daarom rekent de balk zijn hele weg vooruit uit (plan) en geeft hij die als animatie aan de browser (transform): die schuift door, ook als de pagina vastzit.
+   Balk, bal en cijfers krijgen dezelfde weg en dezelfde starttijd, dus ze zijn altijd gelijk (214). Geen CSS-transition gebruiken.
+   deel(van, tot): zoveel is er echt klaar, en tot waar de volgende stap loopt. deel(van, tot, ms): zo lang duurt het nog, denken we: de balk loopt dan gelijkmatig door en van is enkel nog een ondergrens.
+   Een nieuwe weg vertrekt altijd met de plaats en de snelheid van dat moment. vol(dan) loopt nog even tot 100% en doet daarna dan(); geeft terug hoe lang dat duurt. */
 function maakBalk(id) {
-  var el = $(id), i = el.querySelector('i'), n = el.querySelector('b'), bal = el.querySelector('.lb-bal'), klok = 0, van = 0, tot = 1, t = 0, p = 0;
-  function teken(w) { p = w; i.style.transform = 'translateX(' + (w * 100 - 100).toFixed(1) + '%)'; var g = Math.floor(w * 100 + 1e-6); n.textContent = g + '%'; el.setAttribute('aria-valuenow', g);
-    if (bal) { bal.style.transform = 'translateX(' + (w * 100).toFixed(1) + '%)'; bal.firstChild.style.transform = 'rotate(' + (w * 2880).toFixed(0) + 'deg)'; } }   /* versie 251: de bal rolt mee, precies op het einde van de balk */
-  function tik() { var d = Math.max(p, Math.min(0.99, van + (tot - van) * (1 - 1 / (1 + (performance.now() - t) / 600)))); teken(d - p < 0.004 ? d : p + (d - p) * 0.35); }   /* het zachte lopen zit in het getal zelf: balk en percentage zijn altijd hetzelfde */
-  function deel(v, e) { if (!klok || v < van) return; if (v > van || e !== tot) { van = v; tot = Math.max(v, e); t = performance.now(); tik(); } }
+  var el = $(id), i = el.querySelector('i'), n = el.querySelector('b'), bal = el.querySelector('.lb-bal'), klok = 0, van = 0, tot = 1, t = 0, duur = 0, laatst = 0, straks = 0, P = null, A = [], einde = 0;
+  function rol(l) { var u = document.createElement('u'), s = document.createElement('s'); s.textContent = l.join('\n'); u.appendChild(s); n.appendChild(u); s.rijen = l.length; return s; }
+  n.textContent = ''; n.setAttribute('translate', 'no'); var tien = rol(['\u00a0', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), een = rol([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]); n.appendChild(document.createTextNode('%'));
+  function rij(s, k) { return 'translateY(' + (-100 * k / s.rijen).toFixed(3) + '%)'; }
+  function schuif(w) { return 'translateX(' + (w * 100 - 100).toFixed(2) + '%)'; }
+  function heel(w) { return Math.floor(w * 100 + 1e-6); }
+  function teken(w) {   /* stil op een plaats */
+    A.splice(0).forEach(function (a) { a.cancel(); }); var g = heel(w); P = { t: 0, T: [0], W: [w] }; i.style.transform = schuif(w); tien.style.transform = rij(tien, Math.floor(g / 10)); een.style.transform = rij(een, g % 10); el.setAttribute('aria-valuenow', g);
+    if (bal) { bal.style.transform = 'translateX(' + (w * 100).toFixed(2) + '%)'; bal.firstChild.style.transform = 'rotate(' + (w * 2880).toFixed(0) + 'deg)'; }   /* versie 251: de bal rolt mee, precies op het einde van de balk */
+  }
+  function plaats(nu) { var s = nu - P.t, T = P.T, a = 0, b = T.length - 1, m; if (s <= 0) return P.W[0]; if (s >= T[b]) return P.W[b]; while (b - a > 1) { m = a + b >> 1; if (T[m] <= s) a = m; else b = m; } return P.W[a] + (P.W[b] - P.W[a]) * (s - T[a]) / (T[b] - T[a]); }
+  function doel(nu) { var x = (nu - t) / (duur || 600); return van + (tot - van) * (duur ? x / Math.pow(1 + x * x * x, 1 / 3) : 1 - 1 / (1 + x)); }
+  function speel(nu, T, W) {   /* T in ms, W van 0 tot 1: de hele weg in een keer */
+    var D = T[T.length - 1], oud = A, k, g = heel(W[0]), Z = [[0, g]], L = [], B = [], R = []; P = { t: nu, T: T, W: W }; laatst = nu; if (!i.animate) return;
+    for (k = 0; k < T.length; k++) {
+      var o = T[k] / D; L.push({ offset: o, transform: schuif(W[k]) }); if (bal) { B.push({ offset: o, transform: 'translateX(' + (W[k] * 100).toFixed(2) + '%)' }); R.push({ offset: o, transform: 'rotate(' + (W[k] * 2880).toFixed(1) + 'deg)' }); }
+      while (k && heel(W[k]) > g) { g++; Z.push([(T[k - 1] + (T[k] - T[k - 1]) * Math.max(0, g / 100 - W[k - 1]) / Math.max(1e-9, W[k] - W[k - 1])) / D, g]); }
+    }
+    function tel(s, f) { var l = [], v = -1; Z.forEach(function (z) { var r = f(z[1]); if (r !== v) { v = r; l.push({ offset: Math.min(1, z[0]), transform: rij(s, r), easing: 'step-end' }); } }); l.push({ offset: 1, transform: rij(s, f(g)) }); return l; }
+    A = [[i, L], [tien, tel(tien, function (x) { return Math.floor(x / 10); })], [een, tel(een, function (x) { return x % 10; })]].concat(bal ? [[bal, B], [bal.firstChild, R]] : []).map(function (x) { var a = x[0].animate(x[1], { duration: D, fill: 'both' }); a.startTime = nu; return a; });
+    oud.forEach(function (a) { a.cancel(); });
+  }
+  function plan(nu) {
+    clearTimeout(straks); straks = 0; var p = P ? plaats(nu) : 0, v = P ? Math.max(0, p - plaats(nu - 30)) / 30 : 0, T = [0], W = [p], s, a, om = 0.005;   /* volgt het doel zonder schok: de snelheid verandert altijd geleidelijk */
+    for (s = 10; s <= 40000; s += 10) { a = om * om * (Math.min(0.99, doel(nu + s)) - p) - 2 * om * v; v = Math.max(0, v + a * 10); p = Math.min(0.99, p + v * 10); if (s % (s <= 3000 ? 50 : 250) === 0) { T.push(s); W.push(p); } }
+    speel(nu, T, W);
+  }
+  function tik() { var w = plaats(performance.now()); el.setAttribute('aria-valuenow', heel(w)); if (!i.animate) { var q = P; teken(w); P = q; } }   /* de browser schuift zelf; enkel voor een voorleesprogramma en een heel oude browser */
+  function deel(v, e, ms) {
+    var nu = performance.now(); if (!klok || v < van && !ms) return; if (duur && v <= plaats(nu + 400)) return; if (!duur && !ms && v === van && e === tot) return;
+    if (ms || duur) { duur = Math.max(1200, ms || duur - (nu - t)); e = Math.max(tot, e); } van = v; tot = Math.max(v, e); t = nu;
+    if (ms || nu - laatst > 120) plan(nu); else if (!straks) straks = setTimeout(function () { if (klok) plan(performance.now()); }, 120);
+  }
+  function rust() { clearInterval(klok); clearTimeout(straks); clearTimeout(einde); klok = straks = einde = 0; }
   return {
-    start: function (e) { van = 0; tot = e; t = performance.now(); el.hidden = false; teken(0); clearInterval(klok); klok = setInterval(tik, 40); },
-    deel: deel, bezig: function () { return !!klok; },
-    vol: function () { clearInterval(klok); klok = 0; teken(1); },
-    weg: function () { clearInterval(klok); klok = 0; el.hidden = true; }
+    start: function (e, ms) { rust(); van = 0; tot = e; duur = ms || 0; t = performance.now(); el.hidden = false; teken(0); klok = setInterval(tik, i.animate ? 250 : 40); plan(t); },
+    deel: deel, bezig: function () { return !!klok; }, stand: function () { return P ? plaats(performance.now()) : 0; },
+    vol: function (dan, max) {
+      var nu = performance.now(), p = P ? plaats(nu) : 0, v = P ? Math.max(0, p - plaats(nu - 30)) / 30 : 0, D = Math.min(max || 999, Math.round(220 + 480 * (1 - p))), T = [], W = [], s; rust(); v = Math.min(v * D, 3 * (1 - p));
+      for (s = 0; s <= 20; s++) { var x = s / 20; T.push(D * x); W.push(Math.min(1, p + v * x * (1 - x) * (1 - x) + (1 - p) * x * x * (3 - 2 * x))); } W[20] = 1; speel(nu, T, W); el.setAttribute('aria-valuenow', 100); einde = setTimeout(function () { einde = 0; teken(1); if (dan) dan(); }, D); return D;
+    },
+    weg: function () { rust(); el.hidden = true; teken(0); }
   };
 }
+/* hoe lang duurde het laden hier de vorige keer? Zo loopt de balk bijna overal even vlug. a = het spel starten, b = een andere sport, met k erachter = na het binnenhalen van de bestanden */
+var DUUR = { a: 6000, b: 3500, ak: 5500, bk: 3000 };
+function duurVan(k) { try { var d = JSON.parse(localStorage.getItem('swinglab.laadduur') || '{}')[k]; if (d > 0) return Math.max(1200, Math.min(20000, d)); } catch (e) {} return DUUR[k]; }
+function duurZet(k, ms) { try { var d = JSON.parse(localStorage.getItem('swinglab.laadduur') || '{}'); d[k] = Math.round(d[k] > 0 ? d[k] * 0.4 + ms * 0.6 : ms); localStorage.setItem('swinglab.laadduur', JSON.stringify(d)); } catch (e) {} }
 var PB = maakBalk('pairBalk'), LAB = maakBalk('laadBalk'), SOB = maakBalk('soloBalk'), WAB = maakBalk('watchBalk');
 /* met een derde waarde [van, tot] hoort er een laadbalk bij de tekst */
 function status(t, fout, stap) {
   var el = $('pairStatus'); el.textContent = t; el.className = 'status' + (fout ? ' err' : '');
-  if (stap) { if (!PB.bezig()) PB.start(stap[1]); PB.deel(stap[0], stap[1]); } else if (PB.bezig() && !fout) { PB.vol(); setTimeout(PB.weg, 180); } else PB.weg();
+  if (stap) { if (!PB.bezig()) PB.start(stap[1]); PB.deel(stap[0], stap[1]); } else if (PB.bezig() && !fout) PB.vol(PB.weg); else PB.weg();
 }
 
 var B = window.SwingStart = {
@@ -846,16 +887,16 @@ function verberg(zacht) {
 var laadT0 = 0, laadNr = 0, bouwVan = 0.2, gebouwd = false;
 B.lijst = function () { return { draad: !!LR.werk, pagina: !!LR.doe, kaarten: Object.keys(LR.k).length }; };   /* voor de proeven */
 B.laadt = function () { return !bezig && !gebouwd && !$('laad').hidden && !$('laad').classList.contains('weg'); };
-B.laadBouw = function (f) { gebouwd = f >= 1; f = bouwVan + (0.85 - bouwVan) * f; LAB.deel(f, Math.min(0.99, f + 0.04)); };
+B.laadBouw = function (f) { gebouwd = f >= 1; LAB.deel(bouwVan + (0.97 - bouwVan) * f * 0.55, 0.97); };   /* een ondergrens: de stappen duren heel verschillend lang, dus de balk volgt de tijd (LAB.deel met ms) */
 /* de balk is pas vol als het stadion er echt staat en het beeld vlot loopt (de eerste beelden na het bouwen haperen: de grafische chip laadt), en nooit zo vlug dat het flitst */
 function volZodraGetekend() {
-  var nr = ++laadNr, vorig = 0, vlot = 0, eerste = 0, f = 0.85, klaar = false, nood;
+  var nr = ++laadNr, vorig = 0, vlot = 0, eerste = 0, klaar = false, nood;
   function vol() { if (klaar) return; klaar = true; clearTimeout(nood); if (!bezig && nr === laadNr) lobbyVol(); }
   nood = setTimeout(vol, 9000);   /* nooit blijven hangen, ook niet in een tabblad op de achtergrond */
   (function kijk() {
     requestAnimationFrame(function (t) {
       if (klaar || bezig || nr !== laadNr) return;
-      if (gebouwd) { if (!eerste) eerste = t; else { vlot = t - vorig < 70 ? vlot + 1 : 0; f += (0.98 - f) * 0.25; LAB.deel(f, f); } if (vlot >= 3 && t - laadT0 > 600 || t - eerste > 3000) { vol(); return; } }
+      if (gebouwd) { if (!eerste) eerste = t; else vlot = t - vorig < 70 ? vlot + 1 : 0; if (vlot >= 3 && t - laadT0 > 600 || t - eerste > 3000) { vol(); return; } }
       vorig = t; kijk();
     });
   })();
@@ -865,7 +906,7 @@ function volZodraGetekend() {
    Balk vol = lobbyVol: "Klik op start om te beginnen". De gastheer klikt op Start op de telefoon (spel.js roept B.start), of iemand klikt op de knop hier op het scherm.
    Dan vertrek(): de kaarten schieten weg, het spel bouwt achter het scherm, en pas als het beeld vlot loopt gaat het scherm open en begint de vlucht door het stadion.
    Klikte de gastheer al op Start terwijl het nog laadt, dan vertrekt het vanzelf zodra de balk vol is. */
-var lobbyOp = false, lobbySp = '', startFn = null;
+var lobbyOp = false, lobbySp = '', startFn = null, ldSoort = '', ldT0 = 0;   /* ldSoort en ldT0: hoe lang duurt het laden hier (duurZet) */
 B.lobbyOp = function () { return lobbyOp; };   /* spel.js tekent niets zolang de lobby alles afdekt */
 B.voor = function () { return !$('laad').hidden && !$('laad').classList.contains('weg'); };   /* ligt dit scherm nog voor het spel? */
 B.fase = function (p) { if (p === 'pair') verberg(); else if (p !== 'connected' && lobbyOp) verberg(true); };   /* begint het spel langs een andere weg, dan mag de lobby er nooit voor blijven staan */
@@ -880,8 +921,9 @@ function lobbyZeg() {
   if (B.mee) verLobby(h);
 }
 function lobbyVol() {
-  LAB.vol(); if (B.spel.bezig()) { verberg(true); return; } lobbyOp = true; if (startFn) { vertrek(); return; }
-  setTimeout(function () { if (lobbyOp) { lobbyZeg(); $('ldStart').hidden = false; $('laad').classList.add('klaar'); } }, 350);   /* eerst even 100% tonen */
+  if (ldSoort) duurZet(ldSoort, performance.now() - ldT0); ldSoort = '';
+  var nog = LAB.vol(); if (B.spel.bezig()) { verberg(true); return; } lobbyOp = true; if (startFn) { vertrek(); return; }
+  setTimeout(function () { if (lobbyOp) { lobbyZeg(); $('ldStart').hidden = false; $('laad').classList.add('klaar'); } }, nog + 160);   /* eerst even 100% tonen */
 }
 function vertrek() {
   var fn = startFn, l = $('laad'), sp = document.body.getAttribute('data-sport'), nr = laadNr, t0 = performance.now(), begonnen = false, open = false, vorig = 0, vlot = 0; startFn = null; lobbyOp = false; if (!fn) return;
@@ -935,9 +977,13 @@ function laad(sp) {
   var lijst = [sportBestand(sp)].concat(B.spel ? [] : KERN.concat([SPEL]));
   /* hoeveel moet er nog binnenkomen? Staat alles er al (meestal), dan is het bouwen het meeste werk; op traag internet zijn het de bestanden */
   var rest = lijst.reduce(function (n, s) { return n + (uit[s] ? 0 : kb(s) * (1 - (binnen[s] || 0))); }, 0);
-  bouwVan = 0.15 + 0.5 * Math.min(1, rest / 600); gebouwd = false; volgLijst = { l: lijst, b: LAB, deel: bouwVan }; laadToon();
+  bouwVan = rest < 40 ? 0 : 0.15 + 0.5 * Math.min(1, rest / 600); gebouwd = false; ldSoort = B.spel ? 'b' : 'a'; ldT0 = performance.now();
+  if (bouwVan) { volgLijst = { l: lijst, b: LAB, deel: bouwVan }; laadToon(); } else LAB.start(0.97, duurVan(ldSoort));
   new Promise(function (r) { setTimeout(r, Math.max(0, prKlaar - performance.now())); }).then(function () { return reeks(lijst); }).then(function () {
-    bezig = false; volgLijst = null; LAB.deel(bouwVan, bouwVan + 0.04);
+    volgLijst = null; if (!bouwVan) return; ldSoort += 'k'; ldT0 = performance.now(); LAB.deel(bouwVan, 0.97, duurVan(ldSoort));
+    return new Promise(function (r) { requestAnimationFrame(function () { setTimeout(r, 0); }); setTimeout(r, 80); });   /* eerst een beeld, dan pas bouwen: anders kent de browser de nieuwe weg van de balk nog niet */
+  }).then(function () {
+    bezig = false;
     if (zonder3D) return;
     if (!B.spel) { mislukt(sp); return; }
     B.spel.sport(sp);
@@ -1310,10 +1356,10 @@ if (SOLO) {   /* jouw speler in 3D, in een venster van de telefoon-app */
   B.laadSpeler = function (f) {
     if (!soloBeeld || f < 0) { B.laadKlaar(); return; }
     if (soloStaat !== 'aan') { var nieuw = soloStaat === 'weg'; soloStaat = 'aan'; $('soloLaad').hidden = false; $('soloLaad').className = ''; if (nieuw) SOB.start(0.05); }
-    if (B.solo2) f = f * 0.97; else f = 0.45 + f * 0.5; SOB.deel(f, Math.min(0.99, f + 0.05));
+    if (B.solo2) f = f * 0.97; else f = 0.45 + f * 0.5; SOB.deel(f, Math.min(0.97, f + 0.2), B.solo2 ? 900 : 2500);
   };
   B.laadKlaar = function () {   /* het beeld staat er: naar 100% en weg */
-    if (soloStaat !== 'aan') return; soloStaat = 'weg'; B.solo2 = true; SOB.vol(); $('soloLaad').className = 'weg'; setTimeout(function () { if (soloStaat === 'weg') { $('soloLaad').hidden = true; SOB.weg(); } }, 260);
+    if (soloStaat !== 'aan') return; soloStaat = 'weg'; B.solo2 = true; var n = SOB.vol(null, 200); setTimeout(function () { if (soloStaat === 'weg') $('soloLaad').className = 'weg'; }, n); setTimeout(function () { if (soloStaat === 'weg') { $('soloLaad').hidden = true; SOB.weg(); } }, n + 260);
   };
   if (soloBeeld) { soloStaat = 'aan'; $('soloLaad').hidden = false; SOB.start(0.05); volgLijst = { l: soloLijst, b: SOB, deel: 0.45 }; }
   if (!kan3D()) B.geen3D('start');

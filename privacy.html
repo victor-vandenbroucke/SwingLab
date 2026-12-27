@@ -2,6 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
+<script src="taal.js?v=259"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#DCE8FB" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A1A38" media="(prefers-color-scheme: dark)">
@@ -35,7 +36,8 @@ a{color:var(--blauw)}
 <main>
 <a class="terug" id="terug" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Terug</a>
 <h1>Privacy bij SwingLab</h1>
-<p class="kort">Dit bewaren we van je, waarom, en wat je er zelf mee kunt. Laatst aangepast: 26 december 2026.</p>
+<p class="kort">Dit bewaren we van je, waarom, en wat je er zelf mee kunt. Laatst aangepast: 27 december 2026.</p>
+<p class="kort" id="vertaald" hidden>Dit is een vertaling. Bij twijfel geldt de Nederlandse tekst.</p>
 
 <section>
 <h2>Wie is verantwoordelijk?</h2>
@@ -50,7 +52,7 @@ a{color:var(--blauw)}
 <li><b>Je account:</b> voornaam, achternaam, e-mailadres en wachtwoord. Het wachtwoord is versleuteld: niemand kan het lezen.</li>
 <li><b>Je profielfoto</b>, als je er een kiest.</li>
 <li><b>Je spel:</b> slagen, snelheden, scores, trainingen, trofeeën (en wanneer je ze behaalde), punten, divisie en wanneer je speelde.</li>
-<li><b>Je speler en instellingen:</b> uiterlijk, kleding, racket, speelhand en sport.</li>
+<li><b>Je speler en instellingen:</b> uiterlijk, kleding, racket, speelhand, sport en taal.</li>
 <li><b>Je contacten in de app:</b> vrienden, verzoeken, clubs, duels, wie je blokkeerde, en de berichten en uitnodigingen die je stuurt en krijgt (ook wat je zelf typt), met of ze afgeleverd en gelezen zijn.</li>
 <li><b>Wanneer je laatst online was.</b></li>
 <li><b>Technische gegevens bij het inloggen:</b> tijdstip, IP-adres en soort toestel.</li>
@@ -135,6 +137,7 @@ a{color:var(--blauw)}
 </section>
 </main>
 <script>
+if (window.TAAL && TAAL.nu !== 'nl') document.getElementById('vertaald').hidden = false;
 /* terug naar waar je was, zodat wat je al invulde blijft staan */
 document.getElementById('terug').addEventListener('click', function (e) {
   if (history.length > 1 && document.referrer.indexOf(location.origin) === 0) { e.preventDefault(); history.back(); }

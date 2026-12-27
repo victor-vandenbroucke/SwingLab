@@ -2,6 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
+<script src="taal.js?v=259"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#E9EEF3" media="(prefers-color-scheme: light)" id="themeLight">
 <meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)" id="themeDark">
@@ -80,6 +81,7 @@ body[data-sport="pickleball"]{--lime:#2fbf5b;--lime-ink:#002a10}
 .coins{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;background:var(--surface);font-weight:800;font-size:15px;box-shadow:0 0 0 1px var(--line)}
 .coins::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--lime)}
 .coins::after{content:"punten";font-weight:600;font-size:12px;color:var(--ink2)}
+html[lang="en"] .coins::after,html[lang="fr"] .coins::after{content:"points"}html[lang="es"] .coins::after{content:"puntos"}
 .cards2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px;border-radius:22px;background:var(--surface);text-align:left;box-shadow:0 0 0 1px var(--line);min-height:150px;position:relative;overflow:hidden}
 .card .c-lbl{font-size:13px;font-weight:700;color:var(--ink2)}
@@ -2490,6 +2492,31 @@ body.gated{--lime:#b9e631;--lime-ink:#14171c}
 .gate input:focus-visible,.gate button:focus-visible,.gate a:focus-visible{outline-color:#7d9c14}
 @media (prefers-color-scheme:dark){.gate{--ink2:rgba(255,255,255,.74)}.gate .linkbtn{color:#b9e631}.gate input:focus-visible,.gate button:focus-visible,.gate a:focus-visible{outline-color:#b9e631}}
 .vp-wie h2,.cp-held h2,.pf-name,#view-profile .pf-name,.ad-held b,.du-rij b,.md-t b,.meld.half .md-t b,.gp-club strong{overflow-wrap:break-word;-webkit-hyphens:manual;hyphens:manual}
+/* ===== VERSIE 259: taal kiezen. Vlag rechtsboven op het inlogscherm, keuzebalk in Profiel bewerken ===== */
+.tl-vlag{display:block;flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(10,20,35,.16),0 2px 6px -2px rgba(10,20,35,.35)}
+.tl-vlag svg{display:block;width:100%;height:100%}
+.gate{padding-top:calc(72px + var(--sat))}
+.tl-vak{position:absolute;top:calc(14px + var(--sat));right:16px;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.tl-nu{display:flex;align-items:center;gap:6px;min-height:44px;padding:8px 10px 8px 8px;border:1px solid var(--lg2-rand);border-radius:999px;background-color:var(--lg2-tint);background-image:var(--lg2-fill);box-shadow:var(--lg2-rim);color:var(--ink);cursor:pointer}
+.tl-nu .li{width:16px;height:16px;opacity:.7;transition:transform .2s}
+.tl-nu[aria-expanded=true] .li{transform:rotate(180deg)}
+.tl-lijst{display:grid;gap:2px;padding:6px;border-radius:22px;background:var(--surface,#fff);box-shadow:0 0 0 1px var(--line),0 18px 40px -16px rgba(10,20,35,.45);transform-origin:100% 0;animation:tlOpen .22s cubic-bezier(.2,.9,.3,1.15)}
+.tl-lijst[hidden]{display:none}
+.tl-lijst button{display:flex;align-items:center;gap:11px;min-height:46px;padding:7px 18px 7px 9px;border:0;border-radius:16px;background:none;color:var(--ink);font:600 15px/1.2 var(--ui);text-align:left;cursor:pointer}
+.tl-lijst button:active{background:var(--line)}
+#view-profile .pf-meer .pf-voet{margin-bottom:-6px}
+@media (max-width:350px){.tl-balk button span{font-size:10.5px;font-stretch:95%;letter-spacing:-.02em}
+.cardrank .rk-emb{width:32px;height:32px}.cardrank .c-lbl{font-size:12.5px;letter-spacing:-.01em}html[lang="es"] .st-snel button{font-size:11.5px;letter-spacing:-.02em}html[lang="es"] .st-snel button b{letter-spacing:0}html[lang="es"] #segPlayMode b{font-size:12px;letter-spacing:-.02em}}
+@keyframes tlOpen{from{opacity:0;transform:scale(.8) translateY(-8px)}}
+.tl-kies{margin:14px 0 6px;text-align:left}
+.tl-kies>span{display:block;margin:0 0 6px 3px;font-size:13px;color:var(--ink2)}
+.tl-balk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:20px;background:var(--surface);box-shadow:0 0 0 1px var(--line)}
+.tl-balk button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:10px 2px 8px;border:0;border-radius:16px;background:none;color:var(--ink2);font:600 12px/1.15 var(--ui);cursor:pointer}
+.tl-balk button[aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--lime) 18%,transparent);box-shadow:inset 0 0 0 1.5px var(--lime)}
+.tl-balk button:not([aria-pressed=true]) .tl-vlag{opacity:.72}
+@media (max-width:359px){.tl-balk button{font-size:11px}}
+@media (prefers-color-scheme:dark){.tl-lijst{background:#1c2129}.tl-balk{background:var(--kuil);box-shadow:var(--in)}}
+@media (prefers-reduced-motion:reduce){.tl-lijst{animation:none}.tl-nu .li{transition:none}}
 
 /* ---------- VERSIE 250: klassement in Beheer ---------- */
 .ad-rij.ad-stil{cursor:default}
@@ -2707,7 +2734,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 258</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 259</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2758,7 +2785,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
       <form class="pf-bewerk" id="pfBewerk" novalidate hidden>
         <div class="me-naam"><label><span>Voornaam</span><input id="meFirst" type="text" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-noac="1"></label><label><span>Achternaam</span><input id="meLast" type="text" maxlength="30" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-noac="1"></label></div>
         <div class="pf-knop"><button type="button" class="vk-b stil" id="meNee">Annuleer</button><button type="submit" class="vk-b" id="meSave">Opslaan</button></div>
-        <div class="pf-meer"><p class="pf-small" id="meEmail"></p><div class="pf-voet"><a class="textbtn pv-link" href="privacy.html">Privacyverklaring</a><button type="button" id="meDelete">Account verwijderen</button></div></div>
+        <div class="pf-meer"><p class="pf-small" id="meEmail"></p><div class="tl-kies"><span>Taal</span><div class="tl-balk" id="meTaal" role="group" aria-label="Taal kiezen"></div></div><div class="pf-voet"><a class="textbtn pv-link" href="privacy.html">Privacyverklaring</a><button type="button" id="meDelete">Account verwijderen</button></div></div>
       </form>
     </div>
 
@@ -2996,6 +3023,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
 
 <!-- ============ EERST INLOGGEN ============ -->
 <section id="authGate" class="gate" hidden aria-label="Inloggen">
+  <div class="tl-vak" id="gTaal"></div>
   <div class="gate-in" id="gateLogin">
     <img src="icon-192.png" alt="" class="gate-logo">
     <h1>Welkom bij SwingLab</h1>
@@ -3271,7 +3299,7 @@ function clone(o) { return JSON.parse(JSON.stringify(o)); }
 function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
 
 var DEFAULTS = {
-  settings: { points: 0, owned: [], avatars: {}, career: {}, sport: 'padel', pronk: '', mode: 'power', goal: 100, sound: true, vibrate: true, onboarded: false, hand: 'right', level: 'normaal', drills: { padel: 'basis', tennis: 'basis', pickleball: 'basis' }, match: { mode: 'train', team: 'samen', bots: 'normaal', length: 'kort', tennis: 'enkel', deuce: 'golden' }, solo: { vorm: 'opdracht', stem: true }, thresholds: clone(DEFAULT_THRESHOLDS) },
+  settings: { points: 0, owned: [], avatars: {}, career: {}, sport: 'padel', pronk: '', taal: '', mode: 'power', goal: 100, sound: true, vibrate: true, onboarded: false, hand: 'right', level: 'normaal', drills: { padel: 'basis', tennis: 'basis', pickleball: 'basis' }, match: { mode: 'train', team: 'samen', bots: 'normaal', length: 'kort', tennis: 'enkel', deuce: 'golden' }, solo: { vorm: 'opdracht', stem: true }, thresholds: clone(DEFAULT_THRESHOLDS) },
   meta: { settingsAt: 0 },
   stats: { total: 0, hits: 0, timeMs: 0, perSport: { padel: 0, tennis: 0, pickleball: 0 }, best: { padel: 0, tennis: 0, pickleball: 0 }, days: {}, sessions: [] }
 };
@@ -3802,9 +3830,12 @@ function medNog(m) { return m.vol ? 'Hoogste niveau gehaald' : m.volg >= m.n.len
 /* metaal per niveau: donker, midden, licht (zoals METAAL in trofeekijk.js) */
 var MED_KL = [['#7a4320', '#b9763f', '#e0a873'], ['#7d868f', '#b4bcc4', '#e4e9ed'], ['#a87a12', '#e0ab2c', '#f9dc7c'], ['#6590a0', '#a5cbd8', '#dff1f6'], ['#1f86b4', '#4fb4ea', '#b0e4fc'], ['#5a2fb4', '#8a5fe8', '#c3a6fb']];
 /* de foto's in trofeeen/ zijn gemaakt van de 3D-modellen: <id>-<niveau>.webp, 0 = nog niet behaald */
-function trBeeld(m, niv, traag) { return '<img alt="" width="440" height="624" draggable="false"' + (traag ? ' loading="lazy"' : '') + ' src="trofeeen/' + m.id + '-' + niv + '.webp?3" data-ic="' + m.ic + '">'; }
+function trBeeld(m, niv, traag) { return '<img alt="" width="440" height="624" draggable="false"' + (traag ? ' loading="lazy"' : '') + ' src="trofeeen/' + trTaal(m.naam) + m.id + '-' + niv + '.webp?3" data-trn="' + m.naam + '" data-ic="' + m.ic + '">'; }
+/* versie 259: het naamplaatje staat in de foto. Heet een trofee anders in jouw taal, dan staat die foto in trofeeen/en, fr of es (gemaakt met fotosTaal in Voorbeelden/bron/trofeeen/foto.html) */
+function trTaal(naam) { return TAAL.nu === 'nl' || TAAL.t(naam) === naam ? '' : TAAL.nu + '/'; }
+function trWissel() { document.querySelectorAll('img[data-trn]').forEach(function (i) { var s = i.getAttribute('src').replace(/^trofeeen\/(?:\w\w\/)?/, 'trofeeen/' + trTaal(i.getAttribute('data-trn'))); if (s !== i.getAttribute('src')) i.src = s; }); }
 /* zonder internet en nog nooit geladen: dan het icoon */
-document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.getAttribute('data-ic')) t.outerHTML = vgIc(t.getAttribute('data-ic')); }, true);
+document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && /^trofeeen\/\w\w\//.test(t.getAttribute('src') || '')) t.src = t.getAttribute('src').replace(/^trofeeen\/\w\w\//, 'trofeeen/'); else if (t && t.tagName === 'IMG' && t.getAttribute('data-ic')) t.outerHTML = vgIc(t.getAttribute('data-ic')); }, true);
 function medLijst() {
   var s = VS(), goal = Math.max(1, data.settings.goal), ks = Object.keys(s.days);
   return vgMedailles(streaks(s.days), ks.filter(function (k) { return s.days[k] && s.days[k].s > 0; }).length, ks.filter(function (k) { return s.days[k] && s.days[k].h >= goal; }).length);
@@ -3879,7 +3910,7 @@ function trToon(m, niv) {
   trLaad().then(function () { return document.fonts && document.fonts.load ? document.fonts.load('800 60px Archivo', m.naam).catch(function () {}) : 0; }).then(function () {
     setTimeout(function () {   /* eerst de foto laten zien, dan pas rekenen */
       if (nr !== GAL.nr || $('galKaart').hidden) return;
-      try { SwingKijk.open($('gk3d'), m.id, niv, m.naam, function () { el.classList.add('is3d'); }); } catch (e) { /* geen 3D op dit toestel: de foto blijft staan */ }
+      try { SwingKijk.open($('gk3d'), m.id, niv, TAAL.t(m.naam), function () { el.classList.add('is3d'); }); } catch (e) { /* geen 3D op dit toestel: de foto blijft staan */ }
     }, 460);
   }).catch(function () {});
 }
@@ -3958,7 +3989,7 @@ function bindGalerij() {
 }
 function vgWanneer(t) {
   var d = new Date(t), k = dayKey(d), nu = new Date();
-  var dag = k === dayKey(nu) ? 'Vandaag' : k === dayKey(addDays(nu, -1)) ? 'Gisteren' : d.toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
+  var dag = k === dayKey(nu) ? 'Vandaag' : k === dayKey(addDays(nu, -1)) ? 'Gisteren' : d.toLocaleDateString(TAAL.loc, { weekday: 'short', day: 'numeric', month: 'short' });
   return dag;   /* versie 233 (vraag van Victor: minder tekst naast de bol): enkel sport en dag, het percentage en de snelheid staan er al */
 }
 function renderStats() {
@@ -4154,7 +4185,7 @@ function hpIc(n) { return '<svg class="li" viewBox="0 0 24 24" aria-hidden="true
 function hpTeken() {
   var c = HP.lijst.filter(function (x) { return x[0] === HP.cat; })[0];
   $('hpTerug').hidden = !c; $('hpTitel').textContent = c ? c[1] : 'Hulp';
-  bdZet('hpIn', c ? '<div class="hp-vragen">' + c[2].map(function (v) { return '<details><summary>' + v[0] + '</summary><ul class="pts">' + v[1].map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ul></details>'; }).join('') + '</div>'
+  bdZet('hpIn', c ? '<div class="hp-vragen">' + c[2].map(function (v) { return '<details><summary>' + v[0] + '</summary><ul class="pts" translate="no">' + v[1].map(function (p) { return '<li>' + TAAL.t(p) + '</li>'; }).join('') + '</ul></details>'; }).join('') + '</div>'
     : '<div class="hp-tegels">' + HP.lijst.map(function (x) { return '<button type="button" data-hp="' + x[0] + '"><i>' + hpIc(x[0]) + '</i><b>' + x[1] + '</b><span>' + x[2].length + ' vragen</span></button>'; }).join('') + '</div>');
   $('hpIn').parentNode.scrollTop = 0;
 }
@@ -4928,7 +4959,7 @@ function soloGem(l) { return l.length ? l.reduce(function (a, x) { return a + x.
 
 /* de stem: alleen als het toestel een Nederlandse stem heeft */
 function stemKan() { return typeof SpeechSynthesisUtterance !== 'undefined' && !!window.speechSynthesis; }
-function stemKeuze() { var l = []; try { l = speechSynthesis.getVoices() || []; } catch (e) {} return { alle: l.length, nl: l.filter(function (v) { return /^nl[-_]BE/i.test(v.lang); })[0] || l.filter(function (v) { return /^nl/i.test(v.lang); })[0] }; }
+function stemKeuze() { var l = [], hier = TAAL.loc.toLowerCase(); try { l = speechSynthesis.getVoices() || []; } catch (e) {} return { alle: l.length, nl: l.filter(function (v) { return v.lang.replace('_', '-').toLowerCase() === hier; })[0] || l.filter(function (v) { return v.lang.slice(0, 2).toLowerCase() === TAAL.nu; })[0] }; }   /* nl = een stem in de taal van de app */
 function stemOpen() { if (!stemKan() || !data.settings.solo.stem || !data.settings.sound) return; try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }   /* iPhone: de eerste keer moet binnen een tik */
 /* voor = belangrijk, onderbreekt wat er nog gezegd wordt */
 function zeg(tekst, voor) {
@@ -4936,7 +4967,7 @@ function zeg(tekst, voor) {
   try {
     var k = stemKeuze(), s = speechSynthesis; if (k.alle && !k.nl) return;
     if (s.speaking || s.pending) { if (!voor) return; s.cancel(); }
-    var u = new SpeechSynthesisUtterance(tekst); u.lang = 'nl-BE'; if (k.nl) u.voice = k.nl; u.rate = 1.1;
+    var u = new SpeechSynthesisUtterance(TAAL.t(tekst)); u.lang = TAAL.loc; if (k.nl) u.voice = k.nl; u.rate = 1.1;
     u.onend = function () { if (audio && audio.state !== 'running') audio.resume(); }; s.speak(u);   /* een iPhone kan het slaggeluid stilleggen terwijl hij praat */
   } catch (e) {}
 }
@@ -5309,7 +5340,7 @@ function tvBel(code, meta) {
     me.bel = function () { uit(nee, 'code'); }; laat = setTimeout(function () { uit(nee, 'net'); }, 10000);
     var bel = function () {
       if (P.disconnected) { try { P.reconnect(); } catch (e) {} return; } if (P.open === false) return; clearInterval(klok);   /* de koppelserver viel even weg: eerst terug verbinden */
-      c = P.connect('swinglab-' + code, { serialization: 'json', reliable: true, metadata: Object.assign({ stuur: 1, tok: GSM_TOK }, meta || {}) }); if (!c) { uit(nee, 'net'); return; }
+      c = P.connect('swinglab-' + code, { serialization: 'json', reliable: true, metadata: Object.assign({ stuur: 1, tok: GSM_TOK, taal: TAAL.nu }, meta || {}) }); if (!c) { uit(nee, 'net'); return; }
       c.on('data', function (m) { if (!m || typeof m !== 'object') return; if (m.type === 'goed') uit(ja); else uit(nee, m.type === 'nee' ? m.r : m.type === 'full' ? m.reason : 'oud'); });
       c.on('close', function () { uit(nee, 'net'); });
     };
@@ -5339,7 +5370,7 @@ function verKlaar() { if (VC.wacht) { clearTimeout(VC.wacht); VC.wacht = 0; lbKl
 /* mijn telefoon zit bij mijn eigen laptop: samen naar het spel van mijn vriend. Eerst nagaan of dat spel er is, zo raak je niets kwijt */
 function tvNaarVriend(code) {
   var me = TVS; if (code === me.code) return Promise.reject('zelf');
-  return tvBel(code).then(function () { if (TVS !== me) return; tvSend({ type: 'mee', code: code, tok: GSM_TOK }); tvWissel(code, true); });
+  return tvBel(code).then(function () { if (TVS !== me) return; tvSend({ type: 'mee', code: code, tok: GSM_TOK, taal: TAAL.nu }); tvWissel(code, true); });
 }
 function tvWissel(code, ver) { tvBewaar(); tvCleanup(); invSluit(); tvVer = ver; tvDigits = code; tvMis = ''; tvStep('busy'); lbStart('tv', .3); lbDeel(LB.nu.tv, .3, .6); tvStartSession(code); }
 function renderWait() {
@@ -5722,10 +5753,10 @@ function tvConfigMsg(type) {
   var s = data.settings, mt = s.match;
   return Object.assign({ type: type || 'config', sport: s.sport, hand: s.hand, level: s.level, drill: curTvDrill(),
     mode: playMode(), team: mt.team, bots: mt.bots, length: playMode() === 'ranked' ? 'kort' : mt.length, tennis: lobbyCount() > 2 ? 'dubbel' : mt.tennis, deuce: mt.deuce || 'golden',
-    opp: playMode() === 'ranked' ? aiOpponent(s.sport) : null, av: myAv(), first: myFirst(), venue: '', ver: !!(TVS && TVS.ver), tok: GSM_TOK }, tvPlayerInfo());
+    opp: playMode() === 'ranked' ? aiOpponent(s.sport) : null, av: myAv(), first: myFirst(), venue: '', ver: !!(TVS && TVS.ver), tok: GSM_TOK, taal: TAAL.nu }, tvPlayerInfo());
 }
 function tvSendConfig() {
-  if (TVS && TVS.isHost === false) { tvSend(Object.assign({ type: 'hello', hand: data.settings.hand, av: myAv(), ver: !!TVS.ver, tok: GSM_TOK }, tvPlayerInfo())); return; }
+  if (TVS && TVS.isHost === false) { tvSend(Object.assign({ type: 'hello', hand: data.settings.hand, av: myAv(), ver: !!TVS.ver, tok: GSM_TOK, taal: TAAL.nu }, tvPlayerInfo())); return; }
   tvSend(tvConfigMsg('config'));
 }
 function tvSettingsChanged() {
@@ -6595,7 +6626,7 @@ document.addEventListener('touchmove', function (e) { if (e.touches && e.touches
   document.addEventListener('gesturestart', function (e) { if (playing()) e.preventDefault(); }, { passive: false });
 })();
 /* ---------- eigen keuzemenu's (in plaats van die van iPhone of Android) ---------- */
-function ddSync(sel) { var b = sel.nextElementSibling; if (!b || !b.classList.contains('dd')) return; var o = sel.options[sel.selectedIndex]; b.querySelector('span').textContent = o ? o.text : ''; b.disabled = sel.disabled; }
+function ddSync(sel) { var b = sel.nextElementSibling; if (!b || !b.classList.contains('dd')) return; var o = sel.options[sel.selectedIndex]; b.querySelector('span').textContent = o ? o.textContent : ''; b.disabled = sel.disabled; }
 /* het menu verschijnt los op het scherm (geen onzichtbare laag over alles, zodat de statusbalk niet verkleurt) */
 var DD = { panel: null, sel: null, btn: null };
 function ddClose() { if (DD.panel) { DD.panel.remove(); DD.panel = null; DD.sel = null; DD.btn = null; } }
@@ -6607,7 +6638,7 @@ function ddOpen(sel, btn) {
   panel.style.left = Math.max(10, Math.min(r.left, window.innerWidth - Math.max(r.width, 220) - 10)) + 'px';
   panel.style.minWidth = Math.max(r.width, 220) + 'px';
   if (up) panel.style.bottom = (window.innerHeight - r.top + 6) + 'px'; else panel.style.top = (r.bottom + 6) + 'px';
-  panel.innerHTML = Array.prototype.map.call(sel.options, function (o, i) { return '<button type="button" class="dd-opt' + (i === sel.selectedIndex ? ' on' : '') + '" data-i="' + i + '"' + (o.disabled ? ' disabled' : '') + '><span>' + esc(o.text) + '</span>' + (i === sel.selectedIndex ? '<svg class="li" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>' : '') + '</button>'; }).join('');
+  panel.innerHTML = Array.prototype.map.call(sel.options, function (o, i) { return '<button type="button" class="dd-opt' + (i === sel.selectedIndex ? ' on' : '') + '" data-i="' + i + '"' + (o.disabled ? ' disabled' : '') + '><span>' + esc(o.textContent) + '</span>' + (i === sel.selectedIndex ? '<svg class="li" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>' : '') + '</button>'; }).join('');
   panel.addEventListener('click', function (e) {
     var o = e.target.closest('.dd-opt'); if (!o || o.disabled) return;
     sel.selectedIndex = +o.getAttribute('data-i'); sel.dispatchEvent(new Event('change', { bubbles: true })); ddSync(sel); ddClose();
@@ -6628,7 +6659,7 @@ function ddEnhance(root) {
   Array.prototype.forEach.call((root || document).querySelectorAll('select:not([data-dd])'), function (sel) {
     sel.setAttribute('data-dd', '1'); sel.classList.add('dd-native'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
     var b = document.createElement('button'); b.type = 'button'; b.className = 'dd'; b.innerHTML = '<span></span><svg class="li" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
-    if (sel.id) b.setAttribute('aria-label', sel.getAttribute('aria-label') || sel.id);
+    if (sel.id) b.setAttribute('aria-label', sel.getAttribute('aria-label') || ((sel.closest('label') || sel).querySelector('span') || {}).textContent || sel.id);
     sel.parentNode.insertBefore(b, sel.nextSibling);
     b.addEventListener('click', function () { ddOpen(sel, b); });
     sel.addEventListener('change', function () { ddSync(sel); });
@@ -7086,7 +7117,7 @@ function onAuth(ev, session) {
     else gateShow(true);
   }
   if (!u) lbKlaar(LB.nu.acc);
-  if (u && (!ME || ME.id !== u.id)) { gateLeeg(); wisselEigenaar(u.id); ME = { id: u.id, email: u.email, profile: null }; cloudAfterLogin(); renderHome(); }
+  if (u && (!ME || ME.id !== u.id)) { gateLeeg(); wisselEigenaar(u.id); ME = { id: u.id, email: u.email, profile: null, mailTaal: (u.user_metadata || {}).taal || '' }; cloudAfterLogin(); renderHome(); }
   else if (!u && ME) { ME = null; clearTimeout(PUSH.t); sociaalLeeg(); renderHome(); }
   if (RECOVERING && (u || MAILCODE) && !$('view-profile').classList.contains('active')) showView('profile');   /* anders zie je het veld voor je nieuwe wachtwoord niet */
   renderProfile();
@@ -7245,6 +7276,7 @@ function cloudAfterLogin() {
     var opAcc = Date.parse(ME.profile.settings_updated_at || 0) || 0;
     if (hoe === 'zelf' || (!hoe && (data.meta.settingsAt || 0) > opAcc)) cloudPushSettings();
     else if (!hoe && opAcc && data.meta.settingsAt === opAcc) { instVast(opAcc, instKaal()); saveLocal(); }
+    taalVolg();
     serverMirror(ME.profile);   // punten, SwingPoints en items komen van de server
     return cloudStep('statistieken', cloudSyncStats());
   }).then(function () { return ME === me ? cloudStep('vrienden en groepen', cloudLoadSocial()) : null; })
@@ -7288,7 +7320,7 @@ function cloudPushSettings() {
     var me = ME; if (!me || instJson() === PUSH.last) return;
     q(SB.from('profiles').select('settings, settings_updated_at').eq('id', me.id).maybeSingle()).then(function (p) {
       if (ME !== me) return;
-      var hoe = p ? instNeem(p) : '';
+      var hoe = p ? instNeem(p) : ''; if (hoe) taalVolg();
       if (hoe) { renderHome(); if ($('view-settings').classList.contains('active')) renderSettings(); if (!$('avatarSheet').hidden) renderAvatarSheet(); }
       if (hoe === 'account') { PUSH.last = instJson(); return; }
       var s = instKaal(), at = Math.max(data.meta.settingsAt || Date.now(), INST.at + 1); PUSH.last = JSON.stringify(s); data.meta.settingsAt = at; saveLocal();   /* ook juist als de klok van een ander toestel voorloopt */
@@ -7517,7 +7549,7 @@ function deleteAccountNu() {
    Een naam breekt nooit midden in een woord (gemeld door Victor). Past het langste woord niet, of zou er een regel wegvallen, dan wordt de letter kleiner.
    In lijsten mag een naam over twee regels (CSS "VERSIE 248"). Alleen lange namen worden gemeten, en pas opnieuw als de tekst of de breedte verandert.
    Nieuwe plaats met een naam? Zet ze hier in NAAM bij en kijk na met proef-lang.js. */
-var NAAM = '.vp-wie h2,.vp-stand>div>span,.vp-club em,.cp-held h2,.cp-lid b,.pf-name,.ad-held b,.ad-wie b,.kz-sp b,.vk-wie b,.bd-rij>b,.pd-tr>b,.rk-wie b,.du-rij b,.dl-wie button>span:last-child,.ch-wie button>span:last-child,#gkWie small,.md-t b,.gp-club strong';
+var NAAM = '.vp-wie h2,.vp-stand>div>span,.vp-club em,.cp-held h2,.cp-lid b,.pf-name,.ad-held b,.ad-wie b,.kz-sp b,.vk-wie b,.bd-rij>b,.pd-tr>b,.rk-wie b,.du-rij b,.dl-wie button>span:last-child,.ch-wie button>span:last-child,#gkWie small,.md-t b,.gp-club strong'; TAAL.namen(NAAM.replace('.md-t b,', ''));
 function naamPast(e, los) {
   if (e.scrollWidth > e.clientWidth + 1 || (los === true && e.scrollHeight > e.clientHeight + 2)) return false;
   var T = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), r = document.createRange(), n, re, m, q, i, onder = e.getBoundingClientRect().bottom - 3;   /* een derde regel zie je niet, daar staan dan puntjes */
@@ -7553,7 +7585,8 @@ var LEVEL_NAMES = { rustig: 'rustig', normaal: 'normaal', snel: 'snel' };
 function appLink() { return location.origin + location.pathname.replace(/[^/]*$/, ''); }
 function bericht(o) {
   var p = (ME && ME.profile) || {}, ik = p.first_name || String(p.display_name || '').trim().split(/\s+/)[0] || '';
-  return [o.vraag, o.uitleg, o.label + ': ' + o.code, 'Zo doe je mee:\n' + o.stappen.map(function (s, i) { return (i + 1) + '. ' + s; }).join('\n'), appLink(), o.extra, 'Tot op de baan!' + (ik ? '\n' + ik : '')]
+  var t = TAAL.t;   /* versie 259: wat je naar een vriend stuurt, staat in jouw taal */
+  return [t(o.vraag), t(o.uitleg), t(o.label) + ': ' + o.code, t('Zo doe je mee:') + '\n' + o.stappen.map(function (s, i) { return (i + 1) + '. ' + t(s); }).join('\n'), appLink(), o.extra, t('Tot op de baan!') + (ik ? '\n' + ik : '')]
     .filter(Boolean).join('\n\n');
 }
 function inviteText(code) {
@@ -7561,7 +7594,7 @@ function inviteText(code) {
     vraag: 'Hoi! Speel je nu mee met mij? Ik sta klaar voor een spelletje ' + SPORTS[data.settings.sport].name.toLowerCase() + '.',
     label: 'Code van het spel', code: code,
     stappen: ['Open de link hieronder op je telefoon', 'Tik op "Speel met laptop/computer"', 'Vul de code in'],
-    extra: 'Zitten we niet samen? Open dan ook dit op je laptop:\n' + appLink() + 'play.html\nKies op je telefoon "Eigen laptop" en tik daar de code van je laptop in.\n\nLiever kijken? Open dit op je laptop:\n' + appLink() + 'play.html?kijk=' + code
+    extra: TAAL.t('Zitten we niet samen? Open dan ook dit op je laptop:') + '\n' + appLink() + 'play.html\n' + TAAL.t('Kies op je telefoon "Eigen laptop" en tik daar de code van je laptop in.') + '\n\n' + TAAL.t('Liever kijken? Open dit op je laptop:') + '\n' + appLink() + 'play.html?kijk=' + code
   });
 }
 function vriendTekst(code) {
@@ -7699,8 +7732,8 @@ function gpOpenPunt(l, id, boek) {
 function gpNieuw(r, boek) { return r.from_user !== ME.id && !boek.doe[r.id] && gpTijd(r) > (boek.gelezen[r.from_user] || boek.vanaf); }
 function gpLees(id) { var top = gpVan(id).reduce(function (m, r) { return r.from_user === id ? Math.max(m, gpTijd(r)) : m; }, 0); if (top > (gpBoek().gelezen[id] || 0)) gpBoek(function (b) { b.gelezen[id] = top; }); gpStandZeg(); }
 /* versie 204: een keer aanmaken. toLocaleTimeString per bericht kostte bij 1000 berichten bijna een halve seconde per verversing */
-var GP_OPMAAK = {};
-function gpMaakOp(t, soort, hoe) { return (GP_OPMAAK[soort] = GP_OPMAAK[soort] || new Intl.DateTimeFormat('nl-BE', hoe)).format(t); }
+var GP_OPMAAK = {}; TAAL.bij(function () { GP_OPMAAK = {}; });
+function gpMaakOp(t, soort, hoe) { return (GP_OPMAAK[soort] = GP_OPMAAK[soort] || new Intl.DateTimeFormat(TAAL.loc, hoe)).format(t); }
 function gpUur(t) { return gpMaakOp(t, 'uur', { hour: '2-digit', minute: '2-digit' }); }
 function gpDag(t, kort) {
   var a = new Date(t), n = new Date(), d = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5); if (d < 1) return 'Vandaag'; if (d === 1) return 'Gisteren';
@@ -7708,7 +7741,7 @@ function gpDag(t, kort) {
 }
 /* een getypt bericht op een regel, voor de lijst en voor een melding */
 function gpKort(t, n) { var l = Array.from(String(t).replace(/\s+/g, ' ').trim()); return l.length > n ? l.slice(0, n - 1).join('').trim() + '…' : l.join(''); }
-function gpZin(r) { var s = gpSoort(r), c = gpClub(r); if (s === 'tekst') return gpKort(r.tekst, 110); if (s === 'zeg') return gpSnelZin(String(r.sport).split(':')[2]); if (s === 'anders') return 'Werk SwingLab bij om dit bericht te lezen.'; if (c) return s === 'vraag' ? 'Kom je bij ' + c.naam + '?' : s === 'ja' ? 'Ja, ik ben nu lid van ' + c.naam + '!' : 'Ik kom nu niet bij de club.'; return s === 'vraag' ? 'Zin in ' + gpNaamSp(r) + '?' : s === 'ja' ? 'Ja, ik doe mee!' : s === 'nee' ? 'Nee, nu niet.' : 'Het spel staat klaar'; }
+function gpZin(r) { var s = gpSoort(r), c = gpClub(r); if (s === 'tekst') return TAAL.eigen(gpKort(r.tekst, 110)); if (s === 'zeg') return gpSnelZin(String(r.sport).split(':')[2]); if (s === 'anders') return 'Werk SwingLab bij om dit bericht te lezen.'; if (c) return s === 'vraag' ? 'Kom je bij ' + c.naam + '?' : s === 'ja' ? 'Ja, ik ben nu lid van ' + c.naam + '!' : 'Ik kom nu niet bij de club.'; return s === 'vraag' ? 'Zin in ' + gpNaamSp(r) + '?' : s === 'ja' ? 'Ja, ik doe mee!' : s === 'nee' ? 'Nee, nu niet.' : 'Het spel staat klaar'; }
 function inOpen() { UITN.alles = UITN.meer = false; invTeken(); if (!ME) return; loadInvites(); zienHaal(true); cloudRefresh(); }
 /* je telefoon is verbonden met je laptop: nu bestaat de code, dus stuur wat klaarstond */
 function inVerbonden() {
@@ -7901,7 +7934,7 @@ function gpTeken() {
     var t = gpTijd(r), ik = r.from_user === ME.id, s = gpSoort(r), dg = gpDag(t), nieuweDag = dg !== dag, punt = nieuweDag || wie !== r.from_user; dag = dg; wie = r.from_user;
     var c = gpClub(r), g = c && !ik && s === 'vraag' && gpMijnClub(c);
     var knop = r === p.antwoord || r === p.meedoen || p.clubs.indexOf(r) >= 0 ? gpKnoppen(r) : g ? '<div class="vk-knoppen"><button type="button" class="vk-b stil" data-gpclub="' + esc(g.id) + '">Bekijk de club</button></div>' : r === p.start ? '<div class="vk-knoppen"><button type="button" class="vk-b' + (ik ? ' stil' : '') + '" data-gpstart="' + (gpSp(r) || 'padel') + '">Start het spel</button></div>' : '';
-    var tekst = c && s === 'vraag' ? 'Kom je bij onze club?<span class="gp-club">' + csSVG(c.schild, c.naam) + '<strong lang="nl">' + esc(c.naam) + '</strong></span>' : r === kijk ? esc(gpZin(r)) + '<small class="gp-uitleg">Zodra ' + esc(voornaam(id)) + ' speelt, kun je hier meekijken.</small>' : s === 'tekst' ? '<span class="gp-t">' + esc(r.tekst) + '</span>' : s === 'code' ? '<b>' + (r.open ? 'Het spel staat klaar' : 'Dit spel is gestopt') + '</b><span class="gp-code">Code <strong>' + esc(r.code) + '</strong></span>' : esc(gpZin(r));
+    var tekst = c && s === 'vraag' ? 'Kom je bij onze club?<span class="gp-club">' + csSVG(c.schild, c.naam) + '<strong lang="nl">' + esc(c.naam) + '</strong></span>' : r === kijk ? esc(gpZin(r)) + '<small class="gp-uitleg">Zodra ' + esc(voornaam(id)) + ' speelt, kun je hier meekijken.</small>' : s === 'tekst' ? '<span class="gp-t" translate="no">' + esc(r.tekst) + '</span>' : s === 'code' ? '<b>' + (r.open ? 'Het spel staat klaar' : 'Dit spel is gestopt') + '</b><span class="gp-code">Code <strong>' + esc(r.code) + '</strong></span>' : esc(gpZin(r));
     return (nieuweDag ? '<div class="gp-dag">' + dg + '</div>' : '') + '<div class="gp-b ' + (ik ? 'ik' : 'zij') + (punt ? ' punt' : '') + (s === 'code' && !r.open ? ' oud' : '') + '">' + tekst + '<span class="gp-u">' + gpUur(t) + '</span>' + knop + (r === mijn ? '<span class="gp-st" id="gpSt" role="img"><i></i><i></i></span>' : '') + '</div>';
   }).join('') || '<div class="gp-leeg"><b>Nog geen berichten</b>Typ hieronder een bericht, of kies een sport en tik op Speel samen.</div>'));
   if ($('gpIn').bdHtml !== was && onder) gpOnder(); GP.eind = false;
@@ -8395,7 +8428,7 @@ function geleden(t) {
   if (!dag || u < 6) return u + ' uur geleden';
   return dag === 1 ? 'gisteren' : dag < 7 ? dag + ' dagen geleden' : 'op ' + datumLang(t);
 }
-function datumLang(t) { var d = new Date(t), o = { day: 'numeric', month: 'long' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('nl-BE', o); }
+function datumLang(t) { var d = new Date(t), o = { day: 'numeric', month: 'long' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(TAAL.loc, o); }
 function zienHTML(id) { var z = zienStand(id); return z ? '<span class="zien ' + z[0] + '"><i></i>' + z[1] + '</span>' : ''; }
 /* versie 205: elke 3 seconden waar je bolletjes ziet (was 5, en op Meldingen 20), zonder herladen */
 setInterval(function () { zienKlop(); if (document.hidden || !loggedIn() || !zienKijkt()) return; gpStandHaal(); }, 3000);
@@ -8993,7 +9026,7 @@ function renderBoardControls() {
     return '<button type="button" data-bdscope="' + esc(o[0]) + '" aria-pressed="' + (o[0] === BD.scope) + '">' + (o[2] || '') + '<span>' + esc(o[1]) + '</span></button>'; }).join('');
   if (!BD.sportZelf && BD.sport !== data.settings.sport) { $('bdSport').value = BD.sport = data.settings.sport; fillBoardDrills(); }
   Array.prototype.forEach.call($('bdKind').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-bdkind') === BD.kind)); });
-  var tv = BD.kind === 'tv', kies = function (id) { var s = $(id); return s.options[s.selectedIndex] ? s.options[s.selectedIndex].text : ''; };
+  var tv = BD.kind === 'tv', kies = function (id) { var s = $(id); return s.options[s.selectedIndex] ? s.options[s.selectedIndex].textContent : ''; };
   $('bdUitleg').textContent = tv ? 'Hoogste score met je laptop' : 'Goede slagen deze week';
   var dagen = 7 - (new Date().getDay() + 6) % 7;
   $('bdTijd').hidden = tv && $('bdPeriod').value !== 'week'; $('bdTijd').textContent = dagen === 1 ? 'Laatste dag' : 'Nog ' + dagen + ' dagen';
@@ -9146,7 +9179,47 @@ function cleanReload(action) {
 
 /* versie 170: een account maken kan pas als je bevestigt dat je 13 of ouder bent. We bewaren geen leeftijd of geboortedatum. */
 function oudGenoeg(id) { if ($(id).checked) return true; meld('mens', 'Bevestig je leeftijd', 'Vink aan dat je 13 jaar of ouder bent.'); return false; }
+/* ---------- VERSIE 259: vier talen (vraag van Victor). De vertaler zelf staat in taal.js. Vlag rechtsboven op het inlogscherm, en een keuzebalk bij het potloodje in Profiel.
+   De keuze staat op het toestel (swinglab.taal) en in data.settings.taal, dus ze gaat mee met je account. Je laptop volgt de taal van de gastheer. */
+var TL_NAAM = { nl: 'Nederlands', en: 'English', es: 'Español', fr: 'Français' };
+var TL_VLAG = {
+  nl: '<path fill="#17181b" d="M0 0h12v36H0z"/><path fill="#fdda24" d="M12 0h12v36H12z"/><path fill="#ef3340" d="M24 0h12v36H24z"/>',
+  fr: '<path fill="#1c3f94" d="M0 0h12v36H0z"/><path fill="#fff" d="M12 0h12v36H12z"/><path fill="#e1323f" d="M24 0h12v36H24z"/>',
+  es: '<path fill="#c60b1e" d="M0 0h36v36H0z"/><path fill="#ffc400" d="M0 9h36v18H0z"/>',
+  en: '<path fill="#1b2f6e" d="M0 0h36v36H0z"/><path stroke="#fff" stroke-width="7" d="m0 0 36 36M36 0 0 36"/><path stroke="#d3223a" stroke-width="2.6" d="m0 0 36 36M36 0 0 36"/><path stroke="#fff" stroke-width="12" d="M18 0v36M0 18h36"/><path stroke="#d3223a" stroke-width="7" d="M18 0v36M0 18h36"/>'
+};
+function tlVlag(t) { return '<i class="tl-vlag"><svg viewBox="0 0 36 36" aria-hidden="true">' + TL_VLAG[t] + '</svg></i>'; }
+function tlTeken() {
+  var knop = function (t) { return '<button type="button" data-taal="' + t + '" lang="' + t + '" aria-pressed="' + (t === TAAL.nu) + '">' + tlVlag(t) + '<span>' + TL_NAAM[t] + '</span></button>'; }, lijst = ['nl', 'en', 'es', 'fr'];
+  $('gTaal').innerHTML = '<button type="button" class="tl-nu" aria-expanded="false" aria-label="Taal kiezen">' + tlVlag(TAAL.nu) + '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="tl-lijst" hidden>' + lijst.filter(function (t) { return t !== TAAL.nu; }).map(knop).join('') + '</div>';
+  $('meTaal').innerHTML = lijst.map(knop).join('');
+}
+function tlOpen(aan) { var l = $('gTaal').querySelector('.tl-lijst'); l.hidden = !aan; $('gTaal').querySelector('.tl-nu').setAttribute('aria-expanded', String(!!aan)); }
+/* na het inloggen: koos je net een taal op het inlogscherm, dan geldt die ook voor je account. Anders volgt dit toestel je account */
+function taalVolg() {
+  var keus = ''; try { keus = localStorage.getItem('swinglab.taalkeus') || ''; localStorage.removeItem('swinglab.taalkeus'); } catch (e) {}
+  if (keus) { if (data.settings.taal !== keus) { data.settings.taal = keus; save(); } }
+  else if (data.settings.taal && data.settings.taal !== TAAL.nu) TAAL.zet(data.settings.taal);
+  if (data.settings.taal && ME && ME.mailTaal !== data.settings.taal) taalMail(data.settings.taal);   /* lukte het vorige keer niet, dan nu */
+}
+function taalMail(t) { if (!SB || !ME || !SB.auth.updateUser) return; var me = ME; SB.auth.updateUser({ data: { taal: t } }).then(function (r) { if (!r || !r.error) me.mailTaal = t; }, function () {}); }   /* zodat ook een mail in jouw taal kan komen */
+function taalKies(t) {
+  tlOpen(false); if (t === TAAL.nu) return;
+  TAAL.zet(t, true, function (ok) {
+    if (!ok) { meld('net', 'Geen verbinding', 'Controleer je internet en probeer het opnieuw.'); return; }
+    if (ME) { data.settings.taal = t; save(); taalMail(t); } else try { localStorage.setItem('swinglab.taalkeus', t); } catch (e) {}
+    if (TVS) tvSendConfig();
+  });
+}
+function bindTaal() {
+  tlTeken();
+  TAAL.bij(function () { tlTeken(); trWissel(); renderHome(); if ($('view-stats').classList.contains('active')) renderStats(); if ($('view-inbox').classList.contains('active')) invTeken(); });   /* wat een datum toont, opnieuw tekenen */
+  $('gTaal').addEventListener('click', function (e) { var b = e.target.closest('[data-taal]'); if (b) taalKies(b.getAttribute('data-taal')); else if (e.target.closest('.tl-nu')) tlOpen($('gTaal').querySelector('.tl-lijst').hidden); });
+  $('meTaal').addEventListener('click', function (e) { var b = e.target.closest('[data-taal]'); if (b) taalKies(b.getAttribute('data-taal')); });
+  document.addEventListener('pointerdown', function (e) { if (!$('gTaal').querySelector('.tl-lijst').hidden && !$('gTaal').contains(e.target)) tlOpen(false); });
+}
 function bindGate() {
+  bindTaal();
   $('gToSignup').addEventListener('click', function () { gatePage(true); });
   $('gToLogin').addEventListener('click', function () { gatePage(false); });
   /* versie 171: na het lezen van de privacyverklaring kom je terug op Account aanmaken, niet op Inloggen */
@@ -9179,7 +9252,7 @@ function bindGate() {
     btn.disabled = true;
     sbInit().then(function () {
       if (!SB) throw new Error('Failed to fetch');
-      return q(SB.auth.signUp({ email: email, password: pass, options: { data: { display_name: (fn + ' ' + ln).trim(), first_name: fn, last_name: ln }, emailRedirectTo: location.origin + location.pathname } }));
+      return q(SB.auth.signUp({ email: email, password: pass, options: { data: { display_name: (fn + ' ' + ln).trim(), first_name: fn, last_name: ln, taal: TAAL.nu }, emailRedirectTo: location.origin + location.pathname } }));
     }).then(function (d) {
       if (d && d.session) return;   // geen verificatie nodig: meteen ingelogd
       if (d && d.user && Array.isArray(d.user.identities) && !d.user.identities.length) { btn.disabled = false; meld('mail', 'Je hebt al een account', 'Log in met dit e-mailadres.', 5000); return; }
@@ -9214,7 +9287,7 @@ function bindProfile() {
     sbInit().then(function () {
       if (!SB) throw new Error('Failed to fetch');
       return nieuw
-        ? q(SB.auth.signUp({ email: email, password: pass, options: { data: { display_name: name, first_name: String(name).trim().split(/\s+/)[0], last_name: String(name).trim().split(/\s+/).slice(1).join(' ') }, emailRedirectTo: location.origin + location.pathname } }))
+        ? q(SB.auth.signUp({ email: email, password: pass, options: { data: { display_name: name, first_name: String(name).trim().split(/\s+/)[0], last_name: String(name).trim().split(/\s+/).slice(1).join(' '), taal: TAAL.nu }, emailRedirectTo: location.origin + location.pathname } }))
         : q(SB.auth.signInWithPassword({ email: email, password: pass }));
     }).then(function (d) {
       if (nieuw) $('authOud').checked = false;
@@ -9530,7 +9603,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 258, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 259, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

@@ -1179,7 +1179,7 @@ function drawReadyGhost(now) {
   var q = proj(px, Hc[1] - 1.5, 0);
   ctx.font = '600 ' + Math.round(Math.max(13, q.s * 0.09)) + 'px system-ui, sans-serif';
   /* versie 115: op een donker vlakje, zodat je het ook op een lichte vloer leest */
-  var wt = hot ? 'Wachthouding' : 'Terug naar de wachthouding', wf = Math.round(Math.max(13, q.s * 0.09)), ww = ctx.measureText(wt).width / 2 + wf * 0.9, wh = wf * 1.9, wr = wh / 2, wy = q.y - wf * 0.35 - wh / 2;
+  var wt = TAAL.t(hot ? 'Wachthouding' : 'Terug naar de wachthouding'), wf = Math.round(Math.max(13, q.s * 0.09)), ww = ctx.measureText(wt).width / 2 + wf * 0.9, wh = wf * 1.9, wr = wh / 2, wy = q.y - wf * 0.35 - wh / 2;
   ctx.beginPath(); ctx.moveTo(q.x - ww + wr, wy); ctx.arcTo(q.x + ww, wy, q.x + ww, wy + wh, wr); ctx.arcTo(q.x + ww, wy + wh, q.x - ww, wy + wh, wr); ctx.arcTo(q.x - ww, wy + wh, q.x - ww, wy, wr); ctx.arcTo(q.x - ww, wy, q.x + ww, wy, wr); ctx.closePath();
   ctx.fillStyle = hot ? ACC() : 'rgba(12,16,26,.72)'; ctx.fill();
   ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
@@ -1311,7 +1311,7 @@ function renderStudio(now) {
     var ms = STUDIO.chars.map(function (c) { return PLAYERS3D[modelFor(c.av)]; }), mis = ms.some(function (M) { return M.failed; });
     if (START.laadSpeler) START.laadSpeler(mis ? -1 : ms.reduce(function (s, M) { return s + (M.ready ? 1 : M.deel || 0); }, 0) / ms.length);
     if (START.laadSpeler && !mis) return;
-    ctx.fillStyle = donker ? 'rgba(255,255,255,.8)' : 'rgba(20,28,40,.75)'; ctx.font = '600 22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(mis ? 'Je speler kon niet geladen worden' : 'Speler laden', W / 2, H / 2); ctx.textAlign = 'left'; return; }
+    ctx.fillStyle = donker ? 'rgba(255,255,255,.8)' : 'rgba(20,28,40,.75)'; ctx.font = '600 22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(TAAL.t(mis ? 'Je speler kon niet geladen worden' : 'Speler laden'), W / 2, H / 2); ctx.textAlign = 'left'; return; }
   if (START.laadKlaar) START.laadKlaar();
   var st = G3.studio, dt = Math.min(0.05, Math.max(0, (now - (st.last || now)) / 1000)); st.last = now;
   var px = Math.min(DPR, 1.5); if (G3.w !== W || G3.h !== H || G3.px !== px) { G3.r.setPixelRatio(px); G3.r.setSize(W, H, false); G3.w = W; G3.h = H; G3.px = px; }
@@ -4863,7 +4863,7 @@ function veldTextuur(E) {
     var kz = court().L / 20, ny = padel ? -1.85 : S.sport === 'tennis' ? -2.75 : -1.35, nh = padel ? 0.6 : S.sport === 'tennis' ? 0.85 : 0.5;
     [[ny, nh], [L + (padel ? 3 : S.sport === 'tennis' ? 3.6 : 2.6), nh * 1.25]].forEach(function (q) {
       t.save(); t.textAlign = 'center'; t.textBaseline = 'middle'; t.fillStyle = 'rgba(255,255,255,.86)'; t.font = '800 ' + Math.round(q[1] * 1.35 * ppm) + 'px Archivo, system-ui, sans-serif'; try { t.letterSpacing = Math.round(q[1] * 0.22 * ppm) + 'px'; } catch (e) {}
-      t.translate(X(0), Y(q[0])); var nm = (E.kort || E.city).toUpperCase(), sm = Math.min(1, hw * 1.25 * ppm / t.measureText(nm).width); t.scale(sm, sm); t.fillText(nm, 0, 0); t.restore();
+      t.translate(X(0), Y(q[0])); var nm = TAAL.t(E.kort || E.city).toUpperCase(), sm = Math.min(1, hw * 1.25 * ppm / t.measureText(nm).width); t.scale(sm, sm); t.fillText(nm, 0, 0); t.restore();
     });
   }
   /* lijnen: strak wit, met net zichtbare slijtage */

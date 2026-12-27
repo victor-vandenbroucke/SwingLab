@@ -371,17 +371,7 @@ body.match .hud-top{display:none!important}
 }
 @media (prefers-reduced-motion:reduce){.lr-k.nieuw,.lr-k em,.ld-start,.ld-start b{animation:none}.lr-k em{display:none}#laad.start .lr,#laad.start .ld-kop,#laad.start .ld-logo,#laad.start .ld-beeld{transform:none}}
 /* ===== VERSIE 255: elk een eigen scherm ===== */
-.pairver{display:flex;align-items:center;gap:calc(2.4*var(--u));padding:calc(2.6*var(--u)) calc(3*var(--u));border-radius:3.4vh;border:1px solid var(--pk-rand);background:var(--pk-kaart);box-shadow:0 3vh 6vh -3vh rgba(20,24,32,.35);text-align:left;font-size:max(12px,calc(2.1*var(--u)));line-height:1.45;color:var(--pk-zacht)}
-.pairver label{flex:1;min-width:0}.pairver label b{display:block}
-@media (min-aspect-ratio:1/1){#pair:not(.mee) .pairgrid{grid-template-rows:auto auto;row-gap:calc(2.6*var(--u))}#pair:not(.mee) .pairgrid>div:first-child{grid-row:1/3}#pair:not(.mee) .codebox{align-self:end}#pair:not(.mee) .pairver{grid-column:2;align-self:start}}
-.pairver label b{color:var(--pk-inkt)}
-.pairver span{display:flex;flex-direction:column;gap:calc(1.2*var(--u));flex:none;width:max(116px,calc(22*var(--u)))}
-.pairver .btn{padding-left:0!important;padding-right:0!important;text-align:center}
-.pairver input{box-sizing:border-box;width:100%;min-width:0;height:calc(6.4*var(--u));min-height:34px;padding:0 .6em;border:1px solid color-mix(in srgb,var(--pk-inkt) 32%,transparent);border-radius:calc(1.8*var(--u));background:transparent;color:var(--pk-inkt);font-size:max(16px,calc(3*var(--u)));font-weight:800;letter-spacing:.12em;text-align:center}
-.pairver input::placeholder{color:color-mix(in srgb,var(--pk-inkt) 28%,transparent)}
-.pairver input:focus{outline:2px solid var(--pk-inkt);outline-offset:1px}
-#pair .pairver .btn,#pair #btnEigen{background:color-mix(in srgb,var(--pk-inkt) 10%,transparent)!important;color:var(--pk-inkt)!important;border-color:transparent!important}
-#pair .steps.ver,#pair.mee .steps.eigen,#pair.mee .pairtip,#pair.mee .pairver{display:none}
+#pair .steps.ver,#pair.mee .steps.eigen,#pair.mee .pairtip{display:none}
 #pair.mee .steps.ver{display:block}
 .lr-s{position:absolute;right:calc(1.6*var(--u));top:calc(1.6*var(--u));z-index:1;display:flex;align-items:center;gap:.45em;padding:.3em .7em;border-radius:9em;background:rgba(7,10,17,.62);color:#fff;font:600 max(11px,calc(1.75*var(--u)))/1.2 var(--ui)}
 .lr-s.nog{opacity:.78}
@@ -403,8 +393,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
     <div>
       <div class="brand"><img src="icon-192.png" alt=""><b>SwingLab op je laptop</b></div>
       <ol class="steps ver">
-        <li><span>Klik op <b>Meespelen</b>.</span></li>
-        <li><span>Open <b>SwingLab</b> op je telefoon, kies <b>Speel met laptop/computer</b> en tik dezelfde code in.</span></li>
+        <li><span>Open <b>SwingLab</b> op je telefoon, kies <b>Speel met laptop/computer</b> en tik deze code in.</span></li>
         <li><span>Jullie spelen dezelfde wedstrijd, elk op je eigen scherm.</span></li>
       </ol>
       <ol class="steps eigen">
@@ -412,6 +401,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
         <li><span>Tik de code van dit scherm in op je telefoon.</span></li>
         <li><span>Hou je telefoon als een racket, recht naar het scherm.</span></li>
       </ol>
+      <p class="pairtip"><b>Vriend ergens anders?</b> Kies op je telefoon <b>Speel online met een vriend</b>.</p>
       <p class="pairtip"><b>Op je tv?</b> Sluit je laptop aan via HDMI of AirPlay.</p>
       <p class="pairtip"><b>Meekijken?</b> Dat kan op <b id="watchUrl">play.html?kijk=…</b></p>
     </div>
@@ -422,14 +412,10 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
       <div class="lb" id="pairBalk" role="progressbar" aria-label="Verbinden" aria-valuemin="0" aria-valuemax="100"><span><i></i></span><b>0%</b></div>
       <div class="pairbtns">
         <button type="button" class="btn primary" id="btnSound">Geluid en volledig scherm aan</button>
-        <button type="button" class="btn primary" id="btnVer" hidden>Meespelen</button>
-        <button type="button" class="btn" id="btnEigen" hidden>Mijn eigen code</button>
+
       </div>
     </div>
-    <form class="pairver" id="verForm" autocomplete="off">
-      <label for="verCode"><b>Is je vriend ergens anders?</b> Open allebei SwingLab op je eigen laptop en tik hier de code van je vriend in.</label>
-      <span><input id="verCode" class="num" type="text" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off" spellcheck="false"><button type="submit" class="btn">Meespelen</button></span>
-    </form>
+
   </div>
 </section>
 
@@ -509,9 +495,9 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '255';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '256';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
-var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek), MEE = (zoek.match(/[?&]mee=(\d{4})/) || [])[1] || null;
+var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek), MEE = (zoek.match(/[?&]mee=(\d{4})/) || [])[1] || null, MTOK = (zoek.match(/[?&]tok=(\w{4,12})/) || [])[1] || '';
 function $(id) { return document.getElementById(id); }
 /* ---------- Eén laadbalk met het percentage ernaast (versie 205) ----------
    deel(van, tot): zoveel is er echt klaar, en tot waar de volgende stap loopt. Daartussen schuift de balk rustig verder, steeds trager, nooit voorbij die stap. */
@@ -536,7 +522,8 @@ function status(t, fout, stap) {
 }
 
 var B = window.SwingStart = {
-  versie: VERSIE, solo: SOLO, code: '', peer: null, audio: null, status: status,
+  versie: VERSIE, solo: SOLO, code: '', eigen: '', peer: null,   /* code = het spel dat je hier ziet, eigen = de code van deze laptop zelf. Alleen anders als je bij een vriend speelt */
+  audio: null, status: status,
   sport: null,      /* de sport waarmee het spel start */
   spelers: [],      /* de verbonden telefoons; het spel gebruikt dezelfde lijst */
   spel: null,       /* wordt ingevuld door spel.js */
@@ -850,7 +837,10 @@ function kortNaam(n) { n = n.trim().replace(/\s+/g, ' '); if (n.length <= 20) re
 function bericht(m, pl) {
   if (!m || typeof m !== 'object') return;
   if (m.type === 'ping') { stuur(pl, { type: 'pong', p: m.p, t: performance.now() }); return; }
-  if (m.type === 'hello' || m.type === 'config') { pl.gemeld = true; if (m.av && typeof m.av === 'object') pl.uiterlijk = m.av; if ('ver' in m) pl.ver = !!m.ver; schermLobby(); }   /* versie 251: voor het racket in de lijst op het laadscherm. ver = deze speler heeft een eigen laptop (versie 255) */
+  if (m.type === 'mee') { if (pl.host && /^\d{4}$/.test(m.code) && m.code !== B.eigen) gaNaar(m.code, m.tok); return; }   /* versie 256: deze telefoon gaat bij een vriend spelen, dus wij ook */
+  if (pl.scherm && (m.type === 'bye' || m.type === 'los' && !(B.spel && B.spel.bezig()))) { pl.scherm.stuur({ t: 'nee', r: 'los' }); schermDicht(pl.scherm); }   /* los = op de telefoon gekozen: toch op hetzelfde scherm. bye = die speler stopt. De laptop toont dan weer zijn eigen code */
+  if (m.type === 'los') return;
+  if (m.type === 'hello' || m.type === 'config') { pl.gemeld = true; if (m.av && typeof m.av === 'object') pl.uiterlijk = m.av; if ('ver' in m) pl.ver = !!m.ver; if (typeof m.tok === 'string') pl.tok = m.tok.slice(0, 12); schermLobby(); }   /* versie 251: voor het racket in de lijst op het laadscherm. ver = deze speler heeft een eigen laptop (versie 255) */
   if (!B.spel) {
     if (m.type === 'bye') { weg(pl); return; }
     if (m.type === 'hello' && typeof m.player === 'string' && m.player.trim()) { pl.name = kortNaam(m.player); lobby(); }
@@ -890,8 +880,10 @@ function weiger(c, reden) { try { c.send({ type: 'full', reason: reden }); } cat
 function verbinding(c) {
   if (c.metadata && c.metadata.watch) { c.on('open', function () { if (B.spel) B.spel.kijker(c); else kijkers.push(c); }); return; }   /* online meekijker: geen speler */
   if (c.metadata && c.metadata.scherm) { schermErbij(c); return; }   /* versie 255: de laptop van een speler die ergens anders zit */
+  if (c.metadata && c.metadata.stuur) { gsmStuurt(c); return; }   /* versie 256: een telefoon vraagt iets, zonder hier speler te worden */
   var pl = { id: 'p' + (++volg), conn: c, name: 'Speler', hand: 'right', host: false, ready: false, rk: null };
   c.on('open', function () {   /* pas meetellen als de verbinding echt open is */
+    if (B.mee) { if (B.mee.ik && B.mee.soort === 'match') { weiger(c, 'bezig'); return; } verTerug(''); }   /* iemand tikt de code van deze laptop zelf in: dan spelen we weer hier */
     var r = vol(); if (r) { weiger(c, r); return; }
     pl.name = 'Speler ' + (B.spelers.length + 1); pl.host = B.spelers.length === 0; B.spelers.push(pl);
     stuur(pl, { type: 'welcome', code: B.code });
@@ -902,16 +894,17 @@ function verbinding(c) {
 }
 function startPeer() {
   var s = ''; for (var i = 0; i < 4; i++) s += Math.floor(Math.random() * 10);
-  B.code = s; $('code').textContent = s;
+  B.code = B.eigen = s; if (!MEE) $('code').textContent = s;
   $('watchUrl').textContent = location.host + location.pathname.replace(/[^/]*$/, '') + 'play.html?kijk=' + s;
-  status('Verbinden met de koppelserver', false, [0.35, 1]);
+  if (!MEE) status('Verbinden met de koppelserver', false, [0.35, 1]);
   var peer = B.peer = new Peer('swinglab-' + s, Object.assign({ debug: 0 }, window.SWINGLAB_PEER_OPTS || {}));
-  peer.on('open', function () { if (!B.spelers.length) status('Wacht op je telefoon…'); });
+  peer.on('open', function () { if (MEE) { var m = MEE; MEE = null; verStart(m, MTOK); } else if (!B.spelers.length && !B.mee) status('Wacht op je telefoon…'); });
   peer.on('connection', verbinding);
   peer.on('disconnected', function () { setTimeout(function () { try { if (peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (e) {} }, 2000); });
   peer.on('error', function (err) {
     var t = err && err.type;
     if (t === 'unavailable-id') { try { peer.destroy(); } catch (e) {} startPeer(); return; }
+    if (B.mee) { B.mee.mis(t); return; }
     if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed' || t === 'browser-incompatible') {
       status(t === 'browser-incompatible'
         ? 'Deze browser ondersteunt geen rechtstreekse verbinding. Probeer Chrome, Edge of Safari.'
@@ -921,14 +914,15 @@ function startPeer() {
 }
 
 /* ---------- Elk een eigen scherm (versie 255, vraag van Victor) ----------
-   Spelers op twee plaatsen: de ene laptop maakt de code (de baas), op de andere tik je die code in bij "Meespelen". Alle telefoons verbinden gewoon met de baas.
+   Spelers op twee plaatsen: de ene laptop maakt de code (de baas), de andere volgt. Alle telefoons verbinden gewoon met de baas.
+   Versie 256, vraag van Victor: alles gaat via de telefoon. Die stuurt haar eigen laptop naar de code van de vriend (gaNaar), op de laptop tik je niets in. De eigen code (B.eigen) blijft intussen bereikbaar.
    De laptops praten rechtstreeks met elkaar. Hier: verbinden, wie bij welk scherm hoort, de lobby en de klok. Het spel zelf (berichten match, b, k, m, w, p, e) staat in spel.js.
    Aan de kant van de baas: schermErbij, schermKoppel, schermLobby. Aan de andere kant: verStart, verBericht, verLobby. */
 var SCHERMEN = 3, schermKlok = 0, schermSig = '', schermT = 0;
 function obj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : null; }
 function schermErbij(c) {
   var q = {
-    c: c, p: null, vast: false, wil: typeof c.metadata.ik === 'string' ? c.metadata.ik : '', mag: 0, aan: 0, klaar: 0, t: performance.now(),
+    c: c, p: null, vast: false, wil: typeof c.metadata.ik === 'string' ? c.metadata.ik : '', tok: typeof c.metadata.tok === 'string' ? c.metadata.tok : '', mag: 0, aan: 0, klaar: 0, t: performance.now(),
     open: function () { return c.open; }, stuur: function (m) { if (c.open) { try { c.send(m); } catch (e) {} } },
     druk: function () { var d = c.dataChannel; return !!d && d.bufferedAmount > 30000; }   /* traag internet: plaatsen overslaan, die zijn meteen verouderd. Ballen en punten nooit */
   }, nee = function (r) { q.stuur({ t: 'nee', r: r }); setTimeout(function () { try { c.close(); } catch (e) {} }, 800); };
@@ -947,16 +941,16 @@ function schermErbij(c) {
   c.on('close', function () { schermDicht(q); });
 }
 function schermDicht(q) {
-  var i = B.schermen.indexOf(q); if (i < 0) return; B.schermen.splice(i, 1); if (B.spel) B.spel.schermWeg(q); try { q.c.close(); } catch (e) {}
+  var i = B.schermen.indexOf(q); if (i < 0) return; B.schermen.splice(i, 1); if (B.spel) B.spel.schermWeg(q); setTimeout(function () { try { q.c.close(); } catch (e) {} }, 600);   /* het laatste bericht moet nog aankomen */
   if (!B.schermen.length) { clearInterval(schermKlok); schermKlok = 0; } schermKoppel();
 }
-/* bij welke speler hoort een scherm? Zelf aangeklikt gaat voor, dan wie op zijn telefoon zei dat hij ergens anders zit, dan de eerste die niet de gastheer is. Tijdens een spel wisselt dat niet */
+/* bij welke speler hoort een scherm? Zelf aangeklikt gaat voor, dan de telefoon die dit scherm stuurde (tok, versie 256), dan wie op zijn telefoon zei dat hij ergens anders zit, dan de eerste die niet de gastheer is. Tijdens een spel wisselt dat niet */
 function schermKoppel() {
   var l = B.schermen, speelt = B.spel && B.spel.bezig(), was = l.map(function (q) { return q.p; }), had = B.spelers.map(function (p) { return p.scherm || null; });
   l.forEach(function (q) { if (q.p && B.spelers.indexOf(q.p) < 0) { q.p = null; q.vast = false; } if (!q.vast && !speelt) { if (q.p) q.wil = q.wil || ''; q.p = null; } });
   l.forEach(function (q) {
     if (q.p) return; var w = B.spelers.filter(function (p) { return !l.some(function (x) { return x.p === p; }); }), een = function (f) { return w.filter(f)[0]; };
-    q.p = q.wil && een(function (p) { return p.id === q.wil; }) || een(function (p) { return p.ver; }) || een(function (p) { return !p.host; }) || null;
+    q.p = q.tok ? een(function (p) { return p.tok === q.tok; }) || null : q.wil && een(function (p) { return p.id === q.wil; }) || een(function (p) { return p.ver; }) || een(function (p) { return !p.host; }) || null;
   });
   B.spelers.forEach(function (p) { p.scherm = l.filter(function (q) { return q.p === p; })[0] || null; });
   l.forEach(function (q, i) { if (q.p !== was[i]) { q.aan = 0; q.klaar = 0; } });   /* een ander paar ogen: alles opnieuw sturen, vanaf de juiste kant */
@@ -982,25 +976,38 @@ function schermTeken(k, p) {
 /* ---- de andere laptop ---- */
 B.zeg = function (m) { var c = B.mee && B.mee.c; if (c && c.open) { try { c.send(m); } catch (e) {} } };
 function verTekst(t) { var el = $('verZeg'); if (el.textContent !== t) el.textContent = t; el.hidden = !t || !$('pair').hidden || B.voor(); }
-function verOpnieuw(t) { status(t, true); $('btnVer').textContent = 'Opnieuw proberen'; $('btnVer').hidden = $('btnEigen').hidden = false; }
-function verStop(t) {
-  var M = B.mee; if (M) { M.dicht = true; clearInterval(M.klok); clearTimeout(M.straks); try { M.pw.destroy(); } catch (e) {} } B.spelers.length = 0; M && (M.sport = ''); rij = [];
-  verTekst(''); if (B.spel) B.spel.volg({ t: 'oefen' }); verberg(); document.body.removeAttribute('data-sport'); $('pair').hidden = false; verOpnieuw(t);
+/* een telefoon vraagt iets zonder hier speler te worden. mee = "ga naar het spel van mijn vriend", anders "is er bij jou plaats?" */
+function gsmStuurt(c) {
+  c.on('open', function () {
+    var m = c.metadata, r = m.mee ? (!/^\d{4}$/.test(m.mee) || m.mee === B.eigen ? 'zelf' : B.mee ? (B.mee.ik && B.mee.tok !== m.tok ? 'bezig' : '') : B.spelers.length ? 'bezig' : '') : B.mee ? 'bezig' : vol();
+    try { c.send(r ? { type: 'nee', r: r } : { type: 'goed' }); } catch (e) {} setTimeout(function () { try { c.close(); } catch (e) {} }, 900);
+    if (m.mee && !r) setTimeout(function () { gaNaar(m.mee, m.tok); }, 60);
+  });
 }
-function verStart(code) {
-  if (B.mee && !B.mee.dicht) return; if (B.peer) { try { B.peer.destroy(); } catch (e) {} B.peer = null; }
-  var M = B.mee = { code: code, c: null, pw: null, ik: B.mee && B.mee.code === code ? B.mee.ik : '', sport: '', soort: '', bots: [], rij: [], klokken: [], ooit: false, weg: 0, dicht: false }; B.code = code;
-  verBeeld(code); $('btnVer').hidden = $('btnEigen').hidden = true; status('Verbinden met de laptop van je vriend', false, [0.1, 0.45]);
-  try { history.replaceState(null, '', location.pathname + '?mee=' + code); } catch (e) {}
-  var pw = M.pw = new Peer(undefined, Object.assign({ debug: 0 }, window.SWINGLAB_PEER_OPTS || {}));
+/* deze laptop gaat mee naar het spel van een vriend. Wie hier nog meespeelde, gaat ook mee */
+function gaNaar(code, tok) {
+  if (B.mee) verTerug(''); var l = B.spelers.slice(); l.forEach(function (p) { if (!p.host) stuur(p, { type: 'ga', code: code }); }); l.forEach(weg); verStart(code, typeof tok === 'string' && /^\w{4,12}$/.test(tok) ? tok : '');
+}
+/* terug naar onze eigen code: de vriend is weg, de telefoon is gestopt of het lukt niet (t = waarom) */
+function verTerug(t) {
+  var M = B.mee; if (!M) return; M.dicht = true; clearInterval(M.klok); clearTimeout(M.straks); B.mee = null; try { if (M.c) M.c.close(); } catch (e) {}
+  B.spelers.length = 0; rij = []; verTekst(''); if (B.spel) B.spel.volgKlaar(); verberg(); document.body.removeAttribute('data-sport');
+  $('pair').classList.remove('mee'); $('pair').hidden = false; $('codeLbl').textContent = 'Jouw code'; B.code = $('code').textContent = B.eigen; status(t || 'Wacht op je telefoon…', !!t);
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+}
+function verStart(code, tok) {
+  if (B.mee || !B.peer) return; var pw = B.peer;
+  var M = B.mee = { code: code, tok: tok || '', c: null, ik: '', had: false, leeg: 0, sport: '', soort: '', bots: [], rij: [], klokken: [], ooit: false, weg: 0, dicht: false }; B.code = code;
+  verBeeld(code); status('Verbinden met de laptop van je vriend', false, [0.1, 0.45]);
+  try { history.replaceState(null, '', location.pathname + '?mee=' + code + (M.tok ? '&tok=' + M.tok : '')); } catch (e) {}
   function bel() {
     if (M.dicht) return; clearTimeout(M.straks);
-    if (M.weg && performance.now() - M.weg > 60000) { verStop('De verbinding met de andere laptop is weg.'); return; }
+    if (M.weg && performance.now() - M.weg > 60000) { verTerug('De laptop van je vriend is weg.'); return; }
     if (pw.disconnected && !pw.destroyed) { try { pw.reconnect(); } catch (e) {} M.straks = setTimeout(bel, 1500); return; }
-    var c = pw.connect('swinglab-' + code, { serialization: 'json', reliable: true, metadata: { scherm: true, versie: VERSIE, ik: M.ik } }); if (!c) { M.straks = setTimeout(bel, 2500); return; }
+    var c = pw.connect('swinglab-' + code, { serialization: 'json', reliable: true, metadata: { scherm: true, versie: VERSIE, ik: M.ik, tok: M.tok } }); if (!c) { M.straks = setTimeout(bel, 2500); return; }
     if (M.c) { try { M.c.close(); } catch (e) {} } M.c = c; if (!M.ooit) PB.deel(0.45, 0.95);
-    M.straks = setTimeout(function () { if (c.open || M.dicht || M.c !== c) return; if (M.ooit) bel(); else verStop('Verbinden lukt niet. Probeer een ander wifi of mobiele data.'); }, M.ooit ? 6000 : 15000);
-    c.on('open', function () { if (M.c !== c) return; clearTimeout(M.straks); M.ooit = true; M.weg = 0; M.t = performance.now(); M.klokken = []; if (!$('pair').hidden) verWacht(); verTekst(''); ping(); if (B.spel && !bezig && M.sport) B.zeg({ t: 'alles' }); });
+    M.straks = setTimeout(function () { if (c.open || M.dicht || M.c !== c) return; if (M.ooit) bel(); else verTerug('Verbinden met je vriend lukt niet. Probeer een ander wifi of mobiele data.'); }, M.ooit ? 6000 : 15000);
+    c.on('open', function () { if (M.c !== c || M.dicht) return; clearTimeout(M.straks); M.ooit = true; M.weg = 0; M.t = performance.now(); M.klokken = []; if (!$('pair').hidden) verWacht(); verTekst(''); ping(); if (B.spel && !bezig && M.sport) B.zeg({ t: 'alles' }); });
     c.on('data', function (m) { if (M.c !== c || M.dicht || !obj(m)) return; M.t = performance.now(); verBericht(m); });
     c.on('close', function () { if (M.c === c && M.ooit && !M.dicht) los(); });
   }
@@ -1009,24 +1016,25 @@ function verStart(code) {
   M.tik = performance.now(); M.n = 0;
   M.klok = setInterval(function () {
     var nu = performance.now(), vast = nu - M.tik > 2500; M.tik = nu; if (vast) M.t = nu;
+    if (M.ik || M.weg || !M.ooit || vast || !(M.tok || M.had)) M.leeg = nu; else if (nu - M.leeg > 20000) { verTerug(''); return; }   /* versie 256: de telefoon van deze laptop speelt niet meer mee */
     if (M.c && M.c.open && !M.weg) { if (M.n++ < 12 || M.n % 4 === 0) ping(); if (nu - M.t > 7000) los(); }
     if (M.soort !== 'oefen' && !M.weg) verTekst(''); else if (M.soort === 'oefen' && !M.weg) verTekst((gastheer() ? gastheer().name : 'Je vriend') + ' traint nu. Een wedstrijd zie je ook hier.'); else if (M.weg) verTekst('Verbinding met de andere laptop weg. We proberen het opnieuw.');
   }, 500);
-  pw.on('open', function () { if (!M.c) bel(); });
-  pw.on('error', function (e) {
-    if (M.dicht) return; var t = e && e.type;
-    if (t === 'peer-unavailable') { if (M.ooit) { clearTimeout(M.straks); M.straks = setTimeout(bel, 2500); } else verStop('Er is nu geen spel met code ' + code + '. Kijk de code na op de laptop van je vriend.'); }
-    else if (!M.ooit) verStop(t === 'browser-incompatible' ? 'Deze browser ondersteunt geen rechtstreekse verbinding. Probeer Chrome, Edge of Safari.' : 'Verbinden lukt niet. Controleer je internet.');
-  });
+  M.mis = function (t) {
+    if (M.dicht) return;
+    if (t === 'peer-unavailable') { if (M.ooit) { clearTimeout(M.straks); M.straks = setTimeout(bel, 2500); } else verTerug('Er is nu geen spel met code ' + code + '.'); }
+    else if (!M.ooit) verTerug('Verbinden met je vriend lukt niet. Controleer je internet.');
+  };
+  bel();
 }
 function verBeeld(code) {
-  $('pair').classList.add('mee'); $('codeLbl').textContent = 'Code van je vriend'; $('code').textContent = code; $('btnSound').hidden = true;
+  $('pair').classList.add('mee'); $('codeLbl').textContent = 'Code van je vriend'; $('code').textContent = code;
 }
-function verWacht() { status('Verbonden. Tik deze code nu ook in op je telefoon.'); }
+function verWacht() { status(B.mee.tok ? 'Verbonden met je vriend.' : 'Verbonden. Tik deze code nu ook in op je telefoon.'); }
 function verBericht(m) {
   var M = B.mee, i, b;
-  if (m.type) { verStop('Herlaad SwingLab op allebei de laptops, dan spelen jullie met dezelfde versie.'); return; }   /* de andere laptop is ouder dan versie 255 en denkt dat wij een telefoon zijn */
-  if (m.t === 'nee') { verStop(m.r === 'versie' ? 'Herlaad SwingLab op allebei de laptops, dan spelen jullie met dezelfde versie.' : 'Er spelen al genoeg schermen mee.'); return; }
+  if (m.type) { verTerug('Herlaad SwingLab op allebei de laptops, dan spelen jullie met dezelfde versie.'); return; }   /* de andere laptop is ouder dan versie 255 en denkt dat wij een telefoon zijn */
+  if (m.t === 'nee') { verTerug(m.r === 'los' ? '' : m.r === 'versie' ? 'Herlaad SwingLab op allebei de laptops, dan spelen jullie met dezelfde versie.' : 'Er spelen al genoeg schermen mee.'); return; }
   if (m.t === 'pong') {
     if (typeof m.p !== 'number' || typeof m.n !== 'number') return; i = performance.now(); M.klokken.push({ rtt: i - m.p, off: m.n + (i - m.p) / 2 - i }); if (M.klokken.length > 10) M.klokken.shift();
     b = M.klokken.reduce(function (a, x) { return x.rtt < a.rtt ? x : a; }); B.klok.off = b.off; B.klok.rtt = b.rtt; return;   /* de snelste meting is de juiste */
@@ -1040,7 +1048,7 @@ function verSpelers(m) {
     var id = String(q.id).slice(0, 12), p = B.spelers.filter(function (x) { return x.id === id; })[0] || { id: id, conn: null, ready: false, rk: null };
     p.name = kortNaam(String(q.name || '')) || 'Speler'; p.first = String(q.first || '').slice(0, 20); p.host = !!q.host; p.hand = q.hand === 'left' ? 'left' : 'right'; p.gemeld = !!q.gemeld; p.eigen = !!q.eigen; p.ver = !!q.ver; p.telt = obj(q.telt); p.av = p.uiterlijk = obj(q.av); return p;
   });
-  M.ik = String(m.ik || '').slice(0, 12); M.sport = l.length && NAAM[m.sport] ? m.sport : ''; M.veld = typeof m.veld === 'number' ? m.veld : -1; M.soort = m.soort; M.bots = Array.isArray(m.bots) ? m.bots.map(obj).filter(Boolean).slice(0, 3) : [];
+  M.ik = String(m.ik || '').slice(0, 12); if (M.ik) M.had = true; M.sport = l.length && NAAM[m.sport] ? m.sport : ''; M.veld = typeof m.veld === 'number' ? m.veld : -1; M.soort = m.soort; M.bots = Array.isArray(m.bots) ? m.bots.map(obj).filter(Boolean).slice(0, 3) : [];
   B.spelers.length = 0; l.forEach(function (p) { B.spelers.push(p); }); verVolg();
 }
 /* zelfde sport en veld als de baas laden, en daarna de lobby tonen */
@@ -1057,17 +1065,11 @@ function verKlaar() {
 }
 function verLobby(h) {
   var M = B.mee, ik = B.spelers.filter(function (p) { return p.id === M.ik; })[0], naam = h ? h.name : 'je vriend', meer = B.spelers.filter(function (p) { return !p.host && p !== ik && !p.eigen; }).length;
-  $('ldCode').querySelector('p').textContent = !ik ? 'Tik deze code ook in op je telefoon.' : meer ? 'Dit is het scherm van ' + ik.name + '. Ben jij iemand anders? Klik op je naam.' : 'Dit is het scherm van ' + ik.name + '.';
+  $('ldCode').querySelector('p').textContent = !ik ? (M.tok ? 'Je telefoon komt eraan.' : 'Tik deze code ook in op je telefoon.') : meer && !M.tok ? 'Dit is het scherm van ' + ik.name + '. Ben jij iemand anders? Klik op je naam.' : 'Dit is het scherm van ' + ik.name + '.';
   $('ldStart').disabled = true; $('ldStart').querySelector('b').textContent = 'Wacht op ' + naam; $('ldWie').textContent = M.soort === 'oefen' ? 'die traint nu even' : 'die klikt op Start';
 }
 $('ldLijst').addEventListener('click', function (e) { if (!B.mee) return; var li = e.target.closest('.lr-k'); for (var id in LR.k) if (LR.k[id].li === li) B.zeg({ t: 'ik', id: id }); });
-$('verForm').addEventListener('submit', function (e) {
-  e.preventDefault(); var v = $('verCode').value.replace(/\D/g, ''); if (v.length !== 4) { $('verCode').focus(); return; }
-  if (v === B.code && !B.mee) { status('Dit is je eigen code. Tik de code van je vriend in.', true); return; } if (B.spelers.length) return; geluidAan(); haal('peerjs.min.js').then(function () { verStart(v); });
-});
-$('verCode').addEventListener('input', function () { var v = this.value.replace(/\D/g, '').slice(0, 4); if (this.value !== v) this.value = v; });
-$('btnVer').addEventListener('click', function () { geluidAan(); haal('peerjs.min.js').then(function () { verStart(B.mee ? B.mee.code : MEE); }); });
-$('btnEigen').addEventListener('click', function () { location.href = 'play.html'; });
+
 
 /* ---------- Online meekijken met het scherm van iemand anders (hiervoor is het spel niet nodig) ---------- */
 function startWatch(code) {
@@ -1129,8 +1131,7 @@ if (SOLO) {   /* jouw speler in 3D, in een venster van de telefoon-app */
 } else if (!KIJK && !kan3D(true)) { PB.weg(); B.geen3D('start'); }
 else { if (KIJK) PB.weg(); else { WAB.weg(); status('Code aanmaken', false, [0.05, 0.35]); } haal('peerjs.min.js').then(function () {
   if (KIJK) startWatch(KIJK);
-  else if (MEE) { verBeeld(MEE); status('Klik op Meespelen om te beginnen.'); $('btnVer').hidden = false; setTimeout(function () { haalVooraf(KERN.concat([SPEL])).then(ldVooraf); }, 1500); }
-  else { startPeer(); setTimeout(function () { haalVooraf(KERN.concat([SPEL])).then(ldVooraf); }, 1500); }
+  else { if (MEE) verBeeld(MEE); startPeer(); setTimeout(function () { haalVooraf(KERN.concat([SPEL])).then(ldVooraf); }, 1500); }
 }, function () { status('Het koppelonderdeel kon niet laden. Herlaad de pagina.', true); }); }
 })();
 </script>

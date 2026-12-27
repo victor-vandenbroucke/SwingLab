@@ -153,7 +153,7 @@ function curDrill() { return drillDef(S.drill); }
 var R = null;            // lopende ronde
 var balls = [];          // alle ballen in beeld
 var parts = [];          // vonkjes bij een raak
-var conn = null, code = START.code;
+var conn = null;
 var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 var W = 0, H = 0, DPR = 1, CAM = { x: 0, y: -12, z: 7 };
 
@@ -1435,7 +1435,7 @@ function klaarZeg(l, tekst) {
 }
 /* versie 116: de code blijft zichtbaar zolang er nog iemand bij kan */
 function toonCode() {
-  var kan = code && players.length > 0 && players.length < 4;
+  var code = START.code, kan = code && players.length > 0 && players.length < 4;
   Array.prototype.forEach.call(document.querySelectorAll('.lobbycode'), function (el) {
     el.hidden = !kan; el.innerHTML = kan ? '<span>Nog iemand erbij? Tik deze code in op je telefoon:</span><b class="num">' + code + '</b>' : '';
   });
@@ -6840,7 +6840,8 @@ START.spel = {
   data: onData, weg: removePlayer, kijker: addWatcher, sport: neemSport,
   bezig: function () { return S.phase === 'play' || S.phase === 'countdown'; }, lobby: function () { return S.phase !== 'play' && S.phase !== 'countdown'; },
   /* versie 255: elk een eigen scherm */
-  lobbyUit: lobbyMsg, alles: meeAlles, schermWeg: schermWeg, volg: volgBericht, telt: toonTelt,
+  lobbyUit: lobbyMsg, alles: meeAlles, schermWeg: schermWeg, volg: volgBericht, volgKlaar: function () { volgUit(); S.mode = 'train'; setPhase('pair'); },   /* volgKlaar (versie 256): deze laptop gaat terug naar zijn eigen code */
+  telt: toonTelt,
   stand: function () { var aan = S.phase === 'play' || S.phase === 'countdown' || S.phase === 'done'; return { soort: aan ? (MS ? 'match' : 'oefen') : '', nr: MS ? MS.nr : 0, sport: S.sport, veld: S.venue ? (VENUES[S.sport] || []).indexOf(S.venue) : -1, bots: VOOR.bots.map(function (b) { return b.av || 0; }) }; }
 };
 

@@ -2589,6 +2589,20 @@ body[data-sport="pickleball"] #tvplay{--kz1:#1f9049;--kz2:#136a34}
 .kz-ver p{display:flex;gap:10px;align-items:flex-start;margin:10px 4px 0}.kz-ver p b{color:var(--ink)}
 .kz-ver .ok{align-items:center;font-weight:600;color:var(--ink)}.kz-ver .ok .li{flex:none;width:22px;height:22px;color:var(--lime)}
 #tvWait .kz-ver .kp-link{margin-top:0}
+/* ===== VERSIE 256: een code intikken op de telefoon: die van je eigen laptop (wachtscherm) of die van een vriend (venster Speel samen) ===== */
+.vc{display:grid;grid-template-columns:minmax(0,1fr) 118px;align-items:center;gap:4px 14px;margin:0}
+.vc b{display:block;font-size:15.5px;line-height:1.3;font-weight:700;color:var(--ink)}.vc small{display:block;margin-top:3px;font-size:13.5px;line-height:1.35;color:var(--ink2)}
+.vc input{box-sizing:border-box;width:100%;height:56px;margin:0;padding:0 0 0 .14em;border:0;border-radius:17px;font-family:var(--num);font-size:26px;font-weight:800;letter-spacing:.14em;text-align:center;color:var(--ink);background:var(--card,#fff);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 22%,transparent);outline:none}
+.vc input::placeholder{color:color-mix(in srgb,var(--ink) 24%,transparent)}.vc input:focus{box-shadow:inset 0 0 0 2.5px var(--lime)}
+.vc.mis input{color:#d63940;box-shadow:inset 0 0 0 2.5px #e5484d}
+.vc-mis{margin:9px 0 0!important;font-size:13.5px;line-height:1.35;font-weight:600;color:#c8242c!important}
+.vc-lb{display:flex;align-items:center;min-height:56px}.vc-lb .lb{max-width:none}
+.kz-ver .vc-vak{margin-top:10px;padding:14px;border-radius:20px;background:var(--kzv);box-shadow:inset 0 0 0 1px var(--kzr)}
+.kz-ver .vc-vak p{display:block}
+#btnInvite{margin-top:14px}
+#invSpel:not(:empty){margin-bottom:14px}#invCode{margin-top:12px}#inviteSheet.spel .inv-lijst{max-height:max(150px,calc(100vh - 545px))}
+@media (prefers-color-scheme:dark){.vc input{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 2px rgba(255,255,255,.16)}.vc.mis input{color:#ff8a8d}.vc-mis{color:#ff8a8d!important}}
+@media (max-width:359px){.vc{grid-template-columns:minmax(0,1fr) 104px;gap:4px 10px}.vc input{font-size:23px}}
 </style>
 <script>/* versie 238: een oudere Safari (iOS 15) kent de gemengde kleuren niet; oud.js rekent ze om voor er iets getekend is */
 if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blue)')))document.write('<script src="oud.js"><\/script>')</script>
@@ -2693,7 +2707,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 255</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 256</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2919,6 +2933,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
       <div id="botsBox"><div class="tv-lbl" id="lblBots">Niveau van de bots</div>
       <div class="seg kz-niv" role="group" aria-labelledby="lblBots" id="segBots"><button type="button" data-bots="makkelijk"><i aria-hidden="true"><u></u><u></u><u></u></i>Makkelijk</button><button type="button" data-bots="normaal"><i aria-hidden="true"><u></u><u></u><u></u></i>Normaal</button><button type="button" data-bots="moeilijk"><i aria-hidden="true"><u></u><u></u><u></u></i>Moeilijk</button></div></div>
     </div>
+    <button type="button" class="pill online-btn" id="btnInvite">Speel online met een vriend</button>
     <details class="moreopts" id="tvMore"><summary><span>Meer opties</span><small id="kzKort"></small></summary><div class="more-in">
       <div id="deuceBox"><div class="tv-lbl" id="lblDeuce">Bij 40-40</div>
         <div class="seg" role="group" aria-labelledby="lblDeuce" id="segDeuce"><button type="button" data-deuce="golden">Gouden punt</button><button type="button" data-deuce="star">Star point</button><button type="button" data-deuce="adv">Voordeel</button></div></div>
@@ -2929,7 +2944,6 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
       <div class="seg" role="group" aria-labelledby="lblHand" id="segHand"><button type="button" data-hand="left">Links</button><button type="button" data-hand="right">Rechts</button></div>
       <div class="tv-lbl" id="lblLevel">Tempo</div>
       <div class="seg" role="group" aria-labelledby="lblLevel" id="segLevel" data-train="1"><button type="button" data-level="rustig">Rustig</button><button type="button" data-level="normaal">Normaal</button><button type="button" data-level="snel">Snel</button></div>
-      <button type="button" class="pill online-btn" id="btnInvite">Iemand online uitnodigen</button>
     </div></details>
     <div id="venueBox" hidden><div class="chips" id="tvVenues"></div></div>
     </div>
@@ -3083,7 +3097,9 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
 <div class="backdrop" id="inviteSheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="invTitle">
     <div class="rk-top"><h2 id="invTitle">Nodig uit</h2><button type="button" class="rk-x" id="invClose" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div id="invSpel"></div>
     <div id="invFriends"></div>
+    <div class="dl-blok" id="invCode"></div>
     <div class="dl-blok in-zonder"><b id="invKop">Heeft je vriend nog geen SwingLab?</b><small id="invZin"></small><button type="button" class="vk-b stil breed" id="invShare">Stuur je vriend een bericht</button></div>
   </div>
 </div>
@@ -4063,7 +4079,7 @@ var HP = { cat: '', lijst: [
     ['Hoe speel ik met mijn laptop?', ['Tik op <b>Speel met laptop/computer</b>.', 'Open op je laptop de link die je dan ziet.', 'Tik de code van je laptop in op je telefoon.']],
     ['Kan het ook op mijn tv?', ['Ja, verbind je laptop met je tv via <b>HDMI</b> of <b>AirPlay</b>.']],
     ['Met hoeveel kunnen we spelen?', ['Tot 4 telefoons, met dezelfde code. Ook als jullie niet samen zitten.', 'Ontbreekt er iemand? Dan speelt een bot mee.']],
-    ['Kan ik samen spelen op afstand?', ['Ja. Open <b>Meldingen</b>, tik op een vriend, kies een sport en tik op <b>Speel samen</b>.', 'Doet je vriend mee? Tik op <b>Start het spel</b> en verbind met je laptop. De code komt vanzelf in het gesprek.', 'Je vriend tikt daar op <b>Meedoen</b> en ziet dan hoe een tweede laptop meedoet: SwingLab openen en jouw code intikken bij <b>Meespelen</b>.', 'Jullie zien dezelfde wedstrijd, elk op je eigen scherm en vanaf je eigen kant.', 'Heeft je vriend nog geen SwingLab? Kies dan <b>Stuur je vriend een bericht</b>. Je vriend krijgt de link en jouw vriendcode.']],
+    ['Kan ik samen spelen op afstand?', ['Ja. Open <b>Meldingen</b>, tik op een vriend, kies een sport en tik op <b>Speel samen</b>.', 'Doet je vriend mee? Tik op <b>Start het spel</b> en verbind met je laptop. De code komt vanzelf in het gesprek.', 'Je vriend tikt daar op <b>Meedoen</b> en tikt op de telefoon de code van de eigen laptop in. Op de laptop zelf hoef je niets in te tikken.', 'Kreeg je een code en is je telefoon al verbonden? Tik op <b>Speel online met een vriend</b> en vul ze daar in. Je laptop gaat vanzelf mee.', 'Jullie zien dezelfde wedstrijd, elk op je eigen scherm en vanaf je eigen kant.', 'Heeft je vriend nog geen SwingLab? Kies dan <b>Stuur je vriend een bericht</b>. Je vriend krijgt de link en jouw vriendcode.']],
     ['Kan ik chatten met mijn vrienden?', ['Ja. Open <b>Meldingen</b>, tik op een vriend, typ je bericht en tik op het pijltje.', 'Een bericht is hooguit 500 tekens lang en blijft 30 dagen staan.', 'Deel nooit je wachtwoord of je adres.']],
     ['Hoe blokkeer ik iemand?', ['Open de pagina van die vriend en tik onderaan op <b>Blokkeer</b>.', 'Jullie zijn dan geen vrienden meer en kunnen elkaar niets meer sturen. De ander krijgt daar geen melding van.', 'Opheffen? Tik bij <b>Mijn vrienden</b> onderaan op <b>Deblokkeer</b>.']],
     ['Wat betekenen de bolletjes naast mijn bericht?', ['Ze staan naast het laatste bericht dat je stuurde.', '<b>Twee lege</b>: nog niet afgeleverd. Je vriend opende SwingLab nog niet.', '<b>Eén vol</b>: afgeleverd.', '<b>Twee groene</b>: gelezen.']],
@@ -5267,12 +5283,59 @@ function verTeken() {
   if (aan) ver = true;
   Array.prototype.forEach.call(document.querySelectorAll('#segVer button'), function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-ver') === '1') === ver)); });
   if (aan) h = '<p class="ok"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500l5 5L20 6.500"/></svg><span>Je laptop doet mee. Jij ziet de wedstrijd vanaf je eigen kant.</span></p>';
-  else if (ver) h = '<button type="button" class="kp-link" data-verlink><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="10.500" rx="1.600"/><path d="M2.500 19h19"/></svg></span><span><small>1. Open deze link op je laptop</small><b>' + esc(tvPageUrl().replace(/^https?:\/\//, '')).replace(/\//g, '/<wbr>') + '</b></span></button><p><span>2. Tik daar onder <b>Is je vriend ergens anders?</b> de code <b>' + esc(TVS.code) + '</b> in en klik op <b>Meespelen</b>.</span></p>';
+  else if (ver) h = VC.wacht ? '<div class="vc-vak"><div class="vc-lb">' + lbHTML('vc', 'Laptop koppelen', 1) + '</div></div>' : '<button type="button" class="kp-link" data-verlink><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="10.500" rx="1.600"/><path d="M2.500 19h19"/></svg></span><span><small>1. Open deze link op jouw laptop</small><b>' + esc(tvPageUrl().replace(/^https?:\/\//, '')).replace(/\//g, '/<wbr>') + '</b></span></button><div class="vc-vak">' + vcHTML('laptop', '2. Tik de code van jouw laptop in', 'De 4 cijfers staan daar op het scherm.', VC.mis) + '</div>';
   var el = $('tvVer'); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } el.hidden = !h;
 }
+/* ---------- VERSIE 256: alles via de telefoon (vraag van Victor) ----------
+   Op de laptop tik je niets in. Je telefoon zegt aan je eigen laptop: ga naar het spel met deze code (type 'mee', of metadata.mee als je telefoon al bij je vriend zit).
+   GSM_TOK hoort bij deze telefoon: zo weet de laptop van je vriend welk scherm bij jou hoort (schermKoppel in play.html). */
+var GSM_TOK = Math.random().toString(36).slice(2, 12), VC = { wacht: 0, mis: '' };   /* VC = je eigen laptop koppelen op het wachtscherm */
+/* even naar een laptop bellen zonder daar speler te worden: zonder meta = is er een spel met plaats? { mee: code } = ga naar dat spel */
+function tvBel(code, meta) {
+  var me = TVS, P = me && me.peer;
+  return new Promise(function (ja, nee) {
+    var c = null, af = false, klok = 0, laat = 0, uit = function (f, v) { if (af) return; af = true; clearTimeout(laat); clearInterval(klok); if (me) me.bel = null; setTimeout(function () { try { if (c) c.close(); } catch (e) {} }, 400); f(v); };
+    if (!P || P.destroyed || me.bel) { af = true; nee('net'); return; }
+    me.bel = function () { uit(nee, 'code'); }; laat = setTimeout(function () { uit(nee, 'net'); }, 10000);
+    var bel = function () {
+      if (P.disconnected) { try { P.reconnect(); } catch (e) {} return; } if (P.open === false) return; clearInterval(klok);   /* de koppelserver viel even weg: eerst terug verbinden */
+      c = P.connect('swinglab-' + code, { serialization: 'json', reliable: true, metadata: Object.assign({ stuur: 1, tok: GSM_TOK }, meta || {}) }); if (!c) { uit(nee, 'net'); return; }
+      c.on('data', function (m) { if (!m || typeof m !== 'object') return; if (m.type === 'goed') uit(ja); else uit(nee, m.type === 'nee' ? m.r : m.type === 'full' ? m.reason : 'oud'); });
+      c.on('close', function () { uit(nee, 'net'); });
+    };
+    klok = setInterval(bel, 500); bel();
+  });
+}
+function belZin(r, eigen) {
+  return r === 'code' ? (eigen ? 'Geen laptop gevonden met deze code.' : 'Geen spel gevonden met deze code.') : r === 'zelf' ? (eigen ? 'Dat is de code van je vriend. Kijk op jouw laptop.' : 'Dat is de code van je eigen laptop.') : r === 'bezig' ? (eigen ? 'Op die laptop speelt al iemand.' : 'Daar wordt nu gespeeld. Probeer het zo opnieuw.') : r === 'vol' ? 'Er spelen al 4 spelers mee.' : r === 'oud' ? 'Herlaad SwingLab op die laptop en probeer opnieuw.' : r === 'weg' ? 'Je laptop vindt het spel niet. Probeer opnieuw.' : 'Verbinden lukt niet. Controleer je internet.';
+}
+/* een vakje voor 4 cijfers: het vierde cijfer verstuurt (vcKlaar) */
+function vcHTML(k, kop, zin, mis) {
+  return '<form class="vc' + (mis ? ' mis' : '') + '" data-vc="' + k + '" autocomplete="off"><label for="vc-' + k + '"><b>' + kop + '</b><small>' + zin + '</small></label><input id="vc-' + k + '" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" autocomplete="off" spellcheck="false"></form>' + (mis ? '<p class="vc-mis" role="alert">' + esc(mis) + '</p>' : '');
+}
+function vcTik(e) {
+  var i = e.target, f = i.closest('.vc'); if (!f) return; var v = i.value.replace(/\D/g, '').slice(0, 4); if (i.value !== v) i.value = v;
+  if (f.classList.contains('mis')) { f.classList.remove('mis'); if (f.nextElementSibling) f.nextElementSibling.remove(); } if (v.length !== 4) return; i.blur(); buzz(8);
+  if (f.dataset.vc === 'laptop') verLaptop(v); else invNaar(v);
+}
+/* mijn telefoon zit al bij mijn vriend: haal mijn eigen laptop erbij */
+function verLaptop(code) {
+  var me = TVS, mis = function (r) { if (TVS !== me) return; clearTimeout(VC.wacht); VC.wacht = 0; VC.mis = belZin(r, true); lbKlaar(LB.nu.vc); renderWait(); if ($('vc-laptop')) $('vc-laptop').value = code; }; if (!me || VC.wacht) return;
+  if (code === me.code) { mis('zelf'); return; }
+  VC.mis = ''; VC.wacht = setTimeout(function () { mis('weg'); }, 24000); lbStart('vc', .5); renderWait();
+  tvBel(code, { mee: me.code }).then(function () { lbDeel(LB.nu.vc, .5, 1); }, mis);   /* klaar zodra de laptop van je vriend zegt dat mijn scherm er is: zie verKlaar */
+}
+function verKlaar() { if (VC.wacht) { clearTimeout(VC.wacht); VC.wacht = 0; lbKlaar(LB.nu.vc); buzz(20); } VC.mis = ''; }
+/* mijn telefoon zit bij mijn eigen laptop: samen naar het spel van mijn vriend. Eerst nagaan of dat spel er is, zo raak je niets kwijt */
+function tvNaarVriend(code) {
+  var me = TVS; if (code === me.code) return Promise.reject('zelf');
+  return tvBel(code).then(function () { if (TVS !== me) return; tvSend({ type: 'mee', code: code, tok: GSM_TOK }); tvWissel(code, true); });
+}
+function tvWissel(code, ver) { tvBewaar(); tvCleanup(); invSluit(); tvVer = ver; tvDigits = code; tvMis = ''; tvStep('busy'); lbStart('tv', .3); lbDeel(LB.nu.tv, .3, .6); tvStartSession(code); }
 function renderWait() {
   kzHeld('kzHeld2', TVS && SPORTS[TVS.sport] ? TVS.sport : data.settings.sport);
   $('tvWaitList').innerHTML = lobbyHTML();
+  if (((TVS && TVS.lobby || []).filter(function (q) { return q.id === TVS.you; })[0] || {}).scherm && !(Date.now() - TVS.losT < 1500)) { TVS.ver = true; verKlaar(); }   /* losT: net losgelaten, dan kan er nog een oud bericht onderweg zijn */
   var hp = (TVS && TVS.lobby || []).filter(function (q) { return q.host; })[0];
   $('tvWaitMsg').textContent = (hp ? hp.name : 'De eerste speler') + ' kiest de sport en de speelvorm. Daarna neem je de wachthouding aan.';
   verTeken();
@@ -5444,6 +5507,7 @@ function tvConnect() {
 
 function tvStartSession(code) {
   var s = data.settings;
+  clearTimeout(VC.wacht); VC = { wacht: 0, mis: '' };
   TVS = { code: code, ver: tvVer, peer: null, conn: null, step: 'busy', calib: [], calibRaw: [], pend: null, vec: null, sigma: 0, yaw: null, liftCal: null, R: null, lastO: 0, mode: '', readySince: 0, readyRef: null, readyTimer: 0, sigAcc: 0, prevRm: null, tvPhase: '', tauAcc: 0, vel: [0, 0, 0], pos: [0, 0, 0], lastAccT: 0, sport: s.sport, radius: SPORTS[s.sport].radius,
           start: Date.now(), swings: 0, hits: 0, peak: 0, sumPeak: 0, rounds: 0, wake: null, timeout: 0 };
   var me = TVS, peer;
@@ -5483,6 +5547,7 @@ function tvStartSession(code) {
   peer.on('error', function (err) {
     if (TVS !== me) return;
     var t = err && err.type;
+    if (me.bel && t === 'peer-unavailable') { me.bel(); return; }
     if (me.conn && me.conn.open && t !== 'browser-incompatible') return;   /* versie 115: je bent rechtstreeks verbonden met je laptop, dus een korte onderbreking van het internet stopt je spel niet */
     if (t === 'peer-unavailable') tvFail('', 'code');
     else if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') tvFail('Geen verbinding met de koppelserver. Controleer je internet.');
@@ -5579,10 +5644,9 @@ function loadPlaying() {
     PLAYING.map = m; showLive(); if (changed) { inZeg(); zienTeken(); }
   }, function () {});
 }
-function tvEnd(msg) {
-  stopPlaying();
-  var me = TVS; if (!me) return;
-  var dur = Date.now() - me.start;
+/* de slagen van deze keer bij je trainingen zetten */
+function tvBewaar() {
+  var me = TVS, dur = me ? Date.now() - me.start : 0; if (!me) return;
   if (me.swings > 0) {
     data.stats.timeMs += dur;
     data.stats.sessions.push({ t: me.start, sport: me.sport, mode: 'tv', swings: me.swings, hits: me.hits, peak: me.peak,
@@ -5590,7 +5654,11 @@ function tvEnd(msg) {
     if (data.stats.sessions.length > 200) data.stats.sessions = data.stats.sessions.slice(-200);
     trMerk(); save();
   }
-  tvCleanup();
+}
+function tvEnd(msg) {
+  stopPlaying();
+  var me = TVS; if (!me) return;
+  tvBewaar(); tvCleanup();
   cloudPushStats();
   $('tvplay').hidden = true;
   document.body.style.overflow = '';
@@ -5644,10 +5712,10 @@ function tvConfigMsg(type) {
   var s = data.settings, mt = s.match;
   return Object.assign({ type: type || 'config', sport: s.sport, hand: s.hand, level: s.level, drill: curTvDrill(),
     mode: playMode(), team: mt.team, bots: mt.bots, length: playMode() === 'ranked' ? 'kort' : mt.length, tennis: lobbyCount() > 2 ? 'dubbel' : mt.tennis, deuce: mt.deuce || 'golden',
-    opp: playMode() === 'ranked' ? aiOpponent(s.sport) : null, av: myAv(), first: myFirst(), venue: '', ver: !!(TVS && TVS.ver) }, tvPlayerInfo());
+    opp: playMode() === 'ranked' ? aiOpponent(s.sport) : null, av: myAv(), first: myFirst(), venue: '', ver: !!(TVS && TVS.ver), tok: GSM_TOK }, tvPlayerInfo());
 }
 function tvSendConfig() {
-  if (TVS && TVS.isHost === false) { tvSend(Object.assign({ type: 'hello', hand: data.settings.hand, av: myAv(), ver: !!TVS.ver }, tvPlayerInfo())); return; }
+  if (TVS && TVS.isHost === false) { tvSend(Object.assign({ type: 'hello', hand: data.settings.hand, av: myAv(), ver: !!TVS.ver, tok: GSM_TOK }, tvPlayerInfo())); return; }
   tvSend(tvConfigMsg('config'));
 }
 function tvSettingsChanged() {
@@ -5892,6 +5960,7 @@ function tvOnData(m) {
     return;
   }
   if (m.type === 'pong') { clockPong(m); return; }
+  if (m.type === 'ga') { if (/^\d{4}$/.test(m.code)) { meld('mens', 'We spelen bij een vriend', 'Je telefoon gaat vanzelf mee.'); tvWissel(m.code, false); } return; }   /* versie 256: de gastheer van deze laptop gaat bij een vriend spelen */
   if (m.type === 'start') { if (TVS.isHost && TVS.step === 'settings') tvBeginReady(); return; }   /* versie 253: er is op de laptop op "Klik op start om te beginnen" geklikt */
   if (m.type === 'tossNow') { SERVE_MODE = true; TOSS.armed = false; TOSS.done = true; buzz([25]); $('tvVerdict').textContent = 'Nu slaan!'; return; }
   if (m.type === 'serveTurn') { SERVE_MODE = true; showToss(); $('tvVerdict').textContent = m.second ? 'Tweede opslag' : 'Jouw opslag'; $('tvVerdict').className = 'tv-verdict num'; $('tvSub').textContent = TVS.sport === 'tennis' ? 'De bal gaat zo omhoog. Sla als hij valt.' : 'Beweeg je telefoon kort omlaag: de bal stuit. Sla als hij opkomt.'; buzz([30, 40, 30]); return; }
@@ -7454,7 +7523,7 @@ function inviteText(code) {
     vraag: 'Hoi! Speel je nu mee met mij? Ik sta klaar voor een spelletje ' + SPORTS[data.settings.sport].name.toLowerCase() + '.',
     label: 'Code van het spel', code: code,
     stappen: ['Open de link hieronder op je telefoon', 'Tik op "Speel met laptop/computer"', 'Vul de code in'],
-    extra: 'Zitten we niet samen? Open dan ook dit op je laptop, zo zie je de wedstrijd op je eigen scherm:\n' + appLink() + 'play.html?mee=' + code + '\n\nLiever kijken? Open dit op je laptop:\n' + appLink() + 'play.html?kijk=' + code
+    extra: 'Zitten we niet samen? Open dan ook dit op je laptop:\n' + appLink() + 'play.html\nKies op je telefoon "Eigen laptop" en tik daar de code van je laptop in.\n\nLiever kijken? Open dit op je laptop:\n' + appLink() + 'play.html?kijk=' + code
   });
 }
 function vriendTekst(code) {
@@ -7478,9 +7547,23 @@ function openInvite() {
   INV.club = ''; INV.tekst = inviteText(code);
   var fl = (typeof CLOUD !== 'undefined' && ME) ? inVrienden() : [];
   invVul(fl, fl.map(function (id) { return inRij(id, inStuk(id), '<button type="button" class="vk-b" data-inv="' + id + '"' + (UITN.naar[code + id] ? ' disabled>Verstuurd' : '>Speel samen') + '</button>'); }));
+  $('invCode').innerHTML = vcHTML('vriend', 'Heb je een code?', 'Tik ze hier in. Je laptop gaat vanzelf mee.'); invSpel(); if (ME) loadInvites(true);
+}
+/* versie 256: vrienden die nu een spel klaar hebben staan. Zo hoef je niet terug naar Meldingen */
+function invSpel() {
+  if (INV.club || !TVS || $('inviteSheet').hidden) { $('invSpel').innerHTML = ''; return; } var had = {};
+  $('invSpel').innerHTML = !ME ? '' : UITN.rijen.filter(function (r) { if (r.from_user === ME.id || had[r.from_user] || gpSoort(r) !== 'code' || CLOUD.friends.indexOf(r.from_user) < 0) return false; had[r.from_user] = 1; return r.open && r.code !== TVS.code && Date.now() - gpTijd(r) < 1800e3; })
+    .map(function (r) { return inRij(r.from_user, '<small>Het spel staat klaar</small>', '<button type="button" class="vk-b" data-join="' + esc(r.code) + '" data-uitn="' + esc(r.id) + '">Meedoen</button>'); }).join('');
+}
+/* met je eigen laptop naar het spel van een vriend, met de code of met de knop Meedoen */
+function invNaar(code) {
+  var vak = $('invCode'), kop = 'Heb je een code?', zin = 'Tik ze hier in. Je laptop gaat vanzelf mee.'; if (!TVS || TVS.bel) return;
+  vak.innerHTML = '<div class="vc-lb">' + lbHTML('vc', 'Spel zoeken', 1) + '</div>';
+  tvNaarVriend(code).then(function () { lbKlaar(LB.nu.vc); }, function (r) { lbKlaar(LB.nu.vc); vak.innerHTML = vcHTML('vriend', kop, zin, belZin(r)); $('vc-vriend').value = code; });
 }
 function invVul(fl, rijen) {
   $('invFriends').innerHTML = fl.length ? '<h3 class="inv-kop">Vrienden krijgen een melding in de app</h3><div class="inv-lijst">' + rijen.join('') + '</div>' : '';
+  $('invCode').hidden = !!INV.club; $('inviteSheet').classList.toggle('spel', !INV.club); if (INV.club) $('invSpel').innerHTML = '';
   $('invTitle').textContent = INV.club ? 'Nodig uit' : 'Speel samen'; $('invZin').textContent = 'Je vriend krijgt de link en de code van ' + (INV.club ? 'de club.' : 'het spel.'); $('invShare').classList.toggle('stil', !!fl.length); $('inviteSheet').hidden = false;
 }
 function invClubOpen(g) { INV.club = g.id; INV.tekst = groepTekst(g); invClub(); loadInvites(); zienHaal(true); }
@@ -7706,7 +7789,7 @@ function inZeg() {
 }
 /* versie 168: apart tekenen, want de namen van je vrienden komen soms later binnen dan de uitnodiging */
 function invTeken() {
-  if (GP.id) gpTeken(); if (INV.club) invClub();
+  if (GP.id) gpTeken(); if (INV.club) invClub(); else invSpel();
   var l = ME ? UITN.rijen.filter(function (r) { return CLOUD.friends.indexOf(gpAnder(r)) >= 0; }) : [], boek = gpBoek(), per = {}, nu = [];
   l.forEach(function (r) { var a = gpAnder(r); (per[a] = per[a] || []).push(r); });
   Object.keys(per).forEach(function (a) { var p = gpOpenPunt(per[a], a, boek), r = p.antwoord || (p.meedoen && !boek.doe[p.meedoen.id] ? p.meedoen : null); if (r) nu.push(r); nu = nu.concat(p.clubs.filter(function (x) { return Date.now() - gpTijd(x) < 864e5; })); });   /* een oudere uitnodiging voor een club staat nog in het gesprek */
@@ -7838,6 +7921,7 @@ function gpGlij(l, onder, aantal, vastY) {
 }
 /* versie 115: de code blijft bewaard, ook als de app eerst even opnieuw laadt of uitleg toont. Verbinden gebeurt binnen je tik (nodig voor de bewegingssensor) */
 function joinWithCode(code) {
+  if (TVS && TVS.isHost && TVS.conn && TVS.conn.open && !$('inviteSheet').hidden) { invNaar(String(code).slice(0, 4)); return; }   /* versie 256: je telefoon zit al bij je eigen laptop, dan gaan ze samen */
   try { sessionStorage.setItem('swinglab.join', String(code).slice(0, 4)); } catch (e) {}
   openTv(true);
 }
@@ -9303,8 +9387,9 @@ $('tvSettingsOk').addEventListener('click', function () { if (TVS) tvBeginReady(
   $('tvVenues').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) venuePick(b.getAttribute('data-v') || '', b.getAttribute('data-i') || ''); });
   matchSeg('segPlayMode', 'data-pm', 'mode'); matchSeg('segTennisFmt', 'data-fmt', 'tennis'); matchSeg('segTeam', 'data-team', 'team');
   matchSeg('segBots', 'data-bots', 'bots'); matchSeg('segLen', 'data-len', 'length'); matchSeg('segDeuce', 'data-deuce', 'deuce');
-  $('segVer').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || !TVS) return; TVS.ver = b.getAttribute('data-ver') === '1'; renderWait(); tvSendConfig(); });
-  $('tvVer').addEventListener('click', function (e) { if (e.target.closest('[data-verlink]') && TVS && navigator.clipboard) navigator.clipboard.writeText(tvPageUrl() + '?mee=' + TVS.code).then(function () { meld('kopie', 'Link gekopieerd', 'Open hem op je laptop en klik op Meespelen.'); }, function () {}); });
+  $('segVer').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || !TVS || VC.wacht) return; var wil = b.getAttribute('data-ver') === '1', ik = (TVS.lobby || []).filter(function (q) { return q.id === TVS.you; })[0]; if (!wil && ik && ik.scherm) { ik.scherm = false; TVS.losT = Date.now(); tvSend({ type: 'los' }); } TVS.ver = wil; VC.mis = ''; renderWait(); tvSendConfig(); });
+  $('tvVer').addEventListener('click', function (e) { if (e.target.closest('[data-verlink]') && TVS && navigator.clipboard) navigator.clipboard.writeText(tvPageUrl()).then(function () { meld('kopie', 'Link gekopieerd', 'Open hem op je laptop.'); }, function () {}); });
+  ['tvVer', 'invCode'].forEach(function (id) { $(id).addEventListener('input', vcTik); $(id).addEventListener('submit', function (e) { e.preventDefault(); }); });
   $('segHand2').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; data.settings.hand = b.getAttribute('data-hand'); save(); renderWait(); tvSendConfig(); });
   $('tvReady').addEventListener('click', tvReadyTap);
   $('tvReady').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tvReadyTap(); } });
@@ -9407,7 +9492,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 255, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 256, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

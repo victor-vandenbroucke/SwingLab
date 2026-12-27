@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=263"></script>
+<script src="taal.js?v=264"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d1424">
 <meta property="og:site_name" content="SwingLab">
@@ -17,7 +17,8 @@
 <style>
 :root{--lime-ink:#000;--lime:#B9E631;--amber:#FF9F0A;--ink2:rgba(255,255,255,.62);--num:"Archivo","Arial Narrow",system-ui,sans-serif;--ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font-family:var(--ui);-webkit-font-smoothing:antialiased;cursor:default;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font-family:var(--ui);-webkit-font-smoothing:antialiased;cursor:default}
+@media (hover:none) and (pointer:coarse){html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}   /* enkel op een gsm (meekijken, Jouw speler): op de laptop mag je tekst aanduiden */
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .num{font-family:var(--num);font-variation-settings:"wdth" 125;font-weight:800;font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
@@ -520,7 +521,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
       <div class="pr-tips">
       <p><b>Vriend ergens anders?</b> Kies op je telefoon <b>Speel online met een vriend</b>.</p>
       <p><b>Op je tv?</b> Sluit je laptop aan via HDMI of AirPlay.</p>
-      <p><b>Meekijken?</b> Dat kan op <b id="watchUrl" style="-webkit-user-select:text;user-select:text">play.html?kijk=…</b></p>
+      <p><b>Meekijken?</b> Dat kan op <b id="watchUrl">play.html?kijk=…</b></p>
       </div>
   </div>
 </section>
@@ -601,7 +602,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '263';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '264';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek), MEE = (zoek.match(/[?&]mee=(\d{4})/) || [])[1] || null, MTOK = (zoek.match(/[?&]tok=(\w{4,12})/) || [])[1] || '';
 function $(id) { return document.getElementById(id); }

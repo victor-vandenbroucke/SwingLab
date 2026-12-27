@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=263"></script>
+<script src="taal.js?v=264"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#E9EEF3" media="(prefers-color-scheme: light)" id="themeLight">
 <meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)" id="themeDark">
@@ -2747,7 +2747,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 263</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 264</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -4629,8 +4629,17 @@ function startTabbalk() {
   /* de druppel krijgt een duwtje als hij vertrekt en schommelt dan na */
   function plop() { if (!rustig()) F.vq += 2.6; }
   function stap(tijd) {
-    var dt = F.last ? Math.min(.032, (tijd - F.last) / 1000) : .016; F.last = tijd;
-    var vast = sleep && sleep.actief, k = vast ? 950 : 330, c = vast ? 54 : 26;
+    var heel = F.last ? Math.min(.05, Math.max(.001, (tijd - F.last) / 1000)) : .016, n = Math.ceil(heel / .0085); F.last = tijd;
+    var vast = sleep && sleep.actief;
+    /* versie 264: altijd in stapjes van hooguit 8,5 ms. Bij 30 beelden per seconde (iPhone in energiebesparing) sloeg de stijve veer van het slepen in een grote stap op hol */
+    for (var i = 0; i < n; i++) veer(heel / n, vast ? 950 : 330, vast ? 54 : 26);
+    teken();
+    var rust = !vast && Math.abs(F.doel - F.x) < .3 && Math.abs(F.v) < 5 && Math.abs(F.x - F.xt) < .3 && Math.abs(F.vt) < 5 && Math.abs(F.til - F.tilNu) < .01 &&
+      Math.abs(F.tx) < .01 && Math.abs(F.ty) < .01 && Math.abs(F.q) < .003 && Math.abs(F.vq) < .05;
+    if (rust) { F.x = F.xt = F.doel; F.v = F.vt = 0; F.tilNu = F.til; F.tx = F.q = F.vx = F.vy = F.vq = 0; F.ty = 0; teken(); F.loop = 0; F.last = 0; return; }
+    F.loop = requestAnimationFrame(stap);
+  }
+  function veer(dt, k, c) {
     var v0 = F.v;
     F.v += (k * (F.doel - F.x) - c * F.v) * dt; F.x += F.v * dt;
     F.vt += (340 * (F.x - F.xt) - 26 * F.vt) * dt; F.xt += F.vt * dt;
@@ -4641,11 +4650,6 @@ function startTabbalk() {
     F.vy += (260 * (dy - F.ty) - 17 * F.vy) * dt; F.ty += F.vy * dt;
     F.vq += (-520 * F.q - 8.5 * F.vq + Math.max(-26, Math.min(26, (Math.abs(F.v) - Math.abs(v0)) / dt * -.0022))) * dt;
     F.q = Math.max(-.16, Math.min(.16, F.q + F.vq * dt));
-    teken();
-    var rust = !vast && Math.abs(F.doel - F.x) < .3 && Math.abs(F.v) < 5 && Math.abs(F.x - F.xt) < .3 && Math.abs(F.vt) < 5 && Math.abs(F.til - F.tilNu) < .01 &&
-      Math.abs(F.tx) < .01 && Math.abs(F.ty) < .01 && Math.abs(F.q) < .003 && Math.abs(F.vq) < .05;
-    if (rust) { F.x = F.xt = F.doel; F.v = F.vt = 0; F.tilNu = F.til; F.tx = F.q = F.vx = F.vy = F.vq = 0; F.ty = 0; teken(); F.loop = 0; F.last = 0; return; }
-    F.loop = requestAnimationFrame(stap);
   }
   function start() { if (!F.loop) { F.last = 0; F.loop = requestAnimationFrame(stap); } }
   function toonPil(ja) { if (F.zien === ja) return; F.zien = ja; teken(); }
@@ -4719,7 +4723,8 @@ function startTabbalk() {
     if (x > max) x = max + Math.min(14, (x - max) * .25);
     F.w = w; F.min = min; F.max = max; F.doel = x; F.til = 1; toonPil(true); start();
     var idx = 0, best = 1e9;
-    tabs.forEach(function (t, i) { var d = Math.abs(rij.offsetLeft + t.offsetLeft + t.offsetWidth / 2 - vinger); if (d < best) { best = d; idx = i; } });
+    /* de tab waar je bent houdt je 6 px vast: een vinger op de grens tussen twee tabs gaf anders bij elke beweging een trilling */
+    tabs.forEach(function (t, i) { var d = Math.abs(rij.offsetLeft + t.offsetLeft + t.offsetWidth / 2 - vinger) - (i === sleep.idx ? 12 : 0); if (d < best) { best = d; idx = i; } });
     if (idx !== sleep.idx) { sleep.idx = idx; tabs.forEach(function (t, i) { t.classList.toggle('onder', i === idx); }); tril(); }
   });
   function stop(e) {
@@ -9670,7 +9675,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);
 })();
-$('versionLine').textContent = 'SwingLab versie 263, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 264, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

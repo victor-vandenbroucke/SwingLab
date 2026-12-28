@@ -1595,10 +1595,11 @@ function uitTik() {
   try { var o = uitStand(), s = JSON.stringify(o); if (s !== UITZ.s) { UITZ.s = s; uitZeg(o); } } catch (e) { if (window.console) console.error('SwingLab kijkers:', e); }
 }
 function addWatcher(c) {
+  var wie = c.metadata && c.metadata.wie; if (wie) WATCHERS.slice().forEach(function (w) { if (w.wie === wie) { WATCHERS.splice(WATCHERS.indexOf(w), 1); try { w.call.close(); w.c.close(); } catch (e) {} } });   /* versie 266: dezelfde kijker is terug na een onderbreking, zijn vorige plaats komt vrij */
   if (WATCHERS.length >= 3) { try { c.send({ type: 'vol' }); } catch (e) {} setTimeout(function () { try { c.close(); } catch (e) {} }, 600); return; }
   try {
     var cv = document.getElementById('cv'), st = cv.captureStream ? cv.captureStream(30) : null; if (!st || !c.open) return;
-    var call = START.peer.call(c.peer, st); WATCHERS.push({ c: c, call: call });
+    var call = START.peer.call(c.peer, st); WATCHERS.push({ c: c, call: call, wie: wie });
     if (!players.length) c.send({ type: 'pauze' });
     UITZ.s = ''; uitTik(); if (!UITZ.iv) UITZ.iv = setInterval(uitTik, 200);
     c.on('close', function () { WATCHERS = WATCHERS.filter(function (w) { return w.c !== c; }); try { call.close(); } catch (e) {} });
@@ -6919,7 +6920,7 @@ function volgStand(q) {
   MS.state = vZ(q.st); MS.after = vZ(q.na); MS.nextAt = vT(q.nt); MS.pauseFrom = vT(q.pf); MS.receiver = vW(q.rv); MS.ball = VOLG.b[q.bal] || null; MS.heldBall = VOLG.b[q.held] || null; MS.srvFault = q.sf ? 1 : 0;
   MS.srvInfo = i ? { w: vW(i[0]), recv: vW(i[1]), t0: vT(i[2]), op: vT(i[3]), raak: vT(i[4]) } : null; if (MS.srvInfo && !MS.srvInfo.w) MS.srvInfo = null;
   MS.nu = n ? { c: vP(n.slice(0, 3)), recv: vW(n[3]), haast: vN(n[4]), overhead: !!n[5] } : null;
-  if (R) R.inc = VOLG.ik && MS.ball && MS.ball.recv === VOLG.ik && !MS.ball.judged ? MS.ball : null;
+  if (R) R.inc = VOLG.ik && MS.ball && MS.ball.recv === VOLG.ik && MS.ball.c && !MS.ball.judged ? MS.ball : null;   /* versie 266: enkel een bal die naar je toe komt heeft een raakpunt (c). Zonder die controle viel er soms een beeld weg */
   if (s === oud) return; VOLG.telling = s;
   MS.server = vS(T.s) || 0; MS.serveIdx = v2(T.si); MS.games = v2(T.g); MS.pts = v2(T.p); MS.setsWon = v2(T.sw); MS.tbBase = v2(T.tba); MS.tb = !!T.tb; MS.superTB = !!T.stb; MS.tbTarget = vN(T.tt); MS.tbFirst = vS(T.tf) || 0; MS.deuceN = vN(T.d); MS.winner = vS(T.w);
   MS.sets = (T.se || []).map(function (a) { var b = v2(a); if (a[2] === 'stb') b.push('stb'); return b; });

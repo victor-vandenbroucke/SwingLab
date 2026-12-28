@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=265"></script>
+<script src="taal.js?v=266"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d1424">
 <meta property="og:site_name" content="SwingLab">
@@ -602,7 +602,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '265';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '266';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek), MEE = (zoek.match(/[?&]mee=(\d{4})/) || [])[1] || null, MTOK = (zoek.match(/[?&]tok=(\w{4,12})/) || [])[1] || '';
 function $(id) { return document.getElementById(id); }
@@ -1063,11 +1063,12 @@ function verbinding(c) {
   c.on('data', function (m) { if (B.spelers.indexOf(pl) >= 0) bericht(m, pl); });
   c.on('close', function () { weg(pl); });
 }
-function startPeer() {
-  var s = ''; for (var i = 0; i < 4; i++) s += Math.floor(Math.random() * 10);
+/* versie 266: her = opnieuw proberen met dezelfde code (de pagina ging open zonder internet) */
+function startPeer(her) {
+  var s = her || ''; for (var i = 0; i < 4 && !her; i++) s += Math.floor(Math.random() * 10);
   B.code = B.eigen = s; if (!MEE) cijfers('code', s);
   $('watchUrl').textContent = location.host + location.pathname.replace(/[^/]*$/, '') + 'play.html?kijk=' + s;
-  if (!MEE) status('Verbinden met de koppelserver', false, [0.35, 1]);
+  if (!MEE && !her) status('Verbinden met de koppelserver', false, [0.35, 1]);
   var peer = B.peer = new Peer('swinglab-' + s, Object.assign({ debug: 0 }, window.SWINGLAB_PEER_OPTS || {}));
   peer.on('open', function () { if (MEE) { var m = MEE; MEE = null; verStart(m, MTOK); } else if (!B.spelers.length && !B.mee) status('Wacht op je telefoon…'); });
   peer.on('connection', verbinding);
@@ -1079,7 +1080,9 @@ function startPeer() {
     if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed' || t === 'browser-incompatible') {
       status(t === 'browser-incompatible'
         ? 'Deze browser ondersteunt geen rechtstreekse verbinding. Probeer Chrome, Edge of Safari.'
-        : 'Geen verbinding met de koppelserver. Controleer het internet en herlaad de pagina.', true);
+        : 'Geen verbinding. Controleer het internet of probeer een ander netwerk. Zodra het lukt, gaat het vanzelf verder.', true);
+      /* nog nooit verbonden geweest: dan geeft PeerJS het voorgoed op, dus beginnen we zelf opnieuw */
+      if (t !== 'browser-incompatible') setTimeout(function () { if (B.peer === peer && peer.destroyed) startPeer(s); }, 3000);
     }
   });
 }
@@ -1257,19 +1260,33 @@ function startWatch(code) {
   $('watchX').addEventListener('click', function (e) { e.stopPropagation(); try { pw.destroy(); } catch (er) {} location.href = 'index.html'; });
   zeg('Verbinden', true, false, [0.1, 0.35]); straks(15000, 'Verbinden lukt niet.\nProbeer een ander wifi of mobiele data.');
   var pw = new Peer(undefined, Object.assign({ debug: 0 }, window.SWINGLAB_PEER_OPTS || {}));
-  pw.on('open', function () {
+  /* versie 266: valt het internet van de kijker (of even dat van de speler) weg, dan probeert het kijkscherm een minuut lang opnieuw. Sluit de speler zijn laptop, dan staat er meteen dat het gestopt is */
+  var C0 = null, wegT = 0, netweg = false, weerT = 0, WIE = Math.random().toString(36).slice(2, 10);
+  function weer(ms) {
+    clearTimeout(weerT); weerT = setTimeout(function () {
+      if (einde || C0 && C0.open) return; if (performance.now() - wegT > 60000) { stop('Het spel is gestopt.'); return; }
+      if (pw.disconnected) { try { pw.reconnect(); } catch (e) {} weer(5000); } else bel();
+    }, ms);
+  }
+  function kwijt() {
+    if (einde) return; if (!wegT) wegT = performance.now(); if (pw.disconnected || navigator.onLine === false) netweg = true; live = rust = false; C0 = null;
+    if (netweg) zeg('Even geen verbinding.\nHet beeld komt vanzelf terug.', true); weer(netweg ? 1500 : 0);
+  }
+  pw.on('open', function () { if (!C0 || !C0.open) bel(); });
+  function bel() {
     if (WAB.bezig()) WAB.deel(0.35, 0.65);
-    var c = pw.connect('swinglab-' + code, { metadata: { watch: true }, reliable: true });
-    c.on('open', function () { if (live) return; zeg('Beeld laden', true, false, [0.65, 1]); straks(15000, 'Nog geen beeld.\nHet begint vanzelf als het spel start.'); });
+    var half = C0, c = C0 = pw.connect('swinglab-' + code, { metadata: { watch: true, wie: WIE }, reliable: true }); if (half) { try { half.close(); } catch (e) {} } if (wegT) weer(9000);
+    c.on('error', function () { if (C0 === c) netweg = true; });
+    c.on('open', function () { if (C0 !== c) return; clearTimeout(weerT); wegT = 0; netweg = false; if (live) return; zeg('Beeld laden', true, false, [0.65, 1]); straks(15000, 'Nog geen beeld.\nHet begint vanzelf als het spel start.'); });
     c.on('data', function (m) { if (!m || typeof m !== 'object') return; if (m.type === 'vol') stop('Er kijken al 3 mensen mee.\nProbeer het straks nog eens.'); else if (m.type === 'pauze') { rust = true; zeg('De speler is even weg.\nHet beeld komt vanzelf terug.', true); } else if (m.type === 'live') { rust = false; if (live) toonLive(); }
       else if (m.type === 'stand' || m.type === 'slag' || m.type === 'zeg') { (Array.isArray(m.wie) ? m.wie : []).concat((Array.isArray(m.ploeg) ? m.ploeg : []).reduce(function (l, P) { return l.concat(P && Array.isArray(P.w) ? P.w : []); }, [])).forEach(function (x) { x = String(x); TAAL.naam(x); TAAL.naam(x.split(' ')[0]); }); if (!ST && m.type === 'stand') stand(m); else setTimeout(function () { if (!einde) (m.type === 'stand' ? stand : m.type === 'slag' ? slag : roep)(m); }, LAAT); } });   /* het beeld komt iets later binnen dan de tekst: zo verklapt de stand het punt niet */
-    c.on('close', function () { stop('Het spel is gestopt.'); });
-  });
+    c.on('close', function () { if (C0 === c) kwijt(); });
+  }
   pw.on('call', function (call) {
     call.answer();
     call.on('stream', function (st) { if (vid.srcObject === st) return; vid.srcObject = st; toonLive(); vid.play().catch(function () { zeg('Tik om te kijken'); }); });
   });
-  pw.on('error', function (e) { if (e && e.type === 'peer-unavailable') stop('Er speelt nu niemand met code ' + code + '.'); else if (!live) stop('Verbinden lukt niet.\nProbeer een ander wifi of mobiele data.'); });
+  pw.on('error', function (e) { if (wegT) { if (e && e.type === 'peer-unavailable') { if (netweg) weer(3000); else stop('Het spel is gestopt.'); } return; } if (e && e.type === 'peer-unavailable') stop('Er speelt nu niemand met code ' + code + '.'); else if (!live) stop('Verbinden lukt niet.\nProbeer een ander wifi of mobiele data.'); });
   var heel = document.documentElement.requestFullscreen, kanVol = !!(heel || vid.webkitEnterFullscreen); $('wkVol').hidden = !kanVol;
   function vol() { try { if (document.fullscreenElement) document.exitFullscreen(); else if (heel) document.documentElement.requestFullscreen().catch(function () {}); else if (live && !einde) vid.webkitEnterFullscreen(); } catch (e) {} }
   $('wkVol').addEventListener('click', function (e) { e.stopPropagation(); vol(); });

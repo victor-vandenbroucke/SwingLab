@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=266"></script>
+<script src="taal.js?v=267"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d1424">
 <meta property="og:site_name" content="SwingLab">
@@ -486,6 +486,11 @@ body.watching #watch{display:block}
   #watch.straks .wk-groot{font-size:1em}
 }
 @media (prefers-reduced-motion:reduce){.wk-live>i{animation:none}.wk-zeg,.wk-info,.wk-bg,.wk-meter div i:first-child{transition:none}}
+
+/* VERSIE 267 (dag 3 van de nakijkronde): de stand in woorden stond in een hard rechthoekje in het ronde bord, en de kleinste letters waren op een laptop niet te lezen */
+.mcall{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;margin-top:.7vh;font-size:max(12px,1.6vh)}
+.hud-top .small,.hud-top .drill{font-size:max(12px,1.6vh)}
+.v-name{color:#fff;text-shadow:0 0 .8vh rgba(0,0,0,.85),0 .2vh 1.6vh rgba(0,0,0,.8)}
 </style>
 <script>/* versie 238: een oudere Safari kent de gemengde kleuren niet, oud.js rekent ze om */
 if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blue)')))document.write('<script src="oud.js"><\/script>')</script>
@@ -602,7 +607,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '266';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '267';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek), MEE = (zoek.match(/[?&]mee=(\d{4})/) || [])[1] || null, MTOK = (zoek.match(/[?&]tok=(\w{4,12})/) || [])[1] || '';
 function $(id) { return document.getElementById(id); }

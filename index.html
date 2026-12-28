@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=266"></script>
+<script src="taal.js?v=267"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#E9EEF3" media="(prefers-color-scheme: light)" id="themeLight">
 <meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)" id="themeDark">
@@ -2643,6 +2643,35 @@ body[data-sport="pickleball"] #tvplay{--kz1:#1f9049;--kz2:#136a34}
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 img,a{-webkit-user-drag:none}
+/* ---------- VERSIE 267: dag 3 van de nakijkronde, slordigheden in het uiterlijk ---------- */
+/* de uitslag: de stopknop staat onder al de rest, nooit erover (op een kleine gsm lag hij half op Volgende ronde) */
+#tvplay.is-done .tv-step{flex:1 0 auto}
+#tvplay.is-done #tvStop{position:relative;left:auto;right:auto;bottom:auto;flex:none;width:100%;max-width:420px;margin-top:12px;background:var(--surface)!important}
+@media (max-width:359px){#tvplay.is-done #tvStop{padding:17px 8px!important;font-size:15.5px!important}#frList .zien{font-size:0;gap:0}}
+@media (max-height:700px){#tvplay.is-done .tv-verdict{margin-top:1vh!important}}
+@media (orientation:landscape) and (max-height:500px){#tvplay.is-done .tv-verdict{margin-top:0!important;font-size:34px!important}#tvplay.is-done #tvStop{padding:14px!important}}
+/* Jouw speler: het vinkje op een gekozen vakje werd bovenaan afgesneden */
+#avatarSheet .sheet-scroll{margin-top:-6px;padding-top:6px}
+/* op een smalle gsm brak de naam van een tegel op de laatste letter ("Zweetban-d") */
+@media (max-width:379px){#avatarSheet .spl-rij:not(.twee) button>b{font-size:12px;letter-spacing:-.01em}}
+@media (max-width:350px){#avatarSheet .spl-rij:not(.twee):not(.zes){gap:12px 4px}#avatarSheet .spl-rij:not(.twee) button>b{font-size:11px;letter-spacing:-.025em}}
+/* bij Racket stond "Speler laden" dwars over je racket zolang het 3D-beeld niet klaar was */
+#avatarSheet .avstage:has(#avRkPrev:not([hidden]):not(.is3d)) #avFrame{opacity:0}
+/* dat beeld had een donkere achtergrond, die op licht sprong zodra het 3D-racket er was */
+#avatarSheet .avrk{background:none}
+#tvSub{text-wrap:balance}
+.vp-tro em{color:#141a26;background:var(--mk)}
+@media (prefers-color-scheme:light){
+  .tv-verdict.bad{color:#b35900}
+  .sportbar .sp-tennis:not([aria-pressed="true"]){color:#c95a00}.sportbar .sp-pickleball:not([aria-pressed="true"]){color:#1b8a41}
+  #rankSheet .rk-wie small{color:color-mix(in srgb,var(--divc) 62%,var(--ink))}
+}
+@media (prefers-color-scheme:dark){
+  /* een zwarte grip of een zwart frame was bijna niet te zien */
+  .spl-rk,.spl-rij.vorm img{background:linear-gradient(#7c8aa3,#56637c)}
+  .spl-kl{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.32)}
+  #avatarSheet .avstage:has(#avRkPrev:not([hidden])){background:linear-gradient(#61718c,#3a4962)}
+}
 </style>
 <script>/* versie 238: een oudere Safari (iOS 15) kent de gemengde kleuren niet; oud.js rekent ze om voor er iets getekend is */
 if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blue)')))document.write('<script src="oud.js"><\/script>')</script>
@@ -2747,7 +2776,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 266</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 267</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -3651,7 +3680,7 @@ function renderHome() {
   $('factBestLbl').textContent = 'km/u record ' + SPORTS[s.sport].name.toLowerCase();
   $('factTotal').textContent = fmt(VS().total);
 
-  document.body.dataset.sport = s.sport; try { setTopColor(); } catch (e) {}
+  document.body.dataset.sport = speelSport(); try { setTopColor(); } catch (e) {}
   renderRankCard();
   Array.prototype.forEach.call(document.querySelectorAll('#sportBar button'), function (b) {
     b.setAttribute('aria-pressed', String(b.getAttribute('data-sport') === s.sport));
@@ -4013,10 +4042,10 @@ function trWieHaal() {
 function trWie(m) {
   var el = $('gkWie'), ids = trMaats(), html; el.hidden = !ids.length; if (el.hidden) { el.innerHTML = ''; return; }
   if (TRW.wie) {
-    var l = ids.filter(function (id) { return TRW.wie[id] && TRW.wie[id][m.id] > 0; }).sort(function (a, b) { return TRW.wie[b][m.id] - TRW.wie[a][m.id] || nameOf(a).localeCompare(nameOf(b)); });
+    var kort = function (n) { return n.length > 11 ? n.replace(/^(.{3,}?-\S)\S{2,}$/, '$1.') : n; }, l = ids.filter(function (id) { return TRW.wie[id] && TRW.wie[id][m.id] > 0; }).sort(function (a, b) { return TRW.wie[b][m.id] - TRW.wie[a][m.id] || nameOf(a).localeCompare(nameOf(b)); });
     html = l.length ? '<h4>Deze spelers hebben hem ' + (m.niv ? 'ook' : 'al') + '</h4><ul tabindex="0" aria-label="Spelers met deze trofee">' + l.map(function (id) {
       var n = TRW.wie[id][m.id], k = MED_KL[n - 1], naam = String(nameOf(id) || 'Speler').trim();
-      return '<li style="--md:' + k[0] + ';--mk:' + k[1] + ';--ml:' + k[2] + '" aria-label="' + esc(naam) + ', niveau ' + n + '"><span>' + avatarHTML(CLOUD.profiles[id]) + '<i>' + n + '</i></span><small>' + esc(naam.split(/\s+/)[0]) + '</small></li>';
+      return '<li style="--md:' + k[0] + ';--mk:' + k[1] + ';--ml:' + k[2] + '" aria-label="' + esc(naam) + ', niveau ' + n + '"><span>' + avatarHTML(CLOUD.profiles[id]) + '<i>' + n + '</i></span><small>' + esc(kort(naam.split(/\s+/)[0])) + '</small></li>';
     }).join('') + '</ul>' : '<p>' + (m.niv ? 'Jij bent de eerste van je vrienden met deze trofee.' : 'Nog geen van je vrienden heeft deze trofee.') + '</p>';
   } else html = TRW.fout ? '<p>De andere spelers laden lukt nu niet.</p>' : '<div class="gk-laad">' + lbHTML('trw', 'Spelers laden') + '</div>';
   el.innerHTML = html;
@@ -5739,7 +5768,7 @@ function tvCleanup() {
   clearTimeout(me.readyTimer);
   if (me.wake) { try { me.wake.release(); } catch (e) {} }
   tvSend({ type: 'bye' });
-  TVS = null; delete LB.nu.tv; delete LB.nu.vc; invSluit();   /* versie 265: het venster Speel samen en de laadbalken horen bij deze verbinding */
+  TVS = null; sportKleur(); delete LB.nu.tv; delete LB.nu.vc; invSluit();   /* versie 265: het venster Speel samen en de laadbalken horen bij deze verbinding */
   setTimeout(function () { try { if (me.conn) me.conn.close(); } catch (e) {} try { if (me.peer) me.peer.destroy(); } catch (e) {} }, 150);
 }
 function tvFail(msg, wat) { tvCleanup(); tvTerug(wat); if (wat !== 'code') toast(msg, 6000, 'net'); }   /* een foute code staat al op het scherm zelf */
@@ -5748,7 +5777,7 @@ function tvFail(msg, wat) { tvCleanup(); tvTerug(wat); if (wat !== 'code') toast
 var PLAY = { code: null, t: 0 };
 function setPlaying(code) {
   if (!loggedIn() || !code) return; PLAY.code = code; clearInterval(PLAY.t);
-  var beat = function () { SB.from('rooms').upsert({ code: PLAY.code, host: ME.id, sport: data.settings.sport, open: true, created_at: new Date().toISOString() }).then(function () {}, function () {}); };
+  var beat = function () { SB.from('rooms').upsert({ code: PLAY.code, host: ME.id, sport: speelSport(), open: true, created_at: new Date().toISOString() }).then(function () {}, function () {}); };
   PLAY.beat = beat; beat(); PLAY.t = setInterval(beat, 20000);   // elke 20 seconden: ik speel nog
 }
 /* versie 205: sluit je de app tijdens het spelen, dan meteen melden dat je gestopt bent (keepalive: ook als de app al dicht is) */
@@ -6129,6 +6158,7 @@ function tvOnData(m) {
       if (TVS.step === 'play') meld('mens', 'Jij bent nu de gastheer', 'Jij kiest het spel voor iedereen.');
       if (TVS.tvPhase !== 'play' && TVS.tvPhase !== 'countdown') { TVS.modeStuur = lobbyCount() + playMode() + data.settings.sport; tvSendConfig(); }   /* versie 265: het scherm moet jouw keuzes kennen, anders speel je met die van wie weg is */
     }
+    sportKleur();
     /* versie 115: komt er iemand bij of gaat er iemand weg, dan wisselt het spel tussen training en wedstrijd. Het grote scherm moet dat ook weten */
     if (TVS.isHost && m.mode && m.mode !== playMode() && TVS.tvPhase !== 'play' && TVS.tvPhase !== 'countdown') {
       var sl = lobbyCount() + playMode() + data.settings.sport; if (TVS.modeStuur !== sl) { TVS.modeStuur = sl; tvSendConfig(); }
@@ -6152,7 +6182,7 @@ function tvOnData(m) {
   if (m.type === 'matchEnd') { ltVlug(); TVS.tegen = null;
     $('tvVerdict').textContent = m.won ? 'Gewonnen!' : 'Verloren';
     $('tvVerdict').className = 'tv-verdict num ' + (m.won ? 'good' : 'bad');
-    $('tvSub').textContent = m.text + (m.st ? '. Jij: ' + m.st.hits + ' van ' + m.st.swings + ' slagen goed, ' + m.st.perfect + ' perfect.' : '');
+    $('tvSub').textContent = m.text.replace(/^(Gewonnen|Verloren) /, '') + (m.st ? '. Jij: ' + m.st.hits + ' van ' + m.st.swings + ' slagen goed, ' + m.st.perfect + ' perfect.' : '');
     var stronger = !!(m.oppDiv != null ? m.oppDiv > divIndexFor(mySP()) : false); trWedstrijd(m, stronger);
     if (m.ranked) {
       if (metAccount()) beloon('ranked', 0, m.won, stronger).then(function (d) { if (d && TVS) $('tvSub').textContent += ' ' + divLabel(); renderRankCard(); });
@@ -6393,7 +6423,7 @@ function divEmblemSVG(kl) {
     '<defs><linearGradient id="dvGlans" x1="0" y1="0" x2="0" y2="1">' +
     '<stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/>' +
     '<stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>' +
-    '<path d="' + schild + '" fill="' + kl + '"/>' +
+    '<path d="' + schild + '" fill="' + kl + '"' + (kl === DIV_COL.pro ? ' stroke="#fff" stroke-opacity=".5" stroke-width="2.4" paint-order="stroke"' : '') + '/>' +   /* wit randje: anders verdwijnt het zwarte schild in het donkere thema */
     '<path d="' + schild + '" fill="url(#dvGlans)"/>' +
     '<path d="' + schild + '" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" transform="translate(24 24) scale(.84) translate(-24 -24)"/>' +
     '<path d="M24 14.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L24 29.3l-5.8 3 1.1-6.4-4.7-4.6 6.5-.9z" fill="#fff"/>' +
@@ -7000,11 +7030,14 @@ function alignRacket() {
 window.addEventListener('resize', alignRacket);
 window.addEventListener('orientationchange', function () { setTimeout(alignRacket, 60); });
 if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', function () { setTimeout(alignRacket, 60); });
+/* versie 267: speel je mee met iemand die een andere sport koos, dan krijgt heel je scherm die kleur (vroeger enkel je racket), en zien je vrienden de juiste sport */
+function speelSport() { return typeof TVS !== 'undefined' && TVS && TVS.isHost === false && SPORTS[TVS.sport] ? TVS.sport : data.settings.sport; }
+function sportKleur() { var s = speelSport(); if (document.body.dataset.sport === s) return; document.body.dataset.sport = s; setTopColor(); if (PLAY.code && PLAY.beat && TVS) PLAY.beat(); }
 function setTopColor() {
   try {
     var dark = matchMedia('(prefers-color-scheme: dark)').matches, base = dark ? [11, 13, 16] : [236, 239, 241];
     var inlog = document.body.classList.contains('gated');   /* versie 249: het inlogscherm heeft de geelgroene kleur van de knop op het codescherm van de computer, los van de laatst gekozen sport (CSS "VERSIE 249") */
-    var hex = inlog ? '#b9e631' : (typeof SPORT_COL !== 'undefined' && SPORT_COL[data.settings.sport]) || '#2f7bff', m = /^#?([0-9a-f]{6})$/i.exec(hex);
+    var hex = inlog ? '#b9e631' : (typeof SPORT_COL !== 'undefined' && SPORT_COL[speelSport()]) || '#2f7bff', m = /^#?([0-9a-f]{6})$/i.exec(hex);
     var c = m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)] : base, k = dark ? 0.16 : 0.13;
     var hx = function (arr) { return '#' + arr.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); };
     var mix = base.map(function (v, i) { return v * (1 - k) + c[i] * k; }), out = hx(mix);
@@ -7775,7 +7808,7 @@ function sendInvite(to) {
   if (!SB || !ME || !TVS || !TVS.code) return;
   var k = TVS.code + to, knop = function (vast) { var b = $('invFriends').querySelector('[data-inv="' + to + '"]'); if (b) { b.disabled = vast; b.textContent = vast ? 'Verstuurd' : 'Speel samen'; } };
   if (UITN.naar[k]) return; UITN.naar[k] = 1; knop(true);
-  q(SB.from('invites').insert({ from_user: ME.id, to_user: to, code: TVS.code, sport: data.settings.sport })).then(function () { meld('goed', 'Code verstuurd', nameOf(to) + ' ziet ze bij Meldingen.'); loadInvites(true); }, function (e) { delete UITN.naar[k]; knop(false); meldFout(e); });
+  q(SB.from('invites').insert({ from_user: ME.id, to_user: to, code: TVS.code, sport: speelSport() })).then(function () { meld('goed', 'Code verstuurd', nameOf(to) + ' ziet ze bij Meldingen.'); loadInvites(true); }, function (e) { delete UITN.naar[k]; knop(false); meldFout(e); });
 }
 /* ---------- VERSIE 197 tot 199: de tab Meldingen, een gesprek per vriend (vraag van Victor).
    Elk bericht is een rij in invites. Wat je typt (versie 239) staat in het veld tekst, met in sport 'chat:tekst'. De andere soorten, in het veld sport:
@@ -9756,7 +9789,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { if (!document.body.classList.contains('gated')) { renderHome(); $('trainSheet').hidden = false; } meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);   /* versie 265: met de knop erbij */
 })();
-$('versionLine').textContent = 'SwingLab versie 266, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 267, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

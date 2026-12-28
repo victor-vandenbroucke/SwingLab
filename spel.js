@@ -163,8 +163,8 @@ function court() { return COURTS[S.sport] || COURTS.padel; }
 function SPORTNAME() { return court().name; }
 function playerLine() {
   var t = '';
-  if (S.player) t += '\n' + S.player;
-  if (S.challenge) t += (S.player ? ', ' : '\n') + 'uitdaging tegen ' + S.challenge.vs + (S.challenge.target != null ? ': haal meer dan ' + S.challenge.target.toLocaleString('nl-BE') : ': zet een score neer');
+  if (S.player) t += ' · ' + START.kort(S.player);
+  if (S.challenge) t += ' · uitdaging tegen ' + START.kort(String(S.challenge.vs || '')) + (S.challenge.target != null ? ': haal meer dan ' + S.challenge.target.toLocaleString('nl-BE') : ': zet een score neer');
   return t;
 }
 
@@ -310,7 +310,7 @@ function startCountdown() {
   R = { balls: 0, score: 0, streak: 0, perfect: 0, good: 0, miss: 0, outs: 0, best: 0, inc: null, nextLaunch: 0, lastJudge: 0, endAt: 0, pending: 0 };
   if (!MS) { oefVast = null; R.volg = oefPlan(R, 0); }
   updateHud();
-  $('hudDrill').textContent = (env() ? env().city + '\n' : '') + SPORTNAME() + ', ' + curDrill().name.toLowerCase() + playerLine();
+  $('hudDrill').textContent = (env() ? env().city + ' · ' : '') + SPORTNAME() + ', ' + curDrill().name.toLowerCase() + playerLine();
   $('hudSpeed').textContent = ''; $('hudSpeedLbl').textContent = '';
   setPhase('countdown');
   var klaarT = 0, n = 3, nr = S.telNr = (S.telNr || 0) + 1;   /* versie 245: valt je gsm weg en start je opnieuw, dan stopt de vorige aftelling */
@@ -1481,7 +1481,7 @@ function removePlayer(pl) {
 /* versie 115: de start van een wedstrijd op één plaats. Wordt opnieuw bekeken bij elke wijziging: iemand staat klaar, komt erbij of gaat weg.
    ready = klaar voor deze start; cal = heeft de wachthouding al eens ingesteld; gevraagd = we vroegen om de wachthouding */
 function isMatchMode() { return S.mode === 'match' || S.mode === 'ranked'; }
-function opnieuwTekst() { return (hostPlayer() ? hostPlayer().name : 'De eerste speler') + ' kan op zijn telefoon een nieuwe wedstrijd starten.'; }
+function opnieuwTekst() { return (hostPlayer() ? hostPlayer().name : 'De eerste speler') + ' kan op de telefoon een nieuwe wedstrijd starten.'; }
 function vraagHouding(pl) { if (!pl.host && !pl.cal && !pl.gevraagd) { pl.gevraagd = true; sendTo(pl, { type: 'goReady' }); } }
 function magStarten() {
   if (!isMatchMode() || !players.length) return;

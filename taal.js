@@ -7,7 +7,7 @@
   var TALEN = ['nl', 'en', 'fr', 'es'], LOC = { nl: 'nl-BE', en: 'en-GB', fr: 'fr-FR', es: 'es-ES' }, W = window.TAAL_WOORD = window.TAAL_WOORD || {};
   var ver = (/[?&]v=([\w.]+)/.exec((document.currentScript || {}).src || '') || [])[1] || '', nu = 'nl', D = null, KL = null, P = [], cache = new Map(), oud = new WeakMap(), oudA = new WeakMap(), kijker = null, mis = new Map(), na = [];
   var EIGEN = '\u2060', NUM = /\d+(?:[.,:\/]\d+)*/g, LET = /[A-Za-z\u00C0-\u024F]/, ATT = ['aria-label', 'placeholder', 'title', 'alt'];
-  var NIET = '[translate="no"],script,style,textarea,[lang]:not(html)', NAMEN = '';
+  var NIET = '[translate="no"],script,style,textarea,[lang]:not(html)', NAMEN = '', WIE = Object.create(null), VAST = /^(Speler( \d+)?|Bot( \d+)?|Partner|AI([ -].*)?)$/,   /* VAST: namen die de app zelf geeft, die worden wel vertaald */ KLINK = /^[aeiou\u00C0-\u00C5\u00C8-\u00CF\u00D2-\u00D6\u00D9-\u00DC\u00E0-\u00E5\u00E8-\u00EF\u00F2-\u00F6\u00F9-\u00FC]/i;
   function geldig(t) { return TALEN.indexOf(t) >= 0 ? t : ''; }
   function lees() { try { return geldig((/[?&]taal=(\w\w)\b/.exec(location.search) || [])[1]) || geldig(localStorage.getItem('swinglab.taal')) || 'nl'; } catch (e) { return 'nl'; } }
 
@@ -26,10 +26,12 @@
     if (nu === 'fr') return s.replace(/\d{1,3}(?:\.\d{3})+(?!\d)/g, function (x) { return x.replace(/\./g, '\u202F'); });
     return s;
   }
-  function vul(uit, gaten) { var i = 0; return uit.replace(/\{(\d?)\}|#(\d?)/g, function (x, a, b) { var n = a || b; return gaten[n ? n - 1 : i++]; }); }
+  function vul(uit, gaten) { var i = 0; return elisie(uit.replace(/\{(\d?)\}|#(\d?)/g, function (x, a, b) { var n = a || b, g = gaten[n ? n - 1 : i++]; return nu === 'fr' && KLINK.test(g) ? '\u0002' + g : g; })); }
+  function elisie(s) { return s.indexOf('\u0002') < 0 ? s : s.replace(/(^|[\s\u00A0(])([Dd]|[Qq]u)e \u0002/g, "$1$2'").replace(/\u0002/g, ''); }   /* versie 265, Frans: de Emma wordt d'Emma */
   function teken(r, e) { return nu === 'fr' && /^[!?:;]/.test(e) ? r + '\u00A0' + e : nu === 'es' && /^[!?]/.test(e) && !/^[\u00A1\u00BF]/.test(r) ? (e.charAt(0) === '!' ? '\u00A1' : '\u00BF') + r + e : r + e; }   /* Frans: spatie voor een uitroepteken. Spaans: ook een teken vooraan */
   function hoofd(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function vast(c) {   /* exact, met getallen als #, of met een andere hoofdletter */
+    if (WIE[c]) return c;   /* de naam van een speler */
     if (D[c] !== undefined) return D[c];
     var g = [], n = c.replace(NUM, function (x) { g.push(getal(x)); return '#'; }), r = g.length ? D[n] : undefined; if (r !== undefined) return vul(r, g);
     var k = KL[n.toLowerCase()]; if (k === undefined || k === n) return k === undefined ? null : c; k = vul(k, g);
@@ -58,9 +60,13 @@
   }
   function t(s, enkelVast) {
     if (nu === 'nl' || !D || s == null) return s; s = String(s); if (!s || !LET.test(s) && !/\d[.,]\d/.test(s)) return s;
-    if (s.indexOf(EIGEN) >= 0) return s.split(EIGEN).map(function (x, i) { return i % 2 ? x : x ? t(x) : ''; }).join('');
+    if (s.indexOf(EIGEN) >= 0) {   /* versie 265: eerst de hele zin, met een teken op de plaats van de eigen tekst ("Kom je bij ... ?"). Is die zin niet gekend, dan stuk per stuk */
+      var eig = [], z = s.replace(/\u2060([^\u2060]*)\u2060/g, function (x, a) { eig.push(a); return String.fromCharCode(0xE000 + eig.length - 1); }).split(EIGEN).join(''), u = t(z);
+      if (u === z) u = z.split(/([\uE000-\uF8FF])/).map(function (x, i) { return i % 2 ? x : x ? t(x) : ''; }).join('');
+      return elisie(u.replace(/[\uE000-\uF8FF]/g, function (x) { var e = eig[x.charCodeAt(0) - 0xE000]; return e === undefined ? x : nu === 'fr' && KLINK.test(e) ? '\u0002' + e : e; }));
+    }
     var h = (enkelVast ? '1' : '0') + s, r = cache.get(h); if (r !== undefined) return r;
-    if (enkelVast) { var c0 = s.trim(); r = D[c0] !== undefined ? s.replace(c0, function () { return D[c0]; }) : s; }
+    if (enkelVast) { var c0 = s.trim(); r = !WIE[c0] && D[c0] !== undefined ? s.replace(c0, function () { return D[c0]; }) : s; }
     else { r = deel(s, 0); if (r === null && /\s{2}|\n/.test(s.trim())) r = deel(s.replace(/\s+/g, ' '), 0); if (r === null && /\S\s*\n\s*\S/.test(s)) return s.split('\n').map(function (x) { return t(x); }).join('\n');   /* regel per regel: een naam op de ene regel houdt de andere niet tegen */ if (r === null) { if (LET.test(s)) { var w = s.trim().replace(/\s+/g, ' '); mis.set(w, (mis.get(w) || 0) + 1); } r = getal(s); } }
     if (cache.size > 6000) cache.clear(); cache.set(h, r); return r;
   }
@@ -105,6 +111,7 @@
   var T = window.TAAL = {
     nu: 'nl', loc: LOC.nl, talen: TALEN, t: t, mis: mis, gat: gat,
     eigen: function (s) { return s && nu !== 'nl' ? EIGEN + String(s).split(EIGEN).join('') + EIGEN : s; },   /* tekst van een speler: nooit vertalen */
+    naam: function (n) { if (n && !VAST.test(n) && !WIE[n]) { WIE[n] = 1; cache.clear(); } return n; },   /* versie 265: de naam van een speler. "Bob" is ook een kapsel en "Wit" een kleur: vanaf nu blijft die tekst overal zoals hij is */
     namen: function (sel) { NAMEN = sel; },   /* plaatsen waar een naam staat: daar alleen vaste woorden vertalen, nooit een stuk */
     bij: function (f) { na.push(f); },   /* roep dit op als de taal verandert */
     zet: function (taal, onthoud, klaar) {

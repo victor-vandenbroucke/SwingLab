@@ -1,7 +1,7 @@
 /* SwingLab service worker: werkt offline na het eerste bezoek.
    Verhoog CACHE bij elke nieuwe versie zodat oude bestanden opgeruimd worden. */
-const V = '264';
-const CACHE = 'swinglab-v264';
+const V = '265';
+const CACHE = 'swinglab-v265';
 // De 3D-spelers en kapsels (samen 4 MB, 2 MB onderweg) veranderen bijna nooit: ze worden pas bewaard als je ze nodig hebt, en blijven staan bij een nieuwe versie.
 // Verandert er toch een .glb-bestand, verhoog dan dit nummer.
 const VAST = 'swinglab-3d-2';
@@ -13,7 +13,7 @@ const SPEL = 'swinglab-speler-6';
 const LAAD = 'swinglab-laad-2';
 // De foto van je eigen racket, gemaakt op de telefoon zelf (zie racketfoto.js). Verandert het model of het licht, verhoog dan dit nummer hier en in RKFOTO.vak (index.html).
 const RACKET = 'swinglab-racket-1';
-const ASSETS = ['./', './index.html', './play.html', './tv.html', './privacy.html', './linkworx-kleur.png', './manifest.webmanifest', './taal.js?v=' + V, './taal-en.js?v=' + V, './taal-fr.js?v=' + V, './taal-es.js?v=' + V, './letters/archivo.css', './letters/archivo-latin.woff2', './letters/archivo-latin-ext.woff2', './letters/archivo-vietnamese.woff2', './peerjs.min.js', './three.min.js', './three-extra.js', './rackets3d.js', './rackets3d.js?v=' + V, './laadracket.js?v=' + V, './kleding3d.js?v=' + V, './kapsel3d.js?v=' + V, './uitpak3d.js?v=' + V, './racketfoto.html', './racketfoto.js', './trofeeen3d.js', './trofeekijk.js', './trofeeen/licht.webp', './spel.js?v=' + V, './sport-padel.js?v=' + V, './sport-tennis.js?v=' + V, './sport-pickleball.js?v=' + V, './supabase.js', './omweg.js', './oud.js', './591.supabase.js',
+const ASSETS = ['./', './index.html', './play.html', './tv.html', './privacy.html', './linkworx-kleur.png', './manifest.webmanifest', './taal.js?v=' + V, './taal-en.js?v=' + V, './taal-fr.js?v=' + V, './taal-es.js?v=' + V, './letters/archivo.css', './letters/archivo-latin.woff2', './letters/archivo-latin-ext.woff2', './letters/archivo-vietnamese.woff2', './peerjs.min.js', './three.min.js', './three-extra.js', './rackets3d.js', './rackets3d.js?v=' + V, './laadracket.js?v=' + V, './kleding3d.js?v=' + V, './kapsel3d.js?v=' + V, './uitpak3d.js?v=' + V, './racketfoto.html', './racketfoto.js', './trofeeen3d.js', './trofeekijk.js', './trofeeen/licht.webp', './spel.js?v=' + V, './sport-padel.js?v=' + V, './sport-tennis.js?v=' + V, './sport-pickleball.js?v=' + V, './supabase.js', './omweg.js', './config.js', './oud.js', './591.supabase.js',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
 
 // Een nieuwe versie wacht tot de gebruiker in de app op "Activeren" tikt (zie index.html)

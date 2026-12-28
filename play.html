@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=264"></script>
+<script src="taal.js?v=265"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d1424">
 <meta property="og:site_name" content="SwingLab">
@@ -602,7 +602,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
    en pas dan laden we het spel (spel.js) en het bestand van die ene sport (sport-*.js). */
 (function () {
 'use strict';
-var VERSIE = '264';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
+var VERSIE = '265';   /* elke versie ophogen, samen met sw.js: zo haalt de browser nooit een oud spelbestand op */
 var NAAM = { padel: 'Padel', tennis: 'Tennis', pickleball: 'Pickleball' };
 var zoek = location.search, KIJK = (zoek.match(/[?&]kijk=(\d{4})/) || [])[1] || null, SOLO = /[?&]solo=1/.test(zoek), MEE = (zoek.match(/[?&]mee=(\d{4})/) || [])[1] || null, MTOK = (zoek.match(/[?&]tok=(\w{4,12})/) || [])[1] || '';
 function $(id) { return document.getElementById(id); }
@@ -1005,7 +1005,8 @@ function mislukt(sp) {
 /* ---------- Berichten van de telefoons ----------
    Tot het spel klaar is wachten ze in de rij. Kiest de gastheer een andere sport, dan wacht de rij tot die geladen is. */
 /* versie 248: een lange naam wordt voornaam en eerste letter, niet midden in een woord afgekapt */
-function kortNaam(n) { n = n.trim().replace(/\s+/g, ' '); if (n.length <= 20) return n; var d = n.split(' '); return d.length > 1 && d[0].length <= 17 ? d[0] + ' ' + d[1].charAt(0).toUpperCase() + '.' : d[0].slice(0, 20); }
+function kortNaam(n) { n = n.trim().replace(/\s+/g, ' '); TAAL.naam(n.split(' ')[0]); return TAAL.naam(kortMaak(n)); }   /* TAAL.naam: een naam wordt nooit vertaald */
+function kortMaak(n) { if (n.length <= 20) return n; var d = n.split(' '); return d.length > 1 && d[0].length <= 17 ? d[0] + ' ' + d[1].charAt(0).toUpperCase() + '.' : d[0].slice(0, 20); }
 function bericht(m, pl) {
   if (!m || typeof m !== 'object') return;
   if (m.type === 'ping') { stuur(pl, { type: 'pong', p: m.p, t: performance.now() }); return; }
@@ -1261,7 +1262,7 @@ function startWatch(code) {
     var c = pw.connect('swinglab-' + code, { metadata: { watch: true }, reliable: true });
     c.on('open', function () { if (live) return; zeg('Beeld laden', true, false, [0.65, 1]); straks(15000, 'Nog geen beeld.\nHet begint vanzelf als het spel start.'); });
     c.on('data', function (m) { if (!m || typeof m !== 'object') return; if (m.type === 'vol') stop('Er kijken al 3 mensen mee.\nProbeer het straks nog eens.'); else if (m.type === 'pauze') { rust = true; zeg('De speler is even weg.\nHet beeld komt vanzelf terug.', true); } else if (m.type === 'live') { rust = false; if (live) toonLive(); }
-      else if (m.type === 'stand' || m.type === 'slag' || m.type === 'zeg') { if (!ST && m.type === 'stand') stand(m); else setTimeout(function () { if (!einde) (m.type === 'stand' ? stand : m.type === 'slag' ? slag : roep)(m); }, LAAT); } });   /* het beeld komt iets later binnen dan de tekst: zo verklapt de stand het punt niet */
+      else if (m.type === 'stand' || m.type === 'slag' || m.type === 'zeg') { (Array.isArray(m.wie) ? m.wie : []).concat((Array.isArray(m.ploeg) ? m.ploeg : []).reduce(function (l, P) { return l.concat(P && Array.isArray(P.w) ? P.w : []); }, [])).forEach(function (x) { x = String(x); TAAL.naam(x); TAAL.naam(x.split(' ')[0]); }); if (!ST && m.type === 'stand') stand(m); else setTimeout(function () { if (!einde) (m.type === 'stand' ? stand : m.type === 'slag' ? slag : roep)(m); }, LAAT); } });   /* het beeld komt iets later binnen dan de tekst: zo verklapt de stand het punt niet */
     c.on('close', function () { stop('Het spel is gestopt.'); });
   });
   pw.on('call', function (call) {

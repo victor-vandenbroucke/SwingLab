@@ -1758,7 +1758,7 @@ function startMatch() {
   });
   VOOR.bots = []; players.forEach(function (q) { q.voor = null; });
   var len = S.length || 'kort';
-  MS = { ranked: S.mode === 'ranked' && !!S.opp, teams: [A, B], who: who, dbl: dbl, hwIn: (S.sport === 'tennis' && !dbl) ? 4.115 : hw,
+  MS = { ranked: S.mode === 'ranked' && !!S.opp, oppDiv: S.opp && S.opp.div != null ? S.opp.div : null, teams: [A, B], who: who, dbl: dbl, hwIn: (S.sport === 'tennis' && !dbl) ? 4.115 : hw,
          pts: [0, 0], games: [0, 0], server: 0, serveIdx: [0, 0], ball: null, receiver: null, state: 'start', after: '', nextAt: 0, winner: null,
          fmt: matchFormat(S.sport, len), sets: [], setsWon: [0, 0], tb: false, superTB: false, tbTarget: 7, tbFirst: 0, tbBase: [0, 0], deuce: S.deuce || 'golden', deuceN: 0,
          pk: { team: 0, startTeam: 0, num: 2, first: true, sideRight: true, right: [1, 1], switched: false }, nr: ++MEE.nr };
@@ -2695,7 +2695,7 @@ function endMatch() {
   $('doneMiss').parentNode.hidden = true;
   $('doneAgain').textContent = opnieuwTekst();
   modelMax = Math.min(4, modelMax + 1);   /* volgende wedstrijd mag er een ander model bij */
-  humans.forEach(function (w) { if (w.p) sendTo(w.p, { type: 'matchEnd', ranked: MS.ranked, oppDiv: S.opp && S.opp.div != null ? S.opp.div : null, won: w.team === t, text: (w.team === t ? 'Gewonnen ' : 'Verloren ') + score, st: w.st }); });
+  humans.forEach(function (w) { if (w.p) sendTo(w.p, { type: 'matchEnd', ranked: MS.ranked, oppDiv: MS.oppDiv, won: w.team === t, text: (w.team === t ? 'Gewonnen ' : 'Verloren ') + score, st: w.st }); });
   R && (R.endAt = performance.now());
   mee('einde', eindeTekst()); setPhase('done');
 }

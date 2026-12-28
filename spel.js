@@ -1016,18 +1016,19 @@ function surfaceType(E) {
 /* ---------- Het decor ----------
    Het veld en de tribunes zijn één foto van het 3D-stadion (bakDecor). Die opnieuw maken kost tijd, dus alleen als de camera, het veld of het scherm verandert. */
 var envCache = { cv: null, key: '' };
-function drawCourt() {
+function drawCourt(now) {
   if (!env()) pickVenue();
   var E = env(); if (!E) { ctx.fillStyle = '#07080c'; ctx.fillRect(0, 0, W, H); return; }
   var stil = Math.abs(CAM.y - camTarget.y) + Math.abs(CAM.z - camTarget.z) < 0.02;
-  var key = E.city + E.venue + S.sport + '|' + W + 'x' + H + '|' + CAM.y.toFixed(2) + ',' + CAM.z.toFixed(2) + (stil ? '' : '~');
+  var key = E.city + E.venue + S.sport + '|' + W + 'x' + H + '|' + CAM.y.toFixed(2) + ',' + CAM.z.toFixed(2) + (stil ? '' : '~') + (S.tour ? 't' : '');
   if (envCache.key !== key) {
     if (!envCache.cv) envCache.cv = document.createElement('canvas');
     var oc = envCache.cv; oc.width = cv.width; oc.height = cv.height;
     var c2 = oc.getContext('2d'); c2.setTransform(DPR, 0, 0, DPR, 0, 0);
-    bakDecor(E, c2); envCache.key = key;
+    bakDecor(E, c2); envCache.key = key; envCache.n = (envCache.n || 0) + 1;
   }
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(envCache.cv, 0, 0); ctx.restore();
+  var vast = stil && vastLaag(now); VAST.aan = !!vast;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(vast || envCache.cv, 0, 0); ctx.restore();
 }
 
 /* hoogte van het net: in het midden iets lager dan aan de palen, zoals een echt gespannen net */
@@ -1434,7 +1435,7 @@ function drawFrameMain(now) {
   });
 
   CAM.y += (camTarget.y - CAM.y) * 0.06; CAM.z += (camTarget.z - CAM.z) * 0.06;
-  var stadWas = G3.stadKey; drawCourt();
+  var stadWas = G3.stadKey; drawCourt(now);
   if (G3.stadKey !== stadWas && bouwStap(0.45)) return;
   drawTarget(); drawZones(now);
   balls.forEach(function (b) { volgBal(b, now); });
@@ -2722,10 +2723,10 @@ var G3 = null, WID = 0;
 function T3(v) { return new THREE.Vector3(v[0], v[2], -v[1]); }
 function M3(col, o) { return new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(col), roughness: 0.72, metalness: 0 }, o || {})); }
 function init3D() {
-  if (!window.THREE) return false;
+  if (!window.THREE) return false; snelleMatrix(); RQ1 = new THREE.Quaternion(); RQ2 = new THREE.Quaternion(); RQ3 = new THREE.Quaternion();
   try {
     var r = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
-    r.setClearColor(0x000000, 0); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.setClearColor(0x000000, 0); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; schaduwWrap(r);
     var scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
     var hemi = new THREE.HemisphereLight(0xdfeeff, 0x3a3a40, 0.9); scene.add(hemi);
     var sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.02;
@@ -3045,10 +3046,120 @@ function findBone(root, name) {
 }
 /* versie 231: de stof van een nieuwe speler klaarzetten duurt de allereerste keer even: dat telt niet als een trage laptop (anders wordt het beeld voorgoed lichter gemaakt) */
 function stofRust() { modelRust = Math.max(modelRust, performance.now() + 4000); }
+/* versie 268: elk kledingstuk kreeg bij het kopieren zijn eigen skelet, terwijl het dezelfde botten zijn. Dan rekent de computer 12 tot 16 keer hetzelfde uit per speler (een kwart van alle tijd op een trage laptop). Nu delen ze er een */
+/* versie 268: three.js rekent elke plaats in de wereld opnieuw uit, ook als er niets bewoog. Bij een speler met 80 botten die per beeld tientallen keren bijgestuurd wordt, is dat het meeste werk van een beeld.
+   Nu kijkt elk ding eerst of het zelf of zijn ouder veranderd is (_tqs = plaats, draaiing en maat van de vorige keer, _n = hoe vaak zijn plaats in de wereld veranderde). De uitkomst is tot op het cijfer dezelfde. */
+function snelleMatrix() {
+  var P = THREE.Object3D.prototype, vk = new THREE.Vector3(), vs = new THREE.Vector3(); if (P._snel) return; P._snel = true;
+  function wereld(o, dwing) {
+    var p = o.parent, l = false;
+    if (o.matrixAutoUpdate) {
+      var c = o._tqs, a = o.position, q = o.quaternion, s = o.scale; if (!c) c = o._tqs = new Float64Array(10).fill(NaN);
+      if (c[3] !== q._x || c[4] !== q._y || c[5] !== q._z || c[6] !== q._w || c[0] !== a.x || c[1] !== a.y || c[2] !== a.z || c[7] !== s.x || c[8] !== s.y || c[9] !== s.z) {
+        c[0] = a.x; c[1] = a.y; c[2] = a.z; c[3] = q._x; c[4] = q._y; c[5] = q._z; c[6] = q._w; c[7] = s.x; c[8] = s.y; c[9] = s.z; o.matrix.compose(a, q, s); l = true;
+      }
+    } else l = dwing || o.matrixWorldNeedsUpdate;
+    o.matrixWorldNeedsUpdate = false;
+    if (p === null) { if (l || o._n === undefined || o._pp) { o.matrixWorld.copy(o.matrix); o._pp = null; o._n = (o._n || 0) + 1; } }
+    else if (l || o._pp !== p || o._pn !== p._n || p._n === undefined) { o.matrixWorld.multiplyMatrices(p.matrixWorld, o.matrix); o._pp = p; o._pn = p._n; o._n = (o._n || 0) + 1; }
+  }
+  P.updateMatrixWorld = function (f) { wereld(this, f); for (var k = this.children, i = 0, n = k.length; i < n; i++) if (f || k[i].matrixWorldAutoUpdate) k[i].updateMatrixWorld(true); };
+  P.updateWorldMatrix = function (op, neer) {
+    var p = this.parent; if (op === true && p !== null && p.matrixWorldAutoUpdate === true) p.updateWorldMatrix(true, false);
+    wereld(this, true); if (neer === true) for (var k = this.children, i = 0, n = k.length; i < n; i++) if (k[i].matrixWorldAutoUpdate === true) k[i].updateWorldMatrix(false, true);
+  };
+  /* hoek: zoals getWorldQuaternion, maar de ouders staan al juist */
+  P.getWorldQuaternion = function (t) { this.updateWorldMatrix(true, false); return this.hoek(t); };
+  P.hoek = function (t) { wereld(this, true); if (!this._wq || this._qn !== this._n) { this.matrixWorld.decompose(vk, this._wq || (this._wq = new THREE.Quaternion()), vs); this._qn = this._n; } return t.copy(this._wq); };
+}
+/* versie 268: stukken die nooit los van elkaar bewegen en precies dezelfde stof hebben, worden een stuk. Dat ziet er gelijk uit en scheelt tekenwerk (racket 13 → 6, glas van de kooi 15 → 2) */
+function voegSamen(g, welke) {
+  if (window.GEENVOEG) return g; var S = {}, inv = new THREE.Matrix4(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), v = new THREE.Vector3(); g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert();
+  g.traverse(function (o) { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && !o.children.length && !o.geometry.morphAttributes.position && (!welke || welke(o))) { var k = o.material.uuid + o.renderOrder + o.castShadow + o.receiveShadow; (S[k] = S[k] || []).push(o); } });
+  Object.keys(S).forEach(function (k) {
+    var l = S[k]; if (l.length < 2) return; var m = l[0].material, wat = ['position'], P = {}, idx = [], nu = 0; if (l[0].geometry.attributes.normal) wat.push('normal'); if (['map', 'bumpMap', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap'].some(function (q) { return m[q]; })) wat.push('uv'); if (m.vertexColors) wat.push('color');
+    if (!l.every(function (o) { return wat.every(function (a) { return o.geometry.attributes[a]; }); })) return; wat.forEach(function (a) { P[a] = []; });
+    l.forEach(function (o) {
+      var a = o.geometry.attributes, X = o.geometry.index, n = a.position.count, i, om; M.multiplyMatrices(inv, o.matrixWorld); N.getNormalMatrix(M); om = M.determinant() < 0;
+      for (i = 0; i < n; i++) { v.fromBufferAttribute(a.position, i).applyMatrix4(M); P.position.push(v.x, v.y, v.z); if (P.normal) { v.fromBufferAttribute(a.normal, i).applyMatrix3(N).normalize(); P.normal.push(v.x, v.y, v.z); } if (P.uv) P.uv.push(a.uv.getX(i), a.uv.getY(i)); if (P.color) P.color.push(a.color.getX(i), a.color.getY(i), a.color.getZ(i)); }
+      for (i = 0; i < (X ? X.count : n); i += 3) { var q = [0, 1, 2].map(function (d) { return nu + (X ? X.getX(i + d) : i + d); }); idx.push(q[0], q[om ? 2 : 1], q[om ? 1 : 2]); } nu += n;
+    });
+    var G = new THREE.BufferGeometry(); wat.forEach(function (a) { G.setAttribute(a, new THREE.Float32BufferAttribute(P[a], a === 'uv' ? 2 : 3)); }); G.setIndex(idx);
+    var een = new THREE.Mesh(G, m); een.castShadow = l[0].castShadow; een.receiveShadow = l[0].receiveShadow; een.renderOrder = l[0].renderOrder; een.frustumCulled = l[0].frustumCulled; g.add(een); l.forEach(function (o) { o.parent.remove(o); o.geometry.dispose(); });
+  });
+  return g;
+}
+/* versie 268: een speler heeft ruim 20 stukken en een racket 14, en elk stuk werd voor elke lamp apart in de schaduw getekend: 290 van de 490 tekeningen per beeld.
+   Voor de schaduw telt alleen de vorm, dus maken we daar één geheel van (per kant van de stof). Het is precies dezelfde schaduw. Verandert er iets aan kleren, haar of racket (som), dan wordt het geheel opnieuw gemaakt.
+   Wat gaatjes heeft (blad van het racket met alphaTest) of zelf beweegt, blijft apart */
+var NEP = null, nepBeurt = 0;
+function schaduwWrap(r) {
+  var R0 = r.shadowMap.render; NEP = new THREE.Object3D();
+  r.shadowMap.render = function (lampen, scene, cam) {
+    if (!G3 || scene !== G3.scene || !lampen.length || (!r.shadowMap.autoUpdate && !r.shadowMap.needsUpdate) || window.GEENNEP) return R0.call(this, lampen, scene, cam);
+    var l = []; nepBeurt = 1; scene.children.forEach(function (o) { if (!o.visible || o.isLight) return; if (o._sch) { var n = schaduwVan(o); if (n) { l.push.apply(l, n); return; } } l.push(o); });
+    NEP.children = l; R0.call(this, lampen, NEP, cam); NEP.children = [];
+  };
+}
+function schaduwSom(o, n) {
+  if (!o.visible) return n;
+  if (o.isMesh && o.castShadow) { var m = o.material, e = o.matrix.elements; n = (Math.imul(n, 31) + o.id * 131 + o.geometry.id * 7 + (m.shadowSide == null ? 5 : m.shadowSide) + m.side * 3 + (m.alphaTest > 0 ? 9 : 0) + (o.isSkinnedMesh || o.matrixAutoUpdate ? 0 : Math.round((e[0] + e[12] * 3 + e[13] * 5 + e[14] * 7) * 9999))) | 0; }
+  for (var i = 0, c = o.children; i < c.length; i++) n = schaduwSom(c[i], n);
+  return n;
+}
+function schaduwVan(o) {
+  var S = o._sch, som = schaduwSom(o, 7); if (S.l && S.som === som) return S.l;
+  if (S.nu !== som) { S.nu = som; S.rust = 0; } if (++S.rust < 3 || !nepBeurt) return null; nepBeurt = 0;
+  schaduwWeg(o); try { S.l = schaduwMaak(o); S.som = som; } catch (e) { S.l = [o]; S.som = som; if (window.console) console.warn('SwingLab schaduw', e); }
+  return S.l;
+}
+function schaduwWeg(o) { if (o._sch && o._sch.l) { o._sch.l.forEach(function (m) { if (m._nep) m.geometry.dispose(); }); o._sch.l = null; } }
+function schaduwMaak(o) {
+  var los = [], G = {}, v = new THREE.Vector3(), M = new THREE.Matrix4(), kant = [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide], hoofd = null;
+  o.traverse(function (m) { if (!hoofd && m.isSkinnedMesh) hoofd = m.skeleton; }); o.updateMatrixWorld(true);
+  function erbij(m) {
+    var a = m.material, g = m.geometry; if (Array.isArray(a) || a.alphaTest > 0 || a.alphaMap || m.customDepthMaterial || m.isInstancedMesh || g.morphAttributes.position || a.visible === false) return false;
+    var bot = -1, sk = hoofd;
+    if (m.isSkinnedMesh) { sk = m.skeleton; M.copy(m.bindMatrix); }
+    else if (hoofd) { bot = hoofd.bones.indexOf(m.parent); if (bot < 0 || m.matrixAutoUpdate) return false; M.copy(hoofd.boneInverses[bot]).invert().multiply(m.matrix); }
+    else M.copy(o.matrixWorld).invert().multiply(m.matrixWorld);
+    var side = a.shadowSide != null ? a.shadowSide : kant[a.side], k = (sk ? sk.uuid : '') + side, D = G[k] || (G[k] = { sk: sk, side: side, p: [], i: [], b: [], w: [] }), P = g.attributes.position, X = g.index, B = g.attributes.skinIndex, W2 = g.attributes.skinWeight, nieuw = {}, draai = M.determinant() < 0;
+    var n = X ? X.count : P.count, van = Math.max(0, g.drawRange.start), tot = Math.min(n, van + (isFinite(g.drawRange.count) ? g.drawRange.count : n)), j, q, d, h = [0, 0, 0];
+    for (j = van; j + 2 < tot; j += 3) {
+      for (d = 0; d < 3; d++) {
+        q = X ? X.getX(j + d) : j + d;
+        if (nieuw[q] === undefined) {
+          nieuw[q] = D.p.length / 3; v.fromBufferAttribute(P, q).applyMatrix4(M); D.p.push(v.x, v.y, v.z);
+          if (sk) { if (bot >= 0) { D.b.push(bot, 0, 0, 0); D.w.push(1, 0, 0, 0); } else { D.b.push(B.getX(q), B.getY(q), B.getZ(q), B.getW(q)); D.w.push(W2.getX(q), W2.getY(q), W2.getZ(q), W2.getW(q)); } }
+        }
+        h[d] = nieuw[q];
+      }
+      if (draai) D.i.push(h[0], h[2], h[1]); else D.i.push(h[0], h[1], h[2]);
+    }
+    return true;
+  }
+  (function loop(m) { if (!m.visible) return; if (m.isMesh && m.castShadow && !erbij(m)) los.push(m); m.children.slice().forEach(loop); })(o);
+  Object.keys(G).forEach(function (k) {
+    var D = G[k], g = new THREE.BufferGeometry(), mt = new THREE.MeshBasicMaterial({ side: D.side }); mt.shadowSide = D.side;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(D.p, 3)); g.setIndex(D.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(D.i, 1) : new THREE.Uint16BufferAttribute(D.i, 1));
+    if (D.sk) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(D.b, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(D.w, 4)); }
+    var m = D.sk ? new THREE.SkinnedMesh(g, mt) : new THREE.Mesh(g, mt); m.castShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m._nep = true;
+    if (D.sk) { m.skeleton = D.sk; m.bindMatrix.identity(); m.bindMatrixInverse.identity(); } else m.matrixWorld = o.matrixWorld;
+    los.push(m);
+  });
+  return los;
+}
+function deelSkelet(model) {
+  var l = []; model.traverse(function (o) {
+    if (!o.isSkinnedMesh) return; var s = o.skeleton, z = l.filter(function (q) { return q.bones.length === s.bones.length && q.bones.every(function (b, i) { if (b !== s.bones[i]) return false; var x = q.boneInverses[i].elements, y = s.boneInverses[i].elements; for (var j = 0; j < 16; j++) if (Math.abs(x[j] - y[j]) > 1e-5) return false; return true; }); })[0];
+    if (z) o.skeleton = z; else l.push(s);
+  });
+  model.traverse(function (o) { if (o.isBone) o.quaternion._onChange(function () {}); });   /* niemand leest de hoeken (rotation) van een bot, dus die hoeven niet telkens mee berekend te worden */
+}
 function makeRigged(av) {
   var id = modelFor(av), M = PLAYERS3D[id]; if (!M || !M.ready) return null;
   if (!M.gedeeld) { M.gedeeld = true; M.gltf.scene.traverse(function (o) { if (o.geometry) o.geometry.userData.gedeeld = true; }); }
-  var model = THREE.SkeletonUtils.clone(M.gltf.scene), root = new THREE.Group();
+  var model = THREE.SkeletonUtils.clone(M.gltf.scene), root = new THREE.Group(); deelSkelet(model);
   var sc = 1.84 / M.height; model.scale.setScalar(sc); model.position.y = -(M.footY || 0) * sc + 0.05; root.add(model);
   var mats = [], cat = { shirt: [], boord: [], bottom: [], band: [], shoes: [], zool: [], hair: [], hairMesh: [], skin: [] };
   model.traverse(function (o) {
@@ -3081,9 +3192,10 @@ function makeRigged(av) {
     var chain = function (n) { return [1, 2, 3, 4].map(function (i) { return get(n + i); }); };
     fing[sd === 'Left' ? 'L' : 'R'] = { hand: hand, thumb: chain('Thumb'), fingers: ['Index', 'Middle', 'Ring', 'Pinky'].map(chain) };
   });
+  model.traverse(function (o) { if (o.isBone && /(Hand(Thumb|Index|Middle|Ring|Pinky)1|UpLeg)$/.test(o.name)) o.visible = false; });   /* versie 268: aan vingers en benen hangt niets om te tekenen, dus die botten hoeft de tekenaar niet af te lopen */
   var mixer = new THREE.AnimationMixer(model), act = {};
   ['idle', 'walk', 'run'].forEach(function (n) { if (M.clips[n]) { var a = mixer.clipAction(M.clips[n]); a.play(); a.setEffectiveWeight(n === 'idle' ? 1 : 0); act[n] = a; } });
-  G3.scene.add(root);
+  root._sch = {}; G3.scene.add(root);
   // van de zelfgebouwde kleding houden we alleen de accessoires over (pet, zonneklep, zweetband, bril, kroon, oorbellen)
   var cloth = makeHuman3D(), P = cloth.P, keep = [];   // de extra's zitten nu vast aan het echte hoofd (makeHeadAcc)
   Object.keys(P).forEach(function (k) { [].concat(P[k]).forEach(function (m) { if (keep.indexOf(m) < 0) { m.visible = false; m.userData.off = true; } }); });
@@ -3438,8 +3550,7 @@ function aimBone(bone, childWorld, desiredWorld) {
   var bp = wpos(bone), cur = childWorld.clone().sub(bp), des = desiredWorld.clone().sub(bp);
   if (cur.lengthSq() < 1e-8 || des.lengthSq() < 1e-8) return;
   var dq = new THREE.Quaternion().setFromUnitVectors(cur.normalize(), des.normalize());
-  var bw = new THREE.Quaternion(); bone.getWorldQuaternion(bw);
-  var pw = new THREE.Quaternion(); bone.parent.getWorldQuaternion(pw);
+  var bw = new THREE.Quaternion(), pw = new THREE.Quaternion(); bone.parent.getWorldQuaternion(pw); bone.hoek(bw);
   bone.quaternion.copy(pw.invert().multiply(dq.multiply(bw)));
   bone.updateMatrixWorld(true);
 }
@@ -3481,7 +3592,7 @@ function gewrichtRust(H3) {
 }
 /* draai een bot om zijn eigen as (u) tot de plooikant (as) naar 'wens' wijst */
 function rolBot(b, as, u, wens) {
-  var q = new THREE.Quaternion(), pq = new THREE.Quaternion(); b.getWorldQuaternion(q); b.parent.getWorldQuaternion(pq);
+  var q = new THREE.Quaternion(), pq = new THREE.Quaternion(); b.parent.getWorldQuaternion(pq); b.hoek(q);
   var n = as.clone().applyQuaternion(q), z = wens.clone(); n.addScaledVector(u, -n.dot(u)); z.addScaledVector(u, -z.dot(u)); if (n.lengthSq() < 1e-6 || z.lengthSq() < 1e-6) return;
   var h = Math.atan2(new THREE.Vector3().crossVectors(n, z).dot(u), n.dot(z)); b.quaternion.copy(pq.invert().multiply(new THREE.Quaternion().setFromAxisAngle(u, h).multiply(q))); b.updateMatrixWorld(true);
 }
@@ -3671,12 +3782,12 @@ function greepStap(x, a, n, m) {
 function greepZoek(st, a, dt) {
   if (!st.x) st.fout = 9;
   /* eerste keer, of al even een slechte stand: kijk ook ver weg */
-  var k = st.x ? greepKost(st.x, a) : 99; st.fout = k > 6 ? (st.fout || 0) + dt : 0;
+  var rust = a.rust && st.x && st.u && !st.van && !(st.fout > 0), k = rust ? 0 : st.x ? greepKost(st.x, a) : 99; st.fout = k > 6 ? (st.fout || 0) + dt : 0;
   if (st.fout > 0.12) {
     var best = null, bk = st.x ? k - 1.5 : 1e9; for (var i = 0; i < 12; i++) for (var j = -1; j < 2; j++) { if (a.g180 && st.x && Math.abs(i * Math.PI / 6 - Math.PI) < 1.7) continue; var y = [a.g0 + i * Math.PI / 6, a.sch, j * 0.8, 0, 0, 0, 0, 0, 0]; greepStap(y, a, 3, 1.5); var q = greepKost(y, a); if (q < bk) { bk = q; best = y; } }
     if (best) { if (st.x) { st.van = st.u.slice(); st.tv = 0; best[0] += Math.round((st.x[0] - best[0]) / (2 * Math.PI)) * 2 * Math.PI; } st.x = best; } st.fout = -0.25;
   }
-  greepStap(st.x, a, a.n || 3, clamp(dt / 0.0167, 0.3, 2) * 1.5);
+  if (!rust) greepStap(st.x, a, a.n || 3, clamp(dt / 0.0167, 0.3, 2) * 1.5);
   var u = st.x.slice(); if (st.van) { st.tv += dt / 0.22; if (st.tv >= 1) st.van = null; else { var m = smooth01(st.tv); for (i = 0; i < 9; i++) u[i] = st.van[i] + (st.x[i] - st.van[i]) * m; } }
   st.u = st.u || u; var d = 1 - Math.exp(-dt * (a.vlug || 30)); st.u = st.u.map(function (o, i) { return o + (u[i] - o) * d; });
   var uit = {}; uit.kost = greepKost(st.u, a, uit); return uit;
@@ -3738,13 +3849,13 @@ function steunStap(x, a, n, m) {
   for (var r = 0; r < n; r++) for (var i = 0; i < 4; i++) { var h = SSTAP[i], o = x[i], k0 = steunKost(x, a); x[i] = o + h; var kp = steunKost(x, a); x[i] = o - h; var km = steunKost(x, a), b = kp - 2 * k0 + km, g = (kp - km) / 2; x[i] = o + clamp(b > 1e-6 ? -g / b * h : -Math.sign(g) * SMAX[i], -SMAX[i] * m, SMAX[i] * m); if (steunKost(x, a) > k0) x[i] = kp < k0 && kp < km ? o + h : km < k0 ? o - h : o; }
 }
 function steunZoek(st, a, dt, vlug) {
-  var k = st.x ? steunKost(st.x, a) : 99, i, j, y, q; st.fout = !st.x ? 9 : k > (STUDIO ? 1.3 : 3.5) ? (st.fout || 0) + dt : 0;
+  var rust = a.rust && st.x && st.u && !st.van && !(st.fout > 0), k = rust ? 0 : st.x ? steunKost(st.x, a) : 99, i, j, y, q; st.fout = !st.x ? 9 : k > (STUDIO ? 1.3 : 3.5) ? (st.fout || 0) + dt : 0;
   if (st.fout > 0.15) {   /* eerste keer, of al even niet goed: kijk overal rond het racket */
     var L = []; for (i = 0; i < 12; i++) for (j = 0; j < 12; j++) { y = [i * Math.PI / 6, j * Math.PI / 6, 0, 0.01]; L.push([steunKost(y, a), y]); }
     L.sort(function (p, r) { return p[0] - r[0]; }); L = L.slice(0, 8); L.forEach(function (p) { steunStap(p[1], a, 5, 1.5); p[0] = steunKost(p[1], a); }); L.sort(function (p, r) { return p[0] - r[0]; });
     if (!st.x || L[0][0] < k - (STUDIO ? 0.6 : 1)) { q = L[0][1]; if (st.x) { st.van = st.u.slice(); st.tv = 0; for (i = 0; i < 2; i++) q[i] += Math.round((st.x[i] - q[i]) / (2 * Math.PI)) * 2 * Math.PI; } steunStap(q, a, 6, 1); st.x = q; } st.fout = STUDIO ? -0.45 : -0.25;
   }
-  steunStap(st.x, a, 2, clamp(dt / 0.0167, 0.3, 2));
+  if (!rust) steunStap(st.x, a, perf3.stap.zuinig && !STUDIO ? 1 : 2, clamp(dt / 0.0167, 0.3, 2));
   var u = st.x.slice(); if (st.van) { st.tv += dt / (STUDIO ? 0.7 : 0.35); if (st.tv >= 1) st.van = null; else { var m = smooth01(st.tv); for (i = 0; i < 4; i++) u[i] = st.van[i] + (st.x[i] - st.van[i]) * m; } }
   st.u = st.u || u; var d = 1 - Math.exp(-dt * vlug); st.u = st.u.map(function (o, n) { return o + (u[n] - o) * d; }); var uit = {}; uit.kost = steunKost(st.u, a, uit); return uit;
 }
@@ -3756,10 +3867,10 @@ function polsGezond(Fg, onder, L) {
 }
 
 /* ---------- de hand omsluit het handvat ---------- */
+var RQ1 = null, RQ2 = null, RQ3 = null;
 function rotBoneWorld(bone, qw) {
-  var pq = new THREE.Quaternion(), wq = new THREE.Quaternion();
-  bone.parent.updateMatrixWorld(true); bone.parent.getWorldQuaternion(pq); bone.getWorldQuaternion(wq);
-  bone.quaternion.copy(pq.invert().multiply(qw.clone().multiply(wq))); bone.updateMatrixWorld(true);
+  bone.parent.getWorldQuaternion(RQ1); bone.hoek(RQ3); RQ2.copy(qw).multiply(RQ3);
+  bone.quaternion.copy(RQ1.invert().multiply(RQ2)); bone.updateMatrixWorld(true);
 }
 function handFrame(Fg) {
   var W = wpos(Fg.hand), M = Fg.fingers[1][0] ? wpos(Fg.fingers[1][0]) : null, I = Fg.fingers[0][0] ? wpos(Fg.fingers[0][0]) : null, P = Fg.fingers[3][0] ? wpos(Fg.fingers[3][0]) : null, T = Fg.thumb[0] ? wpos(Fg.thumb[0]) : null;
@@ -3896,6 +4007,16 @@ function handNaast(M, G, Y, Z, fr, vuist) {
     if (!r.lengthSq()) break; uit.addScaledVector(r, best);
   }
   return uit;
+}
+/* versie 268: op een trage laptop (zuinig) zoeken de vingers maar om de drie beelden hun plek, elke speler op zijn beurt. Daartussen houden ze hun stand in de hand */
+function beurtRust(H3) { return !!perf3.stap.zuinig && !STUDIO && ((G3.beeld || 0) + H3.g.id) % 2 === 1; }   /* om het andere beeld blijft de gevonden stand van arm en greep gewoon staan (ze ligt vast aan het racket, dus ze beweegt mee) */
+function handBeurt(H3, Fg, wat, dt, f) {
+  if (!perf3.stap.zuinig || STUDIO || !Fg.hand) { Fg.zk = null; return f(dt); }
+  var Z = Fg.zk || (Fg.zk = {}), V = Z[wat], i; if (V) V.t += dt;
+  if (V && ((G3.beeld || 0) + H3.g.id) % 3 && Z.wat === wat.charAt(0)) { if (wat !== 'd1') for (i = 0; i < V.b.length; i++) V.b[i].quaternion.copy(V.q[i]); Fg.hand.updateMatrixWorld(true); return; }
+  f(V ? Math.min(0.2, V.t) : dt); Z.wat = wat.charAt(0);
+  if (!V) { V = Z[wat] = { b: [], q: [], t: 0 }; Fg.fingers.concat([Fg.thumb]).forEach(function (ch) { ch.forEach(function (b) { if (b) { V.b.push(b); V.q.push(new THREE.Quaternion()); } }); }); }
+  V.t = 0; for (i = 0; i < V.b.length; i++) V.q[i].copy(V.b[i].quaternion);
 }
 /* versie 229: de hand met het racket. Elke vinger sluit kootje per kootje tot hij het handvat raakt: niet erin en niet ernaast. k = hoe vast (1 = stevig), weg = inGreep */
 var SLUIT = [78, 104, 62];
@@ -4709,12 +4830,12 @@ function neemHouding(H3, w, now, dt, live, spd) {
     var bij = w.raak && !STUDIO && p > 0.25 && p < 0.65 && Math.hypot(w.raak[0] - w.x, w.raak[1] - w.y) < 1.9 ? smooth01(1 - Math.abs(p - 0.45) / 0.2) : 0;
     if (bij > 0.01) { if (!(p > 0.47 && h.mis && h.misT === w.cT)) { var rc = Lv < 0.5 && h.K && h.K[slagVanW(w).c]; h.mis = T3(w.raak).addScaledVector(rc ? kant(rc[3], rc[4], rc[5]).normalize() : Yr, -bl).sub(rc ? plek(rc, 0) : doelW).clampLength(0, live ? 0.45 : 0.6); h.misT = w.cT; } doelP.addScaledVector(h.mis, bij); }
     var wil = greepVoor(w, Lv > 0.5 ? 0 : p), ga = { S: wpos(dom[0]), L1: wpos(dom[0]).distanceTo(wpos(dom[1])), L2: wpos(dom[1]).distanceTo(wpos(dom[2])), P: doelP, Y: Yr, Z: Zr, pool: poleD, len: fr.len * 0.6, pn: palmDik(fr.len), chir: fr.chir, k: hl / 2 - 0.045, hs: hs, N: gw[kD + 'N'],
-      R: R, F: F, O: H3.g.position.clone(), len2: len, X: X, blad: bl, piv: bij * Lv + rk * (1 - Lv), g0: wil, g180: 1, vol: 1, vlug: STUDIO && p <= 0 ? 6 : live ? 45 : p > 0.12 ? 55 : 25, n: p > 0.12 ? 5 : 3, hoog: p > 0 && w.sk === "over" ? 0.3 : live ? 0.3 * (h.hg || 0) : 0, sch: p > 0 && w.sk === "over" ? 0.95 : 1.12 - (live ? 0.27 * (h.hg || 0) : 0),
+      rust: beurtRust(H3) && !live && p <= 0, R: R, F: F, O: H3.g.position.clone(), len2: len, X: X, blad: bl, piv: bij * Lv + rk * (1 - Lv), g0: wil, g180: 1, vol: 1, vlug: STUDIO && p <= 0 ? 6 : live ? 45 : p > 0.12 ? 55 : 25, n: p > 0.12 ? 5 : 3, hoog: p > 0 && w.sk === "over" ? 0.3 : live ? 0.3 * (h.hg || 0) : 0, sch: p > 0 && w.sk === "over" ? 0.95 : 1.12 - (live ? 0.27 * (h.hg || 0) : 0),
       wG: 1 - 0.7 * Lv, wR: (14 - 11 * (h.hg || 0)) * Lv + (0.3 + 0.7 * rk) * (1 - Lv), wS: (14 - 11 * (h.hg || 0)) * Lv + (0.4 + 1.6 * rk) * (1 - Lv), wT: (0.3 + 1.3 * bij + 1.7 * (h.hg || 0)) * Lv + (0.5 + 2.5 * rk) * (1 - Lv), wE: 0.4 };   /* versie 261: met de arm omhoog telt de gestrekte arm zwaarder dan de precieze stand van de gsm */
     var uitk = greepZoek(stD, ga, Math.max(dt, 0.004)); Yr = uitk.Y; Zr = uitk.Z; h.gk = uitk;
     ikArm(dom[0], dom[1], dom[2], uitk.W, uitk.pool); fr = zetHand(Fg, uitk.f, uitk.n) || handFrame(Fg);
     h.knijp = (h.knijp == null ? 1 : h.knijp) + ((live || p > 0.1 && p < 0.75 ? 1.02 : 0.93 + 0.012 * Math.sin(now / 1000 * 1.3 + h.zw)) - (h.knijp == null ? 1 : h.knijp)) * naar(12);
-    grip = gripPoint(fr, Yr, hl); grijp(Fg, fr, STUDIO ? 1 : h.knijp, inGreep(H3, grip, Yr, Zr), dt);
+    grip = gripPoint(fr, Yr, hl); handBeurt(H3, Fg, 'd1', dt, function (t) { grijp(Fg, fr, STUDIO ? 1 : h.knijp, inGreep(H3, grip, Yr, Zr), t); });
     if (gw[kD + 'Hand']) onderarmDraai(dom[1], dom[2], gw[kD + "Hand"], stD, dt);
   } else if (Fg) {
     // twee keer: hand om het handvat draaien, dan de arm zo bijsturen dat het handvat op de plek van de slag zit
@@ -4738,7 +4859,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
       Yr = fr.s.clone(); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr = fr.n.clone(); Zr.normalize();
       /* versie 220: los vast tussen twee ballen, stevig bij de slag */
       h.knijp = (h.knijp == null ? 1 : h.knijp) + ((live || p > 0.1 && p < 0.75 ? 1.02 : 0.93 + 0.012 * Math.sin(now / 1000 * 1.3 + h.zw)) - (h.knijp == null ? 1 : h.knijp)) * naar(12);
-      grip = gripPoint(fr, Yr, hl); grijp(Fg, fr, STUDIO ? 1 : h.knijp, inGreep(H3, grip, Yr, Zr), dt);
+      grip = gripPoint(fr, Yr, hl); handBeurt(H3, Fg, 'd2', dt, function (t) { grijp(Fg, fr, STUDIO ? 1 : h.knijp, inGreep(H3, grip, Yr, Zr), t); });
     }
     if (gw[kD + 'Hand']) onderarmDraai(dom[1], dom[2], gw[kD + "Hand"], stD, dt);
   }
@@ -4754,7 +4875,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
   if (steun > 0.02 && Fo && off[0]) {
     var f, n, fo = handFrame(Fo), t2, bereik = (wpos(off[0]).distanceTo(wpos(off[1])) + wpos(off[1]).distanceTo(wpos(off[2])));
     if (maat && !tweeH && fo && gw[kO + 'N']) {
-      var hU = new THREE.Vector3().crossVectors(Yr, Zr), sZ = steunZoek(h.sO || (h.sO = {}), { S: wpos(off[0]), L1: wpos(off[0]).distanceTo(wpos(off[1])), L2: wpos(off[1]).distanceTo(wpos(off[2])), Y: Yr, Z: Zr, Xr: hU, U: hU, G: hand, h0: hl / 2 + 0.05 + Math.max(0, fo.len - 0.097) * 0.7, M: maat, pool: poleO, len: fo.len, chir: fo.chir, hs: -hs, N: gw[kO + 'N'], X: X, V: vuist, F: F, wE: STUDIO ? 1.7 : 0.8, wO: STUDIO ? 4 : 2.5, wil: kant(0.25, 0.75, 0.6).normalize() }, Math.max(dt, 0.004), STUDIO ? 7 : 22);
+      var hU = new THREE.Vector3().crossVectors(Yr, Zr), sZ = steunZoek(h.sO || (h.sO = {}), { rust: beurtRust(H3) && p <= 0, S: wpos(off[0]), L1: wpos(off[0]).distanceTo(wpos(off[1])), L2: wpos(off[1]).distanceTo(wpos(off[2])), Y: Yr, Z: Zr, Xr: hU, U: hU, G: hand, h0: hl / 2 + 0.05 + Math.max(0, fo.len - 0.097) * 0.7, M: maat, pool: poleO, len: fo.len, chir: fo.chir, hs: -hs, N: gw[kO + 'N'], X: X, V: vuist, F: F, wE: STUDIO ? 1.7 : 0.8, wO: STUDIO ? 4 : 2.5, wil: kant(0.25, 0.75, 0.6).normalize() }, Math.max(dt, 0.004), STUDIO ? 7 : 22);
       f = sZ.f; n = sZ.n; t2 = sZ.W; h.sk = sZ; poleO = poleO.clone().normalize().lerp(sZ.pool, steun); if (poleO.lengthSq() < 0.01) poleO = sZ.pool; steun *= 1 - smooth01((sZ.kost - 7) / 6);
     } else if (maat) {
       /* versie 229: de vrije hand houdt de hals van het racket vast. Ze wijst zoals de onderarm (E = de elleboog van het vorige beeld), zo blijft de pols recht: staat het racket rechtop, dan ligt de hals in de
@@ -4804,9 +4925,9 @@ function neemHouding(H3, w, now, dt, live, spd) {
     h.krom = h.krom == null ? krom : h.krom + (krom - h.krom) * naar(12); krom = h.krom;
     try {
       var vst = vingerStand(krom), lh = lk ? lv.heup * lk : 0; if (lh > 0.01) vst = mengRij(vst, VINGER.zij, lh); if (steun > 0.01 && !h.bal) vst = mengRij(vst, VINGER.steun, steun);
-      if (tweeH && steun > 0.8) grijp(Fo, handFrame(Fo), 1, inGreep(H3, hand, Yr, Zr), dt);
+      if (tweeH && steun > 0.8) handBeurt(H3, Fo, 'g', dt, function (t) { grijp(Fo, handFrame(Fo), 1, inGreep(H3, hand, Yr, Zr), t); });
       else if (twee && steun > 0.4 && !maat) curlFingers(Fo, handFrame(Fo), krom);
-      else zetVingers(Fo, handFrame(Fo), vst, now / 1000 + h.zw, X && !h.bal ? function (q, dk) { return Math.max(lijfDiep(X, q.x, q.y, q.z, dk), staafDiep(X, been2, q.x, q.y, q.z, dk), maat ? racketDiep(maat, hand, Yr, Zr, q, dk) : 0, vuist ? vuistDiep(vuist, q, dk) : 0); } : null, dt);
+      else handBeurt(H3, Fo, h.bal ? 'b' : 'v', dt, function (dt) { zetVingers(Fo, handFrame(Fo), vst, now / 1000 + h.zw, X && !h.bal ? function (q, dk) { return Math.max(lijfDiep(X, q.x, q.y, q.z, dk), staafDiep(X, been2, q.x, q.y, q.z, dk), maat ? racketDiep(maat, hand, Yr, Zr, q, dk) : 0, vuist ? vuistDiep(vuist, q, dk) : 0); } : null, dt); });
     } catch (e) {}
   }
   return { hand: hand, Yr: Yr, Zr: Zr, fs: fs };
@@ -5724,16 +5845,57 @@ function bakDecor(E, c2) {
   if (!G3.stad || G3.stadKey !== key) buildStadium3D(E);
   if (G3.venue !== vk) { G3.venue = vk; setLights3D(E); }
   G3.scene.children.forEach(function (o) { if (o !== G3.stad && !o.isLight && o.visible) { weg.push(o); o.visible = false; } });
-  G3.stad.visible = true; decorZon(true);
+  G3.stad.visible = true; decorZon(true); if (G3.zonVol && !S.tour && G3.zon2) { G3.zon2.shadow.needsUpdate = true; G3.zonVol = false; }   /* versie 268: in de vlucht stonden de spelers mee in de grote schaduw, en die bleef daarna zonder speler op de grond liggen */
   /* beweegt de camera nog, dan volstaat een gewone foto; staat ze stil, dan een extra scherpe */
   var stil = Math.abs(CAM.y - camTarget.y) + Math.abs(CAM.z - camTarget.z) < 0.02;
   c2.fillStyle = '#07080c'; c2.fillRect(0, 0, W, H);
   G3.r.setPixelRatio(Math.min(stil ? 2 : 1, DPR * 1.6, 3400 / W)); G3.r.setSize(W, H, false); G3.px = -1;
-  spelCamera(G3.cam); G3.r.render(G3.scene, G3.cam);
+  G3.r.shadowMap.autoUpdate = true; spelCamera(G3.cam); G3.r.render(G3.scene, G3.cam);
   c2.imageSmoothingQuality = 'high'; c2.drawImage(G3.r.domElement, 0, 0, W, H);
   bakRand();
   G3.stad.visible = false; decorZon(false); weg.forEach(function (o) { o.visible = true; });
   return stil;
+}
+/* ---------- versie 268 (vraag van Victor: "Zorg dat het op een trage laptop ook vlot speelt"): de vaste laag ----------
+   Banken, coaches, scheidsrechter, reclameborden, publiek en de verre helft van de kooi zijn samen meer dan de helft van alles wat er per beeld getekend wordt, en ze staan stil.
+   Op een trage laptop (vanaf de eerste stap van perf3) maken we er een scherpe foto van, samen met het stadion. Verandert er iets (stand op het bord, iemand die juicht, een ander veld, de trainer die opstaat),
+   dan maakt vastLaag een nieuwe. Juichen zijn drie foto's die elkaar afwisselen. Ze liggen allemaal buiten het veld, dus een speler, de bal en het net staan er altijd voor. */
+var VAST = { aan: false, fotos: {}, wie: [], scherm: 0, keer: 0 }, JUICHT = 135;
+function coachJuicht(co, now) { return now < co.cheerUntil; }
+function trainerOp(co) { return TRAINER.on && isTraining() && co.team === 1; }   /* tijdens een training staat deze coach als trainer op het veld, niet ook nog op zijn stoel */
+function vastLaag(now) {
+  if (!G3 || G3.weg || !now || perf3.stap.vast < 1 || S.tour || STUDIO || !G3.spelKlaar) return null;
+  var E = env(), P = G3.props, C = G3.crowd, A = G3.arena, tk = MS ? MS.teams.map(function (t) { return t.length; }).join(',') : '';
+  if (!P || !C || G3.spelKlaar !== E.city + E.venue + S.sport + tk) return null;
+  var mens = P.coaches.concat(P.ump || []), i, juich = now < C.cheerUntil, id = C.cheerUntil;
+  for (i = 0; i < mens.length; i++) { if (!mens[i].H3 && !trainerOp(mens[i])) return null; if (coachJuicht(mens[i], now)) { juich = true; id += mens[i].cheerUntil + i; } }
+  var f = juich ? Math.floor(now / JUICHT) % 3 : 0, naam = juich ? 'j' + f : 'rust', F = VAST.fotos[naam] || (VAST.fotos[naam] = { cv: document.createElement('canvas'), key: '' });
+  var key = [envCache.key, envCache.n, P.g.uuid, A ? A.g.uuid : '', C.key, C.meshes.length ? C.meshes[0].uuid : '', G3.cage ? G3.cage.uuid : '', VAST.scherm, TRAINER.on && isTraining() ? 't' : '', mens.map(function (co) { return co.H3 ? co.H3.g.uuid : ''; }).join(), juich ? id : ''].join('|');
+  if (F.key !== key) { vastFoto(F.cv, now + (juich ? f * 246 : 0), mens, juich); F.key = key; }
+  VAST.wie = mens; return F.cv;
+}
+/* wat op de foto staat, hoeft ook niet meer elk beeld nagerekend te worden */
+function vastStil(uit) {
+  if (VAST.stil === uit && !uit) return; VAST.stil = uit; var l = [G3.stad, G3.props && G3.props.g, G3.arena && G3.arena.g, G3.cage].concat(G3.crowd ? G3.crowd.meshes : []);
+  VAST.wie.concat(G3.props ? G3.props.coaches.concat(G3.props.ump || []) : []).forEach(function (co) { if (co.H3 && !(uit && trainerOp(co))) l.push(co.H3.g, co.H3.cloth.g); });
+  l.forEach(function (o) { if (o && !o.isSprite) o.matrixWorldAutoUpdate = !uit; });   /* de flitslichten van fotografen verspringen wel */
+}
+function vastFoto(doek, t, mens, juich) {
+  var C = G3.crowd, r = G3.r, weg = [], aan = [G3.props.g], px = juich && G3.px > 0 ? G3.px : Math.min(DPR, 1.5), licht = r.shadowMap.autoUpdate;
+  publiekZet(C, t, juich && C.cheerUntil > t - 600, 1);
+  mens.forEach(function (co) {
+    if (!co.H3 || trainerOp(co)) return; var j = juich && co.cheerUntil > t - 500;
+    tintRig(co.H3, co.av, S.sport); poseSeated(co.H3, co.o, co.hoek, j, t, 0.016); co.klaar = false; aan.push(co.H3.g, co.H3.cloth.g);
+  });
+  vastStil(false); if (G3.arena) aan.push(G3.arena.g); if (RANDLAAG && RANDLAAG.tex) aan.push(RANDLAAG.m); if (G3.cage) aan.push(G3.cage);
+  C.groups.forEach(function (G) { if (!G.behind) aan = aan.concat(G.sit, G.stand); });
+  G3.scene.children.forEach(function (o) { if (!o.isLight && o !== G3.catcher) { weg.push([o, o.visible]); o.visible = aan.indexOf(o) >= 0; } });
+  if (G3.cage) G3.cage.children.forEach(function (o) { weg.push([o, o.visible]); o.visible = !o.userData.dicht; });
+  if (G3.w !== W || G3.h !== H || G3.px !== px) { r.setPixelRatio(px); r.setSize(W, H, false); G3.w = W; G3.h = H; G3.px = px; }
+  r.shadowMap.autoUpdate = true; spelCamera(G3.cam); r.render(G3.scene, G3.cam); r.shadowMap.autoUpdate = licht;
+  if (doek.width !== cv.width || doek.height !== cv.height) { doek.width = cv.width; doek.height = cv.height; }
+  var c = doek.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(envCache.cv, 0, 0); c.imageSmoothingQuality = 'high'; c.drawImage(r.domElement, 0, 0, doek.width, doek.height);
+  weg.forEach(function (q) { q[0].visible = q[1]; }); VAST.keer++;
 }
 /* Indeling van de tribunes: dezelfde voor het speelbeeld, de vlucht en het 3D-publiek */
 function standLayout(E) {
@@ -5810,6 +5972,7 @@ function mergeGeos(list, shades) {
 function boxAt(w, hh, d, x, y, z, rx, rz) { var g = new THREE.BoxGeometry(w, hh, d); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); g.translate(x, y, z); return g; }
 /* versie 120: het vorige stadion echt uit het geheugen van de grafische chip halen (gedeelde onderdelen worden vanzelf opnieuw geladen) */
 function ruimOp(g) {
+  schaduwWeg(g);
   g.traverse(function (o) {
     if (o.geometry && o.geometry.userData.leent) ['position', 'normal', 'skinIndex', 'skinWeight'].forEach(function (a) { o.geometry.deleteAttribute(a); });   /* geleend van het shirt: laten staan */
     if (o.geometry && !o.geometry.userData.gedeeld) o.geometry.dispose();   /* het model van een speler wordt gedeeld: niet weggooien, anders verdwijnt een andere speler even */
@@ -5876,16 +6039,21 @@ function crowdCheer(strength) {
 function updateCrowd(now, tour) {
   var C = G3.crowd; if (!C) return;
   C.meshes.forEach(function (m) { if (m.userData.behind) m.visible = !!tour && (m.visible || true); });
-  var on = now < C.cheerUntil;
+  var on = now < C.cheerUntil, vast = VAST.aan && !tour;
   C.flits.forEach(function (s) { if (now > s.userData.na) { var b0 = C.groups[1].base; s.position.copy(b0[Math.floor(Math.random() * b0.length)].p); s.position.y += 1.05; s.userData.t = now; s.userData.na = now + (on ? 250 : 900) + Math.random() * (on ? 900 : 5200); } var a = (now - s.userData.t) / 130; s.visible = a < 1; if (s.visible) { s.scale.setScalar(1.5 * (1 - a * 0.5)); s.material.opacity = 1 - a; } });
+  if (vast) { C.groups.forEach(function (G) { G.sit.concat(G.stand).forEach(function (m) { m.visible = false; }); }); return; }   /* staat al op de foto */
   /* een deel van het publiek leeft: wiegen, voorover buigen, wat praten met de buur */
   if (!on && !C.wasCheer) [0, 1].forEach(function (gi) {
     var Mi = new THREE.Matrix4(), Pi = new THREE.Vector3(), Qi = new THREE.Quaternion(), Ei = new THREE.Euler(), ti = now / 1000, G0 = C.groups[gi], nl = Math.min(gi ? 160 : 120, G0.base.length), sm = G0.sit[0];
     for (var li = 0; li < nl; li++) { var bl = G0.base[li], wg = Math.sin(ti * (0.7 + (li % 7) * 0.13) + bl.ph); Ei.set(li % 3 ? -0.05 - 0.07 * wg : 0.02 * wg, li % 4 ? 0 : 0.5 * wg, (li % 3 ? 0.03 : 0.1) * wg); Qi.setFromEuler(Ei).premultiply(bl.q); Pi.copy(bl.p); if (li % 11 === 0) Pi.y += Math.max(0, wg) * 0.12; Mi.compose(Pi, Qi, bl.s); sm.setMatrixAt(li, Mi); }
     sm.instanceMatrix.updateRange.offset = 0; sm.instanceMatrix.updateRange.count = nl * 16; sm.instanceMatrix.needsUpdate = true;
   });
-  if (on || C.wasCheer) {
-    var M = new THREE.Matrix4(), P = new THREE.Vector3(), t = now / 1000, fade = on ? Math.min(1, (C.cheerUntil - now) / 500) : 0;
+  if (on || C.wasCheer) publiekZet(C, now, on, on ? Math.min(1, (C.cheerUntil - now) / 500) : 0);
+  C.groups.forEach(function (G) { var vis = !G.behind || !!tour; G.sit.forEach(function (m) { m.visible = vis; }); G.stand.forEach(function (m) { m.visible = vis && on; }); });
+}
+/* zet iedereen op zijn stoel, of rechtstaand en springend (on) */
+function publiekZet(C, now, on, fade) {
+    var M = new THREE.Matrix4(), P = new THREE.Vector3(), t = now / 1000;
     C.groups.forEach(function (G) {
       for (var i = 0; i < G.base.length; i++) {
         var b = G.base[i];
@@ -5895,8 +6063,6 @@ function updateCrowd(now, tour) {
       G.sit.concat(G.stand).forEach(function (m) { m.instanceMatrix.updateRange.count = -1; m.instanceMatrix.needsUpdate = true; });
     });
     C.wasCheer = on;
-  }
-  C.groups.forEach(function (G) { var vis = !G.behind || !!tour; G.sit.forEach(function (m) { m.visible = vis; }); G.stand.forEach(function (m) { m.visible = vis && on; }); });
 }
 
 /* Arena-stijl in 3D: alles wat voor het publiek hangt, zodat het juist over en achter de mensen komt */
@@ -5971,6 +6137,7 @@ function screenTex() {
   var tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; tex.userData = { cv: cv }; return tex;
 }
 function refreshScreen() {
+  VAST.scherm++;
   if (G3 && G3.arena && G3.arena.scr) { paintScreen(G3.arena.scr.userData.cv); G3.arena.scr.needsUpdate = true; }
   if (G3 && G3.arena && G3.arena.board) { paintBoard(G3.arena.board.userData.cv); G3.arena.board.needsUpdate = true; }
 }
@@ -6101,7 +6268,7 @@ function renderTour(now, overlay) {
 
   if (kb > 0) { var qT = cam.quaternion.clone(); cam.position.lerp(T3([CAM.x, CAM.y, CAM.z]), kb); cam.quaternion.slerpQuaternions(qT, new THREE.Quaternion(), kb); }
   cam.near = 0.1 + 0.2 * (1 - kb); cam.far = 600; cam.fov = 2 * Math.atan((Fh / 2) / fe) * 180 / Math.PI; cam.aspect = W / Fh; cam.setViewOffset(W, Fh, 0, 0.4 * H * kb, W, H); cam.updateProjectionMatrix();
-  G3.stad.visible = true; G3.catcher.visible = false; decorZon(true);
+  G3.stad.visible = true; G3.catcher.visible = false; decorZon(true); G3.zonVol = true;
   render3D(now, overlay ? 'overlay' : true);
   G3.stad.visible = false; G3.catcher.visible = true; decorZon(false);
   return true;
@@ -6237,13 +6404,15 @@ function poseSeated(H3, o, ang, cheer, now, dt) {
 function updateCourtside(now, dt) {
   var Pp = G3.props; if (!Pp) return;
   dt = dt || 0.016;
-  Pp.coaches.concat(Pp.ump || []).forEach(function (co) {
+  G3.beeld = (G3.beeld || 0) + 1;
+  Pp.coaches.concat(Pp.ump || []).forEach(function (co, nr) {
     var id = modelFor(co.av), M = PLAYERS3D[id];
     if (!co.H3) { if (!M.ready) { loadModel(id); return; } co.H3 = makeRigged(co.av); co.H3.av = co.av; tintRig(co.H3, co.av, S.sport); }
-    var trainerHere = TRAINER.on && isTraining() && co.team === 1;          // tijdens een training staat deze coach als trainer op het veld (niet ook nog op zijn stoel)
-    if (trainerHere) { co.H3.g.visible = false; co.H3.cloth.g.visible = false; return; }
+    if (trainerOp(co) || (VAST.aan && VAST.wie.indexOf(co) >= 0)) { co.H3.g.visible = false; co.H3.cloth.g.visible = false; co.klaar = false; return; }
+    /* versie 268: wie op een stoel zit beweegt traag, dus elk beeld is er maar een van de drie aan de beurt. Wie juicht springt, die telt altijd mee */
+    var juicht = now < co.cheerUntil; co.dt = (co.dt || 0) + dt; if (!juicht && co.klaar && (nr + G3.beeld) % 3) return; co.klaar = !juicht;
     tintRig(co.H3, co.av, S.sport);
-    poseSeated(co.H3, co.o, co.hoek, now < co.cheerUntil, now, dt);
+    poseSeated(co.H3, co.o, co.hoek, juicht, now, Math.min(co.dt, 0.15)); co.dt = 0;
   });
 }
 
@@ -6352,7 +6521,7 @@ function racketVorm(sport, shape) { return SwingRackets.vorm(sport, shape); }
 function makeRacket3D(sport, design) {
   design = design || racketDesign(null, sport);
   var key = sport + JSON.stringify(design);
-  return (RACKET_CACHE[key] || (RACKET_CACHE[key] = SwingRackets.maak(sport, racketVorm(sport, design.shape), racketKleuren(design, sport), false))).clone();
+  var rk = (RACKET_CACHE[key] || (RACKET_CACHE[key] = voegSamen(SwingRackets.maak(sport, racketVorm(sport, design.shape), racketKleuren(design, sport), false)))).clone(); rk._sch = {}; return rk;
 }
 /* de bal in 3D: vilt met naad (padel, tennis) of een gele bal met gaatjes (pickleball) */
 function ballMat(sport) {
@@ -6473,11 +6642,14 @@ function buildCage3D() {
   var steel = glim({ metalness: 0.45, roughness: 0.38 }, 0.8), steelNear = glim({ metalness: 0.45, roughness: 0.38, transparent: true }, 0.8), LED = bouwer();
   G3.cageNear = [{ m: glassNear, play: 0.035, tour: 0.5 }, { m: steelNear, play: 0.14, tour: 1 }];
   var meshTex = canvasTex('cagemesh-recht', 32, 32, function (cx, w) { cx.clearRect(0, 0, w, w); cx.strokeStyle = 'rgba(20,22,26,.9)'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(w / 2, 0); cx.lineTo(w / 2, w); cx.moveTo(0, w / 2); cx.lineTo(w, w / 2); cx.stroke(); });   // gelast gaas: rechte staven
+  var gaasBij = null;
   function panel(x0, y0, x1, y1, z0, z1, kind, near) {
     var len = Math.hypot(x1 - x0, y1 - y0), hgt = z1 - z0, mat;
     if (kind === 'glass') mat = near ? glassNear : glassFar;
-    else { var t = meshTex.clone(); t.needsUpdate = true; t.repeat.set(len / 0.14, hgt / 0.14); mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, opacity: near ? 0.6 : 1, side: THREE.DoubleSide, depthWrite: false, alphaTest: 0.01, metalness: 0.5, roughness: 0.5 }); if (near) G3.cageNear.push({ m: mat, play: 0.1, tour: 1 }); }
+    else if (near && gaasBij) mat = gaasBij;
+    else { var t = meshTex.clone(); t.needsUpdate = true; if (near) t.repeat.set(1, 1); else t.repeat.set(len / 0.14, hgt / 0.14); mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, opacity: near ? 0.6 : 1, side: THREE.DoubleSide, depthWrite: false, alphaTest: 0.01, metalness: 0.5, roughness: 0.5 }); if (near) { G3.cageNear.push({ m: mat, play: 0.1, tour: 1 }); gaasBij = mat; } }
     var pg = new THREE.PlaneGeometry(len, hgt), n0 = kind === 'glass' ? Math.max(1, Math.round(len / 2)) : 0; if (n0) { var uv = pg.attributes.uv; for (var ui = 0; ui < uv.count; ui++) uv.setX(ui, uv.getX(ui) * n0); }
+    if (mat === gaasBij) { var uw = pg.attributes.uv; for (var uj = 0; uj < uw.count; uj++) uw.setXY(uj, uw.getX(uj) * len / 0.14, uw.getY(uj) * hgt / 0.14); }   /* versie 268: het gaas dichtbij is een stof, de maat van de mazen zit in het vlak zelf */
     var m = new THREE.Mesh(pg, mat);
     m.position.copy(T3([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2])); m.rotation.y = Math.atan2(y1 - y0, x1 - x0); g.add(m);
   }
@@ -6523,6 +6695,8 @@ function buildCage3D() {
     });
   }); });
   g.add(SV.klaar(steel)); g.add(SD.klaar(steelNear)); g.add(LED.klaar(new THREE.MeshBasicMaterial({ vertexColors: true })));
+  voegSamen(g, function (o) { return G3.cageNear.some(function (q) { return q.m === o.material; }); });
+  g.children.forEach(function (o) { o.userData.dicht = G3.cageNear.some(function (q) { return q.m === o.material; }); });   /* de helft bij de camera staat nooit op de vaste foto */
   G3.cage = g; G3.scene.add(g);
 }
 /* licht per locatie: de zon buiten overdag, schijnwerpers binnen en 's avonds */
@@ -6590,16 +6764,19 @@ function liveOf(w, now) {
   s.z = v3norm([s.z[0] + (tz[0] - s.z[0]) * k, s.z[1] + (tz[1] - s.z[1]) * k, s.z[2] + (tz[2] - s.z[2]) * k]);
   return { y: s.y, z: s.z };
 }
-/* q = hoe licht het beeld is: 0 = volledig, elke stap minder pixels, vanaf 2 minder schaduwen, LICHTST = zonder schaduwen van de spelers */
-var PX3 = [1, 0.75, 0.6, 0.5, 0.36], LICHTST = 4, perf3 = { t0: 0, n: 0, last: 0, q: 0 };
+/* q = hoe licht het beeld is: 0 = volledig, en elke stap van STAP komt erbij. versie 268: eerst wat je niet ziet (de vaste laag, handen en schaduwen om het andere beeld), dan pas minder pixels en minder schaduwen.
+   perf3.stap = hoe vaak elke soort al genomen is. Helpt minder pixels niet (dan is de processor te traag, niet de grafische kaart), dan wordt het beeld weer scherp (perf3.scherp) */
+var STAP = ['', 'vast', 'zuinig', 'px', 'lamp', 'px', 'px', 'zon', 'px'], PX3 = [1, 0.75, 0.6, 0.5, 0.36], LICHTST = STAP.length - 1, perf3 = { t0: 0, n: 0, last: 0, q: 0, stap: {} };
+function perfStap() { var s = perf3.stap = { vast: 0, zuinig: 0, px: 0, lamp: 0, zon: 0 }; for (var i = 1; i <= perf3.q; i++) s[STAP[i]]++; if (perf3.scherp) s.px = 0; }
+perfStap();
 /* een ander tabblad of een venster ervoor: de browser tekent dan bijna niets. Dat is geen trage laptop, dus opnieuw beginnen meten */
 document.addEventListener('visibilitychange', function () { perf3.t0 = perf3.n = perf3.last = perf3.traag = 0; perf3.spikes = []; });
 /* tekenprogramma's (shaders) nooit weggooien: anders moet elk volgend veld ze opnieuw maken, en dat hapert 1 tot 3 seconden */
 function houdVast() { var p = G3.r.info.programs, i; if (!p || p.length === G3.vast) return; for (i = 0; i < p.length; i++) if (!p[i].blijft) { p[i].blijft = true; p[i].usedTimes++; } G3.vast = p.length; }
 function lighter3D(q) {
-  G3.px = -1;                                       // pixelverhouding opnieuw instellen bij het volgende beeld
-  if (q >= 2) G3.floods.forEach(function (s) { s.castShadow = false; });
-  if (q >= LICHTST) G3.sun.castShadow = false;
+  perfStap(); G3.px = -1;                           // pixelverhouding opnieuw instellen bij het volgende beeld
+  if (perf3.stap.lamp) G3.floods.forEach(function (s) { s.castShadow = false; });
+  if (perf3.stap.zon) G3.sun.castShadow = false;
 }
 function contactBlob() {
   var m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: canvasTex('blob', 64, 64, function (c, w) { var g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(0.6, 'rgba(0,0,0,.25)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); }), transparent: true, depthWrite: false }));
@@ -6622,13 +6799,16 @@ function render3D(now, tourCam) {
   // te traag toestel? dan renderen we stap voor stap lichter (minder pixels, minder schaduwen). Helpt ook de lichtste stap niet, dan komt er een melding
   if (now < modelRust) { perf3.t0 = now; perf3.n = 0; perf3.spikes = []; }
   if (perf3.last && !window.__keep3d) { perf3.n++; if (!perf3.t0) perf3.t0 = now; if (now - perf3.t0 > 3000) { var avg = (now - perf3.t0) / perf3.n;
-    if (avg > (S.tour ? 90 : 45) && perf3.q < LICHTST) {   /* de vlucht toont het hele stadion en mag wat zwaarder zijn */ perf3.q++; lighter3D(perf3.q); if (window.console) console.warn('SwingLab: 3D lichter gemaakt (stap ' + perf3.q + ', ' + Math.round(avg) + ' ms per beeld)'); }
+    if (perf3.px && !S.tour) { if (avg > perf3.px * 0.92) { perf3.scherp = true; lighter3D(perf3.q); } perf3.px = 0; }   /* minder pixels hielp niet: het ligt aan de processor, dus mag het beeld scherp blijven */
+    if (avg > (S.tour ? 90 : perf3.q < 2 ? 27 : 45) && perf3.q < LICHTST) {   /* de vlucht toont het hele stadion en mag wat zwaarder zijn. De eerste twee stappen zie je niet, dus die komen vroeger */
+      do { perf3.q++; } while (perf3.q < LICHTST && ((avg > 80 && perf3.q < 2) || (perf3.scherp && STAP[perf3.q] === 'px'))); perf3.px = STAP[perf3.q] === 'px' && !perf3.scherp ? avg : 0;
+      lighter3D(perf3.q); if (window.console) console.warn('SwingLab: 3D lichter gemaakt (stap ' + perf3.q + ' ' + STAP[perf3.q] + ', ' + Math.round(avg) + ' ms per beeld)'); }
     else if (START.traag && !S.tour) { perf3.traag = avg > 110 ? (perf3.traag || 0) + 1 : 0; START.traag(perf3.traag > 1); }   // onder de 9 beelden per seconde klopt de timing niet meer
     perf3.t0 = now; perf3.n = 0; } }
   if (perf3.last && !window.__keep3d) {
     var gap = now - perf3.last; DIAG.gaps.push(Math.round(gap)); if (DIAG.gaps.length > 90) DIAG.gaps.shift();
     if (gap > 250 && now >= modelRust) { perf3.spikes = (perf3.spikes || []).filter(function (t) { return now - t < 6000; }); perf3.spikes.push(now);
-      if (perf3.spikes.length >= 2 && perf3.q < 3) { perf3.q++; perf3.spikes = []; lighter3D(perf3.q); if (window.console) console.warn('SwingLab: haperingen, 3D lichter (stap ' + perf3.q + ')'); } }
+      if (perf3.spikes.length >= 2 && perf3.q < 4) { perf3.q++; perf3.spikes = []; lighter3D(perf3.q); if (window.console) console.warn('SwingLab: haperingen, 3D lichter (stap ' + perf3.q + ')'); } }
   }
   perf3.last = now;
   try {
@@ -6637,15 +6817,17 @@ function render3D(now, tourCam) {
     if (!G3.crowd || G3.crowd.key !== ck) buildCrowd3D(Ec);
     if ((G3.arena ? G3.arena.key : '') !== (Ec && Ec.arena ? ck : '')) buildArena3D(Ec);
     if (G3.arena) G3.arena.g.children.forEach(function (o) { if (o.userData.behind) o.visible = !!tourCam; });
-    if (RANDLAAG) RANDLAAG.m.visible = !tourCam && !!RANDLAAG.tex;
+    var vast = VAST.aan && !tourCam;
+    if (RANDLAAG) RANDLAAG.m.visible = !tourCam && !!RANDLAAG.tex && !vast;
     var tk = MS ? MS.teams.map(function (t) { return t.length; }).join(',') : '';
     var built = false;
     if (!G3.props || G3.props.sport !== S.sport || G3.props.teams !== tk || (Ec && G3.props.plek !== Ec.city + Ec.venue)) { buildCourtside3D(); built = true; }
     if (built && !tourCam && bouwStap(0.6)) { G3.compiled = false; return true; }
     if ((built || !G3.compiled) && G3.r && G3.r.compile && G3.cam) { zorgBallen(2); try { G3.r.compile(G3.scene, G3.cam); } catch (e) {} G3.compiled = true; if (!tourCam && bouwStap(0.85)) return true; }
     updateCrowd(now, tourCam); updateCourtside(now, G3.dtLast || 0.016); randWerk(now); updateTrainer(now, G3.dtLast || 0.016);
+    vastStil(vast); G3.props.g.visible = !vast; if (G3.arena) G3.arena.g.visible = !vast; if (G3.cage && G3.cage.vast !== vast) { G3.cage.vast = vast; G3.cage.children.forEach(function (o) { o.visible = o.userData.dicht || !vast; }); }
     if (G3.cageNear) G3.cageNear.forEach(function (o) { var v = tourCam ? o.tour : o.play; if (o.m.opacity !== v) { o.m.opacity = v; o.m.depthWrite = v > 0.9; } });
-    var px = Math.min(DPR, 1.5) * PX3[perf3.q];
+    var px = Math.min(DPR, 1.5) * PX3[Math.min(perf3.stap.px, PX3.length - 1)];
     if (G3.w !== W || G3.h !== H || G3.px !== px) { G3.r.setPixelRatio(px); G3.r.setSize(W, H, false); G3.w = W; G3.h = H; G3.px = px; }
     var f = Math.min(H * 1.05, W * 0.6), cam = G3.cam;
     if (!tourCam) {
@@ -6683,7 +6865,8 @@ function render3D(now, tourCam) {
 
     });
     updateNet3D(now);
-    G3.r.render(G3.scene, cam); houdVast(); G3.fout = 0;
+    if (perf3.stap.zuinig && !tourCam) { G3.r.shadowMap.autoUpdate = false; if ((G3.beeld || 0) % 2) G3.r.shadowMap.needsUpdate = true; } else G3.r.shadowMap.autoUpdate = true;
+    G3.r.render(G3.scene, cam); houdVast(); G3.fout = 0; if (!tourCam) G3.spelKlaar = ck + tk;
     if (tourCam === true) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
     ctx.drawImage(G3.r.domElement, 0, 0, W, H);
     if (tourCam) return true;
@@ -7038,5 +7221,5 @@ window.__view = {
   unlock: function () { try { unlockAudio(); } catch (e) {} },
   tour: function () { S.tour = { t0: performance.now(), dur: TOUR_MS }; return !!S.tour; }
 };
-window.__tv = { loop: moveRunner, rig: function (H3, w, now, live, dt) { updateRigged(H3, w, now, live, dt); }, slag: function (k) { return SLAG[S.sport + '_' + k] || SLAG[k]; }, slagen: SLAG, fys: { schiet: schiet, mik: mik, mikLob: mikLob, uitSmash: uitSmash, smashBal: smashBal, smashWeg: smashWeg, eigenGlas: eigenGlas, omDePaal: omDePaal, botPlan: botPlan, planSim: planSim, misSlag: misSlag, paalX: paalX }, hud: function () { updateMatchHud(); }, bord: paintBoard, g3: function () { return G3; }, trainerObj: function () { return TRAINER; }, rand: function () { return RAND; }, geheugen: function () { return G3 ? JSON.parse(JSON.stringify(G3.r.info.memory)) : null; }, lateHit: function (lateMs) { var b = R && R.inc; if (!b || b.judged) return null; var pl = { clockOff: 0, rtt: 5, host: true }; var now = performance.now(); var tSwing = b.tContact; var m = { type: 'swing', speed: 80, dir: 'fh', lag: 10, tp: tSwing }; /* de slag gebeurde precies op het raakmoment, maar het bericht komt lateMs later aan */ var realNow = performance.now; performance.now = function () { return tSwing + lateMs; }; try { S.swingAt = swingTvTime(pl, m, tSwing + lateMs); onSwing(1, 80, 10, 5, 0); } finally { performance.now = realNow; S.swingAt = null; } return { geraakt: b.judged, vertrek_t_opzichte_van_slag_ms: b.tr != null ? Math.round(b.tr - tSwing) : null, kind: b.kind }; }, R: function () { return R; }, frameProbe: function (ms) { return new Promise(function (res) { var t0 = performance.now(), last = t0, gaps = []; function f(t) { gaps.push(Math.round(t - last)); last = t; if (t - t0 < ms) requestAnimationFrame(f); else res(gaps); } requestAnimationFrame(f); }); }, hitNow: function () { var b=R&&R.inc; if(!b||b.judged) return null; var now=performance.now(); var t0=now; onSwing(1, 90, 0, 5, 0); return { verwerkt_ms: Math.round((performance.now()-t0)*100)/100, tr_na_slag_ms: b.tr ? Math.round((b.tr-now)*100)/100 : null, kind: b.kind, judged: b.judged }; }, swingTiming: function (speed) { var now=performance.now(); R.phase='play'; S.phase='play'; var c=court(); R.inc={ kind:'in', judged:false, tContact: now, side:1, dr:{type:'ground'}, wps:[{p:[0,c.L*0.2,0.9],t:0},{p:[0,c.L/2+1,0.9],t:0.5}], c:[0,c.L/2+1], trail:[], cand:null }; var t0=performance.now(); onSwing(1, speed, 0, 5, 0); var dt=performance.now()-t0; return { ms: Math.round(dt*100)/100, judged: R.inc.judged, kind: R.inc.kind }; }, assistOf: function (p, kmh, el, az) { var sp = ballSpeed(kmh, null) * 3.6, s = mik(p, az, court().L * 0.8, sp, {}); return s.outcome; }, ballSpeedOf: function (k) { return ballSpeed(k, null); }, trainerDebug: function () { return { t0: Math.round(TRAINER.t0 || 0), on: TRAINER.on, training: isTraining(), propsId: G3.props ? (G3.props.__id || (G3.props.__id = Math.random().toString(36).slice(2, 7))) : null, coSame: TRAINER.co === (G3.props && G3.props.coaches[1]), now: Math.round(performance.now()) }; }, decalDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.decals ? M.decals.map(function (d) { return d.kind + ':' + (d.index.length / 3) + ' driehoeken'; }) : (M.ready ? 'geen' : '-'); }); return o; }, soloDebug: function () { var H = G3 && G3.studio && G3.studio.chars[0]; if (!H) return 'geen'; return { av: STUDIO.chars[0].av.hair, beard: STUDIO.chars[0].av.beard, extraKey: H.extraKey, extras: (H.extraMeshes || []).length, hairMeshes: H.cat.hairMesh.length, vis: H.cat.hairMesh.map(function (o) { return o.visible; }), glb: Object.keys(EXTRA_GLB).map(function (k) { return k + ':' + EXTRA_GLB[k].ready + '/' + EXTRA_GLB[k].failed; }) }; }, shirtUVDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.shirtUV ? { front: M.shirtUV.front && { u: +M.shirtUV.front.u.toFixed(3), v: +M.shirtUV.front.v.toFixed(3), A: M.shirtUV.front.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.front.mat }, back: M.shirtUV.back && { u: +M.shirtUV.back.u.toFixed(3), v: +M.shirtUV.back.v.toFixed(3), A: M.shirtUV.back.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.back.mat } } : (M.ready ? 'geen' : 'niet geladen'); }); o.logos = { wit: !!(LOGO_IMG.wit && LOGO_IMG.wit.ok), kleur: !!(LOGO_IMG.kleur && LOGO_IMG.kleur.ok) }; return o; }, shotChoicesOf: function () { var b = MS && MS.ball; return b && b.cands ? b.cands.map(function (c) { return { kind: c.kind, inMs: Math.round(c.t - performance.now()) }; }) : null; }, coachDebug: function () { var P = G3.props; return { trainerOn: TRAINER.on, coaches: P ? P.coaches.map(function (co) { return { team: co.team, heeftModel: !!co.H3, zichtbaar: co.H3 ? co.H3.g.visible : null, inScene: co.H3 ? co.H3.g.parent === G3.scene : null, pos: co.H3 ? [+co.H3.g.position.x.toFixed(1), +(-co.H3.g.position.z).toFixed(1), +co.H3.g.position.y.toFixed(2)] : null, isTrainer: co.H3 === TRAINER.H3 }; }) : null, MS: !!MS, phase: S.phase }; }, people: function () { var vis = 0, all = 0; G3.scene.children.forEach(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); if (has) { all++; if (c.visible) vis++; } }); return { zichtbaar: vis, totaal: all, waar: G3.scene.children.filter(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); return has && c.visible; }).map(function (c) { return [+c.position.x.toFixed(1), +(-c.position.z).toFixed(1)]; }) }; }, serveSpeedOf: function (k) { return serveSpeed(k); }, trainer: function () { return { on: TRAINER.on, arrived: !!TRAINER.arrived, pos: TRAINER.w ? [+TRAINER.w.x.toFixed(2), +TRAINER.w.y.toFixed(2)] : null, left: TRAINER.basket ? TRAINER.basket.userData.balls.filter(function (m) { return m.visible; }).length : null }; }, shirtInfo: function (id) { var M = PLAYERS3D[id], g = M.gltf; g.scene.updateMatrixWorld(true); var sp = findBone(g.scene, 'Spine2'), out = { spine2: wpos(sp).toArray().map(function (x) { return +x.toFixed(3); }), meshes: [] }; g.scene.traverse(function (o) { if (!o.isMesh) return; var nm = o.material.name || '', pa = o.geometry.attributes.position, v = new THREE.Vector3(), mn = [9, 9, 9], mx = [-9, -9, -9]; if (!/shirt|tank/i.test(nm)) return; for (var i = 0; i < pa.count; i += 7) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)]; } out.meshes.push({ nm: nm, skinned: !!o.isSkinnedMesh, min: mn.map(function (x) { return +x.toFixed(3); }), max: mx.map(function (x) { return +x.toFixed(3); }), norm: pa.normalized, type: pa.array.constructor.name }); }); return out; }, logoDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.logo ? { pos: M.logo.pos.toArray().map(function (x) { return +x.toFixed(3); }) } : null; }); var st = G3 && G3.studio; if (st && st.chars[0] && st.chars[0].logo) { var l = st.chars[0].logo, wp = new THREE.Vector3(), ws = new THREE.Vector3(); l.getWorldPosition(wp); l.getWorldScale(ws); o.wereld = wp.toArray().map(function (x) { return +x.toFixed(3); }); o.schaal = +ws.x.toFixed(3); o.zicht = l.visible; } return o; }, serveDebug: function (ph, speed) { var box = serviceBoxFor(ph[0]), tx = (box.x0 + box.x1) / 2, ty = box.y0 + (box.y1 - box.y0) * serveDepth(), az = Math.atan2(tx - ph[0], ty - ph[1]) * 180 / Math.PI, el = serveElevation(ph, speed, az, ty), s = simulateShot(ph, speed, el, az, null); return { box: box, el: el, az: az, outcome: s.outcome, land: s.land, netClear: s.netClear }; }, serverNow: function () { return serverNow(); }, pkCall: function () { return pkCall(); }, matchFormat: matchFormat, tour: function () { return !!S.tour; }, startTour: startTour, shake: shake, charInfo: function () { var M = PLAYERS3D.m_licht; return { h: M.height, foot: M.footY, clips: Object.keys(M.clips) }; }, charReady: function () { return CHAR.ready; }, modelsReady: function () { return Object.keys(PLAYERS3D).filter(function (k) { return PLAYERS3D[k].ready; }); }, blockPose: function (pl, mir) { return blockPose(pl, mir, performance.now()); }, use3d: function () { return USE3D; }, sim: function (a, b, c, d) { return simulateShot(a, b, c, d, null); }, netPulse: netPulse, celebrate: celebrate, surfaceType: function () { return surfaceType(env()); }, players: function () { return players; }, MS: function () { return MS; }, startMatch: startMatch, pointTo: function (t, r) { pointTo(t, r); }, VENUES: VENUES, pickVenue: pickVenue, env: function () { return env(); }, DRILLS: DRILLS, makeIncoming: makeIncoming, ballPos: ballPos, S: S, R: function () { return R; }, onData: onData, onSwing: onSwing, startCountdown: startCountdown };
+window.__tv = { voeg: voegSamen, juich: function (k) { crowdCheer(k || 1); if (G3.props) G3.props.coaches[0].cheerUntil = performance.now() + 2600; }, vast: function () { return { aan: VAST.aan, keer: VAST.keer, stap: perf3.stap, scherp: !!perf3.scherp }; }, licht: function (q) { if (q != null) { perf3.q = q; if (G3) lighter3D(q); } return perf3.q; }, loop: moveRunner, rig: function (H3, w, now, live, dt) { updateRigged(H3, w, now, live, dt); }, slag: function (k) { return SLAG[S.sport + '_' + k] || SLAG[k]; }, slagen: SLAG, fys: { schiet: schiet, mik: mik, mikLob: mikLob, uitSmash: uitSmash, smashBal: smashBal, smashWeg: smashWeg, eigenGlas: eigenGlas, omDePaal: omDePaal, botPlan: botPlan, planSim: planSim, misSlag: misSlag, paalX: paalX }, hud: function () { updateMatchHud(); }, bord: paintBoard, g3: function () { return G3; }, trainerObj: function () { return TRAINER; }, rand: function () { return RAND; }, geheugen: function () { return G3 ? JSON.parse(JSON.stringify(G3.r.info.memory)) : null; }, lateHit: function (lateMs) { var b = R && R.inc; if (!b || b.judged) return null; var pl = { clockOff: 0, rtt: 5, host: true }; var now = performance.now(); var tSwing = b.tContact; var m = { type: 'swing', speed: 80, dir: 'fh', lag: 10, tp: tSwing }; /* de slag gebeurde precies op het raakmoment, maar het bericht komt lateMs later aan */ var realNow = performance.now; performance.now = function () { return tSwing + lateMs; }; try { S.swingAt = swingTvTime(pl, m, tSwing + lateMs); onSwing(1, 80, 10, 5, 0); } finally { performance.now = realNow; S.swingAt = null; } return { geraakt: b.judged, vertrek_t_opzichte_van_slag_ms: b.tr != null ? Math.round(b.tr - tSwing) : null, kind: b.kind }; }, R: function () { return R; }, frameProbe: function (ms) { return new Promise(function (res) { var t0 = performance.now(), last = t0, gaps = []; function f(t) { gaps.push(Math.round(t - last)); last = t; if (t - t0 < ms) requestAnimationFrame(f); else res(gaps); } requestAnimationFrame(f); }); }, hitNow: function () { var b=R&&R.inc; if(!b||b.judged) return null; var now=performance.now(); var t0=now; onSwing(1, 90, 0, 5, 0); return { verwerkt_ms: Math.round((performance.now()-t0)*100)/100, tr_na_slag_ms: b.tr ? Math.round((b.tr-now)*100)/100 : null, kind: b.kind, judged: b.judged }; }, swingTiming: function (speed) { var now=performance.now(); R.phase='play'; S.phase='play'; var c=court(); R.inc={ kind:'in', judged:false, tContact: now, side:1, dr:{type:'ground'}, wps:[{p:[0,c.L*0.2,0.9],t:0},{p:[0,c.L/2+1,0.9],t:0.5}], c:[0,c.L/2+1], trail:[], cand:null }; var t0=performance.now(); onSwing(1, speed, 0, 5, 0); var dt=performance.now()-t0; return { ms: Math.round(dt*100)/100, judged: R.inc.judged, kind: R.inc.kind }; }, assistOf: function (p, kmh, el, az) { var sp = ballSpeed(kmh, null) * 3.6, s = mik(p, az, court().L * 0.8, sp, {}); return s.outcome; }, ballSpeedOf: function (k) { return ballSpeed(k, null); }, trainerDebug: function () { return { t0: Math.round(TRAINER.t0 || 0), on: TRAINER.on, training: isTraining(), propsId: G3.props ? (G3.props.__id || (G3.props.__id = Math.random().toString(36).slice(2, 7))) : null, coSame: TRAINER.co === (G3.props && G3.props.coaches[1]), now: Math.round(performance.now()) }; }, decalDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.decals ? M.decals.map(function (d) { return d.kind + ':' + (d.index.length / 3) + ' driehoeken'; }) : (M.ready ? 'geen' : '-'); }); return o; }, soloDebug: function () { var H = G3 && G3.studio && G3.studio.chars[0]; if (!H) return 'geen'; return { av: STUDIO.chars[0].av.hair, beard: STUDIO.chars[0].av.beard, extraKey: H.extraKey, extras: (H.extraMeshes || []).length, hairMeshes: H.cat.hairMesh.length, vis: H.cat.hairMesh.map(function (o) { return o.visible; }), glb: Object.keys(EXTRA_GLB).map(function (k) { return k + ':' + EXTRA_GLB[k].ready + '/' + EXTRA_GLB[k].failed; }) }; }, shirtUVDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.shirtUV ? { front: M.shirtUV.front && { u: +M.shirtUV.front.u.toFixed(3), v: +M.shirtUV.front.v.toFixed(3), A: M.shirtUV.front.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.front.mat }, back: M.shirtUV.back && { u: +M.shirtUV.back.u.toFixed(3), v: +M.shirtUV.back.v.toFixed(3), A: M.shirtUV.back.A.map(function (x) { return +x.toFixed(2); }), mat: M.shirtUV.back.mat } } : (M.ready ? 'geen' : 'niet geladen'); }); o.logos = { wit: !!(LOGO_IMG.wit && LOGO_IMG.wit.ok), kleur: !!(LOGO_IMG.kleur && LOGO_IMG.kleur.ok) }; return o; }, shotChoicesOf: function () { var b = MS && MS.ball; return b && b.cands ? b.cands.map(function (c) { return { kind: c.kind, inMs: Math.round(c.t - performance.now()) }; }) : null; }, coachDebug: function () { var P = G3.props; return { trainerOn: TRAINER.on, coaches: P ? P.coaches.map(function (co) { return { team: co.team, heeftModel: !!co.H3, zichtbaar: co.H3 ? co.H3.g.visible : null, inScene: co.H3 ? co.H3.g.parent === G3.scene : null, pos: co.H3 ? [+co.H3.g.position.x.toFixed(1), +(-co.H3.g.position.z).toFixed(1), +co.H3.g.position.y.toFixed(2)] : null, isTrainer: co.H3 === TRAINER.H3 }; }) : null, MS: !!MS, phase: S.phase }; }, people: function () { var vis = 0, all = 0; G3.scene.children.forEach(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); if (has) { all++; if (c.visible) vis++; } }); return { zichtbaar: vis, totaal: all, waar: G3.scene.children.filter(function (c) { var has = false; c.traverse(function (o) { if (o.isSkinnedMesh) has = true; }); return has && c.visible; }).map(function (c) { return [+c.position.x.toFixed(1), +(-c.position.z).toFixed(1)]; }) }; }, serveSpeedOf: function (k) { return serveSpeed(k); }, trainer: function () { return { on: TRAINER.on, arrived: !!TRAINER.arrived, pos: TRAINER.w ? [+TRAINER.w.x.toFixed(2), +TRAINER.w.y.toFixed(2)] : null, left: TRAINER.basket ? TRAINER.basket.userData.balls.filter(function (m) { return m.visible; }).length : null }; }, shirtInfo: function (id) { var M = PLAYERS3D[id], g = M.gltf; g.scene.updateMatrixWorld(true); var sp = findBone(g.scene, 'Spine2'), out = { spine2: wpos(sp).toArray().map(function (x) { return +x.toFixed(3); }), meshes: [] }; g.scene.traverse(function (o) { if (!o.isMesh) return; var nm = o.material.name || '', pa = o.geometry.attributes.position, v = new THREE.Vector3(), mn = [9, 9, 9], mx = [-9, -9, -9]; if (!/shirt|tank/i.test(nm)) return; for (var i = 0; i < pa.count; i += 7) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)]; } out.meshes.push({ nm: nm, skinned: !!o.isSkinnedMesh, min: mn.map(function (x) { return +x.toFixed(3); }), max: mx.map(function (x) { return +x.toFixed(3); }), norm: pa.normalized, type: pa.array.constructor.name }); }); return out; }, logoDebug: function () { var o = {}; Object.keys(PLAYERS3D).forEach(function (k) { var M = PLAYERS3D[k]; o[k] = M.logo ? { pos: M.logo.pos.toArray().map(function (x) { return +x.toFixed(3); }) } : null; }); var st = G3 && G3.studio; if (st && st.chars[0] && st.chars[0].logo) { var l = st.chars[0].logo, wp = new THREE.Vector3(), ws = new THREE.Vector3(); l.getWorldPosition(wp); l.getWorldScale(ws); o.wereld = wp.toArray().map(function (x) { return +x.toFixed(3); }); o.schaal = +ws.x.toFixed(3); o.zicht = l.visible; } return o; }, serveDebug: function (ph, speed) { var box = serviceBoxFor(ph[0]), tx = (box.x0 + box.x1) / 2, ty = box.y0 + (box.y1 - box.y0) * serveDepth(), az = Math.atan2(tx - ph[0], ty - ph[1]) * 180 / Math.PI, el = serveElevation(ph, speed, az, ty), s = simulateShot(ph, speed, el, az, null); return { box: box, el: el, az: az, outcome: s.outcome, land: s.land, netClear: s.netClear }; }, serverNow: function () { return serverNow(); }, pkCall: function () { return pkCall(); }, matchFormat: matchFormat, tour: function () { return !!S.tour; }, startTour: startTour, shake: shake, charInfo: function () { var M = PLAYERS3D.m_licht; return { h: M.height, foot: M.footY, clips: Object.keys(M.clips) }; }, charReady: function () { return CHAR.ready; }, modelsReady: function () { return Object.keys(PLAYERS3D).filter(function (k) { return PLAYERS3D[k].ready; }); }, blockPose: function (pl, mir) { return blockPose(pl, mir, performance.now()); }, use3d: function () { return USE3D; }, sim: function (a, b, c, d) { return simulateShot(a, b, c, d, null); }, netPulse: netPulse, celebrate: celebrate, surfaceType: function () { return surfaceType(env()); }, players: function () { return players; }, MS: function () { return MS; }, startMatch: startMatch, pointTo: function (t, r) { pointTo(t, r); }, VENUES: VENUES, pickVenue: pickVenue, env: function () { return env(); }, DRILLS: DRILLS, makeIncoming: makeIncoming, ballPos: ballPos, S: S, R: function () { return R; }, onData: onData, onSwing: onSwing, startCountdown: startCountdown };
 })();

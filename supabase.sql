@@ -2046,7 +2046,7 @@ notify pgrst, 'reload schema';
 -- =====================================================================
 --  NA VERSIE 269 (29 december 2026): hooguit 100000 winkelpunten per speler per dag
 -- =====================================================================
--- 100000 punten = 10000 goede slagen op een dag, dat haalt niemand (drukste echte dag tot nu: 783). SwingPoints van de ranking hebben geen grens.
+-- Let op: een training met laptop geeft de hele rondescore (hooguit 3000), dus een fanatieke speler haalt 100000 in ruim een uur. Drukste echte dag tot nu: 76841 punten in 40 rondes. SwingPoints van de ranking hebben geen grens.
 -- Wat erboven komt, telt niet mee: geen fout, coins_added is dan 0. De teller staat bij het profiel en niet in dag_slagen, want die rijen verdwijnen als iemand zijn slagen wist.
 -- Een speler kan de teller niet zelf aanpassen (geen update-recht op die kolommen). Andere grens? Het getal 100000 hieronder aanpassen.
 alter table public.profiles add column if not exists punten_dag date;

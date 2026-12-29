@@ -1277,6 +1277,20 @@ insert into public.shop_items (id, price) values
   ('kostuum:astronaut', 85000)
 on conflict (id) do update set price = excluded.price;
 
+-- =====================================================================
+--  VERSIE 271: ACHT NIEUWE KOSTUUMS
+-- =====================================================================
+insert into public.shop_items (id, price) values
+  ('kostuum:skelet', 24000),
+  ('kostuum:bij', 25000),
+  ('kostuum:panda', 26000),
+  ('kostuum:ninja', 29000),
+  ('kostuum:piraat', 33000),
+  ('kostuum:spin', 42000),
+  ('kostuum:robot', 65000),
+  ('kostuum:ridder', 75000)
+on conflict (id) do update set price = excluded.price;
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

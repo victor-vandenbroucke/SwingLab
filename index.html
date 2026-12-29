@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=270"></script>
+<script src="taal.js?v=271"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#E9EEF3" media="(prefers-color-scheme: light)" id="themeLight">
 <meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)" id="themeDark">
@@ -2785,7 +2785,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 270</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 271</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -6551,7 +6551,7 @@ var AV = {
   sieraad: [['geen', 'Niets', 0], ['oorstekers', 'Oorstekers', 3000], ['oorbellen', 'Oorbellen', 4000], ['oorhangers', 'Oorhangers', 8000], ['ketting', 'Ketting', 18000], ['racketketting', 'Hanger', 20000], ['parelketting', 'Parels', 25000], ['schakelketting', 'Gouden schakels', 40000], ['diamantketting', 'Diamanten ketting', 75000]],
   pols: [['geen', 'Niets', 0], ['polsband', 'Polsband', 3000], ['polsbandwit', 'Polsband wit', 3000], ['polsbandzwart', 'Polsband zwart', 3000], ['vriendenbandjes', 'Bandjes', 3000], ['armsleeve', 'Armsleeve', 8000], ['ondershirt', 'Ondershirt', 9000], ['horloge', 'Horloge', 22000], ['armband', 'Armband', 26000], ['goudhorloge', 'Gouden horloge', 60000]],
   /* versie 270: een kostuum gaat over al je kleren heen (zie kostuumDekt). In de winkel: kostuum:<id> */
-  kostuum: [['geen', 'Gewone kleren', 0], ['eenhoorn', 'Eenhoorn', 26000], ['dino', 'Dino', 28000], ['kikker', 'Kikker', 30000], ['banaan', 'Banaan', 30000], ['kip', 'Kip', 32000], ['haai', 'Haai', 34000], ['superheld', 'Superheld', 40000], ['astronaut', 'Astronaut', 85000]]
+  kostuum: [['geen', 'Gewone kleren', 0], ['skelet', 'Skelet', 24000], ['bij', 'Bij', 25000], ['panda', 'Panda', 26000], ['eenhoorn', 'Eenhoorn', 26000], ['dino', 'Dino', 28000], ['ninja', 'Ninja', 29000], ['kikker', 'Kikker', 30000], ['banaan', 'Banaan', 30000], ['kip', 'Kip', 32000], ['piraat', 'Piraat', 33000], ['haai', 'Haai', 34000], ['superheld', 'Superheld', 40000], ['spin', 'Spinnenheld', 42000], ['robot', 'Robot', 65000], ['ridder', 'Ridder', 75000], ['astronaut', 'Astronaut', 85000]]
 };
 /* racketontwerp per sport: vorm en vier kleuren */
 var RK = {
@@ -6579,8 +6579,8 @@ function myAv() {
   return a;
 }
 var avCat = 'gender';   /* waar de camera op let, zie sendFocus */
-/* versie 270: wat zie je niet met dit kostuum aan? Kies je zoiets, dan gaat het kostuum uit. Bij de superheld blijft je kapsel gewoon zichtbaar */
-function kostuumDekt(kostuum, cat) { return !!kostuum && kostuum !== 'geen' && ['shirt', 'shorts', 'shoes', 'sokken', 'extra', 'bril', 'sieraad', 'pols'].concat(kostuum === 'superheld' ? [] : ['hair', 'hairCol']).indexOf(cat) >= 0; }
+/* versie 270: wat zie je niet met dit kostuum aan? Kies je zoiets, dan gaat het kostuum uit. Bij de superheld blijft je kapsel gewoon zichtbaar, onder het masker van de ninja en het skelet zie je ook geen baard */
+function kostuumDekt(kostuum, cat) { return !!kostuum && kostuum !== 'geen' && ['shirt', 'shorts', 'shoes', 'sokken', 'extra', 'bril', 'sieraad', 'pols'].concat(kostuum === 'superheld' ? [] : ['hair', 'hairCol'], kostuum === 'ninja' || kostuum === 'skelet' ? ['beard'] : []).indexOf(cat) >= 0; }
 var EXCLUSIEF = 50000;   /* vanaf deze prijs staat iets in de groep Exclusief */
 function avItem(cat, id) { var l = AV[cat]; for (var i = 0; i < l.length; i++) if (l[i][0] === id) return l[i]; return l[0]; }
 function divReached(id) { var i = DIVS.map(function (d) { return d[0]; }).indexOf(id); return divIndexFor(mySP()) >= i || ['padel', 'tennis', 'pickleball'].some(function (sp) { var c = data.settings.career[sp]; return c && c.div != null && c.div >= i && c.ranked; }) || data.settings.owned.indexOf('div:' + id) >= 0; }
@@ -9809,7 +9809,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { if (!document.body.classList.contains('gated')) { renderHome(); $('trainSheet').hidden = false; } meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);   /* versie 265: met de knop erbij */
 })();
-$('versionLine').textContent = 'SwingLab versie 270, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 271, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

@@ -3127,7 +3127,7 @@ function schaduwMaak(o) {
   var los = [], G = {}, v = new THREE.Vector3(), M = new THREE.Matrix4(), kant = [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide], hoofd = null;
   o.traverse(function (m) { if (!hoofd && m.isSkinnedMesh) hoofd = m.skeleton; }); o.updateMatrixWorld(true);
   function erbij(m) {
-    var a = m.material, g = m.geometry; if (Array.isArray(a) || a.alphaTest > 0 || a.alphaMap || m.customDepthMaterial || m.isInstancedMesh || g.morphAttributes.position || a.visible === false) return false;
+    var a = m.material, g = m.geometry; if (Array.isArray(a) || m.userData.leeft || a.alphaTest > 0 || a.alphaMap || m.customDepthMaterial || m.isInstancedMesh || g.morphAttributes.position || a.visible === false) return false;
     var bot = -1, sk = hoofd;
     if (m.isSkinnedMesh) { sk = m.skeleton; M.copy(m.bindMatrix); }
     else if (hoofd) { bot = hoofd.bones.indexOf(m.parent); if (bot < 0 || m.matrixAutoUpdate) return false; M.copy(hoofd.boneInverses[bot]).invert().multiply(m.matrix); }
@@ -5015,7 +5015,7 @@ function updateRigged(H3, w, now, live, dt) {
   placeClothing(H3, q.fs);
   var hd = B.head ? wpos(B.head) : T3([w.x, w.y, 1.7]);
   H3.head2d = proj(hd.x, -hd.z, hd.y + 0.36);
-  SwingKleding.leef(H3, dt);
+  SwingKleding.leef(H3, dt, beurtRust(H3));
 }
 
 /* ---------- VERSIE 135: velden en stadions ----------

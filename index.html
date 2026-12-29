@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=274"></script>
+<script src="taal.js?v=275"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#E9EEF3" media="(prefers-color-scheme: light)" id="themeLight">
 <meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)" id="themeDark">
@@ -2682,6 +2682,12 @@ img,a{-webkit-user-drag:none}
 @media (min-width:600px){.spl-rij.kost{grid-template-columns:repeat(4,1fr)}}
 /* ===== VERSIE 273: de kleur staat er vanaf het eerste beeld (zie het script net na <body>); achter het inlogscherm nooit even het gewone scherm ===== */
 body.gated #rol{visibility:hidden}
+/* ===== VERSIE 275: profielfoto verwijderen, enkel te zien bij het potloodje en als je een foto hebt ===== */
+.pf-fotoweg{display:none;margin:6px auto 0;min-height:44px;padding:0 14px;font-size:14.5px;font-weight:600;color:#cf2f36;background:none}
+.pf-kaart.bewerk .pf-fotoweg:not([hidden]){display:block}
+.pf-fotoweg:disabled{opacity:.6}
+.pf-fotoweg:not([hidden])~.pf-bewerk{margin-top:2px}
+@media (prefers-color-scheme:dark){.pf-fotoweg{color:#ff7a7e}}
 </style>
 
 <script>/* versie 238: een oudere Safari (iOS 15) kent de gemengde kleuren niet; oud.js rekent ze om voor er iets getekend is */
@@ -2813,7 +2819,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 274</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 275</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -2857,6 +2863,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
         <span class="avatar big" id="pfAvatar"></span>
         <span class="pf-cam"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
       </label>
+      <button type="button" class="pf-fotoweg" id="pfFotoWeg" hidden>Foto verwijderen</button>
       <div class="pf-name" id="pfName"></div>
       <div id="pfDivision"></div>
       <div class="pf-codes"><button type="button" class="pf-code" id="pfCode" aria-label="Vriendcode kopiëren"></button><button type="button" class="vk-b" id="pfDeel"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>Deel</button></div>
@@ -4301,7 +4308,7 @@ var HP = { cat: '', lijst: [
   ['account', 'Account', [
     ['Waarom een account?', ['Je slagen, punten en speler blijven bewaard, ook op een andere telefoon.']],
     ['Ik ben mijn wachtwoord vergeten', ['Tik bij het inloggen op <b>Wachtwoord vergeten?</b>', 'Je krijgt een mail met een link. Kijk ook bij spam.']],
-    ['Hoe verander ik mijn naam of foto?', ['Ga naar <b>Profiel</b> en tik bovenaan op het potloodje.']],
+    ['Hoe verander ik mijn naam of foto?', ['Ga naar <b>Profiel</b> en tik bovenaan op het potloodje.', 'Geen foto meer? Tik daar op <b>Foto verwijderen</b>.']],
     ['Hoe wis ik mijn slagen?', ['Onderaan <b>Instellingen</b>, bij <b>Slagen en records wissen</b>.', 'Ze verdwijnen op al je toestellen.']],
     ['Hoe verwijder ik mijn account?', ['Ga naar <b>Profiel</b> en tik bovenaan op het potloodje.', 'Tik daarna op <b>Account verwijderen</b>. Alles wordt voorgoed gewist.']]
   ]],
@@ -7380,6 +7387,7 @@ function cloudErr(e) {
   if (/Password should be|at least 6/i.test(m)) return 'Kies een wachtwoord van minstens 6 tekens.';
   if (/Email not confirmed/i.test(m)) return 'Bevestig eerst je e-mailadres via de link in je mailbox.';
   if (/valid email|invalid format|Unable to validate email/i.test(m)) return 'Dit e-mailadres klopt niet.';
+  if (/foto_nog/.test(m)) return 'De foto verwijderen lukte niet. Probeer het opnieuw.';
   if (/foto_blijft/.test(m)) return 'De foto wissen lukte niet. Het account is niet verwijderd, probeer het opnieuw.';
   if (/not_allowed/.test(m)) return 'Alleen de maker van de club kan dat.';
   if (/code_not_found/.test(m)) return 'Die code bestaat niet. Controleer hem nog eens.';
@@ -7714,7 +7722,8 @@ function uploadPhoto(file) {
   photoToBlob(file).then(function (blob) {
     return SB.storage.from('avatars').upload(ME.id + '/avatar.jpg', blob, { upsert: true, cacheControl: '604800', contentType: 'image/jpeg' });
   }).then(function (r) {
-    if (r.error) throw r.error; var v = (ME.profile.avatar_version || 0) + 1;
+    /* versie 275: het nummer is de tijd in seconden. Na het verwijderen staat het op 0, en van 1 af tellen zou op andere toestellen de oude foto weer tonen */
+    if (r.error) throw r.error; var v = Math.max((ME.profile.avatar_version || 0) + 1, Math.floor(Date.now() / 1000));
     return q(SB.from('profiles').update({ avatar_version: v }).eq('id', ME.id)).then(function () { ME.profile.avatar_version = v; if (CLOUD.profiles[ME.id]) CLOUD.profiles[ME.id].avatar_version = v; renderProfile(); renderHome(); meld('goed', 'Foto bewaard', 'Je vrienden zien hem ook.'); });
   }).catch(function (e) { meldFout(e); });
 }
@@ -7736,6 +7745,17 @@ function fotoWeg(id) {
   var map = SB.storage.from('avatars');
   return q(map.remove([id + '/avatar.jpg'])).then(function () { return q(map.list(id)); }).then(function (over) {
     if ((over || []).some(function (f) { return f.name === 'avatar.jpg'; })) throw new Error('foto_blijft');
+  });
+}
+/* versie 275 (vraag van Victor): je profielfoto verwijderen, bij het potloodje in Profiel. Eerst het bestand weg (en nakijken), dan pas je profiel: anders blijft de foto online staan zonder dat je het weet */
+function fotoVerwijder() {
+  if (!loggedIn() || !ME.profile) return;
+  vraag('weg', 'Foto verwijderen?', 'Iedereen ziet dan weer je eerste letters.', 'Verwijder').then(function (ja) {
+    if (!ja || !ME || !ME.profile) return; var b = $('pfFotoWeg'), id = ME.id; b.disabled = true; b.textContent = 'Bezig met verwijderen…';
+    fotoWeg(id).then(function () { return q(SB.from('profiles').update({ avatar_version: 0 }).eq('id', id)); }).then(function () {
+      if (!ME || ME.id !== id) return; if (ME.profile) ME.profile.avatar_version = 0; if (CLOUD.profiles[id]) CLOUD.profiles[id].avatar_version = 0;
+      renderProfile(); renderHome(); meld('goed', 'Foto verwijderd');
+    }).catch(function (e) { meldFout(/foto_blijft/.test((e && e.message) || '') ? new Error('foto_nog') : e); }).then(function () { b.disabled = false; b.textContent = 'Foto verwijderen'; });
   });
 }
 function deleteAccountNu() {
@@ -8553,6 +8573,7 @@ function renderProfile() {
   }
   var p = ME.profile || {};
   var pfa = $('pfAvatar'); if (pfa) { var tmp = document.createElement('div'); tmp.innerHTML = avatarHTML(p, true); var nv = tmp.firstChild; nv.id = 'pfAvatar'; pfa.replaceWith(nv); }   // de foto houdt altijd zijn vaste plaats
+  $('pfFotoWeg').hidden = !(p.avatar_version > 0);
   $('pfName').textContent = TAAL.naam(p.display_name) || 'Speler';
   $('pfCode').innerHTML = p.friend_code ? '<span>' + esc(p.friend_code) + '</span>' + PF_IC.kopie : ''; $('pfCode').hidden = $('pfDeel').hidden = !p.friend_code;
   bdZet('pfSync', CLOUD.busy ? lbHTML('acc', 'Synchroniseren', 1) : CLOUD.syncErr ? esc('Synchroniseren lukt niet bij ' + CLOUD.syncErr + '. Tik om opnieuw te proberen.') : '');
@@ -9597,7 +9618,7 @@ function bindProfile() {
       if (r && r.error) { try { localStorage.removeItem('swinglab.auth'); } catch (e) {} location.reload(); return; }   /* geen internet: toch echt uitgelogd op dit toestel */
       meld('uit', 'Uitgelogd', 'Tot op de baan!'); gateShow(true); gatePage(false); }); } });
   });
-  $('meDelete').addEventListener('click', deleteAccount);
+  $('meDelete').addEventListener('click', deleteAccount); $('pfFotoWeg').addEventListener('click', fotoVerwijder);
   bindVrienden();
   bindVoortgang(); bindGalerij();
 
@@ -9834,7 +9855,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { if (!document.body.classList.contains('gated')) { renderHome(); $('trainSheet').hidden = false; } meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);   /* versie 265: met de knop erbij */
 })();
-$('versionLine').textContent = 'SwingLab versie 274, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 275, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

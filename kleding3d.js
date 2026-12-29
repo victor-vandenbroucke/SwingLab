@@ -881,12 +881,18 @@ K.broekje = function (m, k) {
 K.patroon = function (m, naam, a, b, c) { var u = m.userData.kl; if (!u) return; var n = PATROON[naam] || 0; if (m.defines.KP !== n) { m.defines.KP = n; m.needsUpdate = true; } u.uA.value.set(a); u.uB.value.set(b || a); u.uC.value.set(c || b || a); };
 /* haar: alles binnen een strook van het hoofd kan verdwijnen (onder een hoed of band) */
 K.haar = function (m) {
-  if (m.userData.klh) return; T = window.THREE; var u = m.userData.klh = { uVlak: { value: new T.Vector4(0, 1, 0, 0) }, uWeg: { value: new T.Vector2(9, 9) }, uStaart: { value: -9 }, uMid: { value: new T.Vector3() }, uVoor: { value: new T.Vector3(0, 0, 1) }, uStraal: { value: new T.Vector3(1, 1, 0) }, uLaag: { value: -9 }, uKlep: { value: new T.Vector3(0, 0, 1) }, uRust: { value: new T.Matrix4() }, uTerug: { value: new T.Matrix4() } };
+  if (m.userData.klh) return; T = window.THREE; var u = m.userData.klh = { uKop: { value: new Float32Array(63) }, uDruk: { value: new T.Vector2(9, 9) }, uOor: { value: new T.Vector4(0, 0, 1, 1) }, uOorX: { value: 0 }, uVal: { value: new T.Vector3(0.055, 0.012, 0) }, uPers: { value: -9 }, uTil: { value: new T.Vector3() }, uAchter: { value: new T.Vector3() }, uVlak: { value: new T.Vector4(0, 1, 0, 0) }, uWeg: { value: new T.Vector2(9, 9) }, uStaart: { value: -9 }, uMid: { value: new T.Vector3() }, uVoor: { value: new T.Vector3(0, 0, 1) }, uStraal: { value: new T.Vector3(1, 1, 0) }, uLaag: { value: -9 }, uKlep: { value: new T.Vector3(0, 0, 1) }, uRust: { value: new T.Matrix4() }, uTerug: { value: new T.Matrix4() } };
   m.onBeforeCompile = function (s) {
-    s.uniforms.uVlak = u.uVlak; s.uniforms.uWeg = u.uWeg; ['uStaart', 'uLaag', 'uMid', 'uVoor', 'uKlep', 'uStraal', 'uRust', 'uTerug'].forEach(function (n) { s.uniforms[n] = u[n]; });
-    /* dik haar wordt onder een band of rand tegen het hoofd gedrukt */
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRust; uniform vec4 uVlak; uniform vec2 uWeg; uniform vec3 uStraal; uniform mat4 uRust, uTerug; uniform float uLaag; ' + KLEPH).replace('#include <begin_vertex>', ['#include <begin_vertex>', 'vRust = (uRust * vec4(position, 1.)).xyz;', 'if (uStraal.z > .5 && vRust.y > uLaag) {', ' float hh = dot(uVlak.xyz, vRust) - uVlak.w, ho = max(max(uWeg.x - hh, hh - uWeg.y - klepH(vRust)), 0.); vec3 hq = vRust - uMid; float hf = dot(hq, uVoor), he = length(vec2(hq.x / uStraal.x, hf / uStraal.y));',
-      ' if (he > 1.045) { float hn = 1.045 + (he - 1.045) * smoothstep(-.004, .055, ho), hk = (hn / he - 1.) * smoothstep(uLaag, uLaag + .03, vRust.y); transformed += mat3(uTerug) * (vec3(1., 0., 0.) * hq.x * hk + uVoor * hf * hk); }', '}'].join('\n'));
+    s.uniforms.uVlak = u.uVlak; s.uniforms.uWeg = u.uWeg; ['uStaart', 'uLaag', 'uMid', 'uVoor', 'uKlep', 'uStraal', 'uRust', 'uTerug', 'uKop', 'uDruk', 'uOor', 'uOorX', 'uPers', 'uTil', 'uVal', 'uAchter'].forEach(function (n) { s.uniforms[n] = u[n]; });
+    /* dik haar wordt onder een band of rand tegen het hoofd gedrukt. Versie 275: tegen de echte vorm van het hoofd (uKop, uit kopMaat) en nooit platter dan het oor, anders komt er huid door. uTil schuift de paardenstaart onder een hoed */
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRust; uniform vec4 uVlak; uniform vec2 uWeg; uniform vec3 uStraal; uniform mat4 uRust, uTerug; uniform float uLaag, uKop[63], uOorX, uPers, uStaart; uniform vec2 uDruk; uniform vec3 uTil, uVal, uAchter; uniform vec4 uOor; ' + KLEPH + ' float kopR(float a, float h) { a = clamp(a, 0., 1.) * 8.; h = clamp((h + .09) / .03, 0., 6.); float i = min(floor(a), 7.), j = min(floor(h), 5.); int n = int(j) * 9 + int(i); return mix(mix(uKop[n], uKop[n + 1], a - i), mix(uKop[n + 9], uKop[n + 10], a - i), h - j); }').replace('#include <begin_vertex>', ['#include <begin_vertex>', 'vRust = (uRust * vec4(position, 1.)).xyz;',
+      /* versie 275: draagt iemand oorbellen, dan ligt lang haar achter het oor: schuin over de slaap naar achter (uAchter: diepte, hoogte van de bocht, hoe schuin; 0 = uit) */
+      'if (uAchter.z > 0.) { float az = min(0., uAchter.x + max(0., vRust.y - uAchter.y) * uAchter.z - vRust.z) * .88 * smoothstep(.046, .064, abs(vRust.x)); vRust.z += az; transformed += mat3(uTerug) * vec3(0., 0., az); }',
+      'if (uStraal.z > .5 && vRust.y > uLaag) {', ' float hh = dot(uVlak.xyz, vRust) - uVlak.w, ho = max(max(uDruk.x - hh, hh - uDruk.y - klepH(vRust)), 0.);',
+      ' if (ho < uVal.x && vRust.z > uPers - .04) { vec3 hq = vRust - uMid; float hf = dot(hq, uVoor), hx = max(abs(hq.x), .001), he = length(vec2(hx, hf)), hl = kopR(atan(hx, hf) / 3.14159, hh) + uVal.z;',
+      '  if (he > hl) { float hn = hl + (he - hl) * smoothstep(-.004, uVal.x, ho), ow = smoothstep(1.7, 1., length(vec2((vRust.z - uOor.x) / uOor.z, (vRust.y - uOor.y) / uOor.w))) * smoothstep(-.001, uVal.y, ho); if (ow > 0.) hn = max(hn, min(he, he * uOorX * (.8 + .2 * ow) / hx));',
+      '   float hk = (hn / he - 1.) * smoothstep(uLaag, uLaag + .03, vRust.y) * smoothstep(uPers - .04, uPers, vRust.z); transformed += mat3(uTerug) * (vec3(1., 0., 0.) * hq.x * hk + uVoor * hf * hk); } } }',
+      'if (uTil.y != 0.) transformed += mat3(uTerug) * uTil * smoothstep(uStaart + .012, uStaart - .004, vRust.z);'].join('\n'));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HAAR).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat hd = dot(uVlak.xyz, vRust) - uVlak.w; if (hd > uWeg.x && hd < uWeg.y + klepH(vRust) && vRust.z > uStaart && vRust.y > uLaag) discard;');
   };
   m.customProgramCacheKey = function () { return 'kl-haar'; }; m.needsUpdate = true;
@@ -926,7 +932,7 @@ var HOED = {
     V.net(72, 2, function (u, v) { var f = u * 2 * PI; return R.op(f, v * 0.05, m(f, 0) - 0.0035 * (v > 0 ? 1 : 0)); }, lichter(c, -0.35), true);
     [0, 1, 2].forEach(function (i) { var l = []; for (var j = -10; j <= 10; j++) { var e = PI / 2 - Math.abs(j) / 10 * (PI / 2 - 0.04), f = a + i * PI / 3 + (j < 0 ? PI : 0); l.push(R.op(f, e, m(f, e) + 0.0002)); } V.buis(l, 0.0009, lichter(c, -0.2), false, 60); });
     V.bol(R.op(0, PI / 2, m(0, PI / 2) + 0.001), 0.0075, lichter(c, -0.08), 1, 0.55, 1); klep(V, R, a, 0.0085, 0.074, c, lichter(c, -0.3));
-    var licht = kl(c).r * 0.3 + kl(c).g * 0.59 + kl(c).b * 0.11 > 0.55; return { R: R, weg: [0.002, 9], d: [[V.klaar(), 'stof'], [teken(R, a, m, 0.2, 0.66, 0.42), licht ? 'tekenz' : 'tekenw']] };
+    var licht = kl(c).r * 0.3 + kl(c).g * 0.59 + kl(c).b * 0.11 > 0.55; return { R: R, weg: [0.002, 9], staart: om ? 0.034 : false, d: [[V.klaar(), 'stof'], [teken(R, a, m, 0.2, 0.66, 0.42), licht ? 'tekenz' : 'tekenw']] };
   },
   zonneklep: function (k, c) {
     /* versie 274, vraag van Victor: past op elk kapsel. De voorkant is hoog zoals bij een echte zonneklep (geen blote huid meer onder de haarlijn) en loopt opzij naar een smalle band. Het haar verdwijnt precies onder die vorm (klepH), op de schuine kant iets later: anders zie je daar een randje huid */
@@ -942,10 +948,10 @@ var HOED = {
     var l = kl(c); return { R: R, weg: [-0.013, 0.013], d: [[V.klaar(), 'stof'], [teken(R, 0, function () { return 0.0077; }, -0.12, 0.12, 0.25), l.r * 0.3 + l.g * 0.59 + l.b * 0.11 > 0.55 ? 'tekenz' : 'tekenw']] };
   },
   haarband: function (k, c) {
-    var R = rand(k, 0.054, 0.014), V = new Vorm(); V.net(96, 6, function (u, v) { var f = u * 2 * PI, a = 0.5 + 0.5 * Math.cos(f); return R.op(f, (v - 0.5) * (0.17 + 0.13 * a), 0.0028 + 0.0018 * Math.sin(v * PI) + 0.0007 * Math.sin(v * 16 + 3 * Math.sin(f * 2))); }, function (u, v) { return Math.abs(v - 0.5) > 0.36 ? kl('#ffffff') : kl(c); });
+    var R = rand(k, 0.054, 0.014), V = new Vorm(); V.net(96, 6, function (u, v) { var f = u * 2 * PI, a = 0.5 + 0.5 * Math.cos(f); return R.op(f, (v - 0.5) * (0.17 + 0.13 * a), 0.0064 + 0.0018 * Math.sin(v * PI) + 0.0007 * Math.sin(v * 16 + 3 * Math.sin(f * 2))); }, function (u, v) { return Math.abs(v - 0.5) > 0.36 ? kl('#ffffff') : kl(c); });
     var K0 = R.op(PI, 0, 0.007), A = R.F.clone().negate(); V.bol(K0, 0.0125, lichter(c, -0.08), 1.25, 0.95, 0.8);
     [[-1, 0.105], [1, 0.082]].forEach(function (q) { var s = q[0]; V.net(5, 12, function (u, v) { var br = 0.008 + 0.010 * v; return K0.clone().addScaledVector(R.X, s * (0.008 + 0.026 * v) + (u - 0.5) * br * 1.5).addScaledVector(A, 0.004 + 0.014 * Math.sin(v * 2.6) + 0.002 * Math.sin(u * 6 + v * 7)).add(v3(0, -q[1] * v - 0.003 * Math.abs(u - 0.5) * (v > 0.95 ? -6 : 0), 0)); }, function (u, v) { return v > 0.92 ? kl('#ffffff') : kl(c); }); });
-    return { R: R, weg: [-0.0075, 0.0075], d: [[V.klaar(), 'stof']] };
+    return { R: R, weg: [-0.0075, 0.0075], druk: [-0.0125, 0.0125], d: [[V.klaar(), 'stof']] };
   },
   vissershoedje: function (k, c) {
     var R = rand(k, 0.044, 0.0), V = new Vorm(), top = R.op(0, PI / 2, 0.006).sub(R.c).dot(R.U), m = 0.012;
@@ -954,7 +960,7 @@ var HOED = {
     function br(u, v, d) { var f = u * 2 * PI, b = dm(f, 0), n = R.dir(f, 0); return b.addScaledVector(n, 0.05 * v + d * 0.4).addScaledVector(R.U, -0.030 * v - 0.012 * v * v - d); }
     V.net(72, 7, function (u, v) { return br(u, v, 0); }, function (u, v) { return Math.round(v * 7) % 2 ? lichter(c, -0.09) : kl(c); }); V.net(72, 5, function (u, v) { return br(u, v, 0.002); }, lichter(c, -0.22), true); V.net(72, 1, function (u, v) { return br(u, 1, 0.002 * v); }, lichter(c, -0.1));
     var l = [], i; for (i = 0; i < 48; i++) { var p = dm(i / 48 * 2 * PI, 0.95); l.push(p.addScaledVector(R.dir(i / 48 * 2 * PI, 0.7), 0.0004)); } V.buis(l, 0.0009, lichter(c, -0.2), true, 96);
-    return { R: R, weg: [0.0, 9], d: [[V.klaar(), 'stof'], [teken(R, 0, function () { return 0.0155; }, 0.2, 0.52, 0.32), 'tekenw']] };
+    return { R: R, weg: [0.0, 9], staart: 0.040, d: [[V.klaar(), 'stof'], [teken(R, 0, function () { return 0.0155; }, 0.2, 0.52, 0.32), 'tekenw']] };
   },
   muts: function (k, c) {
     var R = rand(k, 0.044, -0.018), V = new Vorm(), rb = function (u) { return 0.0011 * Math.cos(u * 2 * PI * 46); };
@@ -975,7 +981,7 @@ var HOED = {
     var R = rand(k, 0.058, 0.03), V = new Vorm(), g = kl('#ffffff'), i, l = []; for (i = 0; i <= 40; i++) l.push(R.op(0.32 + i / 40 * (2 * PI - 0.64), 0, 0.006)); V.buis(l, 0.0016, g, false, 120);
     [-1, 1].forEach(function (s) { for (var i = 0; i < 17; i++) for (var j = 0; j < 2; j++) blad(s, 0.27 + i * 0.168, j); });
     function blad(s, f, j) { var a = R.op(s * f, 0.0, 0.0065), nm = R.dir(s * f, 0), tg = R.op(s * (f - 0.1), 0, 0.0065).sub(a).normalize(), op = R.U.clone(), L = 0.030 - 0.004 * j, r = tg.clone().multiplyScalar(0.84).addScaledVector(op, j ? -0.40 : 0.62).addScaledVector(nm, 0.30).normalize(), w = new T.Vector3().crossVectors(r, nm).normalize(), n2 = new T.Vector3().crossVectors(w, r).normalize(); V.net(6, 8, function (u, v) { var x = u * 2 - 1, br = 0.0068 * Math.pow(Math.sin(Math.pow(v, 0.8) * PI), 0.85); return a.clone().addScaledVector(r, v * L).addScaledVector(w, x * br).addScaledVector(n2, (Math.abs(x) - 0.4) * br * 0.55 + 0.004 * v * v); }, g); }
-    return { R: R, weg: [-0.004, 0.010], d: [[V.klaar(), 'goud']] };
+    return { R: R, weg: [9, 9], druk: [-0.012, 0.016], d: [[V.klaar(), 'goud']] };
   },
   kroon: function (k) {
     var R = rand(k, 0.080, 0.062), V = new Vorm(), W = new Vorm(), g = kl('#ffffff'), n = 8;
@@ -984,7 +990,7 @@ var HOED = {
     V.net(192, 6, function (u, v) { return p(u * 2 * PI, v * hh(u)); }, g); V.net(192, 6, function (u, v) { return p(u * 2 * PI, v * hh(u), -0.0022); }, g, true); V.net(192, 1, function (u, v) { return p(u * 2 * PI, hh(u), -0.0022 * v); }, g);
     [0.001, 0.017].forEach(function (h) { var l = []; for (var i = 0; i < 48; i++) l.push(p(i / 48 * 2 * PI, h, 0.0006)); V.buis(l, 0.0019, g, true, 144); });
     for (var i = 0; i < n; i++) { V.bol(p(i / n * 2 * PI, 0.0595, -0.001), 0.0042, g); W.bol(p(i / n * 2 * PI, 0.009, 0.0006), 0.0046, kl(['#c81e3a', '#1f58d6'][i % 2]), 1, 1, 1, 10); W.bol(p((i + 0.5) / n * 2 * PI, 0.009, 0.0004), 0.0027, kl('#f5f8ff'), 1, 1, 1, 8); }
-    return { R: R, weg: [-0.001, 0.019], d: [[V.klaar(), 'goud'], [W.klaar(), 'steen']] };
+    return { R: R, weg: [9, 9], druk: [-0.003, 0.021], val: 0.034, d: [[V.klaar(), 'goud'], [W.klaar(), 'steen']] };   /* niets weghalen, enkel plat drukken: anders zie je van boven huid achter de rand */
   }
 };
 function ruis(a, b) { var s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }
@@ -1032,7 +1038,7 @@ function bril(k, id, sc) {
 function poten(V, k, h, kleur, r, plat) {
   var oor = k.kop.oor, by2 = k.kop.oy + 0.0035, bz = oor.lel[2] - 0.004;
   [-1, 1].forEach(function (s) {
-    var l = [v3(s * h.x, h.y, h.z)], n = 5; for (var j = 1; j <= n; j++) { var t = j / n, z = h.z + (bz - h.z) * t, y = h.y + (by2 - h.y) * t, x = Math.max(breed(k, y, z), h.x * (1 - t)) + 0.0024; if (j === 1) x = Math.max(x, h.x + 0.0012); if (j === n) x = Math.max(breed(k, y + 0.004, z), 0.066) + 0.001; l.push(v3(s * x, y, z)); }
+    var l = [v3(s * h.x, h.y, h.z)], n = 5; for (var j = 1; j <= n; j++) { var t = j / n, z = h.z + (bz - h.z) * t, y = h.y + (by2 - h.y) * t, x = Math.max(breed(k, y, z), h.x * (1 - t)) + (k.g === 'm' && j > 1 && j < n ? 0.0056 : 0.0024); if (j === 1) x = Math.max(x, h.x + 0.0012); if (j === n) x = Math.max(breed(k, y + 0.004, z), 0.066) + 0.001; l.push(v3(s * x, y, z)); }
     var e = l[n]; l.push(v3(s * (Math.abs(e.x) - 0.001), e.y - 0.006, e.z - 0.014), v3(s * (Math.abs(e.x) - 0.004), e.y - 0.024, e.z - 0.022)); V.buis(l, r, kleur, false, 60, plat);
   });
 }
@@ -1118,7 +1124,7 @@ function omdraai(V, R, m, prof, kleur, nu) { nu = nu || 72; var b = []; for (var
 /* een beugel van oor tot oor: haar in die strook gaat weg of wordt plat gedrukt, maar enkel boven R.laag */
 function beugel(k, z, y) {
   var c = k.kop, mid = v3(0, c.oy + 0.03, z), schil = omhulsel(c.schedel, mid), R = { c: mid, U: v3(0, 0, 1), F: v3(0, 1, 0), X: v3(1, 0, 0), d: z, laag: y };
-  R.dir = function (f) { return v3(Math.sin(f), Math.cos(f), 0); }; R.op = function (f, e, m) { var d = R.dir(f); return mid.clone().addScaledVector(d, schil(d, m)); }; R.diep = schil(v3(0, 1, 0), 0); return R;
+  R.dir = function (f) { return v3(Math.sin(f), Math.cos(f), 0); }; R.op = function (f, e, m) { var d = R.dir(f); return mid.clone().addScaledVector(d, schil(d, m)); }; R.diep = schil(v3(0, 1, 0), 0); R.schil = schil; R.draai = v3(0, c.oor.uit[1], z); return R;
 }
 HOED.bandana = function (k, c) {
   var R = rand(k, 0.056, 0.006), V = new Vorm(), donker = lichter(c, -0.3), wit = kl('#ffffff');
@@ -1141,14 +1147,14 @@ HOED.kattenoren = function (k) {
     V.net(14, 14, function (u, v) { return p(u, v, 0, 1); }, function (u) { return u < 0.09 || u > 0.91 ? kl('#3a3d46') : kl(z); }); V.net(14, 14, function (u, v) { return p(u, v, -0.004, 1); }, kl(z), true);
     V.net(12, 12, function (u, v) { return p(u, v, 0.0012, 0.7); }, function (u, v) { return kl('#ff9ec2').lerp(kl('#ffd6e6'), v); });
   });
-  return { R: R, weg: [-0.0022, 0.0022], d: [[Bd.klaar(), 'stof'], [V.klaar(), 'stof', 'Head', { afro: 0.046, krullen: 0.020, puf: 0.012, dreads: 0.012 }]] };
+  return { R: R, weg: [9, 9], druk: [-0.0045, 0.0045], kantel: k.g === 'v' ? { knotjes: 0.40, knot: 0.17, puf: 0.17 } : null, d: [[Bd.klaar(), 'stof'], [V.klaar(), 'stof', 'Head', k.g === 'm' ? { afro: 0.018, krullen: 0.014, dreads: 0.014 } : { afro: 0.046, krullen: 0.040, puf: 0.004, dreads: 0.018 }]] };
 };
 HOED.hogehoed = function (k, c) {
   var R = rand(k, 0.052, 0.022), V = new Vorm(), z = '#1b1d23', m = 0.0072, H = 0.150;
   omdraai(V, R, m, [[1.0, -0.004], [1.0, 0.004], [1.0, 0.033]], kl(c)); omdraai(V, R, m, [[0.985, 0.032], [0.965, 0.07], [0.975, 0.11], [1.03, H - 0.004], [1.036, H], [1.022, H + 0.0035], [0.6, H + 0.0045], [0.001, H + 0.005]], function (u, v) { return v > 0.5 ? kl('#24272e') : kl(z); });
   function br(u, v, d) { var f = u * 2 * PI, q = R.op(f, 0, m), s = Math.sin(f), w = v; return q.addScaledVector(R.dir(f, 0), 0.052 * w + d * 0.3).addScaledVector(R.U, -0.004 + 0.030 * s * s * Math.pow(w, 1.7) - 0.009 * w * Math.cos(f) * Math.cos(f) - d); }
   V.net(96, 8, function (u, v) { return br(u, v, 0); }, kl(z)); V.net(96, 8, function (u, v) { return br(u, v, 0.0026); }, kl('#14151a'), true); var l = []; for (var i = 0; i < 72; i++) l.push(br(i / 72, 1, 0.0013)); V.buis(l, 0.0026, kl('#30333c'), true, 144);
-  return { R: R, weg: [-0.003, 9], d: [[V.klaar(), 'satijn']] };
+  return { R: R, weg: [-0.003, 9], staart: 0.016, d: [[V.klaar(), 'satijn']] };
 };
 HOED.cowboyhoed = function (k) {
   var R = rand(k, 0.050, 0.014), V = new Vorm(), G = new Vorm(), leer = '#8a5a34', m = 0.008, top = R.op(0, PI / 2, 0.006).sub(R.c).dot(R.U), H = top + 0.030, wit = kl('#ffffff');
@@ -1165,7 +1171,7 @@ HOED.cowboyhoed = function (k) {
   omdraai(V, R, m, [[1.012, 0.001], [1.022, 0.004], [1.010, 0.021], [0.99, 0.024]], kl('#2c1d13'), 96);
   for (var i = 0; i < 26; i++) { var f = (i + 0.5) / 26 * 2 * PI; if (Math.cos(f) > 0.93) continue; G.bol(R.op(f, 0, m).sub(R.c).multiplyScalar(1.02).add(R.c).addScaledVector(R.U, 0.0125), 0.0026, wit, 1, 1, 1, 8); }
   var g = R.op(0, 0, m).sub(R.c).multiplyScalar(1.03).add(R.c).addScaledVector(R.U, 0.0125), l = []; for (i = 0; i < 28; i++) { var s = super2(i / 28 * 2 * PI, 0.0125, 0.0098, 4, 0); l.push(g.clone().addScaledVector(R.X, s[0]).addScaledVector(R.U, s[1])); } G.buis(l, 0.0017, wit, true, 56); G.bol(g, 0.0058, wit, 1, 1, 0.5, 12);
-  return { R: R, weg: [-0.002, 9], d: [[V.klaar(), 'stof'], [G.klaar(), 'goud']] };
+  return { R: R, weg: [-0.002, 9], staart: 0.022, d: [[V.klaar(), 'stof'], [G.klaar(), 'goud']] };
 };
 HOED.vikinghelm = function (k) {
   var R = rand(k, 0.056, 0.004), V = new Vorm(), G = new Vorm(), Q = new Vorm(), w = kl('#ffffff'), m = function (e) { return 0.0095 + 0.010 * Math.sin(e); }, i;
@@ -1191,7 +1197,7 @@ HOED.koptelefoon = function (k, c) {
     rnd(V, prof, kl('#3a3d46')); rnd(V, schaal, kl(z)); rnd(W, [[0.0272, 0.0212], [0.0284, 0.0222], [0.0272, 0.0236], [0.0245, 0.0238]], kl(c)); rnd(V, kap, kl('#2a2d35'));
     var t = R.op(s * 1.58, 0, 0.0185); [-1, 1].forEach(function (q) { W.buis([t.clone().add(v3(0, 0.012, q * 0.006)), v3(M.x + s * 0.0135, yo + 0.038, zo + q * 0.014), v3(M.x + s * 0.012, yo + 0.012, zo + q * 0.041)], 0.0024, kl('#c9ced6'), false, 24); });
   });
-  return { R: R, weg: [-0.0075, 0.0075], d: [[V.klaar(), 'lak'], [W.klaar(), 'lak']] };
+  return { R: R, weg: [9, 9], druk: [-0.0135, 0.0135], kantel: k.g === 'v' ? { knotjes: 0.40, knot: 0.20, puf: 0.20 } : null, d: [[V.klaar(), 'lak'], [W.klaar(), 'lak']] };   /* niets weghalen, enkel plat drukken: anders zie je een streep huid onder de band */
 };
 HOED.tiara = function (k) {
   var R = rand(k, 0.082, 0.034), V = new Vorm(), G = new Vorm(), w = kl('#ffffff'), F = [], l = [], i, mg = 0.0135;
@@ -1203,7 +1209,7 @@ HOED.tiara = function (k) {
     V.buis([p(f, 0.0075), p(f, 0.0075 + hh * 0.5)], 0.0009, w, false, 6);
     var q = p(f, 0.0075 + hh * 0.60, 0.0006); steen(G, q, R.dir(f, 0.08), 0.0034 + hh * 0.062, i % 2 ? '#ffffff' : '#bfe0ff', { druppel: 1, op: R.U }); steen(G, p(f, 0.0105 + hh, 0.0002), R.dir(f, 0.1), 0.0027 + hh * 0.022, '#ffffff'); F.push([p(f, 0.0105 + hh, 0.004), 0.030], [q.addScaledVector(R.dir(f, 0), 0.004), 0.034]);
   }
-  return { R: R, weg: [0.0002, 0.0022], voor: p(1.62, 0).z, d: [[V.klaar(), 'platina'], [G.klaar(), 'briljant'], [fonkels(F), 'fonkel']] };
+  return { R: R, weg: [9, 9], druk: [-0.003, 0.010], voor: p(1.62, 0).z, d: [[V.klaar(), 'platina'], [G.klaar(), 'briljant'], [fonkels(F), 'fonkel']] };
 };
 /* exclusief: een kroon van ijskristallen */
 HOED.ijskroon = function (k) {
@@ -1216,7 +1222,7 @@ HOED.ijskroon = function (k) {
     kristal(Y, b, d, L, 0.0078 + 0.0022 * voor, '#2f8df0', '#f4fcff', ruis(i, 2) * 3); F.push([b.clone().addScaledVector(d.clone().normalize(), L * 0.97), 0.050]);
     [-1, 1].forEach(function (s) { var g = f + s * PI / n * 0.62, d2 = R.U.clone().addScaledVector(R.dir(g, 0), 0.42 + 0.2 * ruis(i, 11 + s)).addScaledVector(tg, s * 0.34); kristal(Y, p(g, 0.012, 0.0012), d2, L * (0.36 + 0.16 * ruis(i, 13 + s)), 0.0046, '#4aa6ff', '#e6f7ff', i); });
   }
-  return { R: R, weg: [-0.002, 0.019], d: [[V.klaar(), 'platina'], [G.klaar(), 'briljant'], [Y.klaar(), 'ijs'], [fonkels(F), 'fonkel']] };
+  return { R: R, weg: [9, 9], druk: [-0.004, 0.021], val: 0.034, d: [[V.klaar(), 'platina'], [G.klaar(), 'briljant'], [Y.klaar(), 'ijs'], [fonkels(F), 'fonkel']] };
 };
 /* exclusief: een zwevende ring van licht boven het hoofd */
 HOED.aureool = function (k) {
@@ -1228,7 +1234,8 @@ HOED.aureool = function (k) {
   ring(L, [[-0.0055, -0.0024], [-0.0066, 0], [-0.0055, 0.0024], [0.0040, 0.0024], [0.0056, 0], [0.0040, -0.0024], [-0.0055, -0.0024]], kl('#fff3c4'));
   W.net(96, 14, function (u, v) { var a = u * 2 * PI, e = v * 2 * PI; return p(a, r0 + Math.cos(e) * 0.031, Math.sin(e) * 0.027); }, kl('#ffd25e'));
   for (i = 0; i < 24; i++) { var a = i / 24 * 2 * PI, n = p(a, 1, 0).sub(M); steen(G, p(a, r0 + 0.0060, 0), n, i % 3 ? 0.0021 : 0.0038, i % 3 ? '#fff6dc' : '#ffffff', { n: 8 }); l.push([p(a, r0 + 0.009, 0.001), i % 3 ? 0.030 : 0.052, -a * 2, 1.5]); }
-  return { d: [[W.klaar(), 'gloed'], [L.klaar(), 'licht'], [V.klaar(), 'goud'], [G.klaar(), 'briljant'], [fonkels(l), 'fonkel']] };
+  /* hoger boven een grote bos haar */
+  var op = k.g === 'm' ? { afro: 0.022, krullen: 0.040, dreads: 0.022, knot: 0.030, kuif: 0.040, hanenkam: 0.085 } : { afro: 0.055, krullen: 0.050, dreads: 0.028, knot: 0.062, knotjes: 0.034, puf: 0.115, boxbraids: 0.012 }; return { d: [[W.klaar(), 'gloed'], [L.klaar(), 'licht'], [V.klaar(), 'goud'], [G.klaar(), 'briljant'], [fonkels(l), 'fonkel']].map(function (q) { return [q[0], q[1], 'Head', op]; }) };
 };
 /* ---------- nieuwe sieraden en polsen ---------- */
 /* de lijn rond de hals waar een ketting op ligt; m = afstand tot de huid */
@@ -1376,8 +1383,9 @@ function haal(k, slot, id, sc) {
   return (k.geo[s] = r);
 }
 K.haal = haal;
-var OORUIT = { bob: 0.035, lang: 0.02, vlecht: 0.016, boxbraids: 0.02 };
-function oorUit(H, k, av) { var h = av.hair || 'eigen', m = k.g !== 'v' ? 0 : h === 'eigen' ? (k.donker ? 0.013 : 0) : OORUIT[h] ? OORUIT[h] + (k.donker ? 0.009 : 0) : 0; if (m && (av.sieraad === 'oorstekers' || av.sieraad === 'oorhangers')) m += 0.006; return 1 + m / k.kop.oor.lel[0]; }
+/* versie 275: bij deze kapsels ligt het haar achter het oor als je oorbellen draagt (vroeger hingen ze buiten op het haar) */
+var ACHTER = { bob: 1, lang: 1, vlecht: 1, boxbraids: 1, dreads: 1, krullen: 1 };
+function achterOor(k, av) { var h = av.hair || 'eigen'; return !!ACHTER[h === 'eigen' && k.g === 'v' && k.donker ? 'vlecht' : h]; }
 /* de fonkelingen lopen op de klok, en blijven even groot op elk scherm. window.FONKEL = vaste tijd, voor een foto */
 /* ---------- versie 270: kostuums (vraag van Victor: "Kan je ook geen kostuums toevoegen van grappige personages") ----------
    Allemaal eigen personages, niets uit een film of een ander spel. Een kostuum vervangt shirt, broek en haar: een ruim pak op maat van het lichaam (romp, mouwen, broekspijpen),
@@ -1989,19 +1997,38 @@ function mantelLeef(H3, dt, rust) {
 
 var FTIK = null; function fonkelTik(r, s, c) { var u = this.material.uniforms; if (!FTIK) FTIK = { v: new T.Vector2(), stil: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) }; u.uT.value = window.FONKEL != null ? window.FONKEL : FTIK.stil ? 2 : performance.now() / 1000 % 10000; r.getDrawingBufferSize(FTIK.v); u.uS.value = FTIK.v.y * c.projectionMatrix.elements[5] / 2; this.material.uniformsNeedUpdate = true; }
 function weg(l) { (l || []).forEach(function (m) { if (m.parent) m.parent.remove(m); if (m.userData.leeft) m.geometry.dispose(); if (m.material.userData.teken != null && m.material.map) m.material.map.dispose(); m.material.dispose(); }); }   /* het teken op een pet is een eigen plaatje: mee opruimen */
+/* versie 275: hoe ver het hoofd steekt rond een hoed: 9 richtingen (vooraan tot achteraan) op 7 hoogtes (9 cm onder tot 9 cm boven de rand), plus 2,5 mm voor het haar */
+function kopMaat(k, R) {
+  if (R.kop) return R.kop; var A = R.kop = new Float32Array(63), O = k.kop.oor, i, j, n;
+  if (!k.kop.zonderOor) k.kop.zonderOor = k.kop.p.filter(function (q) { return !(Math.abs(q[0]) > O.uit[0] - 0.021 && Math.abs(q[2] - O.uit[2]) < 0.034 && q[1] > O.lel[1] - 0.008 && q[1] < O.bov[1] + 0.008); });
+  var schil = omhulsel(k.kop.zonderOor, R.c);
+  for (i = 0; i < 9; i++) for (j = 0; j < 7; j++) { var f = i / 8 * PI, h = -0.09 + j * 0.03, a = -1.45, b = 1.45, e, s; for (n = 0; n < 14; n++) { e = (a + b) / 2; s = schil(R.F.clone().multiplyScalar(Math.cos(f) * Math.cos(e)).addScaledVector(R.X, Math.sin(f) * Math.cos(e)).addScaledVector(R.U, Math.sin(e)), 0); if (s * Math.sin(e) < h) a = e; else b = e; } A[j * 9 + i] = Math.max(0.02, s * Math.cos(e) + 0.0033); }
+  return A;
+}
+/* een beugel die bij dit kapsel wat meer naar voren staat (r.kantel): dan ligt hij voor de knotjes en niet erdoor */
+function kantelR(r, haar) {
+  var R = r.R, a = r.kantel && r.kantel[haar]; if (!a) return R; if (R.kr) return R.kr; var x = new T.Vector3(1, 0, 0), c = R.c.clone().sub(R.draai).applyAxisAngle(x, a).add(R.draai), U = R.U.clone().applyAxisAngle(x, a);
+  return R.kr = { c: c, U: U, F: R.F.clone().applyAxisAngle(x, a), X: R.X, d: U.dot(c), laag: R.laag, diep: R.diep };
+}
+/* de paardenstaart komt onder een dichte hoed uit in plaats van er half door: r.staart = hoeveel lager nog, voor een brede rand */
+function staartTil(H, k, r) {
+  var zs = r.R.c.z - r.R.diep - 0.014, top = -9; if (k.staart == null) { (H.cat.hairMesh || []).forEach(function (o) { var p = o.geometry.attributes.position; for (var i = 0; i < p.count; i++) if (p.getZ(i) < zs - 0.004) top = Math.max(top, p.getY(i)); }); k.staart = top; }
+  var ra = r.R.c.y - r.R.diep * r.R.F.y; return k.staart < 0 ? null : v3(0, Math.min(-0.001, ra + 0.004 - (r.staart || 0) - k.staart), 0.012);
+}
 /* alles aandoen wat bij dit uiterlijk hoort; teken(wit) geeft het SwingLab-teken als canvas */
 K.kleed = function (H, av, sc, teken) {
   var k = H.kl; if (!k) return; T = window.THREE; H.los = H.los || {}; av = K.nieuw(av); var tk = teken(true) ? 1 : 0;
   function vast(geo, mat, bot) { var ster = !!geo.attributes.aF, m = ster ? new T.Points(geo, mat) : new T.Mesh(geo, mat), b = null; if (ster) m.onBeforeRender = fonkelTik; H.model.traverse(function (o) { if (o.isBone && kort(o) === bot) b = o; }); m.matrixAutoUpdate = false; m.matrix.copy(k.inv[bot]); m.castShadow = !ster; m.receiveShadow = true; m.frustumCulled = false; b.add(m); return m; }
   function vel(geo, mat) { var m = new T.SkinnedMesh(geo, mat); H.thuis.add(m); m.bind(H.skel, new T.Matrix4()); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; return m; }
   ['kostuum', 'extra', 'bril', 'sieraad', 'pols', 'sokken'].forEach(function (slot) {
-    var id = av[slot] || (slot === 'sokken' ? 'laag' : 'geen'), s = id + sc + tk + (id === 'kattenoren' ? av.hair : ''); if (H.los[slot] && H.los[slot].s === s) return; if (H.los[slot]) weg(H.los[slot].l); var L = H.los[slot] = { s: s, l: [], r: null }; if (id === 'geen') return;
+    var id = av[slot] || (slot === 'sokken' ? 'laag' : 'geen'), s = id + sc + tk + (/^(kattenoren|aureool|koptelefoon)$/.test(id) ? av.hair : ''); if (H.los[slot] && H.los[slot].s === s) return; if (H.los[slot]) weg(H.los[slot].l); var L = H.los[slot] = { s: s, l: [], r: null }; if (id === 'geen') return;
     var r = null; try { r = haal(k, slot, id, sc); } catch (e) { if (window.console) console.warn('SwingLab extra', slot, id, e); } if (!r) return; L.r = r;
     (r.d || []).concat(r.bot || [], r.los || []).forEach(function (q) {
       var m = maak(q[1], sc); if (m.userData.teken != null) { var c = teken(m.userData.teken); if (!c) return; var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; m.map = t; }
       var o = vast(q[0], m, q[2] || 'Head'); if (/teken|helder|gloed|licht|fonkel/.test(q[1])) { o.castShadow = false; o.renderOrder = q[1] === 'helder' ? 4 : q[1] === 'fonkel' ? 6 : 3; } L.l.push(o);
       if (q[3] && q[3][av.hair]) o.matrix.multiply(new T.Matrix4().makeTranslation(0, q[3][av.hair], 0));   /* oren boven een dikke bos haar uit */
-      if (slot === 'sieraad' && !q[2]) { o.userData.oor0 = o.matrix.clone(); (L.oor = L.oor || []).push(o); }
+      if (r.kantel && r.kantel[av.hair]) { var kc = r.R.draai; o.matrix.multiply(new T.Matrix4().makeTranslation(kc.x, kc.y, kc.z).multiply(new T.Matrix4().makeRotationX(r.kantel[av.hair])).multiply(new T.Matrix4().makeTranslation(-kc.x, -kc.y, -kc.z))); }
+      if (slot === 'sieraad' && !q[2]) L.oor = 1;
     });
     (r.vel || []).forEach(function (q) {
       var n = q[1], kleur = sc; if (n.indexOf('sok_') === 0) kleur = SOKKL[n.slice(4)] || sc; else if (n === 'polsstof') kleur = id === 'polsbandwit' ? KLEUR.wit : id === 'polsbandzwart' ? KLEUR.zwart : sc; else if (n === 'armstof') kleur = '#1b1d22'; else if (n === 'onderstof') kleur = '#f1f2f3';
@@ -2015,12 +2042,12 @@ K.kleed = function (H, av, sc, teken) {
     H.los.stofM.forEach(function (o) { o.visible = !ko; });
   }
   if (H.decals) H.decals.forEach(function (d) { if (ko) d.mesh.visible = false; });
-  /* oren onder het haar: de oorbellen iets naar buiten, zodat je ze ziet */
-  var so = H.los.sieraad && H.los.sieraad.oor; if (so) so.forEach(function (o) { o.matrix.copy(o.userData.oor0).multiply(new T.Matrix4().makeScale(oorUit(H, k, av), 1, 1)); });
+  /* oorbellen aan? Dan ligt lang haar achter het oor */
+  var so = H.los.sieraad && H.los.sieraad.oor;
   if (!H.los.zool) { H.los.zool = { l: [] }; ['zool', 'onder'].forEach(function (n) { k.zolen[n].forEach(function (g) { var m = vel(g, new T.MeshStandardMaterial({ roughness: 0.75, side: T.DoubleSide })); m.userData.zool = n; H.los.zool.l.push(m); }); }); H.model.traverse(function (o) { if (o.isMesh && !o.userData.zool && /midsole|outsole/i.test(o.material.name || '')) { o.visible = false; o.userData.hideAlways = true; } }); }
   /* haar onder de hoed weg */
-  var r = H.los.extra && H.los.extra.r; if (!(r && r.R)) r = H.los.bril && H.los.bril.r; var hoedje = !!(r && r.R); (H.cat.hair || []).concat((H.extraMeshes || []).filter(function (m) { return !m.userData.baard; }).map(function (m) { m.material.userData.rust = m.userData.rust; return m.material; })).forEach(function (m) { K.haar(m); var u = m.userData.klh; if (m.userData.rust) { u.uRust.value.copy(m.userData.rust); u.uTerug.value.copy(m.userData.rust).invert(); } if (hoedje) { u.uVlak.value.set(r.R.U.x, r.R.U.y, r.R.U.z, r.R.d); u.uWeg.value.set(r.weg[0], r.weg[1]); if (r.klep) u.uKlep.value.fromArray(r.klep); else u.uKlep.value.set(0, 0, 1); u.uLaag.value = r.R.laag == null ? -9 : r.R.laag; u.uStaart.value = r.voor != null ? r.voor : k.g === 'v' && (!av.hair || av.hair === 'eigen') ? r.R.c.z - r.R.diep - 0.014 : -9; u.uMid.value.copy(r.R.c); u.uVoor.value.copy(r.R.F); u.uStraal.value.set(r.R.op(PI / 2, 0, 0.002).sub(r.R.c).length(), r.R.diep + 0.002, av.hair && av.hair !== 'eigen' ? 1 : 0); } else { u.uWeg.value.set(9, 9); u.uStraal.value.z = 0; } });
-  (H.cat.hairMesh || []).concat(H.extraMeshes || []).forEach(function (o) { o.castShadow = !hoedje; });
+  var r = H.los.extra && H.los.extra.r; if (!(r && r.R)) r = H.los.bril && H.los.bril.r; var hoedje = !!(r && r.R), RR = hoedje && kantelR(r, av.hair), km = hoedje && kopMaat(k, RR), achter = !!so && achterOor(k, av), /* het eigen kapsel van de donkere vrouw is een vlecht, geen paardenstaart */ eigenH = !av.hair || av.hair === 'eigen', vl = av.hair === 'vlecht' || (eigenH && k.g === 'v' && k.donker), eigenV = eigenH && k.g === 'v' && !vl, O = k.kop.oor, til = hoedje && eigenV && r.weg[0] < 9 && r.weg[1] >= 9 && r.staart !== false ? staartTil(H, k, r) : null; (H.cat.hair || []).concat((H.extraMeshes || []).filter(function (m) { return !m.userData.baard; }).map(function (m) { m.material.userData.rust = m.userData.rust; return m.material; })).forEach(function (m) { K.haar(m); var u = m.userData.klh; if (achter) u.uAchter.value.set(O.uit[2] - 0.012, O.bov[1] - 0.034, 2.6); else u.uAchter.value.z = 0; if (m.userData.rust) { u.uRust.value.copy(m.userData.rust); u.uTerug.value.copy(m.userData.rust).invert(); } if (hoedje) { u.uVlak.value.set(RR.U.x, RR.U.y, RR.U.z, RR.d); u.uVal.value.set(r.val || (r.R.laag == null ? 0.055 : 0.032), r.R.laag != null ? 0 : r.weg[0] < 9 && r.weg[1] >= 9 ? 0.003 : 0.012, k.g === 'v' && (av.hair === 'lang' || vl) ? 0.002 : 0); u.uWeg.value.set(r.weg[0], r.weg[1]); u.uDruk.value.fromArray(r.druk || r.weg); u.uKop.value.set(km); u.uPers.value = r.voor != null ? r.voor : -9; u.uOorX.value = O.uit[0] + 0.0045; u.uOor.value.set(O.uit[2], (O.lel[1] + O.bov[1]) / 2, 0.020, (O.bov[1] - O.lel[1]) / 2 + 0.004); if (til) u.uTil.value.copy(til); else u.uTil.value.set(0, 0, 0); if (r.klep) u.uKlep.value.fromArray(r.klep); else u.uKlep.value.set(0, 0, 1); u.uLaag.value = r.R.laag == null ? -9 : r.R.laag; u.uStaart.value = r.voor != null ? r.voor : eigenV ? r.R.c.z - r.R.diep - 0.014 : -9; u.uMid.value.copy(RR.c); u.uVoor.value.copy(RR.F); u.uStraal.value.set(r.R.op(PI / 2, 0, 0.002).sub(r.R.c).length(), r.R.diep + 0.002, !eigenH || vl ? 1 : 0); } else { u.uWeg.value.set(9, 9); u.uStraal.value.z = 0; u.uTil.value.set(0, 0, 0); } });
+  (H.cat.hairMesh || []).concat(H.extraMeshes || []).forEach(function (o) { o.castShadow = !hoedje && !achter; });
 };
 K.zool = function (H, a, b) { if (H.los && H.los.zool) H.los.zool.l.forEach(function (m) { m.material.color.set(m.userData.zool === 'zool' ? a : b); }); };
 K._ = { rand: rand, Vorm: Vorm, snijd: snijd, velGeo: velGeo, omArm: omArm, langs: langs, breed: breed, kl: kl, v3: v3, klem: klem, trap: trap, huidBij: huidBij, ruis: ruisKaart };

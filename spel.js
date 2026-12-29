@@ -1778,13 +1778,15 @@ function moveRunner(w, tx, ty, dt, now) {
   /* een nieuw doel: je lichaam heeft even nodig. Wie de bal krijgt reageert meteen (hij zag het aankomen), de anderen wat later en elk op zijn eigen moment */
   if (w.doelX == null) { w.doelX = tx; w.doelY = ty; }
   if (Math.hypot(tx - w.doelX, ty - w.doelY) > 0.3 && (!w.nx || Math.hypot(tx - w.nx[0], ty - w.nx[1]) > 0.3)) {
-    var r = Math.random(); w.nx = [tx, ty]; w.wacht = now + (rust ? 60 + 340 * r : haast ? (tl < 0.7 ? 20 : 50 + 60 * r) : now - (w.swingT || 0) < 400 ? 170 + 120 * r : 120 + 190 * r); w.b = A.b * (0.1 + 0.2 * Math.random());
+    var r = Math.random(); w.nx = [tx, ty]; w.wacht = now + (rust ? 60 + 340 * r : haast ? (tl < 0.7 ? 20 : tl < 1 ? 50 + 60 * r : 100 + 70 * r) : now - (w.swingT || 0) < 400 ? 170 + 120 * r : 120 + 190 * r); w.b = A.b * (0.1 + 0.2 * Math.random());
   }
   var fs = w.team ? -1 : 1, nieuw = false;
   if (!w.nx || now >= w.wacht) { nieuw = !!w.nx || w.hoe == null; w.doelX = tx; w.doelY = ty; w.nx = null; } else if (w.nx) w.nx = [tx, ty];
   var dx = w.doelX - w.x, dy = w.doelY - w.y, d = Math.sqrt(dx * dx + dy * dy), vx = w.vx || 0, vy = w.vy || 0, want, op, af;
   /* versie 240: hoe ga je ernaartoe? 0 = een paar kleine pasjes met de borst naar het net, 1 = omdraaien en echt lopen (naar opzij vanaf twee meter, of als het vlug moet). Eens gekozen, blijft het zo tot het volgende doel */
   if (nieuw || w.haast0 !== haast) { w.haast0 = haast; var naarV = dy * fs; w.hoe = d < (rust ? 0.9 : 1.1) || (naarV < 0.5 * d && d < (rust ? 0.9 : haast ? 1.5 : 2.1) && !(haast && d / Math.max(0.15, tl) > 2.4)) ? 0 : 1; }
+  /* versie 269: wie stilstaat en rustig vertrekt, brengt eerst zijn gewicht op een been (bij mensen 0,3 tot 0,5 s). Nooit als er een bal onderweg is */
+  if (nieuw && !haast && (rust && MS.nextAt - now > 700 + 620 * d || w.tempo) && d > 0.9 && (w.spd || 0) < 0.25) w.zet = now + 300 + 100 * A.r; else if (!rust && !w.tempo) w.zet = 0;
   var scheef = w.kijk == null || d < 0.3 ? 0 : Math.abs(draaiHoek(Math.atan2(dx * fs, dy * fs) - w.kijk)), recht = w.kijk == null || !w.hoe ? 1 : smooth01((1.5 - scheef) / 1.05);   /* recht = 1: hij kijkt al waar hij heen gaat */
   if (rust) {   /* tussen twee punten: wandelen, een drafje als het ver is, en op tijd klaarstaan. Eerst draaien, dan stappen */
     var nog = (MS.nextAt - now) / 1000; want = d / Math.max(0.5, nog - 0.3); want = !w.hoe ? 0.95 : want < 1.8 && !(w.jog && d > 1.2) ? Math.max(1.3, want) : clamp(want, 2.4, 3.9); w.jog = want > 2.3;   /* wandelen of een drafje, niets ertussen */
@@ -1792,20 +1794,27 @@ function moveRunner(w, tx, ty, dt, now) {
   }
   else if (w.tempo) { w.hoe = w.ver > 0.55 ? 1 : 0; want = Math.min(w.tempo, 0.35 + 1.6 * w.ver) * (0.12 + 0.88 * (w.hoe ? recht : 1)); op = 2; af = 1.8; }   /* versie 240: de trainer wandelt */
   else if (haast) {
-    var moet = d / Math.max(0.12, tl), max = w.kind === 'bot' ? loopMax(w) + 0.8 : 8.5, langs = d > 0.01 ? (vx * dx + vy * dy) / d : 0; want = Math.min(max, Math.max(moet * 1.15, Math.min(w.hoe ? 4.4 : 2.3, 1 + 1.5 * d))); if (moet < 3.5) want = Math.max(moet, want * (0.35 + 0.65 * recht));
-    op = clamp(2.6 * (d - langs * tl) / Math.max(0.03, tl * tl), 7, 34); af = Math.max(9, op * 0.8);   /* genoeg tijd: gewoon vertrekken; weinig tijd: sprinten */
+    /* versie 269: wie moet sprinten, staat niet stil voor hij slaat maar loopt door de bal heen. w.ren = hoe hard hij moet lopen (0 tot 1), beslist bij het vertrek. Daarna remt hij rustig uit */
+    if (nieuw || w.ren0 !== w.cT) { w.ren0 = w.cT; w.ren = smooth01((d / Math.max(0.12, tl) - 2.6) / 2.2); } tl += 0.15 * w.ren;
+    var moet = d / Math.max(0.12, tl), max = w.kind === 'bot' ? loopMax(w) + 0.8 : 8.5, langs = d > 0.01 ? (vx * dx + vy * dy) / d : 0, uit = 2.4 * w.ren;
+    if (S.sport === 'padel' && uit > 0 && d > 0.05) { var Ck = court(), rx = dx > 0 ? Ck.Wd / 2 - 0.32 - w.doelX : w.doelX + Ck.Wd / 2 - 0.32, ry = dy > 0 ? Ck.L - 0.32 - w.doelY : w.doelY - 0.32; uit = Math.min(uit, Math.sqrt(9 * Math.max(0, Math.min(rx * d / Math.max(0.01, Math.abs(dx)), ry * d / Math.max(0.01, Math.abs(dy)))))); }   /* niet tegen het glas lopen */
+    /* hoe hard moet hij lopen om er te zijn als hij rustig remt (7 m/s2, als het moet 10) en met uit m/s door de bal loopt? */
+    af = 7; var tx0 = Math.max(0.06, tl + 0.08 * (1 - w.ren)), Tq = tx0 + uit / af, dq = af * af * Tq * Tq - 2 * af * d - uit * uit; if (dq < -0.3 * (2 * af * d + uit * uit)) { af = 10; Tq = tx0 + uit / af; dq = af * af * Tq * Tq - 2 * af * d - uit * uit; if (dq > 0) dq = Math.max(dq, 1e-4); } else dq = Math.max(dq, 1e-4); var vp = dq > 0 ? af * Tq - Math.sqrt(dq) : Math.max(moet * 1.15, d / tx0 * 1.2); moet = Math.min(moet, vp);
+    want = Math.min(max, Math.max(vp * 1.06, Math.min(w.hoe ? 4.4 : 2.3, 1 + 1.5 * d))); if (moet < 3.5) want = Math.max(moet, want * (0.35 + 0.65 * recht));
+    op = clamp(2.6 * (d - langs * tl) / Math.max(0.03, tl * tl), 6, 34); w.zr = langs > 0.3 ? af * 1.2 : 0;   /* genoeg tijd: gewoon vertrekken; weinig tijd: sprinten */
   } else {
     want = Math.min(w.hoe ? 3.9 : 2.1, 0.8 + 1.2 * d) * A.t; op = 5; af = 4.5;
     /* versie 237: op het moment dat de tegenstander slaat, komt iedereen bijna tot stilstand met de voeten naast elkaar (split step), en pas daarna gaat hij verder. Wie nog ver moet, loopt tot dan wat harder door */
     if (MS && MS.state === 'rally' && MS.receiver && MS.receiver.team !== w.team && MS.ball && !MS.ball.judged) {
-      var nogT = (MS.ball.tContact - now) / 1000; if (nogT > 0.45) want = Math.max(want, Math.min(w.hoe ? 4.6 : 2.4, d / (nogT - 0.2)) * A.t); want *= 0.3 + 0.7 * recht;
-      if (nogT > -0.12 && nogT < 0.5) { want = Math.min(want, 0.55 + 7.5 * Math.max(0, nogT - 0.06)); af = 6.5; }
+      var nogT = (MS.ball.tContact - now) / 1000; if (nogT > 0.45) want = Math.max(want, Math.min(w.hoe ? (S.sport === 'padel' ? 3.7 : 4.6) : 2.4, d / (nogT - 0.2)) * A.t); want *= 0.3 + 0.7 * recht;
+      if (nogT > -0.16 && nogT < 0.5) { want = Math.min(want, 0.55 + 7.5 * Math.max(0, nogT - 0.03)); af = 6.5; }
     }
   }
-  want = Math.min(want, Math.sqrt(2 * af * d) * 0.95); if (d < 0.03) want = 0;
+  if (w.zet > now) want = Math.min(want, 0.18);
+  want = Math.min(want, Math.sqrt((haast ? uit * uit : 0) + 2 * af * d) * 0.95); if (d < 0.03 && !(haast && uit > 0.5)) want = 0;
   /* zonder haast loop je met een lichte bocht */
   var hk = haast || d < 0.8 ? 0 : (w.b || 0) * smooth01((d - 0.8) / 2), ux = d > 0.01 ? dx / d : 0, uy = d > 0.01 ? dy / d : 0, c = Math.cos(hk), s = Math.sin(hk);
-  var ax = (ux * c - uy * s) * want - vx, ay = (ux * s + uy * c) * want - vy, m = Math.hypot(ax, ay), rem = vx * ax + vy * ay < 0, g = Math.min(m * (haast ? 16 : 9), rem ? Math.max(op, af * 1.25) : op) / (m || 1);
+  var ax = (ux * c - uy * s) * want - vx, ay = (ux * s + uy * c) * want - vy, m = Math.hypot(ax, ay), rem = vx * ax + vy * ay < 0, g = Math.min(m * (haast ? 16 : 9), rem ? (haast && w.zr ? w.zr : Math.max(op, af * 1.25)) : op) / (m || 1);
   var k = 1 - Math.exp(-dt * (haast ? 34 : 16)); w.ax = (w.ax || 0) + (ax * g - (w.ax || 0)) * k; w.ay = (w.ay || 0) + (ay * g - (w.ay || 0)) * k;
   w.vx = vx + w.ax * dt; w.vy = vy + w.ay * dt;
   if (!w.tempo) { var nogN = Math.abs(vanNet(w.y, w.team) - w.y) > 1e-6 ? 0 : Math.abs(vanNet(w.y + 9 * fs, w.team) - w.y), hardst = Math.sqrt(18 * nogN); if (w.vy * fs > hardst) { w.vy = hardst * fs; if (w.ay * fs > 0) w.ay = 0; } }   /* versie 258: op tijd afremmen voor het net, ook na een slag met veel vaart */
@@ -2001,7 +2010,7 @@ function shotChoices(b, recv, twoBounce, kind) {
 /* Hoe snel moet deze speler lopen om op tijd bij punt p te zijn? Een armlengte hoeft hij niet te lopen. */
 /* versie 218: een bot heeft ook tijd nodig om te zien waar de bal heen gaat, een beginner wat meer */
 function loopSnelheid(w, p, t) { return Math.max(0, dist2([w.x, w.y], p) - 1.1) / Math.max(0.1, t - (w.kind === 'bot' ? 0.34 - 0.13 * botLvl(w) : 0.15)); }
-function loopMax(w) { return w.kind === 'human' ? 8.5 : LOOP0 + LOOP1 * botLvl(w); }
+function loopMax(w) { return w.kind === 'human' ? 8.5 : (LOOP0 + LOOP1 * botLvl(w)) * (S.sport === 'padel' ? 0.93 : 1); }   /* versie 269: op een padelveld loop je minder hard (profs halen in een match gemiddeld 15 km/u als top) */
 var LOOP0 = 4.3, LOOP1 = 2;   /* versie 218: iets minder snel dan vroeger, zodat een goede bal van jou ook echt een winner kan zijn */
 /* Aan het net: het punt op de vlucht waar de speler de bal uit de lucht kan nemen. Te hoog, te laag of te ver = niets. */
 function raakInLucht(sim, recv, lob) {
@@ -2026,7 +2035,7 @@ function raakNaStuit(sim, recv) {
     var t = i * sim.dt, p = sim.pts[i]; if (t > t2 - 0.03) break;
     var diep = near ? -p[1] : p[1] - L, naarNet = near ? nY - p[1] : p[1] - nY;
     if (naarNet < 0.4 || (C.glass && (diep > -0.25 || Math.abs(p[0]) > C.Wd / 2 - 0.2))) continue;
-    var v = loopSnelheid(recv, p, t), c = (t - t1) * 0.8 + Math.max(0, 1.25 + diep) * GL + Math.abs(p[2] - 1) * 1.6 + v * 0.25 + Math.max(0, v - loopMax(recv) * 0.92) * 6 + (p[2] < 0.3 ? 2 : 0)
+    var v = loopSnelheid(recv, p, t), c = (t - t1) * 0.8 + Math.max(0, 1.25 + diep) * GL + Math.abs(p[2] - 1) * 1.6 + v * 0.25 + (S.sport === 'padel' ? Math.max(0, v - 3.1) * 1.3 : 0) + Math.max(0, v - loopMax(recv) * 0.92) * 6 + (p[2] < 0.3 ? 2 : 0)
       + Math.max(0, diep - (near ? 1 : 2)) * 3 + Math.max(0, Math.abs(p[0]) - (C.Wd / 2 + 1.5)) * 3 + (t - t1 < 0.2 ? 1 : 0);
     if (c < bc) { bc = c; tc = t; }
   }
@@ -2150,11 +2159,11 @@ function opstelling() {
   if (!MS.dbl) { recv.tx = -sx * (S.sport === 'tennis' ? 2.5 : 1.7); recv.ty = eigen(recv, [0, S.sport === 'tennis' ? -1.4 : S.sport === 'padel' ? 1.6 : -0.9, 0])[1]; }   /* in het enkel wacht de ontvanger schuin tegenover de opslag */
   return { sn: sn, sx: sx, recv: recv };
 }
-function opZijnPlek() { return MS.who.every(function (w) { return dist2([w.x, w.y], [w.tx, w.ty]) < 0.35; }); }
+function opZijnPlek() { return MS.who.every(function (w) { return dist2([w.x, w.y], [w.tx, w.ty]) < 0.35; }); }   /* versie 269: wie na het wachten nog een halve meter moet, wandelt gewoon verder in plaats van te verspringen (enkel de serveerder moet er echt staan) */
 function serve(now) {
   var o = opstelling(), sn = o.sn, sx = o.sx, recv = o.recv, st = sn.st, srv = sn.srv, C = court(), L = C.L, nY = L / 2, f = st === 0 ? 1 : -1, hs = srv.hand === 'left' ? -1 : 1;
   MS.shotNo = 0; MS.pauseFrom = 0; MS.opg = false;
-  MS.who.forEach(function (w) { if (dist2([w.x, w.y], [w.tx, w.ty]) > 0.35) { w.x = w.tx; w.y = w.ty; } });
+  MS.who.forEach(function (w) { if (dist2([w.x, w.y], [w.tx, w.ty]) > (w === srv ? 0.35 : 2.5)) { w.x = w.tx; w.y = w.ty; } });
   srv.gl = [srv.tx - srv.x, srv.ty - srv.y]; srv.vx = srv.vy = srv.ax = srv.ay = 0;   /* versie 219: het laatste stapje glijdt bij, hij springt niet */
   var hx = sx + f * 0.06 * hs, hy = srv.ty + f * 0.4;   /* in de vrije hand, voor het lichaam */
   var from = [hx, hy, S.sport === 'tennis' ? 2.55 : 0.86];
@@ -2323,7 +2332,7 @@ function matchTick(now) {
   });
   if (MS.state === 'start') { MS.state = 'wait'; MS.after = 'serve'; MS.nextAt = now + 700; opstelling(); MS.who.forEach(function (w) { w.x = w.tx; w.y = w.ty; }); }
   if (MS.state === 'wait' && now >= MS.nextAt && !(MS.wachtS && schermWacht(now))) {
-    if (MS.after === 'serve') { if (!MS.opg) opstelling(); if (opZijnPlek() || now > MS.nextAt + 1600) serve(now); }
+    if (MS.after === 'serve') { if (!MS.opg) opstelling(); var svW = serverNow().srv; if (opZijnPlek() || now > MS.nextAt + (dist2([svW.x, svW.y], [svW.tx, svW.ty]) > 0.35 ? 3200 : 1600)) serve(now); }
     else if (MS.after === 'end') endMatch();
   }
   var b = MS.ball;
@@ -4068,7 +4077,7 @@ function lookAtBall(H3, w, now, dt) {
   var B = H3.B, G = H3.gw, tgt = null; if (!B.head || !B.neck || !G || !G.head || !G.spine2) return;
   for (var i = balls.length - 1; i >= 0; i--) { var bb = balls[i]; if (bb.held && !bb.tossT0 && !bb.los) continue; var pp = ballPos(bb, now); if (pp) { tgt = pp; break; } }
   var lv = STUDIO && H3.hz ? H3.hz.lv : null; if (lv && (STUDIO.portrait || lv.k < 0.05)) lv = null; if (lv) tgt = lv.oog;
-  if (!tgt && !H3.kop) return;
+  var hzK = !STUDIO && H3.hz && H3.hz.hd != null ? H3.hz : null; if (!tgt && !H3.kop && !(hzK && hzK.wandel > 0.02)) return;
   var V = THREE.Vector3, up = new V(0, 1, 0), q = new THREE.Quaternion(), hp = wpos(B.head); hp.y += 0.05;
   B.spine2.getWorldQuaternion(q); var borst = G.spine2.clone().applyQuaternion(q); B.head.getWorldQuaternion(q); var kop = G.head.clone().applyQuaternion(q);
   var ry = function (v) { return Math.atan2(v.x, v.z); }, by = ry(borst), ky = draaiHoek(ry(kop) - by), kp = Math.asin(clamp(kop.y, -1, 1)), K = H3.kop || (H3.kop = { y: ry(kop), p: kp, vy: 0, vp: 0, oy: 0, op: 0 });
@@ -4078,8 +4087,10 @@ function lookAtBall(H3, w, now, dt) {
     if (Math.abs(wy) > 2.2) wy = Math.sign(nu || wy) * Math.min(Math.abs(wy), 1.2);   /* achter hem: over de schouder waar hij al keek */
     wy = clamp(wy, -1.25, 1.25) * (1 - wa); wq = clamp(Math.atan2(d.y, Math.max(0.35, pl)), -0.62, 0.9) * (1 - wa) - 0.09 * wa;
   }
+  /* versie 269: tussen twee punten kijkt hij waar hij heen gaat. Het hoofd draait dus eerst, het lichaam volgt */
+  if (hzK && wa > 0.01) { var fsK = w.team === 0 ? 1 : -1, wk = hzK.borst + (hzK.hr || 0), wr = clamp(draaiHoek(Math.atan2(fsK * Math.sin(wk), -fsK * Math.cos(wk)) - by), -1.25, 1.25); wy = (tgt ? wy : ky * (1 - wa)) + wr * wa; if (!tgt) wq = kp * (1 - wa) - 0.09 * wa; }
   /* net na het raken blijft het hoofd nog even stil */
-  var r = lv ? 5.5 : p > 0.45 && p < 0.6 ? 6 : 15, s = Math.min(dt || 0.016, 0.033), hw = lv ? lv.kop : 1, fy = draaiHoek(by + wy * hw - K.y);
+  var r = lv ? 5.5 : p > 0.45 && p < 0.6 ? 6 : 15 - 5 * wa, s = Math.min(dt || 0.016, 0.033), hw = lv ? lv.kop : 1, fy = draaiHoek(by + wy * hw - K.y);
   K.vy = clamp(K.vy + (fy * r * r - 2 * r * K.vy) * s, -7, 7); K.vp = clamp(K.vp + ((wq * hw - K.p) * r * r - 2 * r * K.vp) * s, -6, 6); K.y += K.vy * s; K.p += K.vp * s;
   var ny = clamp(draaiHoek(K.y - by), -1.35, 1.35), dy = ny - ky, dp = K.p - kp; K.y = by + ny; if (!tgt && Math.abs(dy) + Math.abs(dp) < 0.01) { H3.kop = null; return; }
   rotBoneWorld(B.neck, new THREE.Quaternion().setFromAxisAngle(up, dy * 0.45)); rotBoneWorld(B.head, new THREE.Quaternion().setFromAxisAngle(up, dy * 0.55));
@@ -4410,7 +4421,7 @@ function loopFase(H3) {
   H3.mixer.update(0); return F;
 }
 /* hoe snel, welke kant op, en waar kijken heupen en borst heen: h.v, h.s, h.a (looprichting), h.kijk (heupen), h.borst (borst), h.vr (1 = gewoon vooruit lopen) */
-function loopRichting(H3, w, h, dt, p, spelen) {
+function loopRichting(H3, w, h, dt, p, spelen, now) {
   var fs = w.team === 0 ? 1 : -1, naar = function (k) { return 1 - Math.exp(-dt * k); }, o = h.pos, dx = o ? w.x - o[0] : 0, dy = o ? w.y - o[1] : 0; h.pos = [w.x, w.y];
   if (Math.hypot(dx, dy) > Math.max(0.3, 10 * dt)) { if (h.vt) h.vt.forEach(function (f) { f.x += dx; f.y += dy; f.zw = null; }); dx = dy = 0; }
   var v = h.v || (h.v = [0, 0]), vo = [v[0], v[1]]; v[0] += (dx / dt - v[0]) * naar(25); v[1] += (dy / dt - v[1]) * naar(25); h.s = Math.hypot(v[0], v[1]);
@@ -4431,14 +4442,24 @@ function loopRichting(H3, w, h, dt, p, spelen) {
     if (!h.zk) { if (by > 1.25 && by > Math.abs(bx) * 0.6) h.zk = mijn && w.sk === 'over' ? hsZ : Math.abs(bx) > by * 0.7 ? (bx > 0 ? 1 : -1) : mijn ? (w.sk === 'bh' ? -hsZ : hsZ) : bal && Math.abs((bal[0] - w.x) * fs) > 0.5 ? ((bal[0] - w.x) * fs > 0 ? 1 : -1) : hsZ; }
     else if (by < 0.3) h.zk = 0;
   } else h.zk = 0;
-  h.zij = (h.zij || 0) + ((h.zk ? 1 : 0) - (h.zij || 0)) * naar(h.zk ? 12 : 5); if (h.zk) { var zd = h.zk * (1.3 + 0.45 * smooth01((h.s - 2.8) / 1.3)); doel += (zd * (p > 0.03 ? 0.75 : 1) - doel) * h.zij; h.terug = false; }
+  h.zij = (h.zij || 0) + ((h.zk ? 1 : 0) - (h.zij || 0)) * naar(h.zk ? 12 : 5); if (h.zk) { var zd = h.zk * (1.3 + 1.15 * smooth01((h.s - 1.7) / 1.9)); doel += (zd * (p > 0.03 ? 0.75 : 1) - doel) * h.zij; h.terug = false; }   /* versie 269: hoe sneller, hoe verder omgedraaid, anders werden het heel vlugge pasjes */
   h.ren = (h.ren || 0) + (ren - (h.ren || 0)) * naar(8);
   /* draaien met een veer: rustig op gang en zacht tot stilstand */
-  var kr = wandel ? 6 : p > 0.03 ? 18 : 10, mis = wandel ? draaiHoek(doel - h.kijk) : doel - h.kijk; h.kv = (h.kv || 0) + (mis * kr * kr - 2 * kr * (h.kv || 0)) * Math.min(dt, 0.03); h.kv = clamp(h.kv, wandel ? -4.2 : -9, wandel ? 4.2 : 9);
+  /* versie 269: een mens draait eerst zijn hoofd (h.hd, zie lookAtBall), dan zijn borst en pas daarna zijn heupen en voeten. h.vb = hoeveel de borst voor is op de heupen */
+  h.hd = doel; if (wandel && w.nx && !w.cheer) { var nx = (w.nx[0] - w.x) * fs, ny = (w.nx[1] - w.y) * fs; if (Math.hypot(nx, ny) > 0.9 && (w.wacht || 0) - now < 200) h.hd = Math.atan2(nx, ny); }
+  if (h.bk == null || !wandel) { h.bk = h.kijk; h.bkv = h.kv || 0; h.hr = 0; }
+  else {
+    var bm = draaiHoek(doel - h.bk), hm = draaiHoek(h.hd - h.bk); if (Math.abs(hm) > 2.2) h.kz = h.kz || Math.sign(hm); else if (Math.abs(hm) < 1.2) h.kz = 0;   /* recht achter hem: hoofd en lichaam kiezen dezelfde kant en wisselen niet halverwege */
+    if (h.kz && Math.abs(bm) > 2 && bm * h.kz < 0) bm += h.kz * 2 * Math.PI; if (h.kz && Math.abs(hm) > 2 && hm * h.kz < 0) hm += h.kz * 2 * Math.PI;
+    h.bkv = clamp(h.bkv + (bm * 42 - 13 * h.bkv) * Math.min(dt, 0.03), -4.3, 4.3); h.bk = draaiHoek(h.bk + h.bkv * dt);
+    h.hr = clamp(hm, -1.15, 1.15);
+  }
+  var kr = wandel ? 17 : p > 0.03 ? 18 : 10, mis = wandel ? draaiHoek(h.bk - h.kijk) : doel - h.kijk; h.kv = (h.kv || 0) + (mis * kr * kr - 2 * kr * (h.kv || 0)) * Math.min(dt, 0.03); h.kv = clamp(h.kv, wandel ? -4.6 : -9, wandel ? 4.6 : 9);
   h.kijk += h.kv * dt; if (wandel || Math.abs(h.kijk) > 3.3) h.kijk = draaiHoek(h.kijk);
   /* de borst blijft naar het net, behalve bij het echte lopen en het wandelen */
   var c = wandel ? 0 : p > 0.03 ? 1 : (0.88 - 0.52 * h.ren) * (1 - h.zij) + 0.42 * h.zij; h.c = h.c == null ? c : h.c + (c - h.c) * naar(p > 0.03 ? 14 : 6);
-  h.borst = h.kijk * (1 - h.c); w.kijk = h.kijk;
+  h.vb = (h.vb || 0) + ((wandel ? clamp(draaiHoek(h.bk - h.kijk), -0.5, 0.5) : 0) - (h.vb || 0)) * naar(wandel ? 40 : 9);
+  h.borst = h.kijk * (1 - h.c) + h.vb; w.kijk = h.kijk;
   var vr = smooth01((h.s - 0.5) / 0.9) * smooth01((Math.cos(a - h.kijk) - 0.35) / 0.45); h.vr = (h.vr || 0) + (vr - (h.vr || 0)) * naar(8);
 }
 /* de voeten: geeft per voet { x, y, z, g (draaiing), k (hiel omhoog) }. doel = waar de houding ze wil als hij stilstaat */
@@ -4494,9 +4515,9 @@ function pasPunt(rij, u) { u = clamp(u, 0, 1) * 10; var i = Math.min(9, Math.flo
    rv, rz, ra = hoeveel vooruit, zijwaarts en achteruit (samen 1), g = joggen in plaats van wandelen */
 function pasMaat(s, h, vaart) {
   var c = Math.cos((h.a || 0) - h.kijk), rz = 1 - c * c, rv = c > 0 ? c * c : 0, ra = c < 0 ? c * c : 0, kl = 1 - h.wandel, g = h.gang || 0, M = h.pm || (h.pm = {});
-  var fw = (0.6 + 0.29 * s / Math.sqrt(h.len || 1)) * (1 - kl) + (1.12 + 0.24 * s) * kl, fr = 1.27 + 0.05 * s + 0.12 * kl + 0.3 * vaart * kl, fv = fw + (fr - fw) * g, fz = 1.5 + 0.32 * s, fa = 0.8 + 0.42 * s + 0.2 * kl;
-  var bv = clamp(0.65 - 0.03 * s, 0.55, 0.65) * (1 - g) + clamp(0.47 - 0.05 * s, 0.26, 0.4) * g;
-  M.rv = rv; M.rz = rz; M.ra = ra; M.f = fv * rv + fz * rz + fa * ra; M.be = bv * rv + clamp(0.6 - 0.09 * s, 0.36, 0.56) * rz + clamp(0.64 - 0.07 * s, 0.42, 0.6) * ra; M.voor = (0.43 - 0.1 * g) * rv + 0.5 * rz + 0.56 * ra; return M;
+  var fw = (0.6 + 0.29 * s / Math.sqrt(h.len || 1)) * (1 - kl) + (1.12 + 0.24 * s) * kl, fr = 1.27 + 0.05 * s + 0.12 * kl + 0.3 * vaart * kl, fv = fw + (fr - fw) * g, fz = 1.5 + 0.32 * s + (h.zij || 0) * (-0.15 - 0.18 * s), fa = 0.8 + 0.42 * s + 0.2 * kl;   /* versie 269: ver achteruit = grote kruispassen */
+  var bv = clamp(0.65 - 0.03 * s, 0.55, 0.65) * (1 - g) + clamp(0.47 - 0.04 * s, 0.3, 0.4) * g;   /* versie 269: bij het joggen staat een voet langer op de grond, dan zweeft hij minder */
+  M.rv = rv; M.rz = rz; M.ra = ra; M.f = fv * rv + fz * rz + fa * ra + (h.zij || 0) * 0.62 * Math.min(1, s / 3); M.be = bv * rv + clamp(0.6 - 0.09 * s, 0.36, 0.56) * rz + clamp(0.64 - 0.07 * s, 0.42, 0.6) * ra; M.voor = (0.47 - 0.1 * g) * rv + (0.5 - 0.08 * (h.zij || 0)) * rz + 0.56 * ra; return M;
 }
 /* de zwaai op moment u: [onderweg, hoogte van de enkel, hiel omhoog (rad)]; achteruit lopen is vooruit lopen achterstevoren (zo is het ook gemeten bij mensen) */
 function pasZwaai(u, h, s, uit) {
@@ -4508,22 +4529,36 @@ function pasZwaai(u, h, s, uit) {
 }
 function pasStaan(u, h, s, reis) { var M = h.pm, g = h.gang || 0; return ((pasPunt(PAS.wandel.s, u) * (1 - g) * clamp(reis / 0.8, 0, 1) + pasPunt(PAS.ren.s, u) * g * clamp(reis / 0.6, 0, 1.2)) * M.rv + pasPunt(PAS.wandel.s, 1 - u) * 0.45 * clamp(reis / 0.6, 0, 1) * M.ra + 13 * Math.pow(u, 3) * M.rz) * GRAAD; }
 var ZWU = [0, 0, 0];
+/* versie 269: waar zit de enkel als de voet afrolt? k min = tenen omhoog, dan staat hij op de hiel; k plus = hiel omhoog, dan staat hij op de bal van de voet. Dat punt mag niet over de grond schuiven.
+   Geeft hoever de enkel naar voren (0) en omhoog (1) gaat tegenover een platte voet; e = hoogte van de enkel */
+var ROL = [0, 0];
+function voetRol(k, len, e) {
+  var s = Math.sin(Math.abs(k)), c = 1 - Math.cos(k), a = (k > 0 ? 0.11 : 0.075) * len;
+  ROL[0] = k > 0 ? a * c + e * s : -a * c - e * s; ROL[1] = a * s - e * c; return ROL;
+}
+/* versie 269: iedereen heeft zijn eigen manier van lopen. Ze hangt aan je naam, dus ze is altijd dezelfde, ook op een tweede laptop: rit = tempo van de passen, arm = hoe ver de armen slingeren,
+   leun = hoe recht je loopt, br = hoe breed, teen = tenen naar buiten, heup = hoeveel de heupen draaien, elb = hoe gebogen de armen hangen */
+function eigenStijl(w) {
+  if (w.eig) return w.eig; var r = mulberry(hashStr((w.name || '') + '|stap'));
+  return w.eig = { rit: 0.94 + 0.12 * r(), arm: 0.76 + 0.48 * r(), leun: (r() - 0.5) * 0.08, br: -0.008 + 0.028 * r(), teen: -0.05 + 0.15 * r(), heup: 0.75 + 0.5 * r(), elb: (r() - 0.5) * 0.24 };
+}
+function klok2() { return (Math.random() + Math.random() + Math.random() - 1.5) * 1.63; }   /* toeval rond nul, meestal klein */
 function zetStappen(w, h, dt, doel, len, p, sprong) {
   var fs = w.team === 0 ? 1 : -1, th = h.kijk, s = h.s, v = h.v, naar = function (k) { return 1 - Math.exp(-dt * k); }, spel = 1 - h.wandel;
   var pl = function (x, y) { var cs = Math.cos(th), sn = Math.sin(th); return [w.x + (x * cs + y * sn) * fs * len, w.y + (y * cs - x * sn) * fs * len]; };
   var D = doel.map(function (q) { var a = pl(q[0], q[1]); return [a[0], a[1], th + q[2]]; });
   if (!h.vt) h.vt = D.map(function (q) { return { x: q[0], y: q[1], g: q[2], z: 0, k: 0, zw: null, t: 0 }; });
-  var f = h.vt, BAL = 0.125 * len;
+  var f = h.vt, eig = eigenStijl(w), enk = h.vh || 0.08;
   if (sprong > 0.02) {   /* in de lucht gaan de voeten met het lichaam mee */
-    f.forEach(function (q, i) { q.x += (D[i][0] - q.x) * naar(10) + v[0] * dt; q.y += (D[i][1] - q.y) * naar(10) + v[1] * dt; q.g += draaiHoek(D[i][2] - q.g) * naar(10); q.z += (0 - q.z) * naar(14); q.k += (0 - q.k) * naar(14); q.zw = null; q.t = 0; }); h.lo = false;
+    f.forEach(function (q, i) { q.x += (D[i][0] - q.x) * naar(13) + v[0] * dt; q.y += (D[i][1] - q.y) * naar(13) + v[1] * dt; q.g += draaiHoek(D[i][2] - q.g) * naar(13); q.vo = (q.vo || 0) * (1 - naar(20)); q.op = (q.op || 0) * (1 - naar(20)); q.z += (0 - q.z) * naar(14); q.k += (0 - q.k) * naar(14); q.zw = null; q.t = 0; }); h.lo = false;
     return f;
   }
   var lo = h.lo ? s > 0.2 : s > 0.26, vaart = clamp(Math.hypot(h.ac[0], h.ac[1]) / 8, 0, 1) * spel, vh = s > 0.05 ? [v[0] / s, v[1] / s] : [0, 0], recht = Math.cos((h.a || 0) - th), vooruit = clamp(recht, 0, 1);
   /* pasritme (passen per been per seconde) en hoe lang een voet blijft staan: wandelen rustig, in het spel korter en sneller */
   var gr = (h.wandel > 0.5 ? w.jog : w.hoe && h.over > 1.2) ? 0.9 : h.jog ? 1.8 : 2.1; h.jog = s > gr; h.gang = (h.gang || 0) + ((h.jog ? 1 : 0) - (h.gang || 0)) * naar(h.jog ? 14 : 8);   /* wie gaat joggen, jogt vanaf de eerste pas */
-  h.len = len; var pm = pasMaat(s, h, vaart), c = pm.f / Math.sqrt(len) * (h.ritme || (h.ritme = 0.96 + Math.random() * 0.08)), be = pm.be, reis = s * be / c;
+  h.len = len; var pm = pasMaat(s, h, vaart), c = pm.f / Math.sqrt(len) * eig.rit, be = pm.be, reis = s * be / c;
   if (lo && !h.lo) {   /* vertrekken: zijwaarts met het been van die kant, vooruit met het achterste been */
-    var bezig = f[0].zw ? 0 : f[1].zw ? 1 : -1, een = bezig; if (een < 0) { var voor = f.map(function (q) { return (q.x - w.x) * vh[0] + (q.y - w.y) * vh[1]; }); een = Math.abs(recht) < 0.6 ? (voor[0] > voor[1] ? 0 : 1) : (voor[0] < voor[1] ? 0 : 1); }
+    var bezig = f[0].zw ? 0 : f[1].zw ? 1 : -1, een = bezig; if (een < 0) { var voor = f.map(function (q) { return (q.x - w.x) * vh[0] + (q.y - w.y) * vh[1]; }); een = h.eerst != null ? h.eerst : Math.abs(recht) < 0.6 ? (voor[0] > voor[1] ? 0 : 1) : (voor[0] < voor[1] ? 0 : 1); }
     f[0].fa = f[1].fa = 0; h.ph = be + (bezig >= 0 ? f[een].zw.u * (1 - be) : 0) - 0.5 * een;
   }
   if (!lo && h.lo) f.forEach(function (q) { if (q.zw) q.zw.tr = clamp((1 - q.zw.u) * 0.28, 0.06, 0.2); });
@@ -4539,14 +4574,16 @@ function zetStappen(w, h, dt, doel, len, p, sprong) {
     }
     if (!lo && !z) {   /* staan: een stapje zetten als de voet te ver van zijn plek is */
       q.t += dt; var fout = Math.hypot(D[i][0] - q.x, D[i][1] - q.y), fo = Math.hypot(D[1 - i][0] - o.x, D[1 - i][1] - o.y), gf = Math.abs(draaiHoek(D[i][2] - q.g));
-      if (!o.zw && q.t > 0.05 && fout >= fo - 0.02 && (fout > (p > 0.02 ? 0.06 : 0.1) * len || gf > 0.4)) z = q.zw = { x: q.x, y: q.y, g: q.g, k: q.k, u: 0, L: null, tr: p > 0.02 ? 0.15 : 0.2 + Math.min(0.1, fout * 0.15) };
+      var om = p > 0.02 || h.wandel < 0.5 || Math.abs(h.kv || 0) < 0.6 ? 0 : (h.kv > 0) === (i > 0) ? 1 : -1;   /* versie 269: wie zich omdraait, zet eerst de voet aan die kant weg */
+      if (!o.zw && q.t > 0.05 && (om > 0 || fout >= fo - 0.02 && (om === 0 || q.t > 0.22)) && (fout > (p > 0.02 ? 0.06 : 0.1) * len || gf > (om ? 0.3 : 0.4))) z = q.zw = { x: q.x, y: q.y, g: q.g, k: q.k, u: 0, L: null, tr: p > 0.02 ? 0.15 : 0.2 + Math.min(0.1, fout * 0.15) };
     }
     if (z) {
       if (!lo) { tr = z.tr; z.tr -= dt; }
       var L, m; if (lo) {
         /* waar is het lichaam als deze voet landt, en nog een halve pas verder; nooit voorbij de plek waar hij stopt */
-        m = Math.min(s * tr + reis * pm.voor, h.over + 0.12); var br = ((0.15 - 0.085 * vooruit * smooth01((s - 0.3) / 0.9)) * (1 - zijw) + clamp((0.14 + reis * Math.abs(sinA) / len) / 2, 0.15, 0.27) * zijw) * d, zacht = smooth01((h.over - 0.3) / 0.9), a0 = pl(br, 0);
-        L = [a0[0] + vh[0] * m, a0[1] + vh[1] * m, th + d * (0.1 + 0.08 * (1 - vooruit))];
+        m = Math.min(s * tr + reis * pm.voor, h.over + 0.12); var br = ((0.15 - 0.085 * vooruit * smooth01((s - 0.3) / 0.9)) * (1 - zijw) + clamp((0.14 + reis * Math.abs(sinA) / len) / 2, 0.15, 0.27) * zijw) * d, zacht = smooth01((h.over - 0.3) / 0.9), a0; if (z.va == null) { z.va = 1 + clamp(klok2(), -2, 2) * 0.02; z.vb = clamp(klok2(), -2, 2) * 0.012; }
+        m *= z.va; br += d * (eig.br + z.vb) * vooruit; a0 = pl(br, 0);   /* versie 269: geen twee stappen zijn precies gelijk (bij mensen lengte 2 %, breedte 15 %) */
+        L = [a0[0] + vh[0] * m, a0[1] + vh[1] * m, th + d * (0.1 + eig.teen + 0.08 * (1 - vooruit))];
         L = [L[0] * zacht + (D[i][0] + vh[0] * m) * (1 - zacht), L[1] * zacht + (D[i][1] + vh[1] * m) * (1 - zacht), L[2]];
       } else L = [D[i][0] + v[0] * Math.max(0, z.tr), D[i][1] + v[1] * Math.max(0, z.tr), D[i][2]];
       if (!z.L) z.L = L; else for (var j = 0; j < 3; j++) z.L[j] += (j === 2 ? draaiHoek(L[2] - z.L[2]) : L[j] - z.L[j]) * naar(24);
@@ -4555,9 +4592,9 @@ function zetStappen(w, h, dt, doel, len, p, sprong) {
       if (z.h0 == null) z.h0 = q.z + (q.op || 0);
       if (lo) { var in0 = smooth01(u / 0.16); q.k = z.k * (1 - in0) + ZWU[2] * in0; q.z = z.h0 * (1 - in0) + ZWU[1] * len * in0; }
       else { var top = 0.03 + Math.min(0.05, Math.hypot(z.L[0] - z.x, z.L[1] - z.y) * 0.12), dk = 1 - smooth01(u / 0.75); q.k = z.k * dk; q.z = z.h0 * dk + top * len * Math.sin(Math.PI * Math.pow(u, 0.8)); }
-      q.op = 0; q.vo = (z.vo = z.vo == null ? q.vo || 0 : z.vo) * (1 - smooth01(u / 0.5));
+      q.op = 0; q.vo = (z.vo = z.vo == null ? q.vo || 0 : z.vo) * (1 - smooth01(u / 0.5)) + (q.k < 0 ? voetRol(q.k, len, enk)[0] * smooth01((u - 0.6) / 0.35) : 0);
       if (u >= 0.999 || (!lo && z.tr <= 0)) { q.zw = null; q.t = 0; q.z = 0; }
-    } else { q.z += (0 - q.z) * naar(30); var kd = lo ? pasStaan(fa / be, h, s, reis / len) : 0; q.k += (kd - q.k) * naar(lo ? 34 : 14); q.op = q.k > 0 ? BAL * Math.sin(q.k) : 0.055 * len * Math.sin(-q.k); q.vo = BAL * (1 - Math.cos(Math.max(0, q.k))); }
+    } else { q.z += (0 - q.z) * naar(30); var kd = lo ? pasStaan(fa / be, h, s, reis / len) : 0; q.k += (kd - q.k) * naar(lo ? 34 : 14); voetRol(q.k, len, enk); q.vo = ROL[0]; q.op = ROL[1]; }
   });
   return f;
 }
@@ -4635,9 +4672,10 @@ function stilStaan(H3, w, h, now, dt) {
 }
 /* versie 240: de armen van iemand die wandelt of jogt. Een arm slingert vanuit de schouder, tegen het been van die kant in; bij het joggen is de elleboog gebogen. De arm met het racket slingert
    minder mee. kant = 1 rechts of -1 links; geeft de plek van de pols, en h.armT = hoever de arm nu naar voren zwaait (rad) */
-function armSlinger(h, kant, racket, S, L1, L2, F, Rk) {
-  var g = h.gang || 0, s = h.s, a = Math.cos(2 * Math.PI * ((h.ph || 0) + 0.03)) * kant * (h.lo ? 1 : 0); var A0 = clamp(0.08 + 0.17 * s, 0, 0.38) * (racket ? 0.6 : 1), A1 = racket ? 0.2 : 0.46;
-  var th = (0.03 + (racket ? 0.03 : 0) + A0 * a) * (1 - g) + ((racket ? 0.02 : -0.2) + A1 * a) * g, be = (0.2 + (racket ? 0.16 : 0) + 0.13 * (1 + a)) * (1 - g) + ((racket ? 1.42 : 1.5) + (racket ? 0.08 : 0.2) * a) * g, x = 0.055 * (1 - g) + (racket ? 0.05 : -0.02 - 0.05 * Math.max(0, a)) * g;
+function armSlinger(h, kant, racket, S, L1, L2, F, Rk, eig) {
+  /* versie 269: elk zijn eigen zwaai (eig), en de arm met het racket hangt losser: de elleboog plooit en strekt mee */
+  var g = h.gang || 0, s = h.s, a = Math.cos(2 * Math.PI * ((h.ph || 0) + 0.03)) * kant * (h.lo ? 1 : 0); var A0 = clamp(0.08 + 0.17 * s, 0, 0.38) * (racket ? 0.7 : 1) * eig.arm, A1 = (racket ? 0.24 : 0.46) * eig.arm;
+  var th = (0.03 + (racket ? 0.03 : 0) + A0 * a) * (1 - g) + ((racket ? 0.02 : -0.2) + A1 * a) * g, be = (0.2 + eig.elb + (racket ? 0.1 : 0) + (racket ? 0.17 : 0.13) * (1 + a)) * (1 - g) + ((racket ? 1.4 : 1.5) + (racket ? 0.14 : 0.2) * a) * g, x = 0.055 * (1 - g) + (racket ? 0.05 : -0.02 - 0.05 * Math.max(0, a)) * g;
   h.armT = h.armT || {}; h.armT[kant] = th; var u = th + be, l1 = L1 * 0.99, l2 = L2 * 0.99;
   return S.clone().addScaledVector(F, l1 * Math.sin(th) + l2 * Math.sin(u)).addScaledVector(Rk, x).add(new THREE.Vector3(0, -l1 * Math.cos(th) - l2 * Math.cos(u), 0));
 }
@@ -4655,11 +4693,17 @@ function neemHouding(H3, w, now, dt, live, spd) {
   h.net = (h.net || 0) + ((w.zone === 'net' && !STUDIO ? 1 : 0) - (h.net || 0)) * naar(5);
   var rust = mengRij(HOUD.rust, h.net > 0.01 ? mengRij(HOUD.klaar, HOUD.net, h.net) : HOUD.klaar, h.klaar), p = swingPhase(w, now), T = slagVanW(w), F0 = F.clone(), R0 = R.clone(), echt = !STUDIO;
   /* versie 219: heel het bovenlichaam draait mee met de borst (bij het wandelen helemaal, in het spel maar een beetje) */
-  if (echt) { loopRichting(H3, w, h, dt, p, spelen); F.multiplyScalar(Math.cos(h.borst)).addScaledVector(R0, Math.sin(h.borst)); R.multiplyScalar(Math.cos(h.borst)).addScaledVector(F0, -Math.sin(h.borst)); }
+  if (echt) { loopRichting(H3, w, h, dt, p, spelen, now); F.multiplyScalar(Math.cos(h.borst)).addScaledVector(R0, Math.sin(h.borst)); R.multiplyScalar(Math.cos(h.borst)).addScaledVector(F0, -Math.sin(h.borst)); }
   var loopt = h.loop * (echt ? h.vr : 1);
   var lv = STUDIO && !STUDIO.portrait && !live ? stilStaan(H3, w, h, now, dt) : null, lk = lv ? lv.k : 0; if (lv && !STUDIO.klaar) rust = mengHouding(rust, lv.r, lv.k);
   if (w.cheer) rust = HOUD['juich' + h.jui];
-  if (h.loop > 0.01) { var ls = loopt * (1 - h.klaar * 0.35); rust = mengRij(rust, rust, 0); rust[17] *= 1 - loopt; [0.02, 0.8, 0.6].forEach(function (q, i) { rust[3 + i] += ((h.klaar > 0.5 || spd > 2.5 ? [0.02, 0.75, 0.62][i] : rust[3 + i]) - rust[3 + i]) * ls; }); rust[10] += ((echt ? 0.02 + (0.14 * h.klaar) * (1 - h.vr) + (h.gang || 0) * h.vr * (0.07 * smooth01((spd - 3.6) / 2) - 0.1) : 0.06 + 0.12 * h.klaar) - rust[10]) * h.loop; }   /* versie 240: het filmpje van het lopen leunt zelf al 14 graden voorover, een mens die jogt ongeveer 8 */
+  /* versie 269: wie tussen twee punten even stilstaat, neemt meestal met zijn vrije hand het racket vast, zoals echte spelers */
+  if (echt && w.name !== 'Trainer') {
+    var stilT = !spelen && !w.cheer && !live && S.phase === 'play' && MS && MS.state === 'wait' && spd < 0.12 && p <= 0; if (!stilT) h.stT = 0; else if (!h.stT) { h.stT = now + 350 + 700 * Math.random(); if (!h.vst) h.vsh = Math.random() < 0.72 ? (Math.random() < 0.6 ? 'laag' : 'voor') : ''; }
+    h.vst = clamp((h.vst || 0) + (stilT && now > h.stT && h.vsh ? dt / 0.95 : -dt / 0.5), 0, 1); if (h.vst > 0) { h.vsn = h.vsh || h.vsn; rust = mengHouding(rust, ARMH[h.vsn], smooth01(h.vst)); }
+  }
+  if (echt && !w.cheer) { rust = mengRij(rust, rust, 0); rust[10] += eigenStijl(w).leun * (1 - 0.6 * h.klaar); }
+  if (h.loop > 0.01) { var ls = loopt * (1 - h.klaar * 0.35); rust = mengRij(rust, rust, 0); rust[17] *= 1 - loopt; [0.02, 0.8, 0.6].forEach(function (q, i) { rust[3 + i] += ((h.klaar > 0.5 || spd > 2.5 ? [0.02, 0.75, 0.62][i] : echt ? [0.1, 0.5, -0.86][i] : rust[3 + i]) - rust[3 + i]) * ls; }); rust[10] += ((echt ? 0.02 + (0.14 * h.klaar) * (1 - h.vr) + (h.gang || 0) * h.vr * (0.07 * smooth01((spd - 3.6) / 2) - 0.1) : 0.06 + 0.12 * h.klaar) - rust[10]) * h.loop; }   /* versie 240: het filmpje van het lopen leunt zelf al 14 graden voorover, een mens die jogt ongeveer 8 */
   /* versie 237: zodra je ziet dat de bal naar jou komt, draaien je schouders al mee; bij een hoge bal gaat het racket ook meteen omhoog (nagekeken bij echte wedstrijden) */
   if (echt) {
     var mb = MS && MS.state === 'rally' && MS.receiver === w && MS.ball, nogV = mb && w.raak ? w.cT - now - (w.voor || T.v) : -1, wilV = !mb || w.cheer || nogV < 0 && p <= 0 || nogV > 1300 || now - mb.t0 < 160 ? 0 : T === SLAG.eig ? 0 : T.sk === 'over' ? 0.92 : S.sport === 'pickleball' ? 0.3 : 0.5;
@@ -4737,8 +4781,9 @@ function neemHouding(H3, w, now, dt, live, spd) {
   /* versie 218: klein sprongetje net voor de tegenstander slaat (split step), en zacht landen */
   if (MS && !STUDIO && !w.cheer) {
     var st0 = splitTijd(w); if (st0) h.split = st0;
-    var su = h.split ? (now - h.split + 200) / 300 : -1, sk0 = (1 - smooth01((spd - 1.8) / 1.6)) * h.klaar * (p > 0.05 ? 0 : 1);
-    if (su > 0 && su < 1) jj = Math.max(jj, 4 * su * (1 - su) * 0.085 * sk0); else if (su >= 1 && su < 1.9) inzak += Math.sin((su - 1) / 0.9 * Math.PI) * 0.045 * sk0;
+    /* versie 269: een mens komt los als de ander de bal raakt en staat 0,15 s later weer op de grond. Eerst even inzakken, dan een klein sprongetje */
+    var su = h.split ? (now - h.split + 25) / 190 : -1, sk0 = (1 - smooth01((spd - 1.8) / 1.6)) * h.klaar * (p > 0.05 ? 0 : 1);
+    if (su > 0 && su < 1) jj = Math.max(jj, 4 * su * (1 - su) * 0.05 * sk0); else if (su > -1 && su <= 0) inzak += Math.sin((su + 1) * Math.PI) * 0.03 * sk0; else if (su >= 1 && su < 2.1) inzak += Math.sin((su - 1) / 1.1 * Math.PI) * 0.048 * sk0;
   }
   jj = Math.max(jj, (r[33] || 0) * len);
   var tw = r[9] * hs, buig = r[10], uitval = p > 0.12 && p < 0.9 && /^[uw][fb]h$/.test(w.slag || '') ? 1 : 0, st = h.stil = Math.max(h.stil, uitval ? smooth01((p - 0.12) / 0.2) * 0.9 : 0), hp = r[25] * hs;
@@ -4746,17 +4791,27 @@ function neemHouding(H3, w, now, dt, live, spd) {
   H3.g.position.addScaledVector(F, r[16] * len * st).addScaledVector(R, (wieg + ((1 - h.klaar) * 0.022 + r[32] * len) * hs) * st).addScaledVector(Up, jj - (r[15] * len + veer + inzak) * st);
   if (echt) {
     /* door de knieën bij het lopen in het spel, en met heel het lichaam mee in de versnelling: voorover bij het vertrekken, achterover bij het remmen */
-    H3.g.position.y -= (1 - st) * (0.004 + h.klaar * (0.07 - 0.05 * h.vr) - 0.022 * h.vr * h.wandel * (1 - (h.gang || 0))) * len;   /* wandelen doe je met een bijna gestrekt been */
+    H3.g.position.y -= (1 - st) * (0.004 + h.klaar * (0.07 - 0.05 * h.vr) - 0.028 * h.vr * h.wandel * (1 - (h.gang || 0)) + (0.014 + 0.012 * h.wandel) * h.vr * (h.gang || 0)) * len;   /* wandelen doe je met een bijna gestrekt been */
     var hx = h.ac[0], hy = h.ac[1], hm = Math.hypot(hx, hy), hh = Math.min(0.2, hm * 0.02) * (p > 0.05 ? 0.35 : 1); h.hel = h.hel || [0, 0]; h.hel[0] += ((hm ? hx / hm * hh : 0) - h.hel[0]) * naar(9); h.hel[1] += ((hm ? hy / hm * hh : 0) - h.hel[1]) * naar(9);
     var hg = Math.hypot(h.hel[0], h.hel[1]); if (hg > 0.002) H3.g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new V(-h.hel[1] / hg, 0, -h.hel[0] / hg), hg));
   }
+  /* versie 269: voor de eerste stap gaat het gewicht naar het been dat blijft staan; de andere voet vertrekt */
+  if (echt) {
+    var gz1 = w.zet > now && h.vt && !h.lo; if (gz1 && h.eerst == null) { var hr = (w.doelX - w.x) * Math.cos(h.kijk) * fs - (w.doelY - w.y) * Math.sin(h.kijk) * fs, hv0 = h.vt.map(function (q) { return (q.x - w.x) * (w.doelX - w.x) + (q.y - w.y) * (w.doelY - w.y); }); h.eerst = Math.abs(draaiHoek(h.hd - h.kijk)) > 0.5 ? (draaiHoek(h.hd - h.kijk) > 0 ? 1 : 0) : Math.abs(hv0[0] - hv0[1]) > 0.02 ? (hv0[0] < hv0[1] ? 0 : 1) : hr > 0 ? 1 : 0; }
+    if (!gz1 && (h.lo || !(w.zet > now - 400))) h.eerst = h.eerst != null && !h.lo && w.zet > now - 400 ? h.eerst : null;
+    h.gwz = (h.gwz || 0) + ((gz1 ? (h.eerst ? -1 : 1) : 0) - (h.gwz || 0)) * naar(gz1 ? 9 : 5);
+    if (Math.abs(h.gwz) > 0.01) H3.g.position.addScaledVector(R0, Math.cos(h.kijk) * h.gwz * 0.045 * len).addScaledVector(F0, -Math.sin(h.kijk) * h.gwz * 0.045 * len);
+  }
   H3.g.updateMatrixWorld(true);
   /* versie 220: een rug draait hooguit 55 graden tegenover de heupen; wat er meer nodig is, doen de heupen */
-  if (echt) { var rugD = tw - hp * st + h.kijk * h.c, rugO = rugD - clamp(rugD, -0.96, 0.96); if (rugO && st > 0.3) hp += rugO / st; }
-  asDraai(B.hips, R, -buig * 0.45 * st); asDraai(B.hips, Up, hp * st); if (lk) asDraai(B.hips, F, lv.kantel * hs * lk);   /* versie 226: de heup van het standbeen staat hoger */
+  if (echt) { var rugD = tw - hp * st + h.kijk * h.c - h.vb, rugO = rugD - clamp(rugD, -0.96, 0.96); if (rugO && st > 0.3) hp += rugO / st; }
+  /* versie 269: bij het wandelen draaien de heupen maar een beetje mee, bij het joggen net meer. Het filmpje deed het omgekeerde. De borst blijft zoals ze was */
+  var hy = 0; if (echt) { var hyW = h.lo && h.pm ? (-0.065 * (1 - (h.gang || 0)) + 0.085 * (h.gang || 0)) * h.pm.rv * smooth01(spd / 1.2) * eigenStijl(w).heup : 0; h.hy = (h.hy || 0) + (hyW - (h.hy || 0)) * naar(8); hy = -h.hy * Math.cos(2 * Math.PI * (h.ph || 0)); }
+  asDraai(B.hips, R, -buig * 0.45 * st); asDraai(B.hips, Up, hp * st + hy); if (lk) asDraai(B.hips, F, lv.kantel * hs * lk);   /* versie 226: de heup van het standbeen staat hoger */
   /* benen: voeten plat, op hun plek */
   var been = [[B.lUp, B.lLeg, B.lFoot, -1], [B.rUp, B.rLeg, B.rFoot, 1]];
   if ((echt || st > 0.01) && H3.voet && been.every(function (k) { return k[0] && k[1] && k[2]; })) {
+    if (echt) h.vh = H3.voet[0].h;
     var gq = new THREE.Quaternion(), extra = 0, stap = echt ? zetStappen(w, h, dt, been.map(function (k) { var vi = k[3] * hs > 0 ? 26 : 29; return [r[vi] * hs, r[vi + 1], r[vi + 2] * hs]; }), len, p, jj) : null, sb = echt ? 1 : st;
     if (echt && h.lo) { var lf = loopFase(H3); ['walk', 'run'].forEach(function (n) { var ac = H3.act[n]; if (ac) { ac.timeScale = 0; ac.time = ((h.ph + (lf[n] || 0)) % 1 + 1) % 1 * ac.getClip().duration; } }); }
     var doel = been.map(function (k, i) {
@@ -4770,7 +4825,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
     if (echt && h.lo) been.forEach(function (k, i) {
       var q = stap[i], dl = doel[i], hp = wpos(k[0]), L = (hp.distanceTo(wpos(k[1])) + wpos(k[1]).distanceTo(wpos(k[2]))) * 0.992, te = function () { var dx = hp.x - dl.t.x, dz = hp.z - dl.t.z; return hp.y - dl.t.y - Math.sqrt(Math.max(0.01, L * L - dx * dx - dz * dz)); };
       if ((q.zw ? q.zw.u > 0.6 : false) || te() <= 0) return;
-      if (!q.zw && (q.fa || 0) > 0.5 * h.pm.be && h.pm.rv > 0.5) { var g = dl.gz, B0 = 0.125 * len, k0 = Math.max(0, dl.k); for (var n = 0; n < 6 && te() > 0.002 && dl.k < 1.05; n++) { var k1 = Math.min(1.05, Math.max(0, dl.k) + 0.12), va = T3([Math.sin(g) * fs * B0 * (Math.cos(Math.max(0, dl.k)) - Math.cos(k1)), Math.cos(g) * fs * B0 * (Math.cos(Math.max(0, dl.k)) - Math.cos(k1)), 0]).sub(T3([0, 0, 0])); dl.t.y += B0 * (Math.sin(k1) - Math.sin(Math.max(0, dl.k))); dl.t.x += va.x; dl.t.z += va.z; dl.k = k1; } q.k = Math.max(q.k, k0 + (dl.k - k0) * 0.5); }
+      if (!q.zw && (q.fa || 0) > 0.5 * h.pm.be && h.pm.rv > 0.5) { var g = dl.gz, k0 = Math.max(0, dl.k); for (var n = 0; n < 6 && te() > 0.002 && dl.k < 1.05; n++) { var k1 = Math.min(1.05, Math.max(0, dl.k) + 0.12), r0 = voetRol(Math.max(0, dl.k), len, h.vh).slice(), r1 = voetRol(k1, len, h.vh), va = T3([Math.sin(g) * fs * (r1[0] - r0[0]), Math.cos(g) * fs * (r1[0] - r0[0]), 0]).sub(T3([0, 0, 0])); dl.t.y += r1[1] - r0[1]; dl.t.x += va.x; dl.t.z += va.z; dl.k = k1; } q.k = Math.max(q.k, k0 + (dl.k - k0) * 0.5); }
       else if (q.zw) { var v = dl.t.clone().sub(hp), l = v.length(); if (l > L) dl.t.copy(hp).addScaledVector(v, L / l); }
     });
     been.forEach(function (k, i) { var hp = wpos(k[0]), L = (hp.distanceTo(wpos(k[1])) + wpos(k[1]).distanceTo(wpos(k[2]))) * 0.994, dx = hp.x - doel[i].t.x, dz = hp.z - doel[i].t.z, mag = Math.sqrt(Math.max(0.01, L * L - dx * dx - dz * dz)); extra = Math.max(extra, hp.y - doel[i].t.y - mag); });
@@ -4796,7 +4851,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
   });
 
   /* rug: buigen, opzij, draaien; het hoofd blijft naar voren kijken */
-  var rest = buig * (1 - 0.45 * st), dr = tw - hp * st + h.kijk * (echt ? h.c : 0.85), hfd = echt ? clamp(h.borst, -1.2, 1.2) * (1 - h.wandel) * 0.5 : h.kijk * 0.075;
+  var rest = buig * (1 - 0.45 * st), dr = tw - hp * st - hy + h.kijk * (echt ? h.c : 0.85) - (echt ? h.vb : 0), hfd = echt ? clamp(h.borst, -1.2, 1.2) * (1 - h.wandel) * 0.5 : h.kijk * 0.075;
   [[B.spine0, 0.42, 0.3], [B.spine1, 0.35, 0.35], [B.spine2, 0.23, 0.35]].forEach(function (q) { asDraai(q[0], R, -rest * q[1]); asDraai(q[0], F, r[11] * hs * q[1]); asDraai(q[0], Up, dr * q[2]); });
   var omkijk = STUDIO && !lk ? Math.sin(now / 1000 * 0.45 + h.zw) * 0.07 : 0;
   asDraai(B.neck, Up, -tw * 0.45 + hfd + omkijk * 0.5); asDraai(B.head, Up, -tw * 0.45 + hfd + omkijk * 0.5); asDraai(B.neck, R, buig * 0.4); asDraai(B.head, R, buig * 0.45); asDraai(B.neck, F, -r[11] * hs * 0.7);
@@ -4811,7 +4866,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
   h.los = (h.los || 0) + ((p > 0 ? 0 : live ? loopt * (0.45 + 0.55 * h.wandel) * (1 - (h.hg || 0)) * (1 - smooth01((h.vlug - 0.45) / 0.4)) : loopt) - (h.los || 0)) * naar(p > 0 ? 14 : 7); h.losV = (h.losV || 0) + ((p > 0 ? 0 : loopt) - (h.losV || 0)) * naar(p > 0 ? 14 : 7);   /* versie 220: van lopen naar slaan en terug zonder sprong in de arm */
   var los = echt ? h.los * (1 - smooth01(p > 0 && p < 0.7 ? p / 0.35 : 0)) : p > 0 || live ? 0 : loopt, losV = echt ? h.losV * (1 - smooth01(p > 0 && p < 0.7 ? p / 0.35 : 0)) : los, doelW = plek(r, 0), Yr = kant(r[3], r[4], r[5]), Zr = kant(r[6], r[7], r[8]); Zr.addScaledVector(Yr, -Zr.dot(Yr)); if (Zr.lengthSq() < 1e-4) Zr.copy(F); Zr.normalize();
   if (los && dom[2]) {
-    if (echt) { doelW.lerp(armSlinger(h, hs, true, wpos(dom[0]), wpos(dom[0]).distanceTo(wpos(dom[1])), wpos(dom[1]).distanceTo(wpos(dom[2])), F, R.clone().multiplyScalar(hs)), los); var ry = h.armT[hs] * 0.55 * los * (1 - h.gang * 0.5), cy = Math.cos(ry), sy = Math.sin(ry), yf = Yr.dot(F), yu = Yr.y; Yr.addScaledVector(F, yf * cy - yu * sy - yf).addScaledVector(Up, yf * sy + yu * cy - yu).normalize(); }
+    if (echt) { doelW.lerp(armSlinger(h, hs, true, wpos(dom[0]), wpos(dom[0]).distanceTo(wpos(dom[1])), wpos(dom[1]).distanceTo(wpos(dom[2])), F, R.clone().multiplyScalar(hs), eigenStijl(w)), los); var ry = h.armT[hs] * 0.55 * los * (1 - h.gang * 0.5), cy = Math.cos(ry), sy = Math.sin(ry), yf = Yr.dot(F), yu = Yr.y; Yr.addScaledVector(F, yf * cy - yu * sy - yf).addScaledVector(Up, yf * sy + yu * cy - yu).normalize(); }
     else doelW.lerp(wpos(dom[2]).addScaledVector(F, 0.03).addScaledVector(R, 0.03 * hs), los * 0.8);
   }
   /* versie 227: waar de armen niet door mogen: het lichaam, de benen (versie 229: met de wijdere broek of rok) en de arm met het racket */
@@ -4868,7 +4923,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
   /* de vrije hand: aan de hals van het racket, de bal vast, of los in balans */
   var vd = plek(r, 12), poleO = kant(-r[22], r[23], r[24]), krom = w.cheer && h.jui ? 0.95 : 0.3, steun = r[17];
   if (h.bal) { vd = T3(h.bal).addScaledVector(Up, h.rand ? 0.045 : -0.055).addScaledVector(F, -0.075); steun = 0; }
-  else if (losV && vrij0) { if (echt && off[0]) { vd.lerp(armSlinger(h, -hs, false, wpos(off[0]), wpos(off[0]).distanceTo(wpos(off[1])), wpos(off[1]).distanceTo(wpos(off[2])), F, R.clone().multiplyScalar(-hs)), losV); poleO.lerp(kant(-0.22, -0.95, -0.25), losV).normalize(); } else vd.lerp(vrij0, losV); }
+  else if (losV && vrij0) { if (echt && off[0]) { vd.lerp(armSlinger(h, -hs, false, wpos(off[0]), wpos(off[0]).distanceTo(wpos(off[1])), wpos(off[1]).distanceTo(wpos(off[2])), F, R.clone().multiplyScalar(-hs), eigenStijl(w)), losV); poleO.lerp(kant(-0.22, -0.95, -0.25), losV).normalize(); } else vd.lerp(vrij0, losV); }
   var twee = !!(T.twee && p > 0 && !live), maat = X ? racketMaat(H3) : null, tweeH = twee && !!maat, vuist = maat && fr && !tweeH ? { m: hand.clone().addScaledVector(Yr, 0.045 - hl / 2), u: Yr, h: fr.len * 0.26, r: fr.len * 0.36 } : null;
   if (lk > 0.5) steun = smooth01((steun - 0.55) / 0.3);   /* versie 236: eerst komt het racket naar voor, dan pas komt de andere hand erbij */
   if (!(steun > 0.02) || tweeH) h.sO = null;

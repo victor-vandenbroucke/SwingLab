@@ -1976,3 +1976,69 @@ on conflict (user_id, dag) do update set goed = greatest(x.goed, excluded.goed),
 revoke all on function public.slag_tel(uuid, integer, text), public.klassement_guard(), public.admin_klassement_zet(uuid, boolean), public.admin_klassement(uuid), public.slagen_volgen() from public, anon, authenticated;
 grant execute on function public.slag_tel(uuid, integer, text), public.admin_klassement_zet(uuid, boolean), public.admin_klassement(uuid) to authenticated;
 notify pgrst, 'reload schema';
+
+-- =====================================================================
+--  VERSIE 269: drie kleine verstrengingen (goedgekeurd door Victor)
+-- =====================================================================
+-- 1. Of twee spelers vrienden of clubgenoten zijn, vraag je niet meer op zonder account.
+revoke all on function public.are_friends(uuid, uuid), public.share_group(uuid, uuid) from public, anon;
+grant execute on function public.are_friends(uuid, uuid), public.share_group(uuid, uuid) to authenticated, service_role;
+
+-- 2. Voor- en achternaam zijn hooguit 40 tekens (de app laat er 20 en 30 toe, de volledige naam had al een grens van 40).
+alter table public.profiles drop constraint if exists profiles_first_name_check;
+alter table public.profiles add constraint profiles_first_name_check check (first_name is null or char_length(first_name) <= 40);
+alter table public.profiles drop constraint if exists profiles_last_name_check;
+alter table public.profiles add constraint profiles_last_name_check check (last_name is null or char_length(last_name) <= 40);
+
+-- 3. In je eigen profiel mag de app enkel nog deze velden aanpassen. Al de rest loopt via de veilige functies.
+--    Krijgt de app er een veld bij, zet het dan ook hier, anders weigert de database de hele aanpassing.
+revoke update on public.profiles from authenticated;
+grant update (settings, settings_updated_at, avatar_version, display_name, first_name, last_name) on public.profiles to authenticated;
+notify pgrst, 'reload schema';
+
+-- =====================================================================
+--  VERSIE 269: functies vast, regels sneller, een chatbericht nooit dubbel (goedgekeurd door Victor)
+-- =====================================================================
+-- 1. Deze zeven rekenen enkel met wat ze krijgen. Met een leeg zoekpad kan niemand ze iets anders laten gebruiken.
+alter function public.division_for(bigint) set search_path = '';
+alter function public.division_for(integer) set search_path = '';
+alter function public.division_index(text) set search_path = '';
+alter function public.division_name(integer) set search_path = '';
+alter function public.division_start(text) set search_path = '';
+alter function public.title_for(text) set search_path = '';
+alter function public.points_cap() set search_path = '';
+
+-- 2. Zelfde regels als voorheen, maar "wie ben ik" en "ben ik beheerder" worden een keer per vraag opgezocht in plaats van bij elke rij.
+alter policy challenges_admin_read    on public.challenges        using ((select public.is_admin()));
+alter policy challenges_insert        on public.challenges        with check (challenger = (select auth.uid()) and public.are_friends((select auth.uid()), opponent) and challenger_score is null and opponent_score is null and status = 'open');
+alter policy challenges_read          on public.challenges        using (challenger = (select auth.uid()) or opponent = (select auth.uid()));
+alter policy stats_admin_read         on public.device_stats      using ((select public.is_admin()));
+alter policy stats_change             on public.device_stats      using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+alter policy stats_delete             on public.device_stats      using (user_id = (select auth.uid()));
+alter policy stats_write              on public.device_stats      with check (user_id = (select auth.uid()));
+alter policy friends_admin_read       on public.friendships       using ((select public.is_admin()));
+alter policy friends_read             on public.friendships       using (requester = (select auth.uid()) or addressee = (select auth.uid()));
+alter policy members_admin_read       on public.group_members     using ((select public.is_admin()));
+alter policy groups_admin_read        on public.groups            using ((select public.is_admin()));
+alter policy invites_delete           on public.invites           using (from_user = (select auth.uid()) or to_user = (select auth.uid()));
+alter policy invites_insert           on public.invites           with check (from_user = (select auth.uid()) and public.are_friends(from_user, to_user));
+alter policy invites_read             on public.invites           using (from_user = (select auth.uid()) or to_user = (select auth.uid()) or (select public.is_admin()));
+alter policy profiles_admin_delete    on public.profiles          using ((select public.is_admin()));
+alter policy profiles_admin_read      on public.profiles          using ((select public.is_admin()));
+alter policy profiles_admin_update    on public.profiles          using ((select public.is_admin())) with check ((select public.is_admin()));
+alter policy profiles_update          on public.profiles          using (id = (select auth.uid())) with check (id = (select auth.uid()));
+alter policy rooms_admin              on public.rooms             using ((select public.is_admin())) with check ((select public.is_admin()));
+alter policy rooms_read               on public.rooms             using (host = (select auth.uid()) or public.are_friends((select auth.uid()), host));
+alter policy rooms_write              on public.rooms             using (host = (select auth.uid())) with check (host = (select auth.uid()));
+alter policy scores_admin_read        on public.scores            using ((select public.is_admin()));
+alter policy scores_delete            on public.scores            using (user_id = (select auth.uid()));
+alter policy scores_insert            on public.scores            with check (user_id = (select auth.uid()));
+alter policy overzicht_admin_read     on public.spelers_overzicht using ((select public.is_admin()));
+alter policy overzicht_admin_update   on public.spelers_overzicht using ((select public.is_admin())) with check ((select public.is_admin()));
+
+-- 3. Elk bericht krijgt van de app een eigen nummer (nr). Komt hetzelfde nummer nog eens binnen, dan weigert de database het (23505):
+--    de app weet dan dat het al aangekomen was. Versies tot 268 sturen geen nummer, daar verandert niets.
+alter table public.invites add column if not exists nr uuid;
+create unique index if not exists invites_nr_een on public.invites (from_user, nr) where nr is not null;
+grant insert (nr) on public.invites to authenticated;
+notify pgrst, 'reload schema';

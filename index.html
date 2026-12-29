@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=268"></script>
+<script src="taal.js?v=269"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#E9EEF3" media="(prefers-color-scheme: light)" id="themeLight">
 <meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)" id="themeDark">
@@ -2776,7 +2776,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 268</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 269</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -7914,17 +7914,18 @@ function gpZend(naar, sport, soort, tekst) {
   if (!SB || !ME || CLOUD.friends.indexOf(naar) < 0) return;
   var me = ME, r = { id: 'w' + Date.now() + Math.random(), from_user: ME.id, to_user: naar, code: '0000', sport: sport + ':' + soort, created_at: new Date(Math.max(Date.now(), gpVan(naar).reduce(function (m, x) { return Math.max(m, gpTijd(x) + 1); }, 0))).toISOString(), wacht: 1 }, op = { from_user: ME.id, to_user: naar, code: '0000', sport: r.sport };
   if (tekst) r.tekst = op.tekst = tekst;
-  /* versie 265: is het niet zeker of een bericht aankwam, dan onthoudt de app dat (UITN.twijfel). Stuur je het opnieuw, dan kijkt ze eerst, zodat het er nooit twee keer staat */
+  /* versie 265: is het niet zeker of een bericht aankwam, dan onthoudt de app dat (UITN.twijfel). Stuur je het opnieuw, dan kijkt ze eerst, zodat het er nooit twee keer staat.
+     Versie 269: elk bericht heeft een eigen nummer (nr) dat bij opnieuw sturen gelijk blijft. Kwam het toch al aan, dan weigert de database het tweede (23505) en is het gewoon in orde */
   var sl = naar + r.sport + (tekst || ''), tw = UITN.twijfel[sl], oud = !!tw && Date.now() - tw.t < 6e5;
-  if (!oud) { tw = { me: ME.id, naar: naar, sport: r.sport, tekst: tekst || '', t: Date.now(), ken: {} }; UITN.rijen.forEach(function (x) { tw.ken[x.id] = 1; }); }
-  gpLees(naar); UITN.wacht.unshift(r); UITN.rijen.unshift(r); GP.eind = GP.id === naar; invTeken();
+  if (!oud) { tw = { me: ME.id, naar: naar, sport: r.sport, tekst: tekst || '', t: Date.now(), ken: {}, nr: ltNr() }; UITN.rijen.forEach(function (x) { tw.ken[x.id] = 1; }); }
+  op.nr = tw.nr; gpLees(naar); UITN.wacht.unshift(r); UITN.rijen.unshift(r); GP.eind = GP.id === naar; invTeken();
   var klaar = function () { UITN.wacht = UITN.wacht.filter(function (x) { return x !== r; }); };
   /* staat het er al? Zo niet, dan de fout e */
   var kijk = function (e) {
     return q(SB.from('invites').select('id, tekst, created_at').eq('from_user', me.id).eq('to_user', naar).eq('sport', op.sport).order('created_at', { ascending: false }).limit(20)).then(function (l) { var al = gpAl(l, tw); if (al) UITN.zeker[al.id] = tw.al = 1; else if (!tw.al) throw e; });
   };
   var stuur = function () {
-    return q(SB.from('invites').insert(op).select('id')).then(function (r) { (r || []).forEach(function (x) { UITN.zeker[x.id] = 1; }); }, function (e) { if (ME !== me || !geenNet(e)) throw e; UITN.twijfel[sl] = tw; return kijk(e).then(null, function () { throw e; }); });
+    return q(SB.from('invites').insert(op).select('id')).then(function (r) { (r || []).forEach(function (x) { UITN.zeker[x.id] = 1; }); }, function (e) { if (e && e.code === '23505') { tw.al = 1; return; } if (ME !== me || !geenNet(e)) throw e; UITN.twijfel[sl] = tw; return kijk(e).then(null, function () { throw e; }); });
   }, NIET = {};
   (oud ? kijk(NIET).then(null, function (e) { if (e !== NIET) throw e; return stuur(); }) : stuur()).then(function () { klaar(); delete UITN.twijfel[sl]; if (ME === me) loadInvites(true); }, function (e) {
     klaar(); if (ME !== me) return; UITN.rijen = UITN.rijen.filter(function (x) { return x !== r; });
@@ -8291,7 +8292,7 @@ function adSpeler(r) {
       '<div class="ad-plus"><button type="button" data-ad="plus" data-n="1000">+1k</button><button type="button" data-ad="plus" data-n="10000">+10k</button><button type="button" data-ad="plus" data-n="100000">+100k</button></div></div>' +
     '<div class="ad-kaart ad-blok"><label class="ad-veld"><span class="sm-ic ad-emb" id="adEmb"></span><span><b>SwingPoints</b><small>Voor de ranking</small></span><input type="text" inputmode="numeric" data-w="sp" value="' + fmt(w.sp) + '" aria-label="SwingPoints"></label>' +
       '<div class="ad-divs" role="group" aria-label="Divisie">' + DIVS.map(function (d, i) { return '<button type="button" data-ad="div" data-n="' + i + '" aria-label="' + d[1] + '"><i>' + divEmblemSVG(DIV_COL[d[0]]) + '</i><small>' + d[1] + '</small></button>'; }).join('') + '</div></div>' +
-    '<div class="ad-kaart ad-blok"><div class="ad-namen"><label><span>Voornaam</span><input type="text" data-w="voor" value="' + esc(w.voor) + '" autocomplete="off" autocorrect="off" spellcheck="false" data-noac="1"></label><label><span>Achternaam</span><input type="text" data-w="achter" value="' + esc(w.achter) + '" autocomplete="off" autocorrect="off" spellcheck="false" data-noac="1"></label></div></div>' +
+    '<div class="ad-kaart ad-blok"><div class="ad-namen"><label><span>Voornaam</span><input type="text" maxlength="20" data-w="voor" value="' + esc(w.voor) + '" autocomplete="off" autocorrect="off" spellcheck="false" data-noac="1"></label><label><span>Achternaam</span><input type="text" maxlength="30" data-w="achter" value="' + esc(w.achter) + '" autocomplete="off" autocorrect="off" spellcheck="false" data-noac="1"></label></div></div>' +
     '<div class="ad-kaart" id="adSpul"><button type="button" class="ad-rij" data-ad="spullen" aria-expanded="false"><span class="sm-ic">' + adIc('tas') + '</span><span class="ad-wie"><b>Spullen</b><small id="adSpulN"></small></span>' + adIc('pijl') + '</button><div id="adSpulIn" hidden><input type="search" id="adGeef" class="adsearch" placeholder="Geef iets, bv. shirt goud" aria-label="Zoek iets om te geven" autocorrect="off" autocapitalize="off" spellcheck="false" data-noac="1"><div id="adVind" class="ad-chips"></div><p class="ad-tip" id="adHeeft"></p><div id="adChips" class="ad-chips"></div></div></div>' +
     '<div class="ad-kaart" id="adTrof"><button type="button" class="ad-rij" data-ad="trof" aria-expanded="false"><span class="sm-ic">' + vgIc('beker') + '</span><span class="ad-wie"><b>Trofeeën</b><small id="adTrofN"></small></span>' + adIc('pijl') + '</button><div id="adTrofIn" hidden></div></div>' +
     '<div class="ad-kaart ad-lijst" id="adKlas"></div><div class="ad-kaart ad-lijst" id="adActies"></div>';
@@ -9789,7 +9790,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { if (!document.body.classList.contains('gated')) { renderHome(); $('trainSheet').hidden = false; } meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);   /* versie 265: met de knop erbij */
 })();
-$('versionLine').textContent = 'SwingLab versie 268, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 269, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

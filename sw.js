@@ -1,14 +1,14 @@
 /* SwingLab service worker: werkt offline na het eerste bezoek.
    Verhoog CACHE bij elke nieuwe versie zodat oude bestanden opgeruimd worden. */
-const V = '273';
-const CACHE = 'swinglab-v273';
+const V = '274';
+const CACHE = 'swinglab-v274';
 // De 3D-spelers en kapsels (samen 4 MB, 2 MB onderweg) veranderen bijna nooit: ze worden pas bewaard als je ze nodig hebt, en blijven staan bij een nieuwe versie.
 // Verandert er toch een .glb-bestand, verhoog dan dit nummer.
 const VAST = 'swinglab-3d-2';
 // Hetzelfde voor de foto's van de trofeeën (trofeeen/*.webp, samen 3 MB). Maak je ze opnieuw, verhoog dan dit nummer en de ?3 in trBeeld (index.html).
 const TROF = 'swinglab-trofee-3';
 // En voor de fotootjes in Jouw speler (speler/*.webp, samen 2,5 MB, ze laden pas als je ze ziet).
-const SPEL = 'swinglab-speler-7';
+const SPEL = 'swinglab-speler-8';
 // En voor de beelden van het laadscherm op de laptop (laad/*.webp). Maak je ze opnieuw, verhoog dan dit nummer.
 const LAAD = 'swinglab-laad-2';
 // De foto van je eigen racket, gemaakt op de telefoon zelf (zie racketfoto.js). Verandert het model of het licht, verhoog dan dit nummer hier en in RKFOTO.vak (index.html).

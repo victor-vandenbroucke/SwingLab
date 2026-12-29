@@ -1253,9 +1253,10 @@ function lobbyBeeld(now) {
 /* wie straks in een wedstrijd meespeelt staat in de lobby ook al klaar (per beeld een erbij): de andere spelers, en computers tot er vier zijn. startMatch neemt dezelfde figuren over (_wid, av) */
 function voorSpelers() {
   var l = players.filter(function (q) { return !q.host && q.av; }).map(function (q) { return q.voor || (q.voor = { kind: 'human', p: q, _wid: ++WID }); });
-  while (!START.mee && VOOR.bots.length < 3) VOOR.bots.push({ kind: 'bot', _wid: ++WID });   /* versie 255: op een ander scherm komen de computers van de baas */
+  while (!START.mee && VOOR.bots.length < 3) VOOR.bots.push({ kind: 'bot', _wid: ++WID, g: botRij()[VOOR.bots.length].g });   /* versie 255: op een ander scherm komen de computers van de baas */
   l = l.concat(VOOR.bots.slice(0, Math.max(0, 4 - players.length)));
-  l.forEach(function (w, i) { if (w.x == null) { w.team = 0; w.idx = 1; w.x = w.tx = (i - 1) * 1.6; w.y = w.ty = -court().L * 0.3; w.spd = 0; w.runPh = 0; w.cT = 0; w.zone = 'back'; } if (w.p) { w.name = w.p.name; w.hand = w.p.hand; w.av = w.p.av; } else { w.name = 'Bot'; w.hand = 'right'; botAvatar(w); } });
+  l.forEach(function (w, i) { if (w.x == null) { w.team = 0; w.idx = 1; w.x = w.tx = (i - 1) * 1.6; w.y = w.ty = -court().L * 0.3; w.spd = 0; w.runPh = 0; w.cT = 0; w.zone = 'back'; } if (w.p) { w.name = w.p.name; w.hand = w.p.hand; w.av = w.p.av; } else { w.name = START.mee ? 'Bot' : botRij()[VOOR.bots.indexOf(w)].n; w.hand = 'right'; botAvatar(w); } });
+  if (!START.mee && BOTZ !== botRij().map(function (q) { return q.n; }).join()) botsZeg();   /* een naam die moest wijzigen gaat meteen naar de gsm's */
   return l;
 }
 /* Elk beeld apart beveiligd: een fout in één beeld mag het spel nooit laten bevriezen */
@@ -1460,7 +1461,7 @@ function sendTo(pl, m) { if (pl && pl.conn && pl.conn.open) { try { pl.conn.send
 function broadcast(m) { players.forEach(function (pl) { sendTo(pl, m); }); }
 function lobbyMsg() {
   var list = players.map(function (q) { return { id: q.id, name: q.name, host: q.host, ready: !!q.ready, scherm: !!q.scherm }; });
-  players.forEach(function (pl) { sendTo(pl, { type: 'lobby', you: pl.id, host: pl.host, players: list, mode: S.mode, sport: S.sport }); });
+  players.forEach(function (pl) { sendTo(pl, { type: 'lobby', you: pl.id, host: pl.host, players: list, mode: S.mode, sport: S.sport }); }); botsZeg();
   toonCode();
 }
 function removePlayer(pl) {
@@ -1469,7 +1470,7 @@ function removePlayer(pl) {
   if (MS) MS.who.forEach(function (w) {
     if (w.p !== pl) return;
     var moetOpslaan = MS.state === 'serveWait' && MS.srvInfo && MS.srvInfo.w === w;
-    w.kind = 'bot'; w.name = 'Bot'; w.p = null;
+    w.kind = 'bot'; w.name = botNieuw(MS.who.concat(players).map(function (q) { return q.name; }), w.av && w.av.gender, !!w.av).n; w.p = null;
     if (moetOpslaan) { balls = balls.filter(function (b) { return b !== MS.heldBall; }); MS.heldBall = null; MS.state = 'wait'; MS.after = 'serve'; MS.nextAt = performance.now() + 800; }
   });
   if (pl.host && players.length) { players[0].host = true; conn = players[0].conn; }
@@ -1730,7 +1731,7 @@ function botParams(w) {
 function startMatch() {
   var C = court(), L = C.L, hw = C.Wd / 2;
   var hum = players.slice(0, 4), dbl = S.sport !== 'tennis' || S.tennisFmt === 'dubbel' || hum.length > 2;
-  function bot() { return { kind: 'bot', name: 'Bot', hand: 'right' }; }
+  var nb = 0; function bot() { var q = botRij()[nb++] || botNieuw(BOTR.map(function (z) { return z.n; })); return { kind: 'bot', name: q.n, g: q.g, hand: 'right' }; }
   function hu(q) { return { kind: 'human', p: q, name: q.name, hand: q.hand, av: q.av, _wid: q.host ? trainW && trainW._wid : q.voor && q.voor._wid }; }
   var A, B;
   if (!hum.length) {
@@ -1738,8 +1739,8 @@ function startMatch() {
     if (!dbl) { A = [bot()]; B = [bot()]; } else { A = [bot(), bot()]; B = [bot(), bot()]; }
   } else if (S.mode === 'ranked' && S.opp) {
     var o = S.opp, partnerLvl = 0.5;
-    if (S.sport === 'tennis') { dbl = false; A = [hu(hum[0])]; B = [{ kind: 'bot', name: o.name, hand: 'right', lvl: o.lvl }]; }
-    else { dbl = true; A = [hu(hum[0]), { kind: 'bot', name: 'Partner', hand: 'right', lvl: partnerLvl }]; B = [{ kind: 'bot', name: o.name, hand: 'right', lvl: o.lvl }, { kind: 'bot', name: o.partner, hand: 'right', lvl: Math.max(0, o.lvl - 0.05) }]; }
+    if (S.sport === 'tennis') { dbl = false; A = [hu(hum[0])]; B = [Object.assign(bot(), { name: o.name, lvl: o.lvl })]; }
+    else { dbl = true; A = [hu(hum[0]), Object.assign(bot(), { lvl: partnerLvl })]; B = [Object.assign(bot(), { name: o.name, lvl: o.lvl }), Object.assign(bot(), { lvl: Math.max(0, o.lvl - 0.05) })]; }
   } else if (!dbl) { A = [hu(hum[0])]; B = [hum[1] ? hu(hum[1]) : bot()]; }
   else if (hum.length <= 1) { A = [hu(hum[0]), bot()]; B = [bot(), bot()]; }
   else if (hum.length === 2) { if (S.teamMode === 'tegen') { A = [hu(hum[0]), bot()]; B = [hu(hum[1]), bot()]; } else { A = [hu(hum[0]), hu(hum[1])]; B = [bot(), bot()]; } }
@@ -1758,7 +1759,7 @@ function startMatch() {
       who.push(w);
     });
   });
-  VOOR.bots = []; players.forEach(function (q) { q.voor = null; });
+  VOOR.bots = []; players.forEach(function (q) { q.voor = null; }); if (nb) { BOTR = []; botsZeg(); }   /* de volgende wedstrijd tegen andere */
   var len = S.length || 'kort';
   MS = { ranked: S.mode === 'ranked' && !!S.opp, oppDiv: S.opp && S.opp.div != null ? S.opp.div : null, teams: [A, B], who: who, dbl: dbl, hwIn: (S.sport === 'tennis' && !dbl) ? 4.115 : hw,
          pts: [0, 0], games: [0, 0], server: 0, serveIdx: [0, 0], ball: null, receiver: null, state: 'start', after: '', nextAt: 0, winner: null,
@@ -2197,6 +2198,7 @@ function botServe(info, now) {
     var mir = st === 1, ph = mir ? [-from[0], L - from[1], from[2]] : from.slice(), intoNet = Math.random() < 0.5;
     /* versie 194: even hard als een gewone opslag, en de fout is zeker een fout */
     var fv = (S.sport === 'tennis' ? 86 + 42 * l : S.sport === 'padel' ? 58 + 12 * l : 52 + 10 * l) / 3.6, faz = Math.atan2((mir ? -lx : lx) - ph[0], (mir ? L - ly : ly) - ph[1]) * 180 / Math.PI, fel = intoNet ? 2 : 12, vak = serviceBoxFor(mir ? -sx : sx), fs;
+    if (S.sport === 'padel') vak = { x0: vak.x0 - 0.4, x1: vak.x1 + 0.4, y0: vak.y0, y1: vak.y1 + 0.6 };   /* versie 274: ook een foute opslag is duidelijk fout */
     for (var fk = 0; fk < 20; fk++) { fs = schiet(ph, fv, fel, faz, 0); if (intoNet ? fs.outcome === 'net' : fs.outcome === 'out' || fs.outcome === 'in' && !inBox(fs.land, vak)) break; fel += intoNet ? -2 : 2; }
     showOutBall(fs, mir, now); MS.state = 'busy';
     if (!pk && !MS.srvFault) { MS.srvFault = 1; showShot(srv.name + ': fout, tweede opslag'); later(function () { MS.state = 'wait'; MS.after = 'serve'; MS.nextAt = performance.now() + 900; }, 900); }
@@ -2503,14 +2505,17 @@ function planSim(P, p, v) {
 }
 /* wanneer een bal vanaf de speler zelf gezien diepte y voorbij is (s) */
 function tijdTot(s, y) { for (var i = 0; i < s.pts.length; i++) if (s.pts[i][1] >= y) return i * s.dt; return 9; }
+/* versie 274, vraag van Victor: slaat een computer bij padel uit, dan zie je dat goed. De bal raakt het glas ruim boven de grond (h, in meter), niet in de hoek met de vloer waar je twijfelt of hij eerst stuitte */
+function echtUit(s, h) { if (s.outcome !== 'out') return false; if (S.sport !== 'padel') return true; var g = (s.wallHits || [])[0]; return !g || g.p[2] >= h; }
+/* langer en hoger slaan tot de bal zeker uit is */
+function teLang(P, p, s, v, el, az, rpm, h) { for (var i = 0; i < 60 && !echtUit(s, h); i++) { if (P.lob) v *= 1.02; else { el += 0.5; v *= 1.012; } s = schiet(p, v, el, az, rpm); } return s; }
 /* een fout die op een echte fout lijkt: net te laag, net te lang of net naast de lijn */
 function misSlag(P, p, goed) {
-  var v = goed.v, el = goed.el, az = goed.az, rpm = goed.rpm || 0, r = Math.random(), s = goed, i, net = P.lob ? false : P.soort === 'drop' ? r < 0.72 : r < 0.5;
+  var v = goed.v, el = goed.el, az = goed.az, rpm = goed.rpm || 0, r = Math.random(), s = goed, i, h = 0.9 + 0.8 * Math.random(), net = P.lob ? false : P.soort === 'drop' ? r < 0.72 : r < 0.5;
   if (Math.abs(az) > 90) { net = true; az = 0; el = 10; v = 12; }
   if (net) { for (i = 0; i < 40 && s.outcome !== 'net'; i++) { el -= P.soort === 'drop' ? 0.7 : 0.5; if (i > 14) v *= 0.96; s = schiet(p, v, el, az, rpm); } return s; }
-  if (P.soort !== 'drop' && !P.lob && Math.random() < 0.35) { var k = az >= 0 ? 1 : -1; for (i = 0; i < 40 && s.outcome === 'in'; i++) { az += k * 0.8; s = schiet(p, v, el, az, rpm); } if (s.outcome === 'out') return s; az = goed.az; }
-  for (i = 0; i < 60 && s.outcome !== 'out'; i++) { if (P.lob) v *= 1.02; else { el += 0.5; v *= 1.012; } s = schiet(p, v, el, az, rpm); }
-  return s;
+  if (P.soort !== 'drop' && !P.lob && Math.random() < 0.35) { var k = az >= 0 ? 1 : -1; for (i = 0; i < 40 && s.outcome !== 'net' && !echtUit(s, h); i++) { az += k * 0.8; s = schiet(p, v, el, az, rpm); } if (echtUit(s, h)) return s; az = goed.az; s = goed; }
+  return teLang(P, p, s, v, el, az, rpm, h);
 }
 /* een bot raakt de bal: zijn plan uitvoeren. Hoe moeilijker de bal en hoe lager het niveau, hoe vaker het fout gaat */
 function botHit(b, now) {
@@ -2528,6 +2533,7 @@ function botHit(b, now) {
   /* echt een halve seconde: staat hij dichtbij, dan slaat de bot zachter tot de bal er lang genoeg over doet */
   if (doelw.kind === 'human' && (P.soort === 'drive' || P.soort === 'smash')) for (var tr = 0, bij = eigen(w, [doelw.x, doelw.y, 0])[1] - 0.6; tr < 8 && sim.outcome === 'in' && tijdTot(sim, bij) < 0.52; tr++) { v = (sim.v * 3.6 || v) * 0.92; var zs = planSim(P.sim ? { x: P.x, diep: P.diep || 0.6, rpm: 300, vrij: 0.2 } : P, ph, v); if (zs.outcome !== 'in') break; sim = zs; }
   if (sim.outcome === 'in' && Math.random() < fout) sim = misSlag(P, ph, sim);
+  else if (sim.outcome === 'out' && !echtUit(sim, 0.9)) sim = teLang(P, ph, sim, sim.v, sim.el, sim.az, sim.rpm, 0.9 + 0.8 * Math.random());
   playHit(P.soort === 'drop' ? 0.45 : P.lob || P.slag === 'band' || P.slag === 'eig' || /^k/.test(P.slag) ? 0.65 : P.soort === 'smash' ? 1.1 : 0.85);
   if (sim.outcome !== 'in') {
     showOutBall(sim, mir, now); MS.ball = null; MS.state = 'busy';
@@ -3035,9 +3041,12 @@ function voorladen() {
   ander = rest.filter(function (k) { return !al.some(function (a) { return PLAYERS3D[a].dark === PLAYERS3D[k].dark; }); }); if (al.length && ander.length) rest = ander;
   if (al.length < modelMax && rest.length) loadModel(rest[Math.floor(Math.random() * rest.length)]);
 }
-/* een bot of coach neemt het uiterlijk van een model dat er al is; een echte speler houdt altijd zijn eigen uiterlijk */
+/* versie 274: kan er nu een man (m) of vrouw (v) als computer meespelen zonder nog een model te laden? */
+function botKan(g) { var al = modellenInGebruik(); return al.length < modelMax || al.some(function (k) { return PLAYERS3D[k].g === g; }); }
+/* een bot of coach neemt het uiterlijk van een model dat er al is; een echte speler houdt altijd zijn eigen uiterlijk. Versie 274: liefst een model van hetzelfde geslacht, anders past zijn naam niet meer */
 function zuinigAv(av) {
   var al = modellenInGebruik(); if (al.length < modelMax || al.indexOf(modelFor(av)) >= 0) return av;
+  var zelfde = al.filter(function (k) { return PLAYERS3D[k].g === av.gender; }); if (zelfde.length) al = zelfde;
   var M = PLAYERS3D[al[Math.floor(Math.random() * al.length)]];
   av.gender = M.g; av.skin = M.dark ? (Math.random() < 0.5 ? 's3' : 's4') : ['s0', 's1', 's2'][Math.floor(Math.random() * 3)];
   if (M.g === 'v' && av.hair === 'kaal') av.hair = 'eigen';
@@ -6972,10 +6981,30 @@ function splitTijd(w) {
   var i = MS.srvInfo; if (!i || i.w.team === w.team) return 0;
   return MS.state === 'botServe' ? i.raak : MS.state === 'serveWait' && MS.heldBall && MS.heldBall.tossT0 ? (MS.heldBall.sla ? MS.heldBall.sla.t : MS.heldBall.tossT0 + TOSS[S.sport].ideal) : 0;
 }
+/* versie 274, vraag van Victor: een computer heet geen Bot meer maar heeft een korte echte naam, die past bij wie je ziet (m of v). De volgende drie liggen vast (BOTR), zodat de gsm ze al toont bij "Wie speelt met wie?".
+   Niemand heet zoals iemand die meespeelt. Een naam mag geen woord zijn dat in de app voorkomt (woorden.tsv), anders blijft dat woord onvertaald */
+var BOTNAAM = { m: 'Tom Leo Luca Hugo Noah Liam Adam Finn Milo Theo Enzo Nico Diego Omar Bram Lars Jens Arne Iker'.split(' '), v: 'Lina Mia Noor Lea Nina Sara Ana Elin Luna Kato Fien Lola Tess Ines Julia Eva Yara Lucy Amy Ella'.split(' ') }, BOTR = [];
+function voornaam(n) { return String(n || '').trim().split(/\s+/)[0].toLowerCase(); }
+function botNieuw(bezet, g, vast) {   /* vast = zijn figuur staat er al, dus man of vrouw blijft zo */
+  var weg = bezet.map(voornaam); g = g === 'm' || g === 'v' ? g : Math.random() < 0.5 ? 'v' : 'm'; if (!vast && !botKan(g)) g = g === 'v' ? 'm' : 'v';
+  var l = BOTNAAM[g].filter(function (n) { return weg.indexOf(n.toLowerCase()) < 0; }); return { n: TAAL.naam(l[Math.floor(Math.random() * l.length)]), g: g };
+}
+function botRij() {
+  var mens = players.map(function (q) { return q.name; }), vn = mens.map(voornaam);
+  for (var i = 0; i < 3; i++) {
+    /* staat zijn figuur al klaar in de lobby, dan volgt de naam die figuur. Anders kiest de naam, zolang er zo'n figuur kan komen */
+    var f = VOOR.bots[i], g = f && f.av ? f.av.gender : BOTR[i] && BOTR[i].g;
+    if (!BOTR[i] || vn.indexOf(BOTR[i].n.toLowerCase()) >= 0 || BOTR[i].g !== g || !(f && f.av) && !botKan(g)) BOTR[i] = botNieuw(mens.concat(BOTR.map(function (q) { return q ? q.n : ''; })), g, !!(f && f.av));
+    if (f && !f.av) f.g = BOTR[i].g;
+  }
+  return BOTR;
+}
+var BOTZ = '';
+function botsZeg() { var l = botRij().map(function (q) { return q.n; }); BOTZ = l.join(); players.forEach(function (pl) { sendTo(pl, { type: 'bots', l: l }); }); }
 function botAvatar(w) {
   if (w.av) return w.av;
   // willekeurig per wedstrijd: geslacht, huid, haarkleur en kleding
-  var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; }, fem = Math.random() < 0.5;
+  var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; }, fem = w.g ? w.g === 'v' : Math.random() < 0.5;
   var kans = function (k, l) { return Math.random() < k ? pick(l) : 'geen'; };
   var shirt = pick(['sport', 'sport', 'wit', 'wit', 'zwart', 'streep', 'pro', 'camo', 'navy', 'lichtblauw', 'mint', 'raglan', 'borstband', 'sjerp', 'verloop', 'golven', 'retro', 'bliksem', Math.random() < 0.15 ? 'goud' : 'sport', Math.random() < 0.1 ? 'regenboog' : 'wit']);
   w.av = { gender: fem ? 'v' : 'm', skin: pick(['s0', 's1', 's2', 's3', 's4', 's5']), hair: Math.random() < 0.08 && !fem ? 'kaal' : 'eigen', hairCol: pick(['zwart', 'bruin', 'bruin', 'blond', 'rood']),
@@ -7143,7 +7172,7 @@ function volgKlaar(V) {
   START.zeg({ t: 'klaar', nr: V.nr });
 }
 function volgSpeler(w, q) {
-  if (!w) return; w.kind = q.k ? 'human' : 'bot'; if (!q.k) w.p = null; w.name = vZ(q.n); if (q.f) w.first = vZ(q.f); w.hand = q.h === 'left' ? 'left' : 'right'; if (q.av && typeof q.av === 'object' && w.st.av) { w.av = q.av; loadModel(modelFor(q.av)); } w.st.av = 1;
+  if (!w) return; w.kind = q.k ? 'human' : 'bot'; if (!q.k) w.p = null; w.name = vZ(q.n); if (!q.k) TAAL.naam(w.name); if (q.f) w.first = vZ(q.f); w.hand = q.h === 'left' ? 'left' : 'right'; if (q.av && typeof q.av === 'object' && w.st.av) { w.av = q.av; loadModel(modelFor(q.av)); } w.st.av = 1;
   var k = vP([q.tx, q.ty]); w.tx = k[0]; w.ty = k[1]; w.cT = vT(q.cT); w.swingT = vT(q.sT) || undefined; w.sk = vZ(q.sk) || undefined; w.slag = SLAG[S.sport + '_' + q.sl] || SLAG[q.sl] ? q.sl : ''; w.voor = vN(q.v); w.raak = q.r ? vP(q.r) : null; w.zone = q.z === 'net' ? 'net' : 'back'; w.cheer = !!q.ch;
   if (VOLG.telling && MS.teams[0].length && $('matchBoard').innerHTML && w.bord !== w.name) {   /* eerst moet de stand er zijn: na een andere sport stond hier nog het oude bord */ w.bord = w.name; updateMatchHud(); }
 }

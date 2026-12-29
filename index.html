@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=273"></script>
+<script src="taal.js?v=274"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#E9EEF3" media="(prefers-color-scheme: light)" id="themeLight">
 <meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)" id="themeDark">
@@ -2813,7 +2813,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 273</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 274</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -5487,9 +5487,11 @@ function lineupPloegen() {
   return [[p[0], p[1]], [p[2], p[3]]];
 }
 /* versie 254: het veld van boven, met iedereen op zijn helft */
+function kzBots() { return TVS && TVS.bots || []; }   /* versie 274: de namen van de computers, van je laptop. Zelfde volgorde als daar */
 function kzPloegHTML() {
+  var nb = 0, bn = kzBots();
   return lineupPloegen().map(function (q) {
-    return '<div class="kz-helft">' + q.map(function (s) { return s ? '<span class="kz-sp"><i translate="no">' + esc((s.name || '?').trim().charAt(0).toUpperCase()) + '</i><b>' + esc(s.name) + '</b></span>' : '<span class="kz-sp bot"><i><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8.500" width="16" height="11" rx="3"/><path d="M12 8.500V5M9 13.500v1M15 13.500v1"/><circle cx="12" cy="3.800" r="1.200"/></svg></i><b>Bot</b></span>'; }).join('') + '</div>';
+    return '<div class="kz-helft">' + q.map(function (s) { return s ? '<span class="kz-sp"><i translate="no">' + esc((s.name || '?').trim().charAt(0).toUpperCase()) + '</i><b>' + esc(s.name) + '</b></span>' : '<span class="kz-sp bot"><i><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8.500" width="16" height="11" rx="3"/><path d="M12 8.500V5M9 13.500v1M15 13.500v1"/><circle cx="12" cy="3.800" r="1.200"/></svg></i><b>' + esc(bn[nb++] || 'Bot') + '</b></span>'; }).join('') + '</div>';
   }).join('<i class="kz-net" aria-hidden="true"></i>');
 }
 /* versie 255: speel je ergens anders, dan opent je eigen laptop dezelfde wedstrijd. Welke laptop bij jou hoort, regelt het grote scherm (schermKoppel in play.html) */
@@ -5578,6 +5580,10 @@ function venuePick(name, iconic) {
   data.settings.venue[sp] = name; save(); renderVenuePick(); tvSendConfig();
   try { if (typeof cloudPushSettings === 'function') cloudPushSettings(); } catch (e) {}
 }
+function kzPloegZet() {
+  var nb = 0, bn = kzBots(); $('kzPloeg').innerHTML = playMode() === 'match' ? kzPloegHTML() : '';
+  $('kzPloeg').setAttribute('aria-label', lineupPloegen().map(function (q) { return q.map(function (s) { return s ? s.name : bn[nb++] || 'bot'; }).join(' en '); }).join(' tegen '));
+}
 function renderTvSettings() {
   var s = data.settings, mt = s.match, n = lobbyCount(), pm = playMode();
   kzHeld('kzHeld', s.sport);
@@ -5588,7 +5594,7 @@ function renderTvSettings() {
     if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } b.setAttribute('aria-pressed', String(v === pm)); b.disabled = dicht;
   });
   $('trainOpts').hidden = pm !== 'train'; $('matchOpts').hidden = pm !== 'match'; $('rankOpts').hidden = pm !== 'ranked'; $('btnInvite').hidden = pm === 'ranked';   /* versie 255, vraag van Victor: Ranking speel je alleen */
-  renderVenuePick(); $('kzPloeg').innerHTML = pm === 'match' ? kzPloegHTML() : ''; $('kzPloeg').setAttribute('aria-label', lineupPloegen().map(function (q) { return q.map(function (s) { return s ? s.name : 'bot'; }).join(' en '); }).join(' tegen '));
+  renderVenuePick(); kzPloegZet();
   $('botsBox').hidden = pm === 'match' && !lineupPloegen().some(function (q) { return q.indexOf(null) >= 0; });   /* vier spelers: er doet geen bot mee */
   $('lblLevel').hidden = pm !== 'train'; $('segLevel').hidden = pm !== 'train';
   if (pm === 'ranked') {
@@ -6233,6 +6239,7 @@ function tvOnData(m) {
     buzz(m.won ? [40, 60, 40, 60, 80] : 200);
     return;
   }
+  if (m.type === 'bots') { TVS.bots = (Array.isArray(m.l) ? m.l : []).slice(0, 3).map(function (n) { return TAAL.naam(String(n || '').slice(0, 20)); }); kzPloegZet(); return; }
   if (m.type === 'venues') { TVS.venues = { sport: m.sport, list: m.list || [] }; renderVenuePick(); return; }
   if (m.type === 'phase') { TVS.tvPhase = m.phase; if (TVS.step === 'play') renderPlayDrills(); return; }
   if (m.type === 'outcome') { if (m.outcome && m.outcome !== 'in') trReeks('foutloos', false); if (m.text) $('tvSub').textContent = m.text + (m.points ? ', +' + m.points : ''); return; }
@@ -9827,7 +9834,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { if (!document.body.classList.contains('gated')) { renderHome(); $('trainSheet').hidden = false; } meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);   /* versie 265: met de knop erbij */
 })();
-$('versionLine').textContent = 'SwingLab versie 273, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 274, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

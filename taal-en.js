@@ -761,7 +761,7 @@ window.TAAL_WOORD=window.TAAL_WOORD||{};TAAL_WOORD.en={
 "Panda":"Panda",
 "Ninja":"Ninja",
 "Piraat":"Pirate",
-"Spinnenheld":"Spider hero",
+"Mascotte":"Mascot",
 "Robot":"Robot",
 "Ridder":"Knight",
 "Bril":"Glasses",

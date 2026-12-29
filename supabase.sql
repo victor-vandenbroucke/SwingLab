@@ -1286,10 +1286,18 @@ insert into public.shop_items (id, price) values
   ('kostuum:panda', 26000),
   ('kostuum:ninja', 29000),
   ('kostuum:piraat', 33000),
-  ('kostuum:spin', 42000),
+
   ('kostuum:robot', 65000),
   ('kostuum:ridder', 75000)
 on conflict (id) do update set price = excluded.price;
+
+-- =====================================================================
+--  VERSIE 272: DE MASCOTTE ERBIJ, DE SPINNENHELD WEG
+-- =====================================================================
+insert into public.shop_items (id, price) values
+  ('kostuum:mascotte', 200000)
+on conflict (id) do update set price = excluded.price;
+delete from public.shop_items where id = 'kostuum:spin';
 
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:

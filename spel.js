@@ -3649,7 +3649,7 @@ function elleboogBij(arm, q0, pool, st, gr) {
    lijfKlaar zet dat elk beeld klaar in de houding van nu, lijfDiep zegt hoeveel meter een punt met dikte r in romp of hoofd zit (X.nx, X.ny, X.nz = de kant naar buiten) */
 var LIJFBOT = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'];
 function lijfKlaar(H3) {
-  var v = H3.kl && H3.kl.vorm; if (!v) return null; var X = H3.lijfX; if (!X) { X = H3.lijfX = { v: v, b: LIJFBOT.map(function (n) { return findBone(H3.model, n); }), m: [], w: new THREE.Matrix4() }; LIJFBOT.forEach(function () { X.m.push(new THREE.Matrix4()); }); }
+  var v = H3.kl && H3.kl.vorm; if (!v) return null; var X = H3.lijfX, ko = H3.los && H3.los.kostuum && H3.los.kostuum.r; if (ko && ko.vorm) v = ko.vorm; if (X) { X.v = v; X.dik = !!(ko && ko.vorm); } /* versie 272: een dik kostuum heeft een eigen maat */ if (!X) { X = H3.lijfX = { v: v, b: LIJFBOT.map(function (n) { return findBone(H3.model, n); }), m: [], w: new THREE.Matrix4() }; LIJFBOT.forEach(function () { X.m.push(new THREE.Matrix4()); }); }
   if (X.b.some(function (b) { return !b; })) return null; for (var i = 0; i < 6; i++) { X.w.multiplyMatrices(X.b[i].matrixWorld, H3.kl.inv[LIJFBOT[i]]); if (!i) X.sc = Math.hypot(X.w.elements[4], X.w.elements[5], X.w.elements[6]); X.m[i].copy(X.w).invert(); } return X;
 }
 function lijfDiep(X, x, y, z, r) { X.d = 0; lijfDeel(X, X.v.lijf, 2, x, y, z, r); lijfDeel(X, X.v.kop, 5, x, y, z, r); return X.d; }
@@ -3671,7 +3671,7 @@ function handVrij(X, Fg, doel, L, dun) {
 }
 /* hetzelfde voor de hand met het racket (doel = midden van de greep, Yr = richting van het racket); k = 0 rond het raakmoment, dan hoort het blad op de bal */
 function racketVrij(X, doel, Yr, bl, k, L) {
-  if (k < 0.01) return doel; var t = doel.clone(), P = [[-0.05, 0.05], [0.03, 0.05], [bl * 0.55, 0.05]]; for (var n = 0; n < 4; n++) { var d = 0, nx, ny, nz; P.forEach(function (q) { var e = lijfDiep(X, t.x + Yr.x * q[0], t.y + Yr.y * q[0], t.z + Yr.z * q[0], q[1]); if (e > d) { d = e; nx = X.nx; ny = X.ny; nz = X.nz; } if (L && q[1] < 0.06 && q[0] < 0.1) { e = staafDiep(X, L, t.x + Yr.x * q[0], t.y + Yr.y * q[0], t.z + Yr.z * q[0], 0.04); if (e > d) { d = e; nx = X.nx; ny = X.ny; nz = X.nz; } } }); if (d < 0.001) break; t.x += nx * d; t.y += ny * d; t.z += nz * d; } return doel.clone().lerp(t, k);
+  if (k < 0.01) return doel; var t = doel.clone(), P = [[-0.05, 0.05], [0.03, 0.05], [bl * 0.55, 0.05]]; if (X.dik) P.push([bl * 0.8, 0.12], [bl * 1.05, 0.13], [bl * 1.3, 0.09]); /* versie 272: rond een dik kostuum ook met het blad */ for (var n = 0; n < (X.dik ? 8 : 4); n++) { var d = 0, nx, ny, nz; P.forEach(function (q) { var e = lijfDiep(X, t.x + Yr.x * q[0], t.y + Yr.y * q[0], t.z + Yr.z * q[0], q[1]); if (e > d) { d = e; nx = X.nx; ny = X.ny; nz = X.nz; } if (L && q[1] < 0.06 && q[0] < 0.1) { e = staafDiep(X, L, t.x + Yr.x * q[0], t.y + Yr.y * q[0], t.z + Yr.z * q[0], 0.04); if (e > d) { d = e; nx = X.nx; ny = X.ny; nz = X.nz; } } }); if (d < 0.001) break; t.x += nx * d; t.y += ny * d; t.z += nz * d; } return doel.clone().lerp(t, k);
 }
 /* ligt het lichaam tussen waar de hand is (a) en waar hij heen wil (b), dan gaat hij er langs zijn eigen kant omheen */
 function omLijf(X, a, b, zij) {

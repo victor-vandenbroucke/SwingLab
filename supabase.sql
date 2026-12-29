@@ -2042,3 +2042,45 @@ alter table public.invites add column if not exists nr uuid;
 create unique index if not exists invites_nr_een on public.invites (from_user, nr) where nr is not null;
 grant insert (nr) on public.invites to authenticated;
 notify pgrst, 'reload schema';
+
+-- =====================================================================
+--  NA VERSIE 269 (29 december 2026): hooguit 100000 winkelpunten per speler per dag
+-- =====================================================================
+-- 100000 punten = 10000 goede slagen op een dag, dat haalt niemand (drukste echte dag tot nu: 783). SwingPoints van de ranking hebben geen grens.
+-- Wat erboven komt, telt niet mee: geen fout, coins_added is dan 0. De teller staat bij het profiel en niet in dag_slagen, want die rijen verdwijnen als iemand zijn slagen wist.
+-- Een speler kan de teller niet zelf aanpassen (geen update-recht op die kolommen). Andere grens? Het getal 100000 hieronder aanpassen.
+alter table public.profiles add column if not exists punten_dag date;
+alter table public.profiles add column if not exists punten_vandaag integer not null default 0;
+create or replace function public.award_match(p_mode text, p_good integer default 0, p_won boolean default false, p_stronger boolean default false, p_id text default null)
+returns json language plpgsql security definer set search_path = public as $$
+declare me public.profiles; c integer := 0; sp integer := 0; before_div text; al boolean; good integer := least(greatest(coalesce(p_good, 0), 0), 300);
+  nr text := nullif(left(trim(coalesce(p_id, '')), 40), ''); vandaag date := (now() at time zone 'Europe/Brussels')::date; had integer;
+begin
+  if auth.uid() is null then raise exception 'Niet ingelogd'; end if;
+  select * into me from public.profiles where id = auth.uid() for update;
+  al := nr is not null and nr = any(me.award_ids);                                                                 -- deze beloning is al geteld
+  if not al and me.last_award_at is not null and me.last_award_at > now() - interval '10 seconds' then raise exception 'Te snel na elkaar'; end if;
+  if p_mode = 'ranked' then sp := case when p_won then (case when p_stronger then 30 else 25 end) else -12 end;     -- ranking: alleen SwingPoints
+  elsif p_mode = 'match' then c := good * 10 + case when p_won then 500 else 150 end;                              -- wedstrijd: winkelpunten
+  else c := good * 10; end if;                                                                                     -- training: winkelpunten
+  if al then
+    before_div := public.division_for(greatest(0, me.swing_points - sp));
+  else
+    before_div := public.division_for(me.swing_points);
+    had := case when me.punten_dag = vandaag then me.punten_vandaag else 0 end;
+    c := least(c, greatest(0, 100000 - had));                                                                      -- hooguit 100000 winkelpunten per dag
+    perform set_config('swinglab.rpc', '1', true);
+    update public.profiles set coins = coins + c, swing_points = greatest(0, swing_points + sp), last_award_at = now(), punten_dag = vandaag, punten_vandaag = had + c,
+      award_ids = case when nr is null then award_ids else (array_append(award_ids, nr))[greatest(1, cardinality(award_ids) - 18):] end
+    where id = auth.uid() returning * into me;
+    -- exclusieve items en titels voor elke bereikte divisie
+    update public.profiles set
+      unlocked_items = (select array(select distinct unnest(me.unlocked_items || (select array_agg('div:' || lower(d)) from unnest(array['Brons','Zilver','Goud','Platina','Diamant','Pro','Legende']) with ordinality t(d, n)
+                         where n <= array_position(array['Brons','Zilver','Goud','Platina','Diamant','Pro','Legende'], public.division_for(me.swing_points)))))),
+      title = public.title_for(public.division_for(me.swing_points))
+    where id = auth.uid() returning * into me;
+  end if;
+  return json_build_object('coins', me.coins, 'swing_points', me.swing_points, 'division', me.division, 'title', me.title, 'unlocked_items', me.unlocked_items,
+    'promoted', me.division <> before_div and me.swing_points > 0 and sp > 0, 'demoted', me.division <> before_div and sp < 0, 'coins_added', c, 'sp_added', sp, 'eerder', al);
+end $$;
+notify pgrst, 'reload schema';

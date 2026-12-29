@@ -584,7 +584,7 @@ function rokDraai(r) {
 }
 /* een keer per beeld, als de houding klaar is: het rokje zwaait mee en de plooien van het shirt volgen het lijf */
 K.leef = function (H3, dt) {
-  K.wacht = null; if (!H3.kl || !H3.B || !H3.B.hips) return; T = window.THREE; dt = klem(dt || 0.016, 0.001, 0.05); var hb = H3.B.hips, L = H3.leven || (H3.leven = { p: v3(0, 0, 0), v: v3(0, 0, 0), a: v3(0, 0, 0), q: new T.Quaternion(), qv: null, w: 0, sn: null, t: v3(0, 0, 0), u: v3(0, 0, 0), pl: new T.Vector4() });
+  K.wacht = null; if (!H3.kl || !H3.B || !H3.B.hips) return; T = window.THREE; dt = klem(dt || 0.016, 0.001, 0.05); if (H3.los && H3.los.kostuum && H3.los.kostuum.r) { if (H3.los.kostuum.mantel) mantelLeef(H3, dt); return; }   /* geen rok en geen plooien onder een kostuum */ var hb = H3.B.hips, L = H3.leven || (H3.leven = { p: v3(0, 0, 0), v: v3(0, 0, 0), a: v3(0, 0, 0), q: new T.Quaternion(), qv: null, w: 0, sn: null, t: v3(0, 0, 0), u: v3(0, 0, 0), pl: new T.Vector4() });
   var p = L.t.setFromMatrixPosition(hb.matrixWorld), q = L.q.setFromRotationMatrix(L.m || (L.m = new T.Matrix4()).identity()); L.m.extractRotation(hb.matrixWorld); q.setFromRotationMatrix(L.m);
   if (H3.kl.rok) {
     var b0 = L.b0; if (b0 === undefined) b0 = L.b0 = hb.children.filter(function (x) { return x.userData && x.userData.rok && !x.userData.rok.i; })[0] || null; if (b0) rokZet(b0); var r = b0 && b0.ring;
@@ -840,7 +840,7 @@ var GLSL = [
 ' return k; }',
 /* de plooien als echt reliëf voor het licht */
 'vec3 kBult(vec3 pos, vec3 n, float kant){ vec3 a = dFdx(pos), b = dFdy(pos), r1 = cross(b, n), r2 = cross(n, a); float det = dot(a, r1) * kant; vec3 g = sign(det) * (kDh.x * r1 + kDh.y * r2); return normalize(abs(det) * n - g); }'].join('\n');
-var HAAR = 'uniform vec4 uVlak; uniform vec2 uWeg; uniform float uStaart; varying vec3 vRust;';
+var HAAR = 'uniform vec4 uVlak; uniform vec2 uWeg; uniform float uStaart, uLaag; varying vec3 vRust;';
 /* 64 x 64 toevalsgetallen; groen = rood van een plek verder (37, 17), zo geeft een plaatje twee lagen tegelijk */
 var RUIS = null;
 function ruisKaart() {
@@ -879,13 +879,13 @@ K.broekje = function (m, k) {
 K.patroon = function (m, naam, a, b, c) { var u = m.userData.kl; if (!u) return; var n = PATROON[naam] || 0; if (m.defines.KP !== n) { m.defines.KP = n; m.needsUpdate = true; } u.uA.value.set(a); u.uB.value.set(b || a); u.uC.value.set(c || b || a); };
 /* haar: alles binnen een strook van het hoofd kan verdwijnen (onder een hoed of band) */
 K.haar = function (m) {
-  if (m.userData.klh) return; T = window.THREE; var u = m.userData.klh = { uVlak: { value: new T.Vector4(0, 1, 0, 0) }, uWeg: { value: new T.Vector2(9, 9) }, uStaart: { value: -9 }, uMid: { value: new T.Vector3() }, uVoor: { value: new T.Vector3(0, 0, 1) }, uStraal: { value: new T.Vector3(1, 1, 0) }, uRust: { value: new T.Matrix4() }, uTerug: { value: new T.Matrix4() } };
+  if (m.userData.klh) return; T = window.THREE; var u = m.userData.klh = { uVlak: { value: new T.Vector4(0, 1, 0, 0) }, uWeg: { value: new T.Vector2(9, 9) }, uStaart: { value: -9 }, uMid: { value: new T.Vector3() }, uVoor: { value: new T.Vector3(0, 0, 1) }, uStraal: { value: new T.Vector3(1, 1, 0) }, uLaag: { value: -9 }, uRust: { value: new T.Matrix4() }, uTerug: { value: new T.Matrix4() } };
   m.onBeforeCompile = function (s) {
-    s.uniforms.uVlak = u.uVlak; s.uniforms.uWeg = u.uWeg; ['uStaart', 'uMid', 'uVoor', 'uStraal', 'uRust', 'uTerug'].forEach(function (n) { s.uniforms[n] = u[n]; });
+    s.uniforms.uVlak = u.uVlak; s.uniforms.uWeg = u.uWeg; ['uStaart', 'uLaag', 'uMid', 'uVoor', 'uStraal', 'uRust', 'uTerug'].forEach(function (n) { s.uniforms[n] = u[n]; });
     /* dik haar wordt onder een band of rand tegen het hoofd gedrukt */
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRust; uniform vec4 uVlak; uniform vec2 uWeg; uniform vec3 uMid, uVoor, uStraal; uniform mat4 uRust, uTerug;').replace('#include <begin_vertex>', ['#include <begin_vertex>', 'vRust = (uRust * vec4(position, 1.)).xyz;', 'if (uStraal.z > .5) {', ' float hh = dot(uVlak.xyz, vRust) - uVlak.w, ho = max(max(uWeg.x - hh, hh - uWeg.y), 0.); vec3 hq = vRust - uMid; float hf = dot(hq, uVoor), he = length(vec2(hq.x / uStraal.x, hf / uStraal.y));',
-      ' if (he > 1.045) { float hn = 1.045 + (he - 1.045) * smoothstep(-.004, .055, ho), hk = hn / he - 1.; transformed += mat3(uTerug) * (vec3(1., 0., 0.) * hq.x * hk + uVoor * hf * hk); }', '}'].join('\n'));
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HAAR).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat hd = dot(uVlak.xyz, vRust) - uVlak.w; if (hd > uWeg.x && hd < uWeg.y && vRust.z > uStaart) discard;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRust; uniform vec4 uVlak; uniform vec2 uWeg; uniform vec3 uMid, uVoor, uStraal; uniform mat4 uRust, uTerug; uniform float uLaag;').replace('#include <begin_vertex>', ['#include <begin_vertex>', 'vRust = (uRust * vec4(position, 1.)).xyz;', 'if (uStraal.z > .5 && vRust.y > uLaag) {', ' float hh = dot(uVlak.xyz, vRust) - uVlak.w, ho = max(max(uWeg.x - hh, hh - uWeg.y), 0.); vec3 hq = vRust - uMid; float hf = dot(hq, uVoor), he = length(vec2(hq.x / uStraal.x, hf / uStraal.y));',
+      ' if (he > 1.045) { float hn = 1.045 + (he - 1.045) * smoothstep(-.004, .055, ho), hk = (hn / he - 1.) * smoothstep(uLaag, uLaag + .03, vRust.y); transformed += mat3(uTerug) * (vec3(1., 0., 0.) * hq.x * hk + uVoor * hf * hk); }', '}'].join('\n'));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HAAR).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat hd = dot(uVlak.xyz, vRust) - uVlak.w; if (hd > uWeg.x && hd < uWeg.y && vRust.z > uStaart && vRust.y > uLaag) discard;');
   };
   m.customProgramCacheKey = function () { return 'kl-haar'; }; m.needsUpdate = true;
 };
@@ -896,6 +896,14 @@ K.glans = function () {
   g.addColorStop(0, '#ffffff'); g.addColorStop(0.42, '#c9d3df'); g.addColorStop(0.5, '#8b93a0'); g.addColorStop(0.58, '#6a6f78'); g.addColorStop(1, '#4b4e55'); x.fillStyle = g; x.fillRect(0, 0, 256, 128);
   [[30, 26, 26, 14], [120, 34, 40, 10], [205, 24, 22, 18]].forEach(function (q) { var r = x.createRadialGradient(q[0], q[1], 1, q[0], q[1], q[2]); r.addColorStop(0, '#ffffff'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(q[0] - q[2], q[1] - q[2], q[2] * 2, q[2] * 2); });
   GLANS = new T.CanvasTexture(c); GLANS.mapping = T.EquirectangularReflectionMapping; GLANS.encoding = T.sRGBEncoding; GLANS.userData.gedeeld = true; return GLANS;
+};
+
+/* versie 270: een lichtkoepel met veel kleine felle lampen, zodat elk vlakje van een geslepen steen anders oplicht */
+var VONK = null;
+K.vonken = function () {
+  if (VONK) return VONK; T = window.THREE; var c = document.createElement('canvas'); c.width = 512; c.height = 256; var x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256), i; g.addColorStop(0, '#f2f7ff'); g.addColorStop(0.45, '#b4c4dc'); g.addColorStop(1, '#6b7a94'); x.fillStyle = g; x.fillRect(0, 0, 512, 256);
+  for (i = 0; i < 90; i++) { var w = 10 + ruis(i, 1) * 34, h = 8 + ruis(i, 2) * 22; x.fillStyle = ['#ffffff', '#ffffff', '#3a465c', '#ffffff', '#dff0ff', '#2b3548', '#ffe9c8', '#cfe0ff'][i % 8]; x.fillRect(ruis(i, 3) * 512 - w / 2, ruis(i, 4) * 256 - h / 2, w, h); }
+  VONK = new T.CanvasTexture(c); VONK.mapping = T.EquirectangularReflectionMapping; VONK.encoding = T.sRGBEncoding; VONK.userData.gedeeld = true; return VONK;
 };
 
 /* ---------- hoofd: hoeden, petten, banden en kronen ---------- */
@@ -978,11 +986,14 @@ function pluis(V, c, r, k0) { V.net(56, 34, function (u, v) { var a = u * 2 * PI
 /* ---------- brillen ---------- */
 var GLAS = {      /* omtrek van een glas rond (0,0), in mm; x naar de slaap toe */
   bril: function (a) { return super2(a, 25, 18.5, 3.2, 0.06); }, zonnebril: function (a) { return super2(a, 27, 20, 3.0, 0.14); }, rond: function (a) { return super2(a, 21.5, 21.5, 2, 0); },
+  /* versie 270: een hart, en de grote vierkante glazen van de diamanten bril */
+  hartbril: function (a) { var c = Math.cos(a); return [27 * c * c * c, 1.42 * (13 * Math.sin(a) + 5 * Math.cos(2 * a) + 2 * Math.sin(3 * a) - Math.cos(4 * a)) + 3.2]; }, diamantbril: function (a) { return super2(a, 27.5, 20.5, 3.6, 0.13); },
   piloot: function (a) { var p = super2(a, 27, 22, 2.35, 0.0); if (p[1] < 0) { p[0] += p[1] * -0.10; p[1] *= 1.18; } return p; }
 };
 function super2(a, w, h, n, sch) { var c = Math.cos(a), s = Math.sin(a), r = Math.pow(Math.pow(Math.abs(c), n) + Math.pow(Math.abs(s), n), -1 / n), y = s * r * h; return [c * r * w * (1 + sch * y / h * 0.5), y + (y > 0 ? sch * c * r * 6 : 0)]; }
 function bril(k, id, sc) {
-  var c = k.kop, ox = Math.abs(c.oog.x), y0 = c.oy - 0.002, sport = id === 'sportbril', dun = id === 'piloot' || id === 'rond', V = new Vorm(), G = new Vorm(), wit = kl('#ffffff'), mm = 0.001, i;
+  if (id === 'pixelbril') return pixelbril(k); if (id === 'skibril') return skibril(k, sc);
+  var c = k.kop, ox = Math.abs(c.oog.x), y0 = c.oy - 0.002, sport = id === 'sportbril', dun = id === 'piloot' || id === 'rond', hart = id === 'hartbril', dia = id === 'diamantbril', V = new Vorm(), G = new Vorm(), Z = new Vorm(), FK = [], wit = kl(hart ? '#e3224c' : '#ffffff'), mm = 0.001, i;
   /* hoe ver steekt het gezicht uit achter de glazen (zonder de neus)? */
   var vorm = sport ? null : GLAS[id], cx = Math.max(ox + 0.001, sport ? 0 : 0.0315), kr = sport ? 5.2 : 2.6, zf = -9;
   c.p.forEach(function (q) { var a = Math.abs(q[0]); if (a < 0.017 || a > cx + 0.02 || q[1] > y0 + 0.021 || q[1] < y0 - 0.021) return; zf = Math.max(zf, q[2] + kr * a * a); }); zf += dun ? 0.0035 : 0.0045;
@@ -996,26 +1007,58 @@ function bril(k, id, sc) {
     [-1, 1].forEach(function (s) { V.bol(op(s * 0.0085, -0.007, -0.002), 0.003, wit, 0.8, 1.6, 1); });
   } else {
     [-1, 1].forEach(function (s) {
-      var l = [], q; for (i = 0; i < 44; i++) { q = vorm(i / 44 * 2 * PI); l.push(op(s * (cx + q[0] * mm), q[1] * mm)); } V.buis(l, dun ? 0.0009 : 0.0019, wit, true, 88);
+      var l = [], q; var nr = hart ? 96 : 44; for (i = 0; i < nr; i++) { q = vorm(i / nr * 2 * PI); l.push(op(s * (cx + q[0] * mm), q[1] * mm)); } V.buis(l, dun ? 0.0009 : hart ? 0.0023 : dia ? 0.0030 : 0.0019, wit, true, nr * 2);
+      /* de diamanten bril: stenen rond elk glas */
+      if (dia) { var Cr = new T.CatmullRomCurve3(l, true), ns = 26; for (i = 0; i < ns; i++) { var ps = Cr.getPointAt(i / ns), nz = v3(2 * kr * ps.x, 0.05, 1).normalize(); steen(Z, ps.clone().addScaledVector(nz, 0.0018), nz, 0.0031, '#ffffff', { h: 0.55 }); if (i % 4 === (s > 0 ? 0 : 2)) FK.push([ps.clone().addScaledVector(nz, 0.005), 0.042]); } }
       if (id === 'zonnebril') V.net(44, 1, function (u, v) { q = vorm(u * 2 * PI); return op(s * (cx + q[0] * mm * (1 + 0.06 * v)), q[1] * mm * (1 + 0.06 * v), 0.0012); }, wit);
-      G.net(44, 6, function (u, v) { q = vorm(u * 2 * PI); return op(s * (cx + q[0] * mm * v), q[1] * mm * v, 0.0002); }, function (u, v) { q = vorm(u * 2 * PI); return id === 'bril' || id === 'rond' ? wit : lichter(id === 'piloot' ? '#4a5a3a' : '#15181d', q[1] < 0 ? 0.22 * -q[1] * v / 22 : 0); });
+      G.net(hart ? 96 : 44, 6, function (u, v) { q = vorm(u * 2 * PI); return op(s * (cx + q[0] * mm * v), q[1] * mm * v, 0.0002); }, function (u, v) { q = vorm(u * 2 * PI); return id === 'bril' || id === 'rond' ? wit : hart ? kl('#7d0f2b').lerp(kl('#ff6f92'), klem(0.5 - q[1] * v / 46, 0, 1) * 0.7) : dia ? kl('#7a4a12').lerp(kl('#ffd98a'), klem(0.5 - q[1] * v / 40, 0, 1)) : lichter(id === 'piloot' ? '#4a5a3a' : '#15181d', q[1] < 0 ? 0.22 * -q[1] * v / 22 : 0); });
       if (dun) V.bol(op(s * 0.0095, -0.007, -0.004), 0.0028, wit, 0.7, 1.5, 1, 8);
     });
     var bx = cx - vorm(PI)[0] * -mm; bx = cx + vorm(PI)[0] * mm; var by = id === 'piloot' ? 0.007 : 0.004; V.buis([op(-bx, by), op(-bx * 0.4, by + 0.0028, 0.0015), op(bx * 0.4, by + 0.0028, 0.0015), op(bx, by)], dun ? 0.001 : 0.002, wit, false, 24);
     if (id === 'piloot') V.buis([op(-bx - 0.004, 0.0165), op(0, 0.0185, 0.001), op(bx + 0.004, 0.0165)], 0.0009, wit, false, 24);
     zijX = cx + vorm(0.35)[0] * mm; zijY = 0.0085;
   }
-  /* poten: van het scharnier langs de slaap, over het oor en erachter naar beneden */
-  var oor = c.oor, by2 = c.oy + 0.0035, bz = oor.lel[2] - 0.004;
-  [-1, 1].forEach(function (s) {
-    var h = op(zijX, zijY), l = [v3(s * h.x, h.y, h.z)], n = 5; for (var j = 1; j <= n; j++) { var t = j / n, z = h.z + (bz - h.z) * t, y = h.y + (by2 - h.y) * t, x = Math.max(breed(k, y, z), h.x * (1 - t)) + 0.0024; if (j === 1) x = Math.max(x, h.x + 0.0012); if (j === n) x = Math.max(breed(k, y + 0.004, z), 0.066) + 0.001; l.push(v3(s * x, y, z)); }
-    var e = l[n]; l.push(v3(s * (Math.abs(e.x) - 0.001), e.y - 0.006, e.z - 0.014), v3(s * (Math.abs(e.x) - 0.004), e.y - 0.024, e.z - 0.022)); V.buis(l, dun ? 0.0009 : 0.0016, wit, false, 60, dun ? null : v3(0.7, 1.5, 0.7));
-  });
+  poten(V, k, op(zijX, zijY), wit, dun ? 0.0009 : 0.0016, dun ? null : v3(0.7, 1.5, 0.7));
+  if (hart) return { d: [[V.klaar(), 'lak'], [G.klaar(), 'donkerglas']] }; if (dia) return { d: [[V.klaar(), 'goud'], [G.klaar(), 'spiegel'], [Z.klaar(), 'briljant'], [fonkels(FK), 'fonkel']] };
   return { d: [[V.klaar(), id === 'piloot' ? 'goud' : id === 'rond' ? 'staal' : 'montuur'], [G.klaar(), id === 'bril' || id === 'rond' ? 'helder' : sport ? 'spiegel' : 'donkerglas']] };
+}
+/* de poten van een bril: van het scharnier langs de slaap, over het oor en erachter naar beneden */
+function poten(V, k, h, kleur, r, plat) {
+  var oor = k.kop.oor, by2 = k.kop.oy + 0.0035, bz = oor.lel[2] - 0.004;
+  [-1, 1].forEach(function (s) {
+    var l = [v3(s * h.x, h.y, h.z)], n = 5; for (var j = 1; j <= n; j++) { var t = j / n, z = h.z + (bz - h.z) * t, y = h.y + (by2 - h.y) * t, x = Math.max(breed(k, y, z), h.x * (1 - t)) + 0.0024; if (j === 1) x = Math.max(x, h.x + 0.0012); if (j === n) x = Math.max(breed(k, y + 0.004, z), 0.066) + 0.001; l.push(v3(s * x, y, z)); }
+    var e = l[n]; l.push(v3(s * (Math.abs(e.x) - 0.001), e.y - 0.006, e.z - 0.014), v3(s * (Math.abs(e.x) - 0.004), e.y - 0.024, e.z - 0.022)); V.buis(l, r, kleur, false, 60, plat);
+  });
+}
+/* versie 270: een zonnebril van blokjes en een skibril */
+function pixelbril(k) {
+  var c = k.kop, V = new Vorm(), y0 = c.oy + 0.0005, px = 0.0044, kr = 2.2, zf = -9, z = kl('#0d0e12'), rij = [[0, 15], [0, 14], [1, 14, 1], [2, 13], [3, 12], [4, 11]], wit = { '1,4': 1, '1,5': 1, '2,5': 1, '2,6': 1, '3,6': 1, '3,7': 1, '1,8': 1, '2,9': 1, '3,10': 1 };
+  c.p.forEach(function (q) { var a = Math.abs(q[0]); if (a < 0.017 || a > 0.058 || q[1] > y0 + 0.008 || q[1] < y0 - 0.026) return; zf = Math.max(zf, q[2] + kr * a * a); }); zf += 0.0055;
+  function vol(r, i) { var a = i < 0 ? -i - 1 : i, q = rij[r]; return !!q && a >= q[0] && a <= q[1]; }
+  function p(x, r, d) { return v3(x * px, y0 - r * px, zf - kr * x * x * px * px - r * px * 0.06 + d); }
+  function vier(a, b, e, f, kk) { V.drie(a, b, e, kk); V.drie(a, e, f, kk); }
+  for (var r = 0; r < rij.length; r++) for (var i = -16; i < 16; i++) { if (!vol(r, i)) continue; var a = i < 0 ? -i - 1 : i, kk = wit[r + ',' + (i < 0 ? a : 18 - a)] && a > 2 ? kl('#f4f6fa') : z, d = 0.0045;
+    vier(p(i, r + 1, 0), p(i + 1, r + 1, 0), p(i + 1, r, 0), p(i, r, 0), kk); vier(p(i + 1, r + 1, -d), p(i, r + 1, -d), p(i, r, -d), p(i + 1, r, -d), z);
+    if (!vol(r - 1, i)) vier(p(i, r, 0), p(i + 1, r, 0), p(i + 1, r, -d), p(i, r, -d), z); if (!vol(r + 1, i)) vier(p(i, r + 1, -d), p(i + 1, r + 1, -d), p(i + 1, r + 1, 0), p(i, r + 1, 0), z);
+    if (!vol(r, i - 1)) vier(p(i, r + 1, -d), p(i, r + 1, 0), p(i, r, 0), p(i, r, -d), z); if (!vol(r, i + 1)) vier(p(i + 1, r + 1, 0), p(i + 1, r + 1, -d), p(i + 1, r, -d), p(i + 1, r, 0), z); }
+  poten(V, k, p(15.6, 0.5, -0.003), z, 0.0021, v3(0.8, 1.0, 0.8)); return { d: [[V.klaar(), 'lak']] };
+}
+function skibril(k, sc) {
+  var c = k.kop, V = new Vorm(), G = new Vorm(), W = new Vorm(), B = 0.074, kr = 5.0, y0 = c.oy + 0.001, zf = -9, i, K = ['#ffb13c', '#ff4f7b', '#8a3cff', '#1fb6ff'].map(kl);
+  c.p.forEach(function (q) { var a = Math.abs(q[0]); if (a > B - 0.006 || q[1] > y0 + 0.026 || q[1] < y0 - 0.006) return; zf = Math.max(zf, q[2] + kr * a * a); }); zf += 0.006;
+  function on(x) { var a = Math.abs(x); return -0.0265 + 0.0175 * Math.exp(-Math.pow(a / 0.0145, 2)) + 0.013 * Math.pow(a / B, 5); } function bo(x) { return 0.0300 - 0.013 * Math.pow(Math.abs(x) / B, 5); }
+  function op(x, y, d) { return v3(x, y0 + y, zf - kr * x * x + y * 0.06 + (d || 0)); }
+  G.net(56, 14, function (u, v) { var x = (u * 2 - 1) * B; return op(x, on(x) + (bo(x) - on(x)) * v, 0.0035 * Math.sin(v * PI)); }, function (u, v) { var q = klem((1 - u) * 0.62 + v * 0.38, 0, 0.999) * 3, j = Math.floor(q); return K[j].clone().lerp(K[j + 1], q - j); });
+  var l = []; for (i = -26; i <= 26; i++) l.push([i / 26 * B, bo(i / 26 * B)]); for (i = 26; i >= -26; i--) l.push([i / 26 * B, on(i / 26 * B)]);
+  V.buis(l.map(function (q) { return op(q[0], q[1], 0.0002); }), 0.0034, kl('#f3f5f8'), true, 220);
+  V.net(l.length, 3, function (u, v) { var q = l[Math.round(u * l.length) % l.length], a = Math.abs(q[0]); return op(q[0] * (1 - 0.02 * v), q[1] * (1 - 0.05 * v), -0.001 - 0.020 * v * (0.55 + 0.45 * a / B)); }, function (u, v) { return v < 0.4 ? kl('#f3f5f8') : kl('#23262e'); });
+  var R = rand(k, 0.020, Math.max(0.030, c.oor.bov[1] - c.oy + 0.020)), h = op(B - 0.002, 0.004, -0.012), f0 = Math.atan2(h.x, h.clone().sub(R.c).dot(R.F));
+  W.net(96, 4, function (u, v) { var f = f0 + u * (2 * PI - 2 * f0), t = Math.min(u, 1 - u), e = R.op(f, 0, 0.0125).addScaledVector(R.U, (v - 0.5) * 0.028), q = klem(t / 0.06, 0, 1), s = f < PI ? 1 : -1; return v3(s * h.x, h.y + (v - 0.5) * 0.028, h.z).lerp(e, q * q * (3 - 2 * q)); }, function (u, v) { return Math.abs(v - 0.5) < 0.2 ? kl('#f3f5f8') : kl(sc); });
+  R.d = R.U.dot(R.c); return { R: R, weg: [-0.010, 0.010], voor: -9, achter: h.z - 0.03, d: [[V.klaar(), 'lak'], [G.klaar(), 'spiegel'], [W.klaar(), 'stof']] };
 }
 /* ---------- sieraden en polsen ---------- */
 function sieraad(k, id, sc) {
-  var o = k.kop.oor, L = o.lel, V = new Vorm(), wit = kl('#ffffff');
+  if (SIER[id]) return SIER[id](k, sc); var o = k.kop.oor, L = o.lel, V = new Vorm(), wit = kl('#ffffff');
   if (id === 'oorbellen' || id === 'oorstekers') {
     [-1, 1].forEach(function (s) {
       var c = v3(s * (L[0] + 0.0005), L[1] + 0.0035, L[2]);
@@ -1025,18 +1068,12 @@ function sieraad(k, id, sc) {
     return { d: [[V.klaar(), id === 'oorstekers' ? 'diamant' : 'goud']] };
   }
   /* ketting: ligt rond de hals, vooraan lager */
-  var N = k.bot.Neck, H = k.huid, vr = k.g === 'v', c0 = v3(0, N.y - 0.012, N.z + 0.012), X = v3(1, 0, 0), n = 64, pt = [], i, j;
-  /* hoe ver zit de huid in richting d, in een schijf loodrecht op U */
-  function huidR(d, U, mx) { var b = 0; for (var j = 0; j < H.n; j++) { var x = H.P[j * 3] - c0.x, y = H.P[j * 3 + 1] - c0.y, z = H.P[j * 3 + 2] - c0.z; if (Math.abs(x * U.x + y * U.y + z * U.z) > 0.009) continue; var r = x * d.x + y * d.y + z * d.z, q = Math.hypot(x - d.x * r, y - d.y * r, z - d.z * r); if (r > b && r < mx && q < 0.016) b = r; } return b; }
-  if (vr) for (i = 0; i < 24 && Math.max(huidR(X, v3(0, 1, 0), 0.16), huidR(v3(-1, 0, 0), v3(0, 1, 0), 0.16)) > 0.071; i++) c0.y += 0.004;   /* zo laag als kan, maar niet over de schouders */
-  for (i = 0; i < n; i++) { var a = i / n * 2 * PI, t = vr ? 0.25 + 0.4 * (1 + Math.cos(a)) / 2 : 0.42, U = v3(0, Math.cos(t), Math.sin(t)), F = v3(0, -Math.sin(t), Math.cos(t)), d = F.multiplyScalar(Math.cos(a)).addScaledVector(X, Math.sin(a)); pt.push([d, huidR(d, U, vr ? 0.125 : 0.16)]); }
-  for (j = 0; j < 3; j++) pt = pt.map(function (q, i) { return [q[0], Math.max(q[1], (pt[(i + 1) % n][1] + pt[(i + n - 1) % n][1]) / 2)]; });
-  var P = pt.map(function (q) { return c0.clone().addScaledVector(q[0], q[1] + 0.0022); }), C = new T.CatmullRomCurve3(P, true), len = C.getLength(), sch = Math.round(len / 0.0052);
+  var h = halslijn(k, 0.0022), P = h.P, C = h.C, sch = Math.round(h.len / 0.0052), i;
   for (i = 0; i < sch; i++) V.bol(C.getPointAt(i / sch), 0.0024, wit, 1, 1, 1, 6);
   var hg = P[0].clone().add(v3(0, -0.012, 0.0025)); V.bol(hg, 0.0088, wit, 1, 1, 0.42, 16); return { huid: [[V, 'goud']] };
 }
 function pols(k, id, sc) {
-  var uit = [], beide = ['Left', 'Right'];
+  if (POLS[id]) return POLS[id](k, sc); var uit = [], beide = ['Left', 'Right'];
   function band(zij, t0, t1, d, bol) { return velGeo(omArm(k, zij, 'ForeArm', 'Hand', t0, t1, function (t, r) { return d + bol * Math.sqrt(klem(r / 0.006, 0, 1)); })); }
   if (/^polsband/.test(id)) beide.forEach(function (z) { uit.push([band(z, 0.70, 0.95, 0.0008, 0.0052), 'polsstof']); });
   else if (id === 'horloge') {
@@ -1052,6 +1089,214 @@ function pols(k, id, sc) {
   function z0(z) { return z === 'Left' ? 1 : -1; }
 }
 function arm(k, zij, ruim) { var s = zij === 'Left' ? 1 : -1, H = k.huid, mg = {}; ['Arm', 'ForeArm', 'Hand'].concat(ruim ? ['Shoulder'] : []).concat(k.nr.LeftRol0Arm != null ? ['Rol0Arm', 'Rol1Arm'] : []).forEach(function (n) { mg[k.nr[zij + n]] = 1; }); if (ruim) ['Spine1', 'Spine2', 'Neck'].forEach(function (n) { mg[k.nr[n]] = 1; }); return function (i) { var w = 0; for (var j = 0; j < 4; j++) if (mg[H.B[i * 4 + j]]) w += H.W[i * 4 + j]; return w > 0.4 && H.P[i * 3] * s > 0; }; }
+/* ---------- versie 270: nieuwe extra's (vraag van Victor: "nog wat van extras ... en iets exclusiever zo iets van 50k, dan moet het er wel echt goed uitzien") ---------- */
+Vorm.prototype.drie = function (a, b, c, k1, k2, k3) { var i = this.P.length / 3; this.punt(a, k1); this.punt(b, k2 || k1); this.punt(c, k3 || k1); this.I.push(i, i + 1, i + 2); return this; };
+/* een geslepen steen: c = midden, nm = waar de platte bovenkant naar kijkt. o.druppel = peervorm met de punt naar o.op */
+function steen(V, c, nm, r, kleur, o) {
+  o = o || {}; var N = nm.clone().normalize(), op = o.op || (Math.abs(N.y) < 0.9 ? v3(0, 1, 0) : v3(0, 0, 1)), X = new T.Vector3().crossVectors(op, N).normalize(), Y = new T.Vector3().crossVectors(N, X), n = o.n || 8, h = o.h || 0.42, kk = kl(kleur), st = 2 * PI / n;
+  function p(a, q, z) { var x = Math.cos(a) * q, y = Math.sin(a) * q; if (o.druppel && y > 0) { x *= 1 - 0.62 * y; y *= 1.55; } return c.clone().addScaledVector(X, x * r * (o.sx || 1)).addScaledVector(Y, y * r * (o.sy || 1)).addScaledVector(N, z * r); }
+  for (var i = 0; i < n; i++) { var a = (i + (o.dr || 0)) * st, b = a + st, m = a + st / 2, A = p(a, 0.56, h), B = p(b, 0.56, h), M = p(m, 0.86, h * 0.56), G = p(a, 1, 0), L = p(b, 1, 0); V.drie(p(0, 0, h), A, B, kk); V.drie(A, M, B, kk); V.drie(A, G, M, kk); V.drie(B, M, L, kk); V.drie(G, L, M, kk); V.drie(G, p(0, 0, -0.7), L, kk); }
+}
+/* een zeskantig kristal met een punt */
+function kristal(V, b, d, len, r, k0, k1, dr) {
+  var N = d.clone().normalize(), X = new T.Vector3().crossVectors(Math.abs(N.x) < 0.8 ? v3(1, 0, 0) : v3(0, 0, 1), N).normalize(), Y = new T.Vector3().crossVectors(N, X), a0 = kl(k0), a1 = kl(k1), am = a0.clone().lerp(a1, 0.55);
+  function p(i, q, z) { var a = (i % 6) / 6 * 2 * PI + (dr || 0), s = r * q * (i % 2 ? 0.82 : 1); return b.clone().addScaledVector(X, Math.cos(a) * s).addScaledVector(Y, Math.sin(a) * s).addScaledVector(N, z * len); }
+  function h(i) { return 0.62 + 0.07 * ((i % 6) % 3); }
+  for (var i = 0; i < 6; i++) { var A = p(i, 0.78, 0), B = p(i + 1, 0.78, 0), C = p(i, 1, h(i)), D = p(i + 1, 1, h(i + 1)); V.drie(A, B, D, a0, a0, am); V.drie(A, D, C, a0, am, am); V.drie(C, D, p(0, 0, 1), am, am, a1); }
+}
+/* fonkelingen: kleine sterretjes die om de beurt oplichten. l = [[punt, maat in m, fase, tempo], ...] */
+function fonkels(l) { var g = new T.BufferGeometry(), P = [], F = []; l.forEach(function (q, i) { P.push(q[0].x, q[0].y, q[0].z); F.push(q[2] == null ? ruis(i, 3) * 6.283 : q[2], q[3] || 0.7 + ruis(i, 7) * 0.8, q[1]); }); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('aF', new T.BufferAttribute(new Float32Array(F), 3)); g.userData.gedeeld = true; return g; }
+function bol3(r, a) { return v3(Math.cos(a) * r, 0, Math.sin(a) * r); }
+/* een ring rond het hoofd met een eigen doorsnede: prof = [[hoe ver (1 = tegen het hoofd), hoogte in m], ...] */
+function omdraai(V, R, m, prof, kleur, nu) { nu = nu || 72; var b = []; for (var i = 0; i <= nu; i++) b.push(R.op(i / nu * 2 * PI, 0, m).sub(R.c)); return V.net(nu, prof.length - 1, function (u, v) { var q = prof[Math.round(v * (prof.length - 1))], j = Math.round(u * nu); return R.c.clone().addScaledVector(b[j], q[0]).addScaledVector(R.U, q[1]); }, kleur); }
+/* een beugel van oor tot oor: haar in die strook gaat weg of wordt plat gedrukt, maar enkel boven R.laag */
+function beugel(k, z, y) {
+  var c = k.kop, mid = v3(0, c.oy + 0.03, z), schil = omhulsel(c.schedel, mid), R = { c: mid, U: v3(0, 0, 1), F: v3(0, 1, 0), X: v3(1, 0, 0), d: z, laag: y };
+  R.dir = function (f) { return v3(Math.sin(f), Math.cos(f), 0); }; R.op = function (f, e, m) { var d = R.dir(f); return mid.clone().addScaledVector(d, schil(d, m)); }; R.diep = schil(v3(0, 1, 0), 0); return R;
+}
+HOED.bandana = function (k, c) {
+  var R = rand(k, 0.056, 0.006), V = new Vorm(), donker = lichter(c, -0.3), wit = kl('#ffffff');
+  function m(f, e) { return 0.0052 + 0.004 * Math.sin(e) + 0.0011 * Math.sin(f * 9 + e * 4) * Math.max(0, -Math.cos(f)) * Math.cos(e); }
+  /* het patroon: bloemetjes van stippen op vaste plaatsen op de schedel */
+  var bl = []; for (var j = 0; j < 5; j++) { var e0 = 0.17 + j * 0.27, n = Math.max(1, Math.round(17 * Math.cos(e0))); for (var i = 0; i < n; i++) bl.push(R.dir((i + (j % 2) * 0.5) / n * 2 * PI, e0)); }
+  function pat(f, e) { var d = R.dir(f, e), b = 9; bl.forEach(function (q) { var h = d.distanceTo(q); if (h < b) b = h; }); return e < 0.035 ? donker : b < 0.03 ? wit : b > 0.055 && b < 0.07 ? lichter(c, 0.62) : kl(c); }
+  V.net(180, 46, function (u, v) { var f = u * 2 * PI, e = v * PI / 2; return R.op(f, e, m(f, e)); }, function (u, v) { return pat(u * 2 * PI, v * PI / 2); });
+  V.net(120, 6, function (u, v) { var f = u * 2 * PI, a = v * PI; return R.op(f, 0.005, 0.004).addScaledVector(R.dir(f, 0), Math.sin(a) * 0.0046).addScaledVector(R.U, -Math.cos(a) * 0.0068); }, kl(c));
+  var K0 = R.op(PI, 0.02, 0.010), A = R.F.clone().negate(); V.bol(K0, 0.0125, lichter(c, -0.06), 1.35, 0.95, 0.85);
+  [[-1, 0.085, 0.4], [1, 0.108, -0.2]].forEach(function (q) { var s = q[0]; V.net(8, 18, function (u, v) { var br = 0.012 + 0.020 * Math.sin(Math.min(1, v * 1.25) * PI / 2) * (v > 0.82 ? 1 - (v - 0.82) * 4.4 : 1); return K0.clone().addScaledVector(R.X, s * (0.006 + 0.034 * v) + (u - 0.5) * br).addScaledVector(A, 0.004 + 0.016 * Math.sin(v * 2.7) + 0.0032 * Math.sin(u * 7 + v * 6 + q[2])).add(v3(0, -q[1] * v, 0)); }, function (u, v) { var x = Math.abs((v * 5) % 1 - 0.5), y = Math.abs(u - 0.5); return x * x * 1.6 + y * y < 0.022 ? wit : u < 0.07 || u > 0.93 ? donker : kl(c); }); });
+  return { R: R, weg: [-0.004, 9], d: [[V.klaar(), 'stof']] };
+};
+HOED.kattenoren = function (k) {
+  var R = beugel(k, k.kop.oor.uit[2] + 0.012, k.kop.oy + 0.01), V = new Vorm(), Bd = new Vorm(), l = [], z = '#24262c', i;
+  for (i = -24; i <= 24; i++) l.push(R.op(i / 24 * 1.72, 0, 0.0082)); Bd.buis(l, 0.0036, kl(z), false, 96, v3(1, 1, 1.5));
+  [-1, 1].forEach(function (s) {
+    var a = R.op(s * 0.36, 0, 0.007), b = R.op(s * 0.88, 0, 0.007), m = a.clone().lerp(b, 0.5), op = v3(s * 0.42, 1, 0).normalize(), br = a.distanceTo(b) / 2, X = b.clone().sub(a).normalize(), H = 0.058;
+    function p(u, v, d, q) { var x = u * 2 - 1, w = br * q * Math.pow(1 - v, 0.72) * (1 + 0.22 * Math.sin(v * PI)); return m.clone().addScaledVector(X, x * w).addScaledVector(op, -0.004 + v * H * q + (1 - q) * 0.006).add(v3(0, 0, d - (1 - x * x) * 0.011 * (1 - v * 0.6) + 0.004)); }
+    V.net(14, 14, function (u, v) { return p(u, v, 0, 1); }, function (u) { return u < 0.09 || u > 0.91 ? kl('#3a3d46') : kl(z); }); V.net(14, 14, function (u, v) { return p(u, v, -0.004, 1); }, kl(z), true);
+    V.net(12, 12, function (u, v) { return p(u, v, 0.0012, 0.7); }, function (u, v) { return kl('#ff9ec2').lerp(kl('#ffd6e6'), v); });
+  });
+  return { R: R, weg: [-0.0022, 0.0022], d: [[Bd.klaar(), 'stof'], [V.klaar(), 'stof', 'Head', { afro: 0.046, krullen: 0.020, puf: 0.012, dreads: 0.012 }]] };
+};
+HOED.hogehoed = function (k, c) {
+  var R = rand(k, 0.052, 0.022), V = new Vorm(), z = '#1b1d23', m = 0.0072, H = 0.150;
+  omdraai(V, R, m, [[1.0, -0.004], [1.0, 0.004], [1.0, 0.033]], kl(c)); omdraai(V, R, m, [[0.985, 0.032], [0.965, 0.07], [0.975, 0.11], [1.03, H - 0.004], [1.036, H], [1.022, H + 0.0035], [0.6, H + 0.0045], [0.001, H + 0.005]], function (u, v) { return v > 0.5 ? kl('#24272e') : kl(z); });
+  function br(u, v, d) { var f = u * 2 * PI, q = R.op(f, 0, m), s = Math.sin(f), w = v; return q.addScaledVector(R.dir(f, 0), 0.052 * w + d * 0.3).addScaledVector(R.U, -0.004 + 0.030 * s * s * Math.pow(w, 1.7) - 0.009 * w * Math.cos(f) * Math.cos(f) - d); }
+  V.net(96, 8, function (u, v) { return br(u, v, 0); }, kl(z)); V.net(96, 8, function (u, v) { return br(u, v, 0.0026); }, kl('#14151a'), true); var l = []; for (var i = 0; i < 72; i++) l.push(br(i / 72, 1, 0.0013)); V.buis(l, 0.0026, kl('#30333c'), true, 144);
+  return { R: R, weg: [-0.003, 9], d: [[V.klaar(), 'satijn']] };
+};
+HOED.cowboyhoed = function (k) {
+  var R = rand(k, 0.050, 0.014), V = new Vorm(), G = new Vorm(), leer = '#8a5a34', m = 0.008, top = R.op(0, PI / 2, 0.006).sub(R.c).dot(R.U), H = top + 0.030, wit = kl('#ffffff');
+  function kap(u, v) {
+    var f = u * 2 * PI, b = R.op(f, 0, m).sub(R.c), t = Math.min(1, v / 0.62), s = 1 - 0.13 * t, h = H * t; if (v > 0.62) { var q = (v - 0.62) / 0.38, a = q * PI / 2; s = 0.87 * Math.cos(a) + 0.0001; h = H + 0.006 * Math.sin(a * 2); }
+    var p = b.multiplyScalar(s), x = p.dot(R.X), z = p.dot(R.F), hoog = Math.max(0, h / H - 0.55) / 0.45;   /* de deuk in het midden en twee knepen vooraan */
+    h -= 0.030 * hoog * hoog * Math.exp(-Math.pow(x / 0.022, 2)) * (0.75 + 0.25 * Math.cos(f)) + 0.012 * hoog * Math.max(0, -Math.cos(f)) * q0(v);
+    var kn = 0.016 * hoog * Math.exp(-Math.pow((Math.abs(x) - 0.045) / 0.02, 2)) * Math.max(0, z / 0.09); return R.c.clone().add(p).addScaledVector(R.U, h).addScaledVector(R.X, -Math.sign(x) * kn).addScaledVector(R.F, -kn * 0.6);
+  }
+  function q0(v) { return v > 0.62 ? 1 : 0; }
+  V.net(96, 26, function (u, v) { return kap(u, v); }, function (u, v) { return lichter(leer, -0.05 + 0.05 * Math.sin(u * 40) * Math.sin(v * 30) + (v > 0.62 ? 0.05 : 0)); });
+  function br(u, v, d) { var f = u * 2 * PI, s = Math.sin(f), c = Math.cos(f), L = 0.080 - 0.010 * s * s; return R.op(f, 0, m).addScaledVector(R.dir(f, 0), L * v * (1 - 0.30 * s * s * v) + d * 0.3).addScaledVector(R.U, 0.062 * Math.pow(Math.abs(s), 2.4) * Math.pow(v, 1.7) - (0.018 * c * c) * v - d); }
+  V.net(120, 10, function (u, v) { return br(u, v, 0); }, function (u, v) { return v > 0.86 && v < 0.94 ? lichter(leer, 0.28) : kl(leer); }); V.net(120, 10, function (u, v) { return br(u, v, 0.0028); }, lichter(leer, -0.25), true); V.net(120, 1, function (u, v) { return br(u, 1, 0.0028 * v); }, lichter(leer, -0.15));
+  omdraai(V, R, m, [[1.012, 0.001], [1.022, 0.004], [1.010, 0.021], [0.99, 0.024]], kl('#2c1d13'), 96);
+  for (var i = 0; i < 26; i++) { var f = (i + 0.5) / 26 * 2 * PI; if (Math.cos(f) > 0.93) continue; G.bol(R.op(f, 0, m).sub(R.c).multiplyScalar(1.02).add(R.c).addScaledVector(R.U, 0.0125), 0.0026, wit, 1, 1, 1, 8); }
+  var g = R.op(0, 0, m).sub(R.c).multiplyScalar(1.03).add(R.c).addScaledVector(R.U, 0.0125), l = []; for (i = 0; i < 28; i++) { var s = super2(i / 28 * 2 * PI, 0.0125, 0.0098, 4, 0); l.push(g.clone().addScaledVector(R.X, s[0]).addScaledVector(R.U, s[1])); } G.buis(l, 0.0017, wit, true, 56); G.bol(g, 0.0058, wit, 1, 1, 0.5, 12);
+  return { R: R, weg: [-0.002, 9], d: [[V.klaar(), 'stof'], [G.klaar(), 'goud']] };
+};
+HOED.vikinghelm = function (k) {
+  var R = rand(k, 0.056, 0.004), V = new Vorm(), G = new Vorm(), Q = new Vorm(), w = kl('#ffffff'), m = function (e) { return 0.0095 + 0.010 * Math.sin(e); }, i;
+  V.net(96, 20, function (u, v) { var e = v * PI / 2; return R.op(u * 2 * PI, e, m(e)); }, w); V.net(96, 2, function (u, v) { return R.op(u * 2 * PI, 0.05 * v, 0.0045); }, w, true);
+  G.net(120, 6, function (u, v) { return R.op(u * 2 * PI, 0.17 * v - 0.012, m(0) + 0.0012 + 0.0022 * Math.sin(v * PI)); }, w);
+  [0, PI / 2].forEach(function (a) { G.net(4, 60, function (u, v) { var h = v * PI, f = h < PI / 2 ? a : a + PI, e = h < PI / 2 ? h : PI - h, zij = R.dir(a + PI / 2, 0); return R.op(f, e, m(e) + 0.0026 - 0.002 * Math.pow(u * 2 - 1, 2)).addScaledVector(zij, (u - 0.5) * 0.020); }, w); });
+  for (i = 0; i < 20; i++) { var f = (i + 0.5) / 20 * 2 * PI; G.bol(R.op(f, 0.073, m(0) + 0.0036), 0.0030, w, 1, 1, 1, 8); }
+  [-1, 1].forEach(function (s) {
+    var b = R.op(s * PI / 2, 0.42, 0.008), o = R.X.clone().multiplyScalar(s), U = R.U, F = R.F, p = [b, b.clone().addScaledVector(o, 0.034).addScaledVector(U, 0.004), b.clone().addScaledVector(o, 0.066).addScaledVector(U, 0.026).addScaledVector(F, 0.004), b.clone().addScaledVector(o, 0.076).addScaledVector(U, 0.066).addScaledVector(F, 0.012), b.clone().addScaledVector(o, 0.062).addScaledVector(U, 0.106).addScaledVector(F, 0.022)];
+    var C = new T.CatmullRomCurve3(p, false, 'centripetal'), n = 40, X0 = v3(0, 0, 1); Q.net(18, n, function (u, v) { var c = C.getPoint(v), t = C.getTangent(v), Y = new T.Vector3().crossVectors(t, X0).normalize(), Z = new T.Vector3().crossVectors(Y, t), r = 0.0165 * Math.pow(1 - v, 0.72) + 0.0004 + 0.0007 * Math.cos(v * 60) * (1 - v); return c.addScaledVector(Y, Math.cos(u * 2 * PI) * r).addScaledVector(Z, Math.sin(u * 2 * PI) * r); }, function (u, v) { return v < 0.62 ? kl('#efe3c8').multiplyScalar(0.93 + 0.07 * Math.cos(v * 60)) : kl('#efe3c8').lerp(kl('#5b4530'), (v - 0.62) / 0.38); });
+    var l = []; for (i = 0; i < 24; i++) { var c = C.getPoint(0.10), t = C.getTangent(0.10), Y = new T.Vector3().crossVectors(t, X0).normalize(), Z = new T.Vector3().crossVectors(Y, t); l.push(c.addScaledVector(Y, Math.cos(i / 24 * 2 * PI) * 0.0168).addScaledVector(Z, Math.sin(i / 24 * 2 * PI) * 0.0168)); } G.buis(l, 0.0034, w, true, 48);
+  });
+  return { R: R, weg: [-0.003, 9], d: [[V.klaar(), 'staal'], [G.klaar(), 'goud'], [Q.klaar(), 'ivoor']] };
+};
+HOED.koptelefoon = function (k, c) {
+  var o = k.kop.oor, yo = (o.lel[1] + o.bov[1]) / 2, zo = (o.lel[2] + o.bov[2]) / 2, R = beugel(k, zo, o.lel[1] - 0.012), V = new Vorm(), W = new Vorm(), z = '#1d1f25', x0 = o.uit[0], i;
+  /* de band: buitenkant glad, binnenkant een kussentje */
+  V.net(120, 8, function (u, v) { var f = (u * 2 - 1) * 1.62, a = v * 2 * PI, d = R.dir(f); return R.op(f, 0, 0.0185).addScaledVector(d, Math.cos(a) * 0.0045).add(v3(0, 0, Math.sin(a) * 0.0135)); }, kl(z));
+  V.net(80, 8, function (u, v) { var f = (u * 2 - 1) * 0.85, a = v * 2 * PI, d = R.dir(f); return R.op(f, 0, 0.0125).addScaledVector(d, Math.cos(a) * 0.0068).add(v3(0, 0, Math.sin(a) * 0.0118)); }, kl('#34373f'));
+  [-1, 1].forEach(function (s) {
+    var M = v3(s * (x0 + 0.004), yo, zo), prof = [[0.026, -0.016], [0.036, -0.0135], [0.0395, -0.006], [0.037, 0.001]], schaal = [[0.034, 0.001], [0.0385, 0.004], [0.0385, 0.013], [0.0345, 0.019], [0.027, 0.0215]], kap = [[0.027, 0.0215], [0.0262, 0.0228], [0.018, 0.0236], [0.0001, 0.024]];
+    function rnd(V, pr, kleur) { V.net(48, pr.length - 1, function (u, v) { var q = pr[Math.round(v * (pr.length - 1))], a = u * 2 * PI; return v3(M.x + s * q[1], M.y + Math.sin(a) * q[0] * 1.12, M.z + Math.cos(a) * q[0]); }, kleur); }
+    rnd(V, prof, kl('#3a3d46')); rnd(V, schaal, kl(z)); rnd(W, [[0.0272, 0.0212], [0.0284, 0.0222], [0.0272, 0.0236], [0.0245, 0.0238]], kl(c)); rnd(V, kap, kl('#2a2d35'));
+    var t = R.op(s * 1.58, 0, 0.0185); [-1, 1].forEach(function (q) { W.buis([t.clone().add(v3(0, 0.012, q * 0.006)), v3(M.x + s * 0.0135, yo + 0.038, zo + q * 0.014), v3(M.x + s * 0.012, yo + 0.012, zo + q * 0.041)], 0.0024, kl('#c9ced6'), false, 24); });
+  });
+  return { R: R, weg: [-0.0075, 0.0075], d: [[V.klaar(), 'lak'], [W.klaar(), 'lak']] };
+};
+HOED.tiara = function (k) {
+  var R = rand(k, 0.082, 0.034), V = new Vorm(), G = new Vorm(), w = kl('#ffffff'), F = [], l = [], i, mg = 0.0135;
+  function p(f, h, d) { return R.op(f, 0, mg + (d || 0)).addScaledVector(R.U, h).addScaledVector(R.dir(f, 0), h * 0.10); }
+  for (i = -40; i <= 40; i++) l.push(p(i / 40 * 1.75, 0)); V.buis(l, 0.0019, w, false, 160); l = []; for (i = -34; i <= 34; i++) l.push(p(i / 34 * 1.45, 0.0075)); V.buis(l, 0.0012, w, false, 140);
+  for (i = -14; i <= 14; i++) steen(G, p(i * 0.098, 0.0038, 0.0014), R.dir(i * 0.098, 0), 0.0026, '#ffffff');
+  var n = 5, st = 0.262; for (i = -n; i <= n; i++) {
+    var f = i * st, hh = 0.017 + 0.031 * Math.exp(-Math.pow(i / 2.3, 2)), br = st * 0.5, pts = []; for (var j = 0; j <= 18; j++) { var t = j / 18; pts.push(p(f + br * Math.sin((t - 0.5) * 2 * 2.05) / Math.sin(2.05) * (0.72 + 0.5 * Math.sin(t * PI)) * 0.86, 0.0075 + hh * Math.pow(Math.sin(t * PI), 0.85))); } V.buis(pts, 0.00125, w, false, 60);
+    V.buis([p(f, 0.0075), p(f, 0.0075 + hh * 0.5)], 0.0009, w, false, 6);
+    var q = p(f, 0.0075 + hh * 0.60, 0.0006); steen(G, q, R.dir(f, 0.08), 0.0034 + hh * 0.062, i % 2 ? '#ffffff' : '#bfe0ff', { druppel: 1, op: R.U }); steen(G, p(f, 0.0105 + hh, 0.0002), R.dir(f, 0.1), 0.0027 + hh * 0.022, '#ffffff'); F.push([p(f, 0.0105 + hh, 0.004), 0.030], [q.addScaledVector(R.dir(f, 0), 0.004), 0.034]);
+  }
+  return { R: R, weg: [0.0002, 0.0022], voor: p(1.62, 0).z, d: [[V.klaar(), 'platina'], [G.klaar(), 'briljant'], [fonkels(F), 'fonkel']] };
+};
+/* exclusief: een kroon van ijskristallen */
+HOED.ijskroon = function (k) {
+  var R = rand(k, 0.080, 0.060), V = new Vorm(), G = new Vorm(), Y = new Vorm(), w = kl('#ffffff'), F = [], i, n = 17;
+  function p(f, h, d) { return R.op(f, 0, 0.0085 + (d || 0)).addScaledVector(R.U, h).addScaledVector(R.dir(f, 0), h * 0.12); }
+  V.net(144, 8, function (u, v) { var a = v * 2 * PI; return p(u * 2 * PI, 0.0075 - 0.0085 * Math.cos(a), 0.0026 * Math.sin(a)); }, w); [-0.001, 0.016].forEach(function (h) { var l = []; for (var i = 0; i < 60; i++) l.push(p(i / 60 * 2 * PI, h, 0.0016)); V.buis(l, 0.0018, w, true, 180); });
+  for (i = 0; i < 26; i++) { var fs = i / 26 * 2 * PI, q = p(fs, 0.0076, 0.0032); steen(G, q, R.dir(fs, 0), i % 2 ? 0.0030 : 0.0054, i % 2 ? '#ffffff' : '#3f9dff', i % 2 ? null : { sy: 1.15 }); if (!(i % 2)) F.push([q.clone().addScaledVector(R.dir(fs, 0), 0.004), 0.030]); }
+  for (i = 0; i < n; i++) {
+    var f = i / n * 2 * PI, voor = Math.exp(-Math.pow(Math.atan2(Math.sin(f), Math.cos(f)) / 0.95, 2)), L = (0.040 + 0.044 * voor) * (i % 2 ? 0.74 : 1), sch = (ruis(i, 5) - 0.5) * 0.22, tg = R.op(f + 0.05, 0, 0).sub(R.op(f - 0.05, 0, 0)).normalize(), d = R.U.clone().addScaledVector(R.dir(f, 0), 0.20 + 0.10 * ruis(i, 9)).addScaledVector(tg, sch), b = p(f, 0.012, 0.0004);
+    kristal(Y, b, d, L, 0.0078 + 0.0022 * voor, '#2f8df0', '#f4fcff', ruis(i, 2) * 3); F.push([b.clone().addScaledVector(d.clone().normalize(), L * 0.97), 0.050]);
+    [-1, 1].forEach(function (s) { var g = f + s * PI / n * 0.62, d2 = R.U.clone().addScaledVector(R.dir(g, 0), 0.42 + 0.2 * ruis(i, 11 + s)).addScaledVector(tg, s * 0.34); kristal(Y, p(g, 0.012, 0.0012), d2, L * (0.36 + 0.16 * ruis(i, 13 + s)), 0.0046, '#4aa6ff', '#e6f7ff', i); });
+  }
+  return { R: R, weg: [-0.002, 0.019], d: [[V.klaar(), 'platina'], [G.klaar(), 'briljant'], [Y.klaar(), 'ijs'], [fonkels(F), 'fonkel']] };
+};
+/* exclusief: een zwevende ring van licht boven het hoofd */
+HOED.aureool = function (k) {
+  var c = k.kop, zv = -9, za = 9; c.schedel.forEach(function (p) { zv = Math.max(zv, p[2]); za = Math.min(za, p[2]); }); var M = v3(0, c.top + 0.066, (zv + za) / 2 - 0.004), sch = -0.20, F = v3(0, -Math.sin(sch), Math.cos(sch)), U = v3(0, Math.cos(sch), Math.sin(sch)), X = v3(1, 0, 0), r0 = 0.094, V = new Vorm(), L = new Vorm(), W = new Vorm(), G = new Vorm(), w = kl('#ffffff'), l = [], i;
+  function p(a, r, h) { return M.clone().addScaledVector(F, Math.cos(a) * r).addScaledVector(X, Math.sin(a) * r).addScaledVector(U, h); }
+  function ring(V, prof, kleur, n) { V.net(n || 144, prof.length - 1, function (u, v) { var q = prof[Math.round(v * (prof.length - 1))]; return p(u * 2 * PI, r0 + q[0], q[1]); }, kleur); }
+  /* twee gouden randen met licht ertussen, en stenen aan de buitenkant */
+  ring(V, [[-0.0075, 0.0052], [0.0040, 0.0060], [0.0062, 0.0042], [0.0052, 0.0022], [-0.0062, 0.0022], [-0.0075, 0.0052]], w); ring(V, [[-0.0075, -0.0052], [0.0040, -0.0060], [0.0062, -0.0042], [0.0052, -0.0022], [-0.0062, -0.0022], [-0.0075, -0.0052]], w);
+  ring(L, [[-0.0055, -0.0024], [-0.0066, 0], [-0.0055, 0.0024], [0.0040, 0.0024], [0.0056, 0], [0.0040, -0.0024], [-0.0055, -0.0024]], kl('#fff3c4'));
+  W.net(96, 14, function (u, v) { var a = u * 2 * PI, e = v * 2 * PI; return p(a, r0 + Math.cos(e) * 0.031, Math.sin(e) * 0.027); }, kl('#ffd25e'));
+  for (i = 0; i < 24; i++) { var a = i / 24 * 2 * PI, n = p(a, 1, 0).sub(M); steen(G, p(a, r0 + 0.0060, 0), n, i % 3 ? 0.0021 : 0.0038, i % 3 ? '#fff6dc' : '#ffffff', { n: 8 }); l.push([p(a, r0 + 0.009, 0.001), i % 3 ? 0.030 : 0.052, -a * 2, 1.5]); }
+  return { d: [[W.klaar(), 'gloed'], [L.klaar(), 'licht'], [V.klaar(), 'goud'], [G.klaar(), 'briljant'], [fonkels(l), 'fonkel']] };
+};
+/* ---------- nieuwe sieraden en polsen ---------- */
+/* de lijn rond de hals waar een ketting op ligt; m = afstand tot de huid */
+function halslijn(k, m) {
+  var N = k.bot.Neck, H = k.huid, vr = k.g === 'v', c0 = v3(0, N.y - 0.012, N.z + 0.012), X = v3(1, 0, 0), n = 64, pt = [], i, j;
+  function huidR(d, U, mx) { var b = 0; for (var j = 0; j < H.n; j++) { var x = H.P[j * 3] - c0.x, y = H.P[j * 3 + 1] - c0.y, z = H.P[j * 3 + 2] - c0.z; if (Math.abs(x * U.x + y * U.y + z * U.z) > 0.009) continue; var r = x * d.x + y * d.y + z * d.z, q = Math.hypot(x - d.x * r, y - d.y * r, z - d.z * r); if (r > b && r < mx && q < 0.016) b = r; } return b; }
+  if (vr) for (i = 0; i < 24 && Math.max(huidR(X, v3(0, 1, 0), 0.16), huidR(v3(-1, 0, 0), v3(0, 1, 0), 0.16)) > 0.071; i++) c0.y += 0.004;   /* zo laag als kan, maar niet over de schouders */
+  for (i = 0; i < n; i++) { var a = i / n * 2 * PI, t = vr ? 0.25 + 0.4 * (1 + Math.cos(a)) / 2 : 0.42, U = v3(0, Math.cos(t), Math.sin(t)), F = v3(0, -Math.sin(t), Math.cos(t)), d = F.multiplyScalar(Math.cos(a)).addScaledVector(X, Math.sin(a)); pt.push([d, huidR(d, U, vr ? 0.125 : 0.16)]); }
+  for (j = 0; j < 3; j++) pt = pt.map(function (q, i) { return [q[0], Math.max(q[1], (pt[(i + 1) % n][1] + pt[(i + n - 1) % n][1]) / 2)]; });
+  var P = pt.map(function (q) { return c0.clone().addScaledVector(q[0], q[1] + m); }), C = new T.CatmullRomCurve3(P, true); return { C: C, P: P, len: C.getLength(), uit: function (t) { var p = C.getPointAt(t), d = p.clone().sub(c0), g = C.getTangentAt(t); return d.addScaledVector(g, -d.dot(g)).normalize(); } };
+}
+/* een ring rond de pols, op maat van de huid: t = plaats tussen elleboog (0) en hand (1) */
+function polsring(k, zij, t, m, n) {
+  var A = k.bot[zij + 'ForeArm'], B = k.bot[zij + 'Hand'], c = A.clone().lerp(B, t), as = B.clone().sub(A).normalize(), H = k.huid, S = v3(0, 0, 1).addScaledVector(as, -as.z).normalize(), N = new T.Vector3().crossVectors(as, S), P = [], n0 = 32, r = [], i, j; n = n || n0;
+  for (i = 0; i < n0; i++) r.push(0.018); for (j = 0; j < H.n; j++) { var q = v3(H.P[j * 3], H.P[j * 3 + 1], H.P[j * 3 + 2]).sub(c), l = q.dot(as); if (Math.abs(l) > 0.012) continue; q.addScaledVector(as, -l); var d = q.length(); if (d > 0.06) continue; var h = Math.round((Math.atan2(q.dot(N), q.dot(S)) / (2 * PI) + 1) * n0) % n0; r[h] = Math.max(r[h], d); }
+  for (j = 0; j < 3; j++) r = r.map(function (x, i) { return Math.max(x * 0.995, (r[(i + 1) % n0] + r[(i + n0 - 1) % n0]) / 2); });
+  function op(a, e) { var x = ((a / (2 * PI)) % 1 + 1) % 1 * n0, i = Math.floor(x), u = x - i, R = r[i % n0] * (1 - u) + r[(i + 1) % n0] * u + m + (e || 0); return c.clone().addScaledVector(S, Math.cos(a) * R).addScaledVector(N, Math.sin(a) * R); }
+  for (i = 0; i < n; i++) P.push(op(i / n * 2 * PI)); return { P: P, op: op, c: c, as: as, S: S, N: N };
+}
+var SIER = {
+  oorhangers: function (k) {
+    var L = k.kop.oor.lel, V = new Vorm(), G = new Vorm(), w = kl('#ffffff'), F = []; [-1, 1].forEach(function (s) {
+      var c = v3(s * (L[0] + 0.0028), L[1] + 0.0042, L[2] + 0.0005), n = v3(s, 0, 0.55); V.bol(c, 0.0030, w, 0.8, 1, 1, 10); steen(G, c.clone().addScaledVector(n, 0.0018), n, 0.0026, '#ffffff'); V.buis([c.clone().add(v3(0, -0.002, 0)), c.clone().add(v3(s * 0.0006, -0.010, 0))], 0.0007, w, false, 8);
+      var d = c.clone().add(v3(s * 0.0008, -0.0215, 0)), l = [], N = n.clone().normalize(), X = new T.Vector3().crossVectors(v3(0, 1, 0), N).normalize(); for (var i = 0; i < 24; i++) { var a = i / 24 * 2 * PI, x = Math.cos(a), y = Math.sin(a); if (y > 0) { x *= 1 - 0.62 * y; y *= 1.55; } l.push(d.clone().addScaledVector(X, x * 0.0068).add(v3(0, y * 0.0068, 0))); } V.buis(l, 0.0009, w, true, 60);
+      steen(G, d, N, 0.0060, '#1fb980', { druppel: 1, op: v3(0, 1, 0), n: 10 }); steen(G, d, N.clone().negate(), 0.0060, '#1fb980', { druppel: 1, op: v3(0, 1, 0), n: 10 }); F.push([d.clone().addScaledVector(N, 0.005), 0.026]);
+    }); return { d: [[V.klaar(), 'goud'], [G.klaar(), 'briljant'], [fonkels(F), 'fonkel']] };
+  },
+  parelketting: function (k) { var h = halslijn(k, 0.0040), V = new Vorm(), n = Math.round(h.len / 0.0088), i; for (i = 0; i < n; i++) V.bol(h.C.getPointAt(i / n), 0.0043, kl('#ffffff'), 1, 1, 1, 10); return { huid: [[V, 'parel']] }; },
+  schakelketting: function (k) {
+    var h = halslijn(k, 0.0046), V = new Vorm(), n = Math.round(h.len / 0.0098), w = kl('#ffffff'), i, j; for (i = 0; i < n; i++) { var t = i / n, c = h.C.getPointAt(t), g = h.C.getTangentAt(t), u = h.uit(t), z = new T.Vector3().crossVectors(g, u), a = 0.62, y = z.clone().multiplyScalar(Math.cos(a)).addScaledVector(u, Math.sin(a)), l = [];
+      for (j = 0; j < 14; j++) { var q = super2(j / 14 * 2 * PI, 0.0082, 0.0060, 2.6, 0); l.push(c.clone().addScaledVector(g, q[0]).addScaledVector(y, q[1])); } V.buis(l, 0.0021, w, true, 14); }
+    return { huid: [[V, 'goud']] };
+  },
+  racketketting: function (k) {
+    var h = halslijn(k, 0.0018), V = new Vorm(), B = new Vorm(), w = kl('#ffffff'), n = Math.round(h.len / 0.0040), i; for (i = 0; i < n; i++) V.bol(h.C.getPointAt(i / n), 0.0015, w, 1, 1, 1, 6);
+    var c = h.P[0].clone().add(v3(0, -0.021, 0.0050)), l = [], X = v3(1, 0, 0), Y = v3(0, 0.96, -0.28); V.buis([h.P[0].clone(), h.P[0].clone().add(v3(0, -0.006, 0.003))], 0.0011, w, false, 6);
+    for (i = 0; i < 30; i++) { var a = i / 30 * 2 * PI; l.push(c.clone().addScaledVector(X, Math.cos(a) * 0.0082).addScaledVector(Y, Math.sin(a) * 0.0100)); } V.buis(l, 0.0013, w, true, 60);
+    for (i = -2; i <= 2; i++) { var x = i * 0.0029, y = 0.0100 * Math.sqrt(1 - Math.pow(x / 0.0082, 2)); V.buis([c.clone().addScaledVector(X, x).addScaledVector(Y, -y), c.clone().addScaledVector(X, x).addScaledVector(Y, y)], 0.00045, w, false, 4); y = i * 0.0034; x = 0.0082 * Math.sqrt(1 - Math.pow(y / 0.0100, 2)); V.buis([c.clone().addScaledVector(X, -x).addScaledVector(Y, y), c.clone().addScaledVector(X, x).addScaledVector(Y, y)], 0.00045, w, false, 4); }
+    V.buis([c.clone().addScaledVector(Y, -0.0100), c.clone().addScaledVector(Y, -0.0145), c.clone().addScaledVector(Y, -0.0230)], 0.0017, w, false, 12); B.bol(c.clone().add(v3(0.0108, -0.0135, 0.0016)), 0.0040, kl('#d8f03c'), 1, 1, 1, 14);
+    return { huid: [[V, 'goud'], [B, 'lak']] };
+  },
+  /* exclusief: een rij diamanten rond de hals met een grote blauwe steen */
+  diamantketting: function (k) {
+    var h = halslijn(k, 0.0036), V = new Vorm(), G = new Vorm(), w = kl('#ffffff'), F = [], t = 0, i, j, R = [];
+    /* vooraan groot, achteraan klein */
+    while (t < 0.5) { var r = 0.0026 + 0.0026 * Math.pow(Math.cos(t * PI), 2); R.push([t, r]); if (t) R.push([1 - t, r]); t += (r + 0.0026 + 0.0026 * Math.pow(Math.cos((t + 0.012) * PI), 2)) * 1.08 / h.len; }
+    R.forEach(function (q, i) { var c = h.C.getPointAt(q[0] % 1), u = h.uit(q[0] % 1), g = h.C.getTangentAt(q[0] % 1), z = new T.Vector3().crossVectors(g, u), l = []; for (j = 0; j < 12; j++) { var a = j / 12 * 2 * PI; l.push(c.clone().addScaledVector(g, Math.cos(a) * q[1] * 1.02).addScaledVector(z, Math.sin(a) * q[1] * 1.02)); } V.buis(l, 0.0007, w, true, 12); steen(G, c.addScaledVector(u, 0.0006), u, q[1] * 0.97, '#ffffff'); if (i % 3 === 0) F.push([c.clone().addScaledVector(u, 0.004), 0.030]); });
+    var n = v3(0, 0.10, 1).normalize(), Y = v3(0, 0.98, -0.18), P = h.P[0].clone().add(v3(0, -0.0255, 0.0058)), l = []; steen(G, h.P[0].clone().add(v3(0, -0.0080, 0.0030)), n, 0.0034, '#ffffff');
+    function rnd(s, r, n0, f) { for (var j = 0; j < n0; j++) { var a = j / n0 * 2 * PI, x = Math.cos(a), y = Math.sin(a); if (y > 0) { x *= 1 - 0.62 * y; y *= 1.55; } f(P.clone().addScaledVector(v3(1, 0, 0), x * r).addScaledVector(Y, y * r), j); } }
+    rnd(0, 0.0086, 36, function (p) { l.push(p); }); V.buis(l, 0.0009, w, true, 72); rnd(0, 0.0104, 20, function (p, j) { steen(G, p, n, 0.0016, '#ffffff'); if (j % 4 === 0) F.push([p.clone().add(v3(0, 0, 0.003)), 0.024]); }); l = []; rnd(0, 0.0121, 36, function (p) { l.push(p); }); V.buis(l, 0.0007, w, true, 72);
+    steen(G, P, n, 0.0082, '#1c6bff', { druppel: 1, op: Y, n: 12 }); F.push([P.clone().add(v3(-0.002, 0.003, 0.006)), 0.060, 0, 0.9], [P.clone().add(v3(0.003, -0.003, 0.006)), 0.036, 2.4, 1.1]);
+    return { huid: [[V, 'platina'], [G, 'briljant']], los: [[fonkels(F), 'fonkel', 'Neck']] };
+  }
+};
+var POLS = {
+  vriendenbandjes: function (k) {
+    var KL = [['#ff5a7a', '#ffd23f', '#3ec7b4', '#5b8cff'], ['#7a4be0', '#ff9a3c', '#ffffff'], ['#22b36b', '#ffffff', '#1f5fd6']], V = new Vorm(); [0.80, 0.855, 0.91].forEach(function (t, b) { var q = polsring(k, 'Left', t, 0.0026), C = new T.CatmullRomCurve3(q.P, true), n = Math.round(C.getLength() / 0.0056), K = KL[b]; for (var i = 0; i < n; i++) V.bol(C.getPointAt(i / n), 0.0029, kl(K[(b === 1 ? Math.floor(i / 2) : i) % K.length]), 1, 1, 1, 8); }); return { bot: [[V.klaar(), 'lak', 'LeftForeArm']] };
+  },
+  armband: function (k) { var V = new Vorm(), G = new Vorm(), w = kl('#ffffff'); [[0.79, 0.0019], [0.845, 0.0024], [0.90, 0.0019]].forEach(function (x, b) { var q = polsring(k, 'Left', x[0], 0.0034), r = x[1]; V.net(96, 10, function (u, v) { var a = u * 2 * PI, e = v * 2 * PI, s = b === 1 ? 0.0005 * Math.cos(u * 96 * 1.5 + e * 2) : 0; return q.op(a, Math.cos(e) * (r + s)).addScaledVector(q.as, Math.sin(e) * (r + s) * 1.7); }, w); }); return { bot: [[V.klaar(), 'goud', 'LeftForeArm']] }; },
+  /* exclusief: gouden horloge met diamanten rond de wijzerplaat */
+  goudhorloge: function (k) {
+    var q = polsring(k, 'Left', 0.885, 0.0026), V = new Vorm(), G = new Vorm(), W = new Vorm(), w = kl('#ffffff'), F = [], I = k.bot.LeftHandIndex1, P = k.bot.LeftHandPinky1, as = q.as, n = new T.Vector3().crossVectors(I.clone().sub(P), as).normalize(), i; if (n.x < 0) n.negate(); n.addScaledVector(as, -n.dot(as)).normalize();
+    var a0 = Math.atan2(n.dot(q.N), n.dot(q.S)), S = new T.Vector3().crossVectors(as, n), c = q.op(a0, -0.0008), r0 = 0.0178, nl = 30;
+    /* de band: drie rijen schakels naast elkaar */
+    for (i = 0; i < nl; i++) { var a = a0 + 0.42 + (i + 0.5) / nl * (2 * PI - 0.84), da = (2 * PI - 0.84) / nl * 0.43; [[-0.0072, 0.0030], [0, 0.0034], [0.0072, 0.0030]].forEach(function (z, j) { var pr = [[-1, 0], [-0.9, 0.0016], [-0.4, 0.0024], [0.4, 0.0024], [0.9, 0.0016], [1, 0]]; V.net(5, 5, function (u, v) { var x = pr[Math.round(u * 5)], y = pr[Math.round(v * 5)]; return q.op(a + x[0] * da, Math.min(x[1], y[1]) * (j === 1 ? 1.25 : 1)).addScaledVector(as, z[0] + y[0] * z[1]); }, w); }); }
+    function rnd(V, prof, kleur, m) { V.net(m || 64, prof.length - 1, function (u, v) { var p = prof[Math.round(v * (prof.length - 1))], a = u * 2 * PI; return c.clone().addScaledVector(S, Math.cos(a) * p[0]).addScaledVector(as, Math.sin(a) * p[0]).addScaledVector(n, p[1]); }, kleur); }
+    rnd(V, [[r0 * 0.92, -0.002], [r0 * 1.05, 0.0012], [r0 * 1.07, 0.0052], [r0 * 1.03, 0.0074], [r0 * 0.80, 0.0086], [r0 * 0.76, 0.0080]], w); rnd(W, [[r0 * 0.77, 0.0080], [r0 * 0.4, 0.0081], [0.0001, 0.0081]], function (u, v) { return kl('#0c5a3c').lerp(kl('#1f9a68'), 1 - v * 0.9); });
+    for (i = 0; i < 24; i++) { var h = i / 24 * 2 * PI, p = c.clone().addScaledVector(S, Math.cos(h) * r0 * 0.915).addScaledVector(as, Math.sin(h) * r0 * 0.915).addScaledVector(n, 0.0080); steen(G, p, n, 0.00205, '#ffffff'); if (i % 3 === 0) F.push([p.clone().addScaledVector(n, 0.003), 0.026]); }
+    for (i = 0; i < 12; i++) { h = i / 12 * 2 * PI; var d = S.clone().multiplyScalar(Math.cos(h)).addScaledVector(as, Math.sin(h)); V.buis([c.clone().addScaledVector(d, r0 * 0.56).addScaledVector(n, 0.0084), c.clone().addScaledVector(d, r0 * 0.68).addScaledVector(n, 0.0084)], i % 3 ? 0.00035 : 0.0006, w, false, 3); }
+    [[2.2, 0.36, 0.0006], [0.55, 0.56, 0.00045]].forEach(function (x) { var d = S.clone().multiplyScalar(Math.cos(x[0])).addScaledVector(as, Math.sin(x[0])); V.buis([c.clone().addScaledVector(n, 0.0088), c.clone().addScaledVector(d, r0 * x[1]).addScaledVector(n, 0.0088)], x[2], w, false, 4); }); V.bol(c.clone().addScaledVector(n, 0.0088), 0.0011, w, 1, 1, 1, 8);
+    V.bol(c.clone().addScaledVector(as, r0 * 1.14).addScaledVector(n, 0.0036), 0.0024, w, 1, 1, 1, 10); F.push([c.clone().addScaledVector(S, r0 * 0.7).addScaledVector(as, r0 * 0.6).addScaledVector(n, 0.012), 0.055, 1, 0.8]);
+    return { bot: [[V.klaar(), 'goud', 'LeftForeArm'], [W.klaar(), 'scherm', 'LeftForeArm'], [G.klaar(), 'briljant', 'LeftForeArm'], [fonkels(F), 'fonkel', 'LeftForeArm']] };
+  }
+};
 /* ---------- sokken ---------- */
 var SOK = { laag: [0.85, 'wit'], laagzwart: [0.85, 'zwart'], hoog: [0.60, 'wit'], hoogzwart: [0.60, 'zwart'], sport: [0.60, 'sport'], strepen: [0.57, 'wit', 'sport'], retro: [0.57, 'wit', 'retro'], knie: [0.12, 'zwart'] };
 function sokken(k, id) {
@@ -1076,6 +1321,22 @@ function maak(naam, sc, wit) {
   else if (naam === 'rubber') m = S({ color: '#1a1c20', roughness: 0.7, side: T.DoubleSide });
   else if (naam === 'scherm') m = S({ vertexColors: true, roughness: 0.12, metalness: 0.1, envMap: g, envMapIntensity: 0.35, side: T.DoubleSide });
   else if (naam === 'tekenw' || naam === 'tekenz') { m = S({ transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false, side: T.DoubleSide }); m.userData.teken = naam === 'tekenw'; }
+  /* versie 270 */
+  else if (naam === 'lak') m = S({ vertexColors: true, roughness: 0.34, metalness: 0.08, envMap: g, envMapIntensity: 0.55, side: T.DoubleSide });
+  else if (naam === 'satijn') m = S({ vertexColors: true, roughness: 0.46, metalness: 0.05, envMap: g, envMapIntensity: 0.5, side: T.DoubleSide });
+  else if (naam === 'ivoor') m = S({ vertexColors: true, roughness: 0.42, metalness: 0, envMap: g, envMapIntensity: 0.4 , side: T.DoubleSide });
+  else if (naam === 'parel') m = S({ color: '#f7efe6', roughness: 0.22, metalness: 0.12, envMap: g, envMapIntensity: 0.75 });
+  else if (naam === 'platina') m = S({ color: '#dfe6ee', roughness: 0.2, metalness: 0.92, envMap: g, envMapIntensity: 1.25, side: T.DoubleSide });
+  else if (naam === 'briljant') m = S({ vertexColors: true, flatShading: true, roughness: 0.04, metalness: 0.92, envMap: K.vonken(), envMapIntensity: 1.9, side: T.DoubleSide });
+  else if (naam === 'ijs') m = S({ vertexColors: true, flatShading: true, roughness: 0.06, metalness: 0.32, envMap: K.vonken(), envMapIntensity: 1.15, emissive: '#1b5fae', emissiveIntensity: 0.32, transparent: true, opacity: 0.9, side: T.DoubleSide });
+  else if (naam === 'goudzacht') m = S({ vertexColors: true, roughness: 0.28, metalness: 0.42, envMap: g, envMapIntensity: 0.9, side: T.DoubleSide });
+  else if (naam === 'goudvlak') m = S({ color: '#ffc737', flatShading: true, roughness: 0.22, metalness: 0.85, envMap: g, envMapIntensity: 1.3, side: T.DoubleSide });
+  else if (naam === 'vizier') m = S({ color: '#ffb02e', roughness: 0.05, metalness: 0.95, envMap: g, envMapIntensity: 1.35, transparent: true, opacity: 0.58, depthWrite: false });
+  else if (naam === 'licht') m = new T.MeshBasicMaterial({ vertexColors: true });
+  else if (naam === 'gloed') m = new T.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'attribute vec3 color; varying vec3 vC, vN, vK; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); vC = color; vN = normalMatrix * normal; vK = -p.xyz; gl_Position = projectionMatrix * p; }', fragmentShader: 'varying vec3 vC, vN, vK; void main(){ float d = abs(dot(normalize(vN), normalize(vK))); gl_FragColor = vec4(vC, pow(d, 2.2) * .5); }' });
+  else if (naam === 'fonkel') m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uS: { value: 400 } },
+    vertexShader: 'attribute vec3 aF; uniform float uT, uS; varying float vA; void main(){ vec4 m = modelViewMatrix * vec4(position, 1.); vA = pow(max(0., sin(uT * aF.y + aF.x)), 9.); gl_Position = vA < .02 ? vec4(2., 2., 2., 1.) : projectionMatrix * m; gl_Position.z -= .0006; gl_PointSize = max(2., aF.z * uS * (.45 + .55 * vA) / max(.05, -m.z)); }',
+    fragmentShader: 'varying float vA; void main(){ vec2 p = abs(gl_PointCoord * 2. - 1.); float a = exp(-p.x * 22.) * pow(max(0., 1. - p.y), 1.6) + exp(-p.y * 22.) * pow(max(0., 1. - p.x), 1.6) + .9 * exp(-dot(p, p) * 34.); if (a < .02) discard; gl_FragColor = vec4(1., 1., 1., min(1., a) * vA); }' });
   else m = S({ color: sc, roughness: 0.92, side: T.DoubleSide });
   return m;
 }
@@ -1092,38 +1353,329 @@ function hoed(k, id, sc) {
   return HOED[id] ? HOED[id](k, sc) : null;
 }
 function haal(k, slot, id, sc) {
-  var s = slot + id + (slot === 'sokken' ? '' : sc); if (k.geo[s]) return k.geo[s]; var r = slot === 'extra' ? hoed(k, id, sc) : slot === 'bril' ? bril(k, id, sc) : slot === 'sieraad' ? sieraad(k, id, sc) : slot === 'pols' ? pols(k, id, sc) : sokken(k, id);
+  var s = slot + id + (slot === 'sokken' || slot === 'kostuum' ? '' : sc); if (k.geo[s]) return k.geo[s]; var r = slot === 'extra' ? hoed(k, id, sc) : slot === 'bril' ? bril(k, id, sc) : slot === 'sieraad' ? sieraad(k, id, sc) : slot === 'pols' ? pols(k, id, sc) : slot === 'kostuum' ? KOSTUUM[id] && KOSTUUM[id](k) : sokken(k, id);
   if (r && r.huid) r.vel = r.huid.map(function (q) { return [huidVorm(k, q[0], k.huid), q[1]]; });
   if (r && r.vel) r.vel = r.vel.map(function (q) { return q[2] ? [q[0].klaar(), q[1], q[2]] : q; });
   return (k.geo[s] = r);
 }
 K.haal = haal;
 var OORUIT = { bob: 0.035, lang: 0.02, vlecht: 0.016, boxbraids: 0.02 };
-function oorUit(H, k, av) { var h = av.hair || 'eigen', m = k.g !== 'v' ? 0 : h === 'eigen' ? (k.donker ? 0.013 : 0) : OORUIT[h] ? OORUIT[h] + (k.donker ? 0.009 : 0) : 0; if (m && av.sieraad === 'oorstekers') m += 0.006; return 1 + m / k.kop.oor.lel[0]; }
+function oorUit(H, k, av) { var h = av.hair || 'eigen', m = k.g !== 'v' ? 0 : h === 'eigen' ? (k.donker ? 0.013 : 0) : OORUIT[h] ? OORUIT[h] + (k.donker ? 0.009 : 0) : 0; if (m && (av.sieraad === 'oorstekers' || av.sieraad === 'oorhangers')) m += 0.006; return 1 + m / k.kop.oor.lel[0]; }
+/* de fonkelingen lopen op de klok, en blijven even groot op elk scherm. window.FONKEL = vaste tijd, voor een foto */
+/* ---------- versie 270: kostuums (vraag van Victor: "Kan je ook geen kostuums toevoegen van grappige personages") ----------
+   Allemaal eigen personages, niets uit een film of een ander spel. Een kostuum vervangt shirt, broek en haar: een ruim pak op maat van het lichaam (romp, mouwen, broekspijpen),
+   een kap met een opening voor het gezicht, en daarop staart, oren, hoorn ... Alles van dezelfde stof is een geheel, dus een kostuum kost het beeld minder dan gewone kleren. */
+function pakMaat(k) {
+  if (k.pak) return k.pak; var H = k.huid, b = k.bot, S = b.LeftArm, NS = 48, arm = {}, P = [], Q = { P: [], B: [], W: [] }, i, j, q, tau = 2 * PI;
+  Object.keys(k.nr).forEach(function (n) { if (/Arm|Hand/.test(n)) arm[k.nr[n]] = 1; });
+  k.shirt.concat([H]).forEach(function (D) { for (i = 0; i < D.n; i++) { var y = D.P[i * 3 + 1], a = 0; for (q = 0; q < 4; q++) if (arm[D.B[i * 4 + q]]) a += D.W[i * 4 + q]; if (y > b.Head.y || (a < 0.4 && y < k.hem - (D === H ? -0.03 : 0.01))) continue; for (q = 0; q < 4; q++) { if (q < 3) Q.P.push(D.P[i * 3 + q]); Q.B.push(D.B[i * 4 + q]); Q.W.push(D.W[i * 4 + q]); } if (a < 0.4) P.push([D.P[i * 3], y, D.P[i * 3 + 2]]); } });
+  Q.n = Q.P.length / 3;
+  var y0 = k.hem + 0.055, y1 = S.y - 0.075, n1 = 20, n2 = 12, n0 = 9, yC = b.LeftUpLeg.y - 0.100, top = b.Neck.y + 0.004, R = [], E = 1.42;
+  function midden(y) { var a = 9, c = -9; P.forEach(function (p) { if (Math.abs(p[1] - y) < 0.03) { a = Math.min(a, p[2]); c = Math.max(c, p[2]); } }); return (a + c) / 2; } var z0 = midden(y0 + 0.03), z1 = midden(y1);
+  for (j = 0; j <= n1 + n2; j++) { var t = Math.min(1, j / n1), r = new Float32Array(NS); R.push({ y: y0 + (y1 - y0) * t, z: z0 + (z1 - z0) * t, e: j > n1 ? (j - n1) / n2 * E : 0, r: r }); }
+  P.forEach(function (p) { R.forEach(function (o, j) {
+    var x = p[0], y = p[1] - o.y, z = p[2] - o.z, h = Math.hypot(x, z), a = (Math.atan2(x, z) / tau + 1) * NS, d, br; if (j <= n1) { if (Math.abs(y) > 0.016) return; d = h; } else { d = Math.hypot(h, y); if (y < -0.01 || Math.abs(Math.atan2(y, h) - o.e) > 0.11) return; }
+    br = 1.3 / Math.max(0.35, Math.cos(o.e)); for (var i = Math.ceil(a - br); i <= a + br; i++) { var s = (i + NS * 2) % NS; if (d > o.r[s]) o.r[s] = d; }
+  }); });
+  R.forEach(function (o) { if (o.e > 0.1) for (var i = 0; i < NS; i++) o.r[i] = Math.min(o.r[i], (top - y1) / Math.sin(o.e)); var c = o.r.slice(0); for (var i = 0; i < NS; i++) if (!c[i]) for (var d = 1; d < NS / 2; d++) { var p = c[(i + d) % NS], u = c[(i + NS - d) % NS]; if (p || u) { o.r[i] = p && u ? (p + u) / 2 : p || u; break; } } });
+  for (q = 0; q < 4; q++) { var oud = R.map(function (o) { return o.r.slice(0); }); R.forEach(function (o, j) { var a = oud[Math.max(0, j - 1)], c = oud[Math.min(R.length - 1, j + 1)], e = oud[j]; for (var i = 0; i < NS; i++) o.r[i] = Math.max(q < 2 ? e[i] - 0.003 : 0, (e[i] * 2 + e[(i + 1) % NS] + e[(i + NS - 1) % NS] + a[i] + c[i]) / 6); }); }
+  var on = []; for (j = 0; j < n0; j++) { t = 1 - j / n0; on.push({ y: y0 + (yC - y0) * t, z: z0, e: 0, r: R[0].r.map(function (v) { return v * Math.pow(1 - 0.998 * Math.pow(t, 2.5), 0.46); }) }); } R = on.concat(R);
+  /* been: hoe dik is de huid op een hoogte */
+  function dik(A, B, t) { var m = 0, c = A.clone().lerp(B, t), d = B.clone().sub(A).normalize(); for (var i = 0; i < H.n; i++) { var x = H.P[i * 3] - c.x, y = H.P[i * 3 + 1] - c.y, z = H.P[i * 3 + 2] - c.z, l = x * d.x + y * d.y + z * d.z; if (Math.abs(l) > 0.02 || H.P[i * 3] < 0) continue; var r = Math.hypot(x - d.x * l, y - d.y * l, z - d.z * l); if (r < 0.12) m = Math.max(m, r); } return m; }
+  var M = k.pak = { R: R, n: R.length - 1, v0: n0, v1: n0 + n1, bron: Q, NS: NS, knie: dik(b.LeftLeg, b.LeftFoot, 0.03) || 0.06, kuit: dik(b.LeftLeg, b.LeftFoot, 0.3) || 0.058, enkel: dik(b.LeftLeg, b.LeftFoot, 0.82) || 0.045 };
+  M.heup = R[n0 + 1].r[NS / 4];
+  /* een punt op het pak: u = rondom (0 vooraan, 0,25 links), v = rij van beneden naar boven, m = zo ver erbuiten */
+  M.op = function (u, v, m) { v = klem(v, 0, M.n); var j = Math.min(M.n - 1, Math.floor(v)), f = v - j, a = R[j], c = R[j + 1], x = ((u % 1) + 1) % 1 * NS, i = Math.floor(x), g = x - i, r0 = a.r[i % NS] * (1 - g) + a.r[(i + 1) % NS] * g, r1 = c.r[i % NS] * (1 - g) + c.r[(i + 1) % NS] * g, e = a.e + (c.e - a.e) * f, r = r0 + (r1 - r0) * f + (v < 1 ? m * v : m), h = u * tau; return v3(Math.sin(h) * Math.cos(e) * r, a.y + (c.y - a.y) * f + Math.sin(e) * r, a.z + (c.z - a.z) * f + Math.cos(h) * Math.cos(e) * r); };
+  M.rij = function (y) { for (var j = 0; j < M.v1; j++) if (R[j + 1].y >= y) return j + klem((y - R[j].y) / (R[j + 1].y - R[j].y), 0, 1); return M.v1; };
+  return M;
+}
+/* verzamelt alle stukken van een kostuum, per stof een geheel dat met de botten meebeweegt */
+function Pak(k) { this.k = k; this.M = pakMaat(k); this.m = {}; this.F = []; }
+Pak.prototype.erbij = function (mat, g, bw, kleur) {
+  var o = this.m[mat] || (this.m[mat] = { P: [], N: [], C: [], B: [], W: [], I: [] }), n0 = o.P.length / 3, P = g.P, N = g.N, i, q, n = P.length / 3; for (i = 0; i < n * 3; i++) { o.P.push(P[i]); o.N.push(N[i]); }
+  for (i = 0; i < n; i++) { var c = g.C ? [g.C[i * 3], g.C[i * 3 + 1], g.C[i * 3 + 2]] : (c = kleur(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), [c.r, c.g, c.b]); o.C.push(c[0], c[1], c[2]); var w = bw(i, P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); for (q = 0; q < 4; q++) { o.B.push(w[q] ? w[q][0] : 0); o.W.push(w[q] ? w[q][1] : 0); } }
+  for (i = 0; i < g.I.length; i++) o.I.push(g.I[i] + n0); return this;
+};
+function vormUit(V) { var D = { P: new Float32Array(V.P), N: new Float32Array(V.P.length), n: V.P.length / 3, I: V.I }; normalen(D); return { P: D.P, N: D.N, C: V.C, I: V.I }; }
+/* vast aan een bot, of verdeeld over botten: f(x, y, z) geeft [[bot, gewicht], ...] */
+Pak.prototype.star = function (V, mat, bot) { var j = this.k.nr[bot]; return this.erbij(mat, vormUit(V), function () { return [[j, 1]]; }); };
+Pak.prototype.zacht = function (V, mat, f) { var nr = this.k.nr; return this.erbij(mat, vormUit(V), function (i, x, y, z) { return f(x, y, z).map(function (q) { return [nr[q[0]], q[1]]; }); }); };
+/* beweegt mee met het lichaam eronder */
+Pak.prototype.lijf = function (V, mat) {
+  var z = this.M.bron.mee || (this.M.bron.mee = meeMet(this.M.bron)); return this.erbij(mat, vormUit(V), function (i, x, y, w) { return z(x, y, w); });
+};
+/* met welke botten beweegt een punt mee? Gewogen naar wat er dichtbij ligt. De punten liggen gesorteerd in vakjes van 2 cm, een rij vakjes staat dus achter elkaar: dit is vier vijfde van het werk aan een kostuum */
+function meeMet(Q) {
+  var n = Q.n, m = 0.02, lo = [9, 9, 9], hi = [-9, -9, -9], i, q, c; for (i = 0; i < n * 3; i++) { lo[i % 3] = Math.min(lo[i % 3], Q.P[i]); hi[i % 3] = Math.max(hi[i % 3], Q.P[i]); }
+  var X = Math.floor((hi[0] - lo[0]) / m) + 1, Y = Math.floor((hi[1] - lo[1]) / m) + 1, Z = Math.floor((hi[2] - lo[2]) / m) + 1, S = new Int32Array(X * Y * Z + 1), vak = new Int32Array(n), P = new Float64Array(n * 3), B = new Uint16Array(n * 4), W = new Float64Array(n * 4), som = new Float64Array(1024);
+  for (i = 0; i < n; i++) { vak[i] = (Math.floor((Q.P[i * 3] - lo[0]) / m) * Y + Math.floor((Q.P[i * 3 + 1] - lo[1]) / m)) * Z + Math.floor((Q.P[i * 3 + 2] - lo[2]) / m); S[vak[i] + 1]++; } for (i = 0; i < X * Y * Z; i++) S[i + 1] += S[i]; var plek = S.slice(0);
+  for (i = 0; i < n; i++) { c = plek[vak[i]]++; for (q = 0; q < 4; q++) { if (q < 3) P[c * 3 + q] = Q.P[i * 3 + q]; B[c * 4 + q] = Q.B[i * 4 + q]; W[c * 4 + q] = Q.W[i * 4 + q]; } }
+  return function (x, y, z) {
+    var r = 0.02, d2 = 81, dm = 0, rond = 0, L = [];
+    for (;;) {
+      var a0 = Math.max(0, Math.floor((x - r - lo[0]) / m)), a1 = Math.min(X - 1, Math.floor((x + r - lo[0]) / m)), b0 = Math.max(0, Math.floor((y - r - lo[1]) / m)), b1 = Math.min(Y - 1, Math.floor((y + r - lo[1]) / m)), c0 = Math.max(0, Math.floor((z - r - lo[2]) / m)), c1 = Math.min(Z - 1, Math.floor((z + r - lo[2]) / m)), r2 = r * r;
+      if (c0 <= c1) for (var a = a0; a <= a1; a++) for (var b = b0; b <= b1; b++) { var v = (a * Y + b) * Z; for (var j = S[v + c0], e = S[v + c1 + 1]; j < e; j++) {
+        var dx = P[j * 3] - x, dy = P[j * 3 + 1] - y, dz = P[j * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz; if (!rond) { if (d < d2) d2 = d; continue; } if (d > r2) continue;
+        var w = Math.exp((dm - Math.sqrt(d)) / 0.012); for (var k = j * 4; k < j * 4 + 4; k++) if (W[k]) { if (!som[B[k]]) L.push(B[k]); som[B[k]] += W[k] * w; }
+      } }
+      if (rond) break; if (d2 <= r2) { rond = 1; dm = Math.sqrt(d2); r = dm + 0.03; } else { r *= 1.6; if (r > 0.5) return [[0, 1]]; }
+    }
+    L.sort(function (p, q) { return som[q] - som[p] || p - q; }); var t = 0, uit = []; for (var i = 0; i < L.length && i < 4; i++) t += som[L[i]]; for (i = 0; i < L.length; i++) { if (i < 4) uit.push([L[i], som[L[i]] / t]); som[L[i]] = 0; } return uit;
+  };
+}
+Pak.prototype.vel = function (g, mat, kleur) { return this.erbij(mat, g, function (i) { var l = []; for (var q = 0; q < 4; q++) l.push([g.B[i * 4 + q], g.W[i * 4 + q]]); return l; }, kleur); };
+Pak.prototype.klaar = function () {
+  var m = this.m, uit = { vel: Object.keys(m).map(function (n) { var o = m[n], g = velGeo(o); g.setAttribute('color', new T.BufferAttribute(new Float32Array(n === 'licht' ? o.C : o.C.map(function (c) { return Math.pow(c, 1.55) * 0.84; })), 3)); return [g, n]; }) };   /* zonder dit worden felle kleuren bijna wit in het licht van het veld */ if (this.F.length) uit.los = this.F.map(function (q) { return [fonkels(q[0]), 'fonkel', q[1]]; }); if (this.mantel) uit.mantel = this.mantel; return uit;
+};
+function eenKleur(c) { c = kl(c); return function () { return c; }; }
+/* het pak zelf. o: lijf, mouw, been, hand (kleur of niets), boord, buik {k, br, van, tot, streep}, m = hoe ruim, bol = dikke buik, mv(u, v) = eigen kleur van de romp */
+function onesie(P, o) {
+  var k = P.k, M = P.M, b = k.bot, S = b.LeftArm, V = new Vorm(), lk = kl(o.lijf), m0 = o.m == null ? 0.010 : o.m, vb = M.rij(S.y - 0.33);
+  function dik(u, v) { var f = Math.cos(u * 2 * PI), y = (v - vb) / 7; return m0 + (o.bol || 0) * Math.exp(-y * y) * (f > 0 ? 0.35 + 0.65 * f : 0.35 + 0.1 * f) + 0.0022 * Math.sin(u * 2 * PI * 7 + v * 0.7) * Math.sin(v * 0.55 + 1) * (o.strak ? 0 : 1) + (o.ring ? o.ring(v) : 0); }
+  P.dik = dik; V.net(96, M.n * 2, function (u, v) { return M.op(u, v * M.n, dik(u, v * M.n)); }, function (u, v) { return o.kleur ? o.kleur(u, v * M.n, M) || lk : lk; }); P.lijf(V, o.stof || 'stof');
+  if (o.buik) { var B = new Vorm(), q = o.buik, va = M.rij(q.van == null ? k.hem + 0.02 : S.y - q.van), vz = M.rij(S.y - (q.tot || 0.11)), vm = (va + vz) / 2, bk = kl(q.k), sk = q.streep ? kl(q.streep) : null; B.net(56, q.streep ? 46 : 20, function (u, v) { var a = u * 2 * PI, x = Math.sin(a) * (q.br || 0.15) * v * (1 + 0.12 * Math.cos(a)), y = vm - Math.cos(a) * (vz - va) / 2 * v; return M.op(x, y, dik(x, y) + 0.0024 - 0.0034 * Math.pow(v, 14)); }, function (u, v) { if (!sk) return bk; var y = vm - Math.cos(u * 2 * PI) * (vz - va) / 2 * v, s = (y / 2.6) % 1; return s < 0.16 ? sk : bk; }); P.lijf(B, o.stof || 'stof'); }
+  ['Left', 'Right'].forEach(function (z) {
+    var A = b[z + 'Arm'], E = b[z + 'ForeArm'], H = b[z + 'Hand'], f = langs(A, E), g = langs(E, H), lb = E.distanceTo(H), d0 = o.strak ? 0.0030 : 0.0100, eind = o.lang || 0.95;
+    /* de mouw: een koker rond de arm, van in de schouder tot aan de pols. t: 0 = schouder, 1 = elleboog, 2 = pols */
+    var NA = 28, t0 = -0.14, t1 = 1 + eind, NR = 46, MA = kokerMaat(k, k.huid, arm(k, z), function (x, y, w) { var a = f(x, y, w), c = g(x, y, w); return a < 1 && c < 0.05 ? a : 1 + Math.max(0, c); }, function (t) { function r(t) { return t <= 1 ? A.clone().lerp(E, t) : E.clone().lerp(H, t - 1); } if (Math.abs(t - 1) > 0.3) return r(t); var q = (t - 0.7) / 0.6, a = r(0.7).lerp(E, q); return a.lerp(E.clone().lerp(r(1.3), q), q); }, t0, t1, NR, NA, 0.072), Mw = new Vorm(), c1 = kl(o.mouw || o.lijf), c2 = kl(o.boord || o.mouw || o.lijf), mk = o.mouwkl;
+    function dm(t, a) { var x = d0 - (o.strak ? 0.0012 * trap(1.2, 1.9, t) : 0.0025 * trap(1, 1.8, t)); if (!o.strak) x += 0.0042 * trap(t1 - 0.15, t1 - 0.12, t) - 0.012 * trap(t1 - 0.025, t1, t) + 0.0013 * Math.sin(t * 24 + a * 2) * trap(0, 0.3, t); else x -= 0.003 * trap(t1 - 0.02, t1, t); return x + (o.mring ? o.mring(t) : 0); }
+    function bol(t) { var q = klem((0.20 - t) / (0.20 - t0), 0, 1); return Math.sqrt(Math.max(0.0004, 1 - Math.pow(q, 2.6))); }   /* de schouder is rond en dicht */
+    Mw.net(NA, NR * 2, function (u, v) { var t = t0 + (t1 - t0) * v; var r = MA(t, u, true); return MA(t, u, (r + dm(t, u * 2 * PI)) * bol(t) - r); }, function (u, v) { var t = t0 + (t1 - t0) * v; return (mk && mk(t)) || (t > t1 - 0.14 && !o.strak ? c2 : c1); }); P.lijf(Mw, o.stof || 'stof');
+    /* bij de vrouw loopt de huid door over de schouder: daar een laagje stof dat precies meebeweegt */
+    if (k.g === 'v') P.vel(snijd(k, k.huid, [function (x, y) { return y - S.y + 0.15; }, function (x, y) { return b.Neck.y - 0.012 - y; }, function (x, y, w) { return (0.42 - f(x, y, w)) * A.distanceTo(E); }, function (x) { return (z === 'Left' ? x : -x) - 0.03; }], function (p) { return (o.strak ? 0.0026 : 0.0075) * trap(0.42, 0.25, f(p.x, p.y, p.z)); }), o.stof || 'stof', function () { return c1; });
+    else k.shirt.forEach(function (D) { var s = z === 'Left' ? 1 : -1, la = A.distanceTo(E); P.vel(snijd(k, D, [function (x) { return s * x - S.x * 0.60; }, function (x, y, w) { return (0.36 - f(x, y, w)) * la; }, function (x, y) { return y - S.y + 0.24; }], function (p) { return (o.strak ? 0.001 : 0.007) - 0.030 * trap(0.06, 0.36, f(p.x, p.y, p.z)) - 0.014 * trap(S.x * 0.80, S.x * 0.60, s * p.x); }, function (i) { var w = 0; for (var q = 0; q < 4; q++) if (['Arm', 'Rol0Arm', 'Shoulder'].some(function (n) { return D.B[i * 4 + q] === k.nr[z + n]; })) w += D.W[i * 4 + q]; return w > 0.2; }), o.stof || 'stof', function () { return c1; }); });
+    if (o.hand) P.vel(snijd(k, k.huid, [function (x, y, w) { return (g(x, y, w) - (o.handVan || 0.9)) * lb; }], function (p) { var t = g(p.x, p.y, p.z); return o.strak ? 0.0016 + 0.0085 * trap(0.74, 0.54, t) : 0.0013 + 0.0045 * trap(1.02, 0.9, t); }, arm(k, z)), o.stof || 'stof', eenKleur(o.hand));
+    been(P, z, o);
+  });
+  /* de hals: van de kap naar de schouders */
+  if (o.hals !== false) { var N = new Vorm(), nk = b.Neck, hd = b.Head, hk = kl(o.hals || o.lijf); N.net(48, 14, function (u, v) { var a = u * 2 * PI, y = hd.y + 0.012 + (S.y - 0.015 - hd.y - 0.012) * v, zc = hd.z + (nk.z - hd.z) * klem(v * 1.4, 0, 1) + 0.004, r = 0.074 + 0.0035 * Math.sin(v * 13) * trap(1, 0.6, v) + 0.034 * v * v; return v3(Math.sin(a) * r * (1 + 0.25 * v), y - 0.02 * Math.cos(a) * v, zc + Math.cos(a) * r); }, hk, true); P.zacht(N, o.stof || 'stof', function (x, y) { var t = klem((y - nk.y) / (hd.y - nk.y), -1, 1), h = klem(t, 0, 1) * 0.8, s2 = klem(-t * 1.6, 0, 1); return [['Head', h], ['Neck', (1 - h) * (1 - s2)], ['Spine2', (1 - h) * s2]]; }); }
+}
+/* hoe dik is een arm of been rondom, op elke hoogte? tv = plaats langs het bot, as = punt van de as. Waar het model geen huid heeft (onder een mouw), loopt de maat gewoon door */
+function kokerMaat(k, H, wie, tv, as, t0, t1, nr, na, max) {
+  var R = [], F = [], i, j, st = (t1 - t0) / nr, tau = 2 * PI;
+  for (j = 0; j <= nr; j++) { var t = t0 + st * j, d = as(t + 0.12).sub(as(t - 0.12)).normalize(), X = v3(0, 0, 1).addScaledVector(d, -d.z).normalize(); R.push(new Float32Array(na)); F.push({ c: as(t), X: X, Y: new T.Vector3().crossVectors(d, X) }); }
+  for (i = 0; i < H.n; i++) { if (!wie(i)) continue; var x = H.P[i * 3], y = H.P[i * 3 + 1], z = H.P[i * 3 + 2], e = (tv(x, y, z) - t0) / st; for (j = Math.max(0, Math.ceil(e - 1.6)); j <= Math.min(nr, e + 1.6); j++) { var f = F[j], p = v3(x, y, z).sub(f.c), a = p.dot(f.X), b = p.dot(f.Y), r = Math.min(max, Math.hypot(a, b)), h = (Math.atan2(b, a) / tau + 1) * na; for (var q = Math.ceil(h - 1.5); q <= h + 1.5; q++) if (r > R[j][q % na]) R[j][q % na] = r; } }
+  var g = R.map(function (r) { var m = 0; r.forEach(function (v) { if (v) m++; }); return m > na * 0.7; }), e0 = g.indexOf(true), e1 = g.lastIndexOf(true);
+  R.forEach(function (r, j) { if (j < e0 || j > e1) return; var c = r.slice(0); for (var i = 0; i < na; i++) if (!c[i]) for (var d = 1; d < na / 2; d++) { var p = c[(i + d) % na], u = c[(i + na - d) % na]; if (p || u) { r[i] = p && u ? (p + u) / 2 : p || u; break; } } });
+  for (j = e0 - 1; j >= 0; j--) R[j] = R[e0].map(function (v) { return Math.min(max, v * (1 + 0.30 * Math.min(0.5, (e0 - j) * st))); }); for (j = e1 + 1; j <= nr; j++) R[j] = R[e1].slice(0);
+  for (var w = 0; w < 3; w++) { var oud = R.map(function (r) { return r.slice(0); }); R.forEach(function (r, j) { var a = oud[Math.max(0, j - 1)], c = oud[Math.min(nr, j + 1)], e = oud[j]; for (var i = 0; i < na; i++) r[i] = Math.max(w < 2 ? e[i] - 0.002 : 0, (e[i] * 2 + e[(i + 1) % na] + e[(i + na - 1) % na] + a[i] + c[i]) / 6); }); }
+  return function (t, u, m) { var e = klem((t - t0) / st, 0, nr), j = Math.min(nr - 1, Math.floor(e)), f = e - j, h = ((u % 1) + 1) % 1 * na, i = Math.floor(h), s = h - i, a = R[j], c = R[j + 1], r = (a[i % na] * (1 - s) + a[(i + 1) % na] * s) * (1 - f) + (c[i % na] * (1 - s) + c[(i + 1) % na] * s) * f, A = F[j], B = F[j + 1], x = Math.cos(u * tau), y = Math.sin(u * tau), D = A.X.clone().lerp(B.X, f).multiplyScalar(x).add(A.Y.clone().lerp(B.Y, f).multiplyScalar(y)).normalize(); if (m === true) return r; return A.c.clone().lerp(B.c, f).addScaledVector(D, Math.max(0.004, r + m)); };
+}
+function been(P, z, o) {
+  var k = P.k, M = P.M, b = k.bot, s = z === 'Left' ? 1 : -1, A = b[z + 'UpLeg'], K = b[z + 'Leg'], F = b[z + 'Foot'], V = new Vorm(), er = o.strak ? 0.004 : 0.016, top = A.y + 0.075, eind = F.y + (o.beenTot == null ? 0.018 : o.beenTot), rT = Math.min(0.105, M.heup * 0.52 + 0.004), xT = s * Math.min(Math.abs(A.x), M.heup + (o.strak ? 0.002 : 0.012) - rT), bk = kl(o.been || o.lijf), bd = kl(o.boord || o.been || o.lijf);
+  var KN = [[0, rT * 0.45], [0.15, rT], [0.30, rT * 0.98], [0.56, M.knie + er + 0.004], [0.70, M.kuit + er], [0.88, M.enkel + er * 0.9], [0.945, M.enkel + er * 0.55], [0.965, M.enkel + er * 0.9], [1, M.enkel + er * 0.7]];
+  function straal(t) { for (var i = 1; i < KN.length; i++) if (t <= KN[i][0]) { var f = (t - KN[i - 1][0]) / (KN[i][0] - KN[i - 1][0]); f = f * f * (3 - 2 * f); return KN[i - 1][1] + (KN[i][1] - KN[i - 1][1]) * f; } return KN[KN.length - 1][1]; }
+  function as(y) { if (y > K.y) { var t = klem((y - K.y) / (A.y - K.y), 0, 1.3); return [K.x + (xT - K.x) * Math.min(1, t), K.z + (A.z - K.z) * t]; } t = (K.y - y) / (K.y - F.y); return [K.x + (F.x - K.x) * t, K.z + (F.z - K.z) * t]; }
+  var bz = {}; ['UpLeg', 'Leg', 'Foot'].forEach(function (n) { bz[k.nr[z + n]] = 1; }); var H = k.huid, MB = kokerMaat(k, H, function (i) { var w = 0; for (var q = 0; q < 4; q++) if (bz[H.B[i * 4 + q]]) w += H.W[i * 4 + q]; return w > 0.5 && H.P[i * 3 + 1] < A.y - 0.03; }, function (x, y) { return (top - y) / (top - eind); }, function (t) { var y = top + (eind - top) * t, c = as(y); return v3(c[0], y, c[1]); }, 0, 1, 44, 32, 0.12);
+  V.net(32, 60, function (u, v) { var y = top + (eind - top) * v, c = as(y), a = u * 2 * PI, r = Math.max(straal(v), MB(v, -u, true) + (o.strak ? 0.0045 : 0.010) * (1 - 0.6 * trap(0.93, 1, v))) * (1 + (o.strak ? 0 : 0.022 * Math.sin(a * 5 + v * 7) * Math.sin(v * 17))) + (o.bring ? o.bring(v) : 0); return v3(c[0] + Math.sin(a) * r, y, c[1] + Math.cos(a) * r - 0.006 * trap(0.6, 0.72, v) * trap(0.95, 0.8, v)); }, function (u, v) { return o.beenkl ? o.beenkl(v, u) || bk : v > 0.95 && !o.strak ? bd : bk; }, true);
+  P.zacht(V, o.stof || 'stof', function (x, y) { var h = trap(A.y - 0.05, A.y + 0.07, y), l = trap(K.y + 0.055, K.y - 0.055, y); return h > 0 ? [[z + 'UpLeg', 1 - h], ['Hips', h]] : [[z + 'UpLeg', 1 - l], [z + 'Leg', l]]; });
+}
+/* de kap: een hoek rond de as van het gezicht (0 = boven, + = links van de speler), th = hoe ver van het gezicht */
+function kap(k, o) {
+  o = o || {}; var K = k.kop, z0 = 9, z1 = -9; K.schedel.forEach(function (p) { z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); }); var c = v3(0, K.oy - 0.006, (z0 + z1) / 2 - 0.004), hul = omhulsel(K.p, c), ax = Math.abs(K.oor.uit[0]) + (o.ruim || 0.010), bt = K.top - c.y + (o.top || 0.022), bb = 0.125, cv = z1 - c.z + 0.012, ca = c.z - z0 + (o.achter || 0.020), Q = { c: c };
+  Q.dir = function (a, th) { return v3(Math.sin(a) * Math.sin(th), Math.cos(a) * Math.sin(th), Math.cos(th)); };
+  Q.r = function (d) { var e = 1 / Math.pow(Math.pow(Math.abs(d.x) / ax, 2.3) + Math.pow(Math.abs(d.y) / (d.y > 0 ? bt : bb), 2.3) + Math.pow(Math.abs(d.z) / (d.z > 0 ? cv : ca), 2.3), 1 / 2.3); return Math.max(e, hul(d, 0.008)); };
+  Q.op = function (a, th, m) { var d = Q.dir(a, th); return c.clone().addScaledVector(d, Q.r(d) + (m || 0)); };
+  Q.open = o.open || function (a) { var u = Math.cos(a); return u > 0 ? 1.04 - 0.30 * u * u : 1.04 + 0.10 * u * u; };
+  Q.net = function (V, kleur) { V.net(80, 28, function (u, v) { var a = u * 2 * PI, t0 = Q.open(a); return Q.op(a, t0 + (PI - t0 - 0.001) * v, 0.0012 * Math.sin(a * 6) * Math.sin(v * PI)); }, typeof kleur === 'function' ? function (u, v) { var a = u * 2 * PI, t0 = Q.open(a); return kleur(a, t0 + (PI - t0) * v); } : kl(kleur)); };
+  Q.boord = function (V, r, kleur, m) { var l = []; for (var i = 0; i < 64; i++) { var a = i / 64 * 2 * PI; l.push(Q.op(a, Q.open(a) - 0.015, m == null ? 0.001 : m)); } V.buis(l, r, kl(kleur), true, 192); return l; };
+  Q.nm = function (a, th) { var p = Q.op(a, th), x = Q.op(a + 0.02, th).sub(p), y = Q.op(a, th + 0.02).sub(p), n = new T.Vector3().crossVectors(x, y).normalize(); return n.dot(p.clone().sub(c)) < 0 ? n.negate() : n; }; return Q;
+}
+/* een pluchen kegel (vin, stekel, oor): voet, richting, breedterichting, lengte, breed, dik; buig = naar achter */
+function vin(V, p, op, br, len, w, d, kleur, buig, top) { var O = op.clone().normalize(), X = br.clone().addScaledVector(O, -br.dot(O)).normalize(), Z = new T.Vector3().crossVectors(O, X), k1 = kl(top || kleur), k0 = kl(kleur); V.net(20, 10, function (u, v) { var a = u * 2 * PI, s = Math.pow(1 - v, 0.62) * (1 - 0.12 * v); return p.clone().addScaledVector(O, len * v).addScaledVector(X, Math.cos(a) * w * s + (buig || 0) * v * v).addScaledVector(Z, Math.sin(a) * d * s); }, function (u, v) { return k0.clone().lerp(k1, v * v); }); }
+/* een staart: punten, straal(t); beweegt met de heupen mee */
+function slurf(V, pts, r, kleur, n) { var C = new T.CatmullRomCurve3(pts, false, 'centripetal'); n = n || 30; V.net(18, n, function (u, v) { var c = C.getPoint(v), t = C.getTangent(v), X = v3(1, 0, 0).addScaledVector(t, -t.x).normalize(), Y = new T.Vector3().crossVectors(t, X), q = r(v); return c.addScaledVector(X, Math.cos(u * 2 * PI) * q).addScaledVector(Y, Math.sin(u * 2 * PI) * q); }, typeof kleur === 'function' ? kleur : kl(kleur)); return C; }
+function oogbal(P, c, n, r, o) { o = o || {}; var W = new Vorm(), N = n.clone().normalize(); W.bol(c, r, kl(o.wit || '#fbfbf7'), 1, 1, 1, 22); var q = c.clone().addScaledVector(N, r * 0.52); W.bol(q, r * 0.62, kl('#101216'), 1, 1, 1, 16); var h = c.clone().addScaledVector(N, r * 1.02).add(v3(r * 0.2, r * 0.3, 0)); W.bol(h, r * 0.14, kl('#ffffff'), 1, 1, 1, 8); P.star(W, 'lak', 'Head'); }
+/* schoenen: hoe ver steekt de neus uit */
+function neus(k, z) { var s = z === 'Left' ? 1 : -1, m = [0, 0, -9], x0 = 9, x1 = -9; k.D['Sneaker leather'].forEach(function (D) { for (var i = 0; i < D.n; i++) { var x = D.P[i * 3] * s; if (x < 0) continue; if (D.P[i * 3 + 2] > m[2]) m = [D.P[i * 3], D.P[i * 3 + 1], D.P[i * 3 + 2]]; } var zt = m[2] - 0.05; for (i = 0; i < D.n; i++) if (D.P[i * 3] * s > 0 && D.P[i * 3 + 2] > zt) { x0 = Math.min(x0, D.P[i * 3] * s); x1 = Math.max(x1, D.P[i * 3] * s); } }); return { z: m[2], y: m[1], x: (x0 + x1) / 2 * s, br: (x1 - x0) / 2 }; }
+function tenen(P, kleur, n, r, len, mat) { ['Left', 'Right'].forEach(function (z) { var q = neus(P.k, z), V = new Vorm(); for (var i = 0; i < n; i++) { var x = (i - (n - 1) / 2) / ((n - 1) / 2), p = v3(q.x + x * q.br * 0.78, q.y - 0.004, q.z - 0.012 - x * x * 0.012); if (len) vin(V, p, v3(x * 0.35, -0.12, 1), v3(1, 0, 0), len, r, r * 0.8, kleur); else V.bol(p, r, kl(kleur), 1, 0.8, 1.2, 12); } P.star(V, mat || 'lak', P.k.nr[z + 'ToeBase'] != null ? z + 'ToeBase' : z + 'Foot'); }); }
+/* onderdelen langs de rug: f(punt, richting naar achter, bot, i) */
+function rug(P, n, f) { var M = P.M, b = P.k.bot, B = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck']; for (var i = 0; i < n; i++) { var v = M.v0 + 1.5 + (M.v1 + 5 - M.v0 - 1.5) * i / (n - 1), p = M.op(0.5, v, P.dik(0.5, v)), q = M.op(0.5, v + 0.4, P.dik(0.5, v)).sub(p).normalize(), nn = v3(0, q.z, -q.y), bot = 'Hips'; if (nn.z > 0) nn.negate(); B.forEach(function (x) { if (b[x] && b[x].y < p.y) bot = x; }); f(p, nn, bot === 'Neck' ? 'Spine2' : bot, i, q); } }
+var KOSTUUM = {
+  kikker: function (k) {
+    var P = new Pak(k), g = '#58b83a', d = '#3f9427', V = new Vorm(), Q = kap(k), L = new Vorm(); onesie(P, { lijf: g, boord: d, bol: 0.024, buik: { k: '#e9f3bf' }, kleur: function (u, v) { var x = Math.abs(u - 0.5); for (var i = 0; i < 9; i++) { var a = ruis(i, 1) * 0.30 - 0.15, b = 9 + ruis(i, 2) * 20; if (Math.hypot((u - 0.5 - a) * 9, (v - b) * 0.42) < 0.55 + ruis(i, 3) * 0.35) return kl(d); } return x > 9 ? null : kl(g); } });
+    Q.net(V, function (a, th) { for (var i = 0; i < 6; i++) { var q = Q.dir(ruis(i, 4) * 2.6 - 1.3, 1.7 + ruis(i, 5) * 0.9); if (Q.dir(a, th).distanceTo(q) < 0.16 + ruis(i, 6) * 0.08) return kl(d); } return kl(g); }); Q.boord(V, 0.0062, '#e9f3bf');
+    [-1, 1].forEach(function (s) { var p = Q.op(s * 0.62, 1.16, 0.013), n = v3(s * 0.22, 0.10, 1).normalize(); V.net(30, 14, function (u, v) { var a = u * 2 * PI, e = v * 1.72, X = new T.Vector3().crossVectors(v3(0, 1, 0), n).normalize(), Y = new T.Vector3().crossVectors(n, X), z = v3(0, 0.55, -1).normalize(), x2 = new T.Vector3().crossVectors(v3(0, 1, 0), z).normalize(), y2 = new T.Vector3().crossVectors(z, x2); return p.clone().addScaledVector(z, Math.cos(e) * 0.0365).addScaledVector(x2, Math.cos(a) * Math.sin(e) * 0.0365).addScaledVector(y2, Math.sin(a) * Math.sin(e) * 0.0365); }, kl(g)); oogbal(P, p, n, 0.034); L.bol(Q.op(s * 0.17, 0.86, 0.0015), 0.0028, kl('#2c6b1a'), 1.3, 0.8, 1, 8); L.bol(Q.op(s * 1.62, 1.16, -0.004), 0.013, kl('#ff9fb0'), 0.5, 0.8, 1, 12); });
+    P.star(V, 'stof', 'Head'); P.star(L, 'stof', 'Head'); tenen(P, '#8fdc62', 3, 0.0155, 0); return P.klaar();
+  },
+  kip: function (k) {
+    var P = new Pak(k), w = '#f6f3ea', o = '#ffa01f', r = '#e02b2f', V = new Vorm(), Q = kap(k), L = new Vorm(), S = k.bot.LeftArm; onesie(P, { lijf: w, boord: '#e6e0d0', bol: 0.026, been: o, beenkl: function (v) { return v < 0.545 ? kl(w) : null; }, bring: function (v) { return 0.022 * trap(0.30, 0.48, v) * trap(0.56, 0.52, v) + 0.0022 * Math.cos(v * 190) * trap(0.6, 0.64, v) * trap(0.94, 0.9, v); } });
+    /* veren in rijen, elke rij half over de volgende */
+    var Vr = new Vorm(); for (var rij = 0; rij < 9; rij++) { var vr = P.M.v1 + 1.5 - rij * 2.75, nr = 17, ln = 3.7; for (var j = 0; j < nr; j++) { var u0 = (j + (rij % 2) * 0.5) / nr; Vr.net(5, 6, (function (u0, vr, l2) { return function (u, v) { var x = u * 2 - 1, w = 0.036 * Math.pow(Math.max(0, 1 - Math.pow(v, 3.2)), 0.6), q = vr - v * l2; return P.M.op(u0 + x * w, q, P.dik(u0, q) + 0.001 + 0.0105 * v * (1 - 0.55 * x * x)); }; })(u0, vr, ln * (0.9 + 0.2 * ruis(j, rij))), function (u, v) { return kl(w).lerp(kl('#cfc3a4'), Math.pow(v, 3) * 0.85 + (Math.abs(u - 0.5) < 0.12 ? 0.12 : 0)); }); } } P.lijf(Vr, 'stof');
+    Q.net(V, w); Q.boord(V, 0.0062, '#fffdf6');
+    /* de kam, van voor naar achter */
+    [[0.88, 0.030, 0.020], [1.18, 0.046, 0.024], [1.52, 0.050, 0.025], [1.86, 0.040, 0.022], [2.14, 0.026, 0.018]].forEach(function (q) { var p = Q.op(0, q[0], -0.008), n = Q.nm(0, q[0]); V.net(18, 12, function (u, v) { var a = u * 2 * PI, e = (v - 0.5) * PI, x = v3(0, n.z, -n.y); return p.clone().addScaledVector(n, q[1] * 0.42 + Math.sin(e) * q[1] * 0.62).addScaledVector(x, Math.cos(a) * Math.cos(e) * q[2]).add(v3(Math.sin(a) * Math.cos(e) * 0.0095, 0, 0)); }, kl(r)); });
+    /* bek boven het voorhoofd, lelletjes onder de kin, ogen opzij */
+    var bp = Q.op(0, 0.80, -0.006); L.net(24, 12, function (u, v) { var a = u * 2 * PI, s = Math.pow(1 - v, 0.8), y = Math.sin(a); return bp.clone().add(v3(Math.cos(a) * 0.027 * s, 0.004 + y * (y > 0 ? 0.019 : 0.008) * s - 0.020 * v * v, 0.062 * v)); }, function (u, v) { return kl(o).lerp(kl('#ffc04a'), v * 0.5); }); [-1, 1].forEach(function (s) { L.bol(bp.clone().add(v3(s * 0.0085, 0.0165, 0.018)), 0.0020, kl('#7a3a00'), 1, 0.7, 1.5, 6); var e = Q.op(s * 0.64, 1.03, 0.001), n = Q.nm(s * 0.64, 1.03).add(v3(0, 0, 0.9)); oogbal(P, e, n, 0.0165); V.bol(Q.op(PI - s * 0.16, 1.13, 0.012).add(v3(0, -0.016, 0.006)), 0.013, kl(r), 0.75, 1.5, 0.6, 14); });
+    P.star(V, 'stof', 'Head'); P.star(L, 'lak', 'Head');
+    /* veren onder de armen en een staart */
+    ['Left', 'Right'].forEach(function (z) { var A = k.bot[z + 'Arm'], E = k.bot[z + 'ForeArm'], H = k.bot[z + 'Hand'], F = [new Vorm(), new Vorm()]; for (var i = 0; i < 13; i++) { var t = 0.30 + i * 0.125, op = t > 1, a = op ? E : A, b = op ? H : E, c = a.clone().lerp(b, op ? t - 1 : t), d = b.clone().sub(a).normalize(), n = v3(0, -1, -0.15).addScaledVector(d, d.y).normalize(), len = 0.060 + 0.030 * Math.sin((t - 0.3) / 1.5 * PI); c.addScaledVector(n, 0.026); if (t < 1.88) vin(F[op ? 1 : 0], c, n.clone().addScaledVector(d, 0.35), d, len, 0.022, 0.0035, w, 0.006, '#d9d0ba'); } P.star(F[0], 'stof', z + 'Arm'); P.star(F[1], 'stof', z + 'ForeArm'); });
+    var st = P.M.op(0.5, P.M.v0 + 2, 0.012), X = new Vorm(); [-2, -1, 0, 1, 2].forEach(function (i) { vin(X, st.clone().add(v3(i * 0.014, 0, 0.018)), v3(i * 0.24, 1.0 - Math.abs(i) * 0.1, -0.72), v3(1, 0, 0), 0.27 - Math.abs(i) * 0.028, 0.046, 0.020, w, 0, '#ffffff'); }); P.star(X, 'stof', 'Hips'); tenen(P, '#ffb545', 3, 0.012, 0.045); return P.klaar();
+  },
+  banaan: function (k) {
+    var P = new Pak(k), g = '#ffd52e', d = '#e2a90f', V = new Vorm(), Q = kap(k, { ruim: 0.014, top: 0.030, achter: 0.026 }), br = '#5a3a17', i; function lijn(a) { return Math.abs(((a / (2 * PI) * 5 + 10.5) % 1) - 0.5) < 0.030; }
+    onesie(P, { lijf: g, boord: d, bol: 0.020, hand: '#fbfaf5', kleur: function (u, v) { return lijn(u * 2 * PI) ? kl(d) : null; } });
+    Q.net(V, g); Q.boord(V, 0.0066, d);
+    /* de punt van de banaan: gebogen naar achter, met een bruin steeltje */
+    var t0 = v3(0, Q.c.y + 0.078, Q.c.z - 0.006), C = new T.CatmullRomCurve3([t0, v3(0, k.kop.top + 0.045, Q.c.z - 0.002), v3(0, k.kop.top + 0.115, Q.c.z - 0.016), v3(0, k.kop.top + 0.175, Q.c.z - 0.052), v3(0, k.kop.top + 0.212, Q.c.z - 0.092)], false, 'centripetal'), r0 = Math.abs(k.kop.oor.uit[0]) + 0.004;
+    V.net(60, 34, function (u, v) { var c = C.getPoint(v), t = C.getTangent(v), Y = new T.Vector3().crossVectors(t, v3(1, 0, 0)).normalize(), a = u * 2 * PI, r = (v < 0.86 ? 0.0165 + (r0 - 0.0165) * Math.pow(1 - v / 0.86, 0.70) * (1 - 0.10 * Math.sin(v / 0.86 * PI)) : 0.0165 - 0.0015 * Math.sin((v - 0.86) / 0.14 * PI)) * (1 + 0.035 * Math.pow(Math.abs(Math.cos(a * 2.5)), 6)); if (v > 0.995) r = 0.0001; return c.add(v3(Math.sin(a) * r, 0, 0)).addScaledVector(Y, Math.cos(a) * -r * (1 + 0.10 * (1 - v))); }, function (u, v) { return v > 0.93 ? kl(br) : v > 0.80 ? kl('#c9c23a').lerp(kl(br), klem((v - 0.88) / 0.05, 0, 1)) : v > 0.6 ? kl(g).lerp(kl('#d9cf3a'), (v - 0.6) / 0.2) : lijn(u * 2 * PI) ? kl(d) : kl(g); });
+    P.star(V, 'stof', 'Head');
+    /* sticker met een lachje */
+    var M = P.M, vs = M.rij(k.bot.LeftArm.y - 0.17), Z = new Vorm(), L = new Vorm(); function st(x, y, m) { return M.op(0.062 + x, vs + y, P.dik(0.062 + x, vs + y) + m); } Z.net(32, 4, function (u, v) { return st(Math.sin(u * 2 * PI) * 0.031 * v, Math.cos(u * 2 * PI) * 1.25 * v, 0.0022); }, function (u, v) { return v > 0.85 ? kl('#ffffff') : kl('#2467d8'); }); var l = []; for (i = 0; i <= 10; i++) { var a = (i / 10 - 0.5) * 2.2; l.push(st(Math.sin(a) * 0.0145, -Math.cos(a) * 0.62 + 0.10, 0.0032)); } L.buis(l, 0.0014, kl('#ffffff'), false, 24); [-1, 1].forEach(function (s) { L.bol(st(s * 0.0075, 0.34, 0.0026), 0.0025, kl('#ffffff'), 1, 1.3, 0.6, 8); }); P.lijf(Z, 'lak'); P.lijf(L, 'lak'); return P.klaar();
+  },
+  haai: function (k) {
+    var P = new Pak(k), g = '#5f86a6', d = '#4a6d8b', w = '#f3f6f8', V = new Vorm(), Q = kap(k, { top: 0.028 }), L = new Vorm(), G = new Vorm(), i;
+    onesie(P, { lijf: g, boord: d, bol: 0.018, buik: { k: w, br: 0.165 } });
+    Q.net(V, function (a, th) { var d0 = Q.dir(a, th); return d0.y < -0.30 && d0.z > -0.45 ? kl(w) : kl(g); });
+    /* snuit over het voorhoofd */
+    var p0 = Q.c.clone().add(v3(0, 0.074, 0.020)), ax = Math.abs(k.kop.oor.uit[0]) * 0.94; V.net(44, 22, function (u, v) { var a = u * 2 * PI, s = Math.pow(1 - v * v, 0.55), y = Math.cos(a), lz = 0.150 * v; return p0.clone().add(v3(Math.sin(a) * ax * s * (1 - 0.18 * v), y * (y > 0 ? 0.056 : 0.026) * s + 0.006 * v, lz)); }, function (u) { return Math.cos(u * 2 * PI) < -0.45 ? kl(w) : kl(g); }, true);
+    Q.boord(V, 0.0085, '#d8596b', 0.0015);
+    /* tanden rond het gezicht: boven naar beneden, onder naar boven */
+    for (i = -7; i <= 7; i++) { var a = i * 0.155, p = Q.op(a, Q.open(a) - 0.045, 0.0035), n = Q.op(a, Q.open(a) - 0.25, 0.006).sub(p); vin(L, p, n.normalize(), v3(Math.cos(a), -Math.sin(a), 0), i % 2 ? 0.017 : 0.022, 0.0078, 0.0030, '#ffffff'); } for (i = -5; i <= 5; i++) { a = PI + i * 0.17; p = Q.op(a, Q.open(a) - 0.04, 0.0035); n = Q.op(a, Q.open(a) - 0.22, 0.007).sub(p); vin(L, p, n.normalize(), v3(Math.cos(a), -Math.sin(a), 0), i % 2 ? 0.012 : 0.016, 0.0070, 0.0028, '#ffffff'); }
+    [-1, 1].forEach(function (s) { var e = p0.clone().add(v3(s * ax * 0.93, 0.020, 0.052)); L.bol(e, 0.0125, kl('#0e1116'), 0.6, 1, 1, 16); L.bol(e.clone().add(v3(s * 0.0062, 0.0045, 0.005)), 0.0026, kl('#ffffff'), 1, 1, 1, 8); L.bol(p0.clone().add(v3(s * 0.020, 0.030, 0.134)), 0.0030, kl('#2f4a62'), 1, 0.7, 1, 8); for (var j = 0; j < 3; j++) { var l = []; for (var q = 0; q <= 6; q++) l.push(Q.op(s * (1.42 + q * 0.09), 1.48 + j * 0.13 + 0.012 * Math.sin(q / 6 * PI), 0.0012)); G.buis(l, 0.0018, kl('#32506a'), false, 12); } });
+    P.star(V, 'stof', 'Head'); P.star(G, 'stof', 'Head'); P.star(L, 'lak', 'Head');
+    /* rugvin, staart en vinnen aan de armen */
+    var R = new Vorm(), vr = P.M.v1 - 3, rp = P.M.op(0.5, vr, -0.004); vin(R, rp, v3(0, 0.55, -1), v3(0, 1, 0.55), 0.150, 0.082, 0.013, g, -0.075, d); P.star(R, 'stof', 'Spine2');
+    var X = new Vorm(), h = P.M.op(0.5, P.M.v0 + 1, -0.03), C = slurf(X, [h, h.clone().add(v3(0, -0.030, -0.09)), h.clone().add(v3(0, -0.085, -0.19)), h.clone().add(v3(0, -0.115, -0.29))], function (t) { return 0.070 * Math.pow(1 - t, 0.75) + 0.012; }, function (u, v) { return Math.sin(u * 2 * PI) > 0.45 ? kl(g) : kl(g); }), e0 = C.getPoint(0.94); vin(X, e0, v3(0, 1, -0.75), v3(0, 0.75, 1), 0.165, 0.040, 0.010, g, 0, d); vin(X, e0, v3(0, -0.9, -0.7), v3(0, -0.7, 0.9), 0.115, 0.034, 0.010, g, 0, d); P.star(X, 'stof', 'Hips'); return P.klaar();
+  },
+  dino: function (k) {
+    var P = new Pak(k), g = '#3fa66a', d = '#2f8453', o = '#ff8f2b', V = new Vorm(), Q = kap(k, { top: 0.026 }), L = new Vorm(), i, a; function vlek(a, b) { for (var i = 0; i < 12; i++) if (Math.hypot(a - ruis(i, 1), (b - ruis(i, 2)) * 1.2) < 0.045 + 0.03 * ruis(i, 3)) return true; return false; }
+    onesie(P, { lijf: g, boord: d, bol: 0.026, buik: { k: '#ffe9a8', streep: '#eec877', br: 0.155 }, kleur: function (u, v, M) { return vlek(u, v / M.n) && Math.abs(u - 0.5) < 0.36 ? kl(d) : null; } });
+    Q.net(V, function (a, th) { return vlek(((a / (2 * PI)) + 1) % 1, th / PI) ? kl(d) : kl(g); });
+    var p0 = Q.c.clone().add(v3(0, 0.072, 0.022)), ax = Math.abs(k.kop.oor.uit[0]) * 0.86; V.net(44, 22, function (u, v) { var a = u * 2 * PI, y = Math.cos(a), s = Math.pow(1 - Math.pow(v, 5), 0.5), kn = 1 - 0.16 * Math.sin(Math.min(1, v * 1.4) * PI); return p0.clone().add(v3(Math.sin(a) * ax * s * kn, y * (y > 0 ? 0.044 + 0.010 * v : 0.026) * s + 0.004 * v, 0.148 * v)); }, function (u, v) { return Math.cos(u * 2 * PI) < -0.5 ? kl('#ffe9a8') : kl(g); }, true); Q.boord(V, 0.0072, '#ffe9a8', 0.0012);
+    for (i = -6; i <= 6; i++) { a = i * 0.17; var p = Q.op(a, Q.open(a) - 0.04, 0.0035), n = Q.op(a, Q.open(a) - 0.24, 0.006).sub(p); if (i % 2 === 0) vin(L, p, n.normalize(), v3(Math.cos(a), -Math.sin(a), 0), 0.014, 0.0062, 0.0030, '#ffffff'); }
+    [-1, 1].forEach(function (s) { var e = p0.clone().add(v3(s * 0.043, 0.050, 0.030)), nn = v3(s * 0.45, 0.15, 1); V.net(26, 12, function (u, v) { var a = u * 2 * PI, q = v * 1.62, z = v3(s * -0.1, 0.62, -1).normalize(), x = new T.Vector3().crossVectors(v3(0, 1, 0), z).normalize(), y = new T.Vector3().crossVectors(z, x); return e.clone().addScaledVector(z, Math.cos(q) * 0.0275).addScaledVector(x, Math.cos(a) * Math.sin(q) * 0.0275).addScaledVector(y, Math.sin(a) * Math.sin(q) * 0.0275); }, kl(g)); oogbal(P, e, nn, 0.0255, { wit: '#fff7d2' }); V.bol(p0.clone().add(v3(s * 0.024, 0.047, 0.128)), 0.0088, kl(g), 1, 0.9, 1, 10); L.bol(p0.clone().add(v3(s * 0.025, 0.050, 0.1355)), 0.0040, kl('#1f5a38'), 1, 1, 0.6, 8); });
+    /* stekels van het voorhoofd tot het puntje van de staart */
+    for (i = 0; i < 5; i++) { var th = 1.06 + i * 0.36, sp = Q.op(0, th, -0.006), sn = Q.nm(0, th); vin(V, sp, sn, v3(0, sn.z, -sn.y), 0.036 + 0.010 * Math.sin(i / 4 * PI), 0.020, 0.0095, o, 0.012, '#ffc257'); } P.star(V, 'stof', 'Head'); P.star(L, 'lak', 'Head');
+    var stk = {}; rug(P, 7, function (p, n, bot, i, q) { var W = stk[bot] || (stk[bot] = new Vorm()); vin(W, p.clone().addScaledVector(n, -0.006), n, q, 0.054 + 0.018 * Math.sin(i / 6 * PI), 0.034, 0.013, o, -0.008, '#ffc257'); }); Object.keys(stk).forEach(function (b) { P.star(stk[b], 'stof', b); });
+    var X = new Vorm(), h = P.M.op(0.5, P.M.v0 + 1, -0.05), C = slurf(X, [h, h.clone().add(v3(0, -0.045, -0.12)), h.clone().add(v3(0.01, -0.150, -0.24)), h.clone().add(v3(0.05, -0.200, -0.37)), h.clone().add(v3(0.11, -0.165, -0.47))], function (t) { return 0.098 * Math.pow(1 - t, 0.85) + 0.004; }, function (u, v) { return Math.sin(u * 2 * PI) < -0.55 ? kl('#ffe9a8') : kl(g); }, 36); for (i = 0; i < 6; i++) { var t = 0.12 + i * 0.15, c = C.getPoint(t), tg = C.getTangent(t), up = v3(0, 1, 0).addScaledVector(tg, -tg.y).normalize(), rr = 0.098 * Math.pow(1 - t, 0.85); vin(X, c.addScaledVector(up, rr - 0.005), up, tg, 0.036 * (1 - t * 0.5), 0.022 * (1 - t * 0.45), 0.010 * (1 - t * 0.4), o, 0.008, '#ffc257'); } P.star(X, 'stof', 'Hips'); tenen(P, '#fff3d0', 3, 0.0095, 0.026); return P.klaar();
+  },
+  eenhoorn: function (k) {
+    var P = new Pak(k), w = '#fbf7fb', RB = ['#ff6fa8', '#ff9f5a', '#ffd84d', '#6fd98a', '#5ab8ff', '#a47bff'], V = new Vorm(), Q = kap(k), G = new Vorm(), i;
+    onesie(P, { lijf: w, boord: '#ffc3dd', bol: 0.020, buik: { k: '#ffd9e8' } });
+    /* een regenboog met twee wolkjes op de buik */
+    var Rb = new Vorm(), vb = P.M.rij(k.bot.LeftArm.y - 0.30); function bg(a, r, m) { var x = Math.sin(a) * r / 1.07, y = vb + Math.cos(a) * r / 0.0202; return P.M.op(x, y, P.dik(x, y) + m); } Rb.net(40, 23, function (u, v) { return bg((u - 0.5) * 2.9, 0.038 + 0.054 * v, 0.0046 + 0.0022 * Math.sin(v * PI)); }, function (u, v) { return kl(RB[5 - Math.min(5, Math.floor(v * 5.999))]); }); [-1, 1].forEach(function (s) { [[0, 0, 0.0185], [-0.020, -0.004, 0.0135], [0.020, -0.004, 0.0140]].forEach(function (q) { var c = bg(s * 1.45, 0.065, 0.004).add(v3(q[0], q[1] - 0.004, 0)); Rb.bol(c, q[2], kl('#ffffff'), 1, 0.85, 0.5, 14); }); }); P.lijf(Rb, 'stof');
+    Q.net(V, w); Q.boord(V, 0.0064, '#ffc3dd');
+    /* gouden hoorn met een draai */
+    var hp = Q.op(0, 0.98, -0.010), hn = v3(0, 0.80, 0.62).normalize(), X = v3(1, 0, 0), Y = new T.Vector3().crossVectors(hn, X), HL = 0.135; G.net(28, 60, function (u, v) { var a = u * 2 * PI, r = 0.0165 * (1 - v) + 0.0006; r *= 1 + 0.16 * Math.cos(a - v * 26); return hp.clone().addScaledVector(hn, HL * v).addScaledVector(X, Math.cos(a) * r).addScaledVector(Y, Math.sin(a) * r); }, function (u, v) { return kl('#ffc23a').lerp(kl('#fff1b8'), v * 0.8); });
+    [-1, 1].forEach(function (s) { var e = Q.op(s * 0.62, 1.38, -0.008), n = Q.nm(s * 0.62, 1.38).add(v3(0, 0.75, 0.15)); vin(V, e, n, v3(1, 0, 0.35), 0.056, 0.0185, 0.0090, w, s * 0.006); vin(V, e.clone().add(v3(0, 0.004, 0.0062)), n, v3(1, 0, 0.35), 0.040, 0.0110, 0.0052, '#ffb3d1', s * 0.004); /* dichte oogjes met wimpers */ var l = [], j; for (j = 0; j <= 8; j++) { var f = j / 8 * 2 - 1; l.push(Q.op(s * (0.50 + f * 0.17), 0.985 + 0.045 * (1 - f * f), 0.0022)); } V.buis(l, 0.0020, kl('#4a3558'), false, 20); for (j = 0; j < 3; j++) { var q = l[2 + j * 2]; V.buis([q, q.clone().add(v3(s * 0.004 * (j - 0.4), -0.0065, 0.0045))], 0.0011, kl('#4a3558'), false, 4); } });
+    /* manen: krullen in regenboogkleuren van het voorhoofd tot in de nek */
+    for (i = 0; i < 15; i++) { var th = 1.02 + i * 0.135, s2 = i % 2 ? 1 : -1, c = Q.op(s2 * 0.11, th, 0.010), n2 = Q.nm(0, th); V.net(16, 10, function (u, v) { var a = u * 2 * PI, e = (v - 0.5) * PI, q = 0.0245 - 0.004 * Math.abs(i - 6) / 8; return c.clone().addScaledVector(n2, Math.sin(e) * q * 0.85).addScaledVector(v3(0, n2.z, -n2.y), Math.cos(a) * Math.cos(e) * q).add(v3(Math.sin(a) * Math.cos(e) * q * 0.95, 0, 0)); }, kl(RB[i % 6])); }
+    P.star(V, 'stof', 'Head'); P.star(G, 'goudzacht', 'Head');
+    var Z = new Vorm(), h = P.M.op(0.5, P.M.v0 + 2.5, -0.004); for (i = 0; i < 9; i++) { var x = (i - 4) * 0.011, z = ruis(i, 21); slurf(Z, [h.clone().add(v3(x * 0.5, 0, 0.01)), h.clone().add(v3(x * 1.6, 0.030, -0.055 - z * 0.02)), h.clone().add(v3(x * 3.0, -0.060, -0.115 - z * 0.03)), h.clone().add(v3(x * 2.8 + 0.01, -0.200, -0.105 - z * 0.03)), h.clone().add(v3(x * 3.6, -0.315 + z * 0.05, -0.150))], function (t) { return 0.0155 * Math.pow(Math.sin(klem(t * 0.93 + 0.07, 0, 1) * PI), 0.55) + 0.001; }, RB[i % 6], 26); } P.star(Z, 'stof', 'Hips');
+    P.F.push([[[hp.clone().addScaledVector(hn, HL), 0.050], [hp.clone().addScaledVector(hn, HL * 0.55).add(v3(0.010, 0, 0.012)), 0.032]], 'Head']); return P.klaar();
+  },
+  superheld: function (k) {
+    var P = new Pak(k), A = '#7645d8', B = '#ffc21f', M = P.M, S = k.bot.LeftArm, K = k.kop, G = new Vorm(), vb = M.rij(k.hem + 0.075), i;
+    onesie(P, { lijf: A, strak: 1, stof: 'satijn', m: 0.0035, hals: false, lang: 0.62, hand: B, handVan: 0.52, beenTot: 0.0, beenkl: function (v) { return v > 0.70 ? kl(B) : v < 0.125 ? kl('#3a1f96') : null; }, bring: function (v) { return 0.005 * trap(0.70, 0.71, v) + 0.004 * trap(0.72, 0.70, v) * trap(0.68, 0.70, v); }, kleur: function (u, v) { return v < vb - 0.4 ? kl('#3a1f96') : null; } });
+    /* hals: dicht tegen de huid */
+    P.vel(snijd(k, k.huid, [function (x, y, z) { return y - S.y + 0.02 - 0.05 * trap(0.09, 0.02, Math.abs(x)); }, function (x, y, z) { return k.bot.Neck.y + 0.028 - y + (z - k.bot.Neck.z) * -0.15; }, function (x) { return S.x * 0.75 - Math.abs(x); }], function () { return 0.0022; }), 'satijn', eenKleur(A));
+    /* masker: uit de huid van het gezicht gesneden, met gaten voor de ogen */
+    var ox = Math.abs(K.oog.x); P.vel(snijd(k, k.huid, [function (x, y, z) { var a = Math.abs(x); return 1 - Math.pow(a / 0.074, 4) - Math.pow(Math.abs(y - K.oy - 0.002 - a * 0.14) / (0.0265 - 0.010 * Math.exp(-a * a / 0.00018)), 2.4); }, function (x, y, z) { return z - K.oog.z + 0.045; }, function (x, y) { var a = Math.abs(x) - ox; return Math.hypot(a / 0.0185, (y - K.oy - a * 0.14) / 0.0105) - 1; }], function () { return 0.0022; }), 'satijn', eenKleur('#2a1573'));
+    /* gordel, gesp en ster op de borst */
+    var W = new Vorm(); W.net(96, 6, function (u, v) { return M.op(u, vb + (v - 0.5) * 1.75, 0.0050 + 0.0052 * Math.sqrt(Math.max(0, 1 - Math.pow(v * 2 - 1, 4)))); }, kl(B)); P.lijf(W, 'satijn');
+    function ster(vv, u0, r, m, d) { var c = M.op(u0, vv, m), n = M.op(u0, vv, m + 0.01).sub(c).normalize(), up = v3(0, 1, 0).addScaledVector(n, -n.y).normalize(), X = new T.Vector3().crossVectors(up, n), w = kl('#ffffff'), p = []; for (var i = 0; i < 10; i++) { var a = i / 10 * 2 * PI, q = r * (i % 2 ? 0.46 : 1); p.push(c.clone().addScaledVector(X, Math.sin(a) * q).addScaledVector(up, Math.cos(a) * q)); } var t = c.clone().addScaledVector(n, d); for (i = 0; i < 10; i++) G.drie(t, p[(i + 1) % 10], p[i], w); }
+    var vs = M.rij(S.y - 0.115), D = new Vorm(); D.net(48, 6, function (u, v) { var a = u * 2 * PI; return M.op(Math.sin(a) * 0.068 * v, vs + Math.cos(a) * 3.0 * v, 0.0062 - 0.002 * Math.pow(v, 8)); }, function (u, v) { return v > 0.86 ? kl(B) : kl('#3a1f96'); }); P.lijf(D, 'satijn'); ster(vs, 0, 0.041, 0.0075, 0.013); P.lijf(G, 'goudvlak'); G = new Vorm(); G.bol(M.op(0, vb, 0.0085), 0.021, kl('#ffe08a'), 1.15, 0.95, 0.35, 24); P.star(G, 'goudzacht', 'Hips');
+    P.mantel = { kleur: '#e08a00', voering: '#b8201c' };
+    /* twee gouden knopen houden de mantel vast */
+    var Kn = new Vorm(); [-1, 1].forEach(function (s) { Kn.bol(mantelPunt(k, s), 0.0165, kl('#ffe08a'), 1, 1, 0.7, 18); }); P.lijf(Kn, 'goudzacht'); return P.klaar();
+  },
+  /* exclusief */
+  astronaut: function (k) {
+    var P = new Pak(k), w = '#f2f4f7', gr = '#aeb6c2', o = '#ff7a2f', M = P.M, S = k.bot.LeftArm, K = k.kop, i, z0 = 9, z1 = -9; function ribbel(t, n) { return Math.abs(Math.sin(t * n)); }
+    onesie(P, { lijf: w, bol: 0.012, m: 0.018, hand: '#8f98a6', boord: gr, ring: function (v) { return 0.004 * ribbel(v, 0.62) * trap(M.v1 + 4, M.v1, v); }, mring: function (t) { return 0.0085 * ribbel(t, 9.5) * trap(0.1, 0.35, t) * trap(1.86, 1.78, t); }, mouwkl: function (t) { return t > 0.50 && t < 0.60 ? kl(o) : t > 1.80 ? kl(gr) : null; }, bring: function (v) { return 0.010 * ribbel(v, 21) * trap(0.18, 0.26, v) * trap(0.95, 0.9, v); }, beenkl: function (v) { return v > 0.33 && v < 0.375 ? kl(o) : v > 0.93 ? kl(gr) : null; } });
+    /* zwart-wit kapje onder de helm */
+    var V = new Vorm(), Q = kap(k, { ruim: 0.004, top: 0.010, achter: 0.008 }); Q.net(V, function (a, th) { return Math.abs(Math.sin(a) * Math.sin(th)) > 0.52 ? kl('#24272e') : kl('#f7f8fa'); }); Q.boord(V, 0.0042, '#24272e'); P.star(V, 'stof', 'Head');
+    /* helm */
+    var c = v3(0, K.oy + 0.004, Q.c.z + 0.006), R = 0.158, H = new Vorm(), G = new Vorm(), L = new Vorm(), wit = kl('#ffffff'); function bp(a, th, m) { return c.clone().add(v3(Math.sin(a) * Math.sin(th), Math.cos(a) * Math.sin(th) * 1.02, Math.cos(th)).multiplyScalar(R + (m || 0))); } function rn(a) { return 1.22 + 0.16 * Math.cos(a); }
+    H.net(72, 22, function (u, v) { var a = u * 2 * PI, t = rn(a); return bp(a, t + (PI - t - 0.001) * v, 0.004); }, function (u, v) { var a = u * 2 * PI, t = rn(a), th = t + (PI - t) * v; return Math.abs(Math.sin(a) * Math.sin(th)) < 0.10 && Math.cos(a) > 0 ? kl(o) : kl(w); }); H.net(72, 14, function (u, v) { var a = u * 2 * PI, t = rn(a); return bp(a, t + (PI - t - 0.001) * v, -0.001); }, kl('#c9d0da'), true); P.star(H, 'lak', 'Head');
+    G.net(64, 20, function (u, v) { var a = u * 2 * PI; return bp(a, rn(a) * v, 0); }, wit); P.star(G, 'vizier', 'Head'); var l = []; for (i = 0; i < 64; i++) l.push(bp(i / 64 * 2 * PI, rn(i / 64 * 2 * PI), 0.004)); L.buis(l, 0.0062, kl('#ffcf4d'), true, 160); P.star(L, 'goudzacht', 'Head');
+    [-1, 1].forEach(function (s) { var q = bp(s * 1.62, 1.66, 0.004), D = new Vorm(); D.net(32, 5, function (u, v) { var p = [[0.034, -0.006], [0.034, 0.008], [0.029, 0.013], [0.016, 0.0145], [0.012, 0.011], [0.0001, 0.011]][Math.round(v * 5)], a = u * 2 * PI; return q.clone().add(v3(s * p[1], Math.cos(a) * p[0], Math.sin(a) * p[0])); }, function (u, v) { return v > 0.7 ? kl(o) : kl(gr); }); P.star(D, 'lak', 'Head'); });
+    var an = bp(0.62, 2.0, 0.002), Y = new Vorm(), Li = new Vorm(); Y.buis([an, an.clone().add(v3(0.012, 0.045, -0.004)), an.clone().add(v3(0.020, 0.085, -0.010))], 0.0022, kl(gr), false, 14); P.star(Y, 'lak', 'Head'); Li.bol(an.clone().add(v3(0.0205, 0.090, -0.011)), 0.0070, kl('#ff4b3a'), 1, 1, 1, 14); P.star(Li, 'licht', 'Head');
+    /* ring aan de hals */
+    var N = new Vorm(), ny = k.bot.Neck.y + 0.004, nz = k.bot.Neck.z + 0.014; N.net(64, 10, function (u, v) { var a = u * 2 * PI, e = v * 2 * PI; return v3(Math.sin(a) * (0.116 + Math.cos(e) * 0.012), ny + Math.sin(e) * 0.016 - Math.cos(a) * 0.014, nz + Math.cos(a) * (0.108 + Math.cos(e) * 0.012)); }, wit); P.star(N, 'platina', 'Spine2');
+    /* bedieningskastje op de borst */
+    function doos(V, vv, u0, bw, bh, d, kleur, m) { var p = M.op(u0, vv, m || 0.018), n = M.op(u0, vv, 0.05).sub(M.op(u0, vv, 0)).normalize(), up = v3(0, 1, 0).addScaledVector(n, -n.y).normalize(), X = new T.Vector3().crossVectors(up, n), q = kl(kleur); V.net(28, 6, function (u, v) { var pr = [[1, -0.004], [1, d * 0.7], [0.97, d * 0.92], [0.92, d], [0.5, d], [0.2, d], [0.0001, d]][Math.round(v * 6)], s = super2(u * 2 * PI, bw * pr[0], bh * pr[0], 7, 0); return p.clone().addScaledVector(X, s[0]).addScaledVector(up, s[1]).addScaledVector(n, pr[1]); }, q); return { p: p, n: n, X: X, up: up, op: function (x, y, h) { return p.clone().addScaledVector(X, x).addScaledVector(up, y).addScaledVector(n, h); } }; }
+    var B = new Vorm(), vk = M.rij(S.y - 0.155), D = doos(B, vk, 0, 0.074, 0.046, 0.030, '#dfe4ea'); [-1, 0, 1].forEach(function (x, j) { var p = D.op(-0.040 + (x + 1) * 0.022, 0.020, 0.030); B.net(14, 3, function (u, v) { var q = [[0.0075, 0], [0.0075, 0.007], [0.006, 0.0085], [0.0001, 0.0085]][Math.round(v * 3)], a = u * 2 * PI; return p.clone().addScaledVector(D.X, Math.cos(a) * q[0]).addScaledVector(D.up, Math.sin(a) * q[0]).addScaledVector(D.n, q[1]); }, kl(['#e23d3d', '#2f7bff', '#ffc21f'][j])); }); var Li2 = new Vorm(); [0, 1, 2, 3].forEach(function (j) { Li2.bol(D.op(-0.046 + j * 0.0165, -0.018, 0.0305), 0.0046, kl(['#4dff8a', '#4dff8a', '#ffd84d', '#ff5a4d'][j]), 1, 1, 0.6, 10); }); var sc = D.op(0.045, 0.004, 0.0306); B.net(4, 4, function (u, v) { return sc.clone().addScaledVector(D.X, (u - 0.5) * 0.038).addScaledVector(D.up, (v - 0.5) * 0.050); }, kl('#0d1a2b')); l = []; for (i = 0; i <= 12; i++) l.push(sc.clone().addScaledVector(D.X, (i / 12 - 0.5) * 0.032).addScaledVector(D.up, [0, 0, 0, 0.004, -0.004, 0.015, -0.013, 0.006, 0, 0, 0, 0, 0][i]).addScaledVector(D.n, 0.0012)); Li2.buis(l, 0.0009, kl('#5fe3ff'), false, 40); P.star(B, 'lak', 'Spine2'); P.star(Li2, 'licht', 'Spine2');
+    /* rugzak met zuurstof, slangen naar voor */
+    var Rz = new Vorm(), vr = M.rij(S.y - 0.17), E = doos(Rz, vr, 0.5, 0.128, 0.190, 0.092, w, 0.010); [-1, 1].forEach(function (s) { Rz.net(24, 10, function (u, v) { var a = u * 2 * PI, y = (v - 0.5) * 0.30, r = 0.033 * Math.sqrt(Math.max(0.0001, 1 - Math.pow(Math.abs(v * 2 - 1), 7))); return E.op(s * 0.062 + Math.cos(a) * r, y - 0.01, 0.092 + Math.sin(a) * r); }, function (u, v) { return Math.abs(v - 0.5) < 0.06 || Math.abs(v - 0.82) < 0.035 ? kl(o) : kl(gr); }); }); Rz.net(20, 4, function (u, v) { return E.op((u - 0.5) * 0.19, 0.150 + (v - 0.5) * 0.030, 0.0935); }, kl(o)); P.star(Rz, 'lak', 'Spine2');
+    var Sl = new Vorm(); [-1, 1].forEach(function (s) { var a = D.op(s * 0.062, -0.030, 0.014), u = s * 0.25; Sl.buis([a, M.op(s * 0.12, vk - 3, 0.040), M.op(u, vk - 2.2, 0.036), M.op(s * 0.38, vk - 1, 0.040), E.op(-s * 0.090, -0.050, 0.030)], 0.0080, kl('#c9d0da'), false, 60); }); P.star(Sl, 'lak', 'Spine2');
+    /* ster op de arm en gordel */
+    var Gd = new Vorm(), vg = M.rij(k.hem + 0.10); Gd.net(96, 6, function (u, v) { return M.op(u, vg + (v - 0.5) * 2, P.dik(u, vg) + 0.004 + 0.006 * Math.sqrt(Math.max(0, 1 - Math.pow(v * 2 - 1, 4)))); }, function (u, v) { return u < 0.045 || u > 0.955 ? kl(o) : kl('#7d8796'); }); P.lijf(Gd, 'stof');
+    P.F.push([[[bp(-0.75, 0.62, 0.004), 0.075, 0, 0.8], [bp(-0.95, 0.80, 0.004), 0.040, 1.4, 0.8], [bp(0.6, rn(0.6), 0.008), 0.050, 3.1, 0.7]], 'Head']); return P.klaar();
+  }
+};
+K.KOSTUUM = KOSTUUM;
+/* wat er onder een kostuum anders is: geen haar (onder de kap), geen hoed of sieraad, en schoenen in de kleur van het pak. De keuzes van de speler blijven gewoon bewaard */
+var KOVER = { superheld: { hair: null, bril: 'geen', shoes: 'k_goud' }, astronaut: { shoes: 'k_maan' }, kikker: { shoes: 'k_kikker' }, kip: { shoes: 'k_kip' }, banaan: { shoes: 'k_banaan' }, haai: { shoes: 'k_haai' }, dino: { shoes: 'k_dino' }, eenhoorn: { shoes: 'k_eenhoorn' } };
+K.SCHOEN = { k_goud: { k: ['#ffc21f'], veter: '#e39a10', zool: '#3a1f96', onder: '#3a1f96' }, k_maan: { k: ['#f2f4f7'], veter: '#ff7a2f', zool: '#aeb6c2', onder: '#7d8796' }, k_kikker: { k: ['#58b83a'], veter: '#8fdc62', zool: '#3f9427', onder: '#2c6b1a' }, k_kip: { k: ['#ffa01f'], veter: '#ffc56b', zool: '#e07f0a', onder: '#b86200' }, k_banaan: { k: ['#ffd52e'], veter: '#fff2b0', zool: '#5a3a17', onder: '#5a3a17' }, k_haai: { k: ['#5f86a6'], veter: '#f3f6f8', zool: '#f3f6f8', onder: '#4a6d8b' }, k_dino: { k: ['#3fa66a'], veter: '#ffc257', zool: '#2f8453', onder: '#1f5a38' }, k_eenhoorn: { k: ['#fbf7fb'], veter: '#ff8fbf', zool: '#ffc3dd', onder: '#a47bff' } };
+Object.keys(K.SCHOEN).forEach(function (n) { var s = K.SCHOEN[n]; function dof(h) { return '#' + [1, 3, 5].map(function (i) { return ('0' + Math.round(Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 1.55) * 0.9 * 255).toString(16)).slice(-2); }).join(''); } s.k = s.k.map(dof); ['veter', 'zool', 'onder'].forEach(function (x) { s[x] = dof(s[x]); }); });
+K.verkleed = function (av) {
+  var id = av && av.kostuum; if (!id || !KOSTUUM[id]) return av; var o = Object.assign({}, av, { extra: 'geen', sieraad: 'geen', pols: 'geen', sokken: 'laag', hair: 'kaal' }), v = KOVER[id] || {};
+  Object.keys(v).forEach(function (n) { o[n] = v[n] == null ? av[n] : v[n]; }); return o;
+};
+/* de mantel van de superheld hangt door zijn gewicht en waait door de snelheid. Elk punt weet waar het vastzit (aT) en hoe ver het daarvan af hangt (aS) */
+function mantelPunt(k, x, m) { var M = pakMaat(k); return M.op(0.5 - x * 0.335, M.v1 + 8.2 - 1.4 * x * x, 0.012 - (m || 0)); }
+function mantelGeo(k, q) {
+  var M = pakMaat(k), S = k.bot.LeftArm, V = new Vorm(), AT = [], AS = [], nu = 36, nv = 26, len = S.y - k.bot.LeftLeg.y + 0.06, a = kl(q.kleur), b = kl(q.voering);
+  /* hoe ver de rug en de billen naar achter komen: de mantel blijft daar altijd achter */
+  var PT = [], AZ = [], i, j; for (i = 0; i <= 60; i++) for (j = 0; j <= M.n * 2; j++) PT.push(M.op(0.2 + i / 100, j / 2, 0.010)); var laagst = 0; M.R[M.v0].r.forEach(function (r, i) { if (Math.abs(i / M.NS - 0.5) < 0.12) laagst = Math.max(laagst, r); }); laagst = M.R[M.v0].z - laagst;
+  var VK = {}; PT.forEach(function (p) { var s = Math.floor(p.x / 0.022) * 1000 + Math.floor(p.y / 0.022); (VK[s] || (VK[s] = [])).push(p); });
+  function rug(x, y) { var m = 9; if (y < M.R[M.v0].y) return laagst * 1 + (Math.abs(x) / 0.2) * 0.02; var a = Math.floor(x / 0.022), b = Math.floor(y / 0.022); for (var i = a - 1; i <= a + 1; i++) for (var j = b - 1; j <= b + 1; j++) (VK[i * 1000 + j] || []).forEach(function (p) { if (Math.abs(p.y - y) < 0.022 && Math.abs(p.x - x) < 0.022 && p.z < m) m = p.z; }); return m > 8 ? 0.2 : m; }
+  [0, 1].forEach(function (laag) { V.net(nu, nv, function (u, v) { var x = (u * 2 - 1) * (1 - laag * 0.03), t = mantelPunt(k, x, laag * 0.0014), s = len * v; AT.push(t.x, t.y, t.z); AS.push(s, x); var px = t.x + x * 0.115 * s / 0.8, py = t.y - s * 0.985, rz = Math.min(rug(px, py), rug(px, py + 0.03) + 0.006, rug(px, py - 0.03) + 0.006) - 0.012 + laag * 0.0025; if (v < 0.02) rz = 0.3; AZ.push(rz); return v3(px, py, Math.min(rz, t.z - s * 0.16)); }, laag ? b : function (u, v) { return v > 0.965 ? kl('#ffc044') : a; }, !!laag); });
+  var g = V.klaar(); g.setAttribute('aT', new T.BufferAttribute(new Float32Array(AT), 3)); g.setAttribute('aS', new T.BufferAttribute(new Float32Array(AS), 2)); g.setAttribute('aZ', new T.BufferAttribute(new Float32Array(AZ), 1)); return g;
+}
+function mantelStof() {
+  var m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 }), u = m.userData.mantel = { uD: { value: v3(0, -0.985, -0.16) }, uW: { value: 0 }, uT: { value: 0 } };
+  m.onBeforeCompile = function (s) {
+    s.uniforms.uD = u.uD; s.uniforms.uW = u.uW; s.uniforms.uT = u.uT;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aT; attribute vec2 aS; attribute float aZ; uniform vec3 uD; uniform float uW, uT; vec3 mPl(vec2 q){ float v = q.x, w = sin(v * 8. - uT * 6. + q.y * 2.3) * (.10 + .9 * uW) * .05 * v + sin(v * 3.2 - uT * 2.3 - q.y * 1.7) * .018 * v * (1. + 2. * uW) + cos(q.y * 14.) * .017 * v; return uD * v + vec3(q.y * .115 * v / .8, 0., 0.) + vec3(0., 0., -1.) * w; }')
+      .replace('#include <beginnormal_vertex>', 'vec3 mA = mPl(aS + vec2(.004, 0.)) - mPl(aS), mB = vec3(.0042, 0., 0.) + mPl(aS + vec2(0., .02)) - mPl(aS); vec3 objectNormal = normalize(cross(mA, mB)); if (objectNormal.z > 0.) objectNormal = -objectNormal; if (normal.z > 0.) objectNormal = -objectNormal;')
+      .replace('#include <begin_vertex>', 'vec3 transformed = aT + mPl(aS); { float d = transformed.z - aZ; transformed.z = aZ - (sqrt(d * d + .0002) - d) * .5; }');
+  }; m.customProgramCacheKey = function () { return 'kl-mantel'; }; return m;
+}
+function mantelLeef(H3, dt) {
+  var L = H3.los.kostuum.mantel, m = L.m, u = m.material.userData.mantel, W = m.matrixWorld, p = L.p || (L.p = v3(0, 0, 0)), q = L.q || (L.q = v3(0, 0, 0)), v = L.v || (L.v = v3(0, 0, 0)), s = L.s || (L.s = v3(0, 0, 0)), e = W.elements; dt = klem(dt || 0.016, 0.004, 0.05);
+  p.set(e[12], e[13], e[14]); if (!L.er) { L.er = 1; q.copy(p); } var vx = klem((p.x - q.x) / dt, -8, 8), vz = klem((p.z - q.z) / dt, -8, 8), f = 1 - Math.exp(-7 * dt); q.copy(p); v.x += (vx - v.x) * f; v.z += (vz - v.z) * f;
+  /* wat de stof voelt: naar beneden en tegen de wind, omgerekend naar het lichaam; nooit door de rug */
+  var gx = -v.x * 0.20, gy = -1, gz = -v.z * 0.20, l = Math.hypot(e[0], e[1], e[2]) || 1, x = (e[0] * gx + e[1] * gy + e[2] * gz) / l, y = (e[4] * gx + e[5] * gy + e[6] * gz) / l, z = (e[8] * gx + e[9] * gy + e[10] * gz) / l;
+  z = Math.min(z, -0.15); x = klem(x, -0.45, 0.45); y = Math.min(y, -0.25); var n = Math.hypot(x, y, z), D = u.uD.value; x /= n; y /= n; z /= n; s.x += ((x - D.x) * 70 - s.x * 11) * dt; s.y += ((y - D.y) * 70 - s.y * 11) * dt; s.z += ((z - D.z) * 70 - s.z * 11) * dt; D.x += s.x * dt; D.y += s.y * dt; D.z = Math.min(-0.13, D.z + s.z * dt);
+  if (window.matchMedia && (L.stil == null ? (L.stil = window.matchMedia('(prefers-reduced-motion: reduce)').matches) : L.stil)) return; u.uW.value += (klem(Math.hypot(v.x, v.z) / 5, 0, 1) - u.uW.value) * f; u.uT.value = (u.uT.value + dt * (1 + u.uW.value * 1.6)) % 1000;
+}
+
+var FTIK = null; function fonkelTik(r, s, c) { var u = this.material.uniforms; if (!FTIK) FTIK = { v: new T.Vector2(), stil: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) }; u.uT.value = window.FONKEL != null ? window.FONKEL : FTIK.stil ? 2 : performance.now() / 1000 % 10000; r.getDrawingBufferSize(FTIK.v); u.uS.value = FTIK.v.y * c.projectionMatrix.elements[5] / 2; this.material.uniformsNeedUpdate = true; }
 function weg(l) { (l || []).forEach(function (m) { if (m.parent) m.parent.remove(m); if (m.material.userData.teken != null && m.material.map) m.material.map.dispose(); m.material.dispose(); }); }   /* het teken op een pet is een eigen plaatje: mee opruimen */
 /* alles aandoen wat bij dit uiterlijk hoort; teken(wit) geeft het SwingLab-teken als canvas */
 K.kleed = function (H, av, sc, teken) {
   var k = H.kl; if (!k) return; T = window.THREE; H.los = H.los || {}; av = K.nieuw(av); var tk = teken(true) ? 1 : 0;
-  function vast(geo, mat, bot) { var m = new T.Mesh(geo, mat), b = null; H.model.traverse(function (o) { if (o.isBone && kort(o) === bot) b = o; }); m.matrixAutoUpdate = false; m.matrix.copy(k.inv[bot]); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; b.add(m); return m; }
+  function vast(geo, mat, bot) { var ster = !!geo.attributes.aF, m = ster ? new T.Points(geo, mat) : new T.Mesh(geo, mat), b = null; if (ster) m.onBeforeRender = fonkelTik; H.model.traverse(function (o) { if (o.isBone && kort(o) === bot) b = o; }); m.matrixAutoUpdate = false; m.matrix.copy(k.inv[bot]); m.castShadow = !ster; m.receiveShadow = true; m.frustumCulled = false; b.add(m); return m; }
   function vel(geo, mat) { var m = new T.SkinnedMesh(geo, mat); H.thuis.add(m); m.bind(H.skel, new T.Matrix4()); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; return m; }
-  ['extra', 'bril', 'sieraad', 'pols', 'sokken'].forEach(function (slot) {
-    var id = av[slot] || (slot === 'sokken' ? 'laag' : 'geen'), s = id + sc + tk; if (H.los[slot] && H.los[slot].s === s) return; if (H.los[slot]) weg(H.los[slot].l); var L = H.los[slot] = { s: s, l: [], r: null }; if (id === 'geen') return;
+  ['kostuum', 'extra', 'bril', 'sieraad', 'pols', 'sokken'].forEach(function (slot) {
+    var id = av[slot] || (slot === 'sokken' ? 'laag' : 'geen'), s = id + sc + tk + (id === 'kattenoren' ? av.hair : ''); if (H.los[slot] && H.los[slot].s === s) return; if (H.los[slot]) weg(H.los[slot].l); var L = H.los[slot] = { s: s, l: [], r: null }; if (id === 'geen') return;
     var r = null; try { r = haal(k, slot, id, sc); } catch (e) { if (window.console) console.warn('SwingLab extra', slot, id, e); } if (!r) return; L.r = r;
-    (r.d || []).forEach(function (q) {
+    (r.d || []).concat(r.bot || [], r.los || []).forEach(function (q) {
       var m = maak(q[1], sc); if (m.userData.teken != null) { var c = teken(m.userData.teken); if (!c) return; var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; m.map = t; }
-      var o = vast(q[0], m, 'Head'); if (/teken|helder/.test(q[1])) { o.castShadow = false; o.renderOrder = q[1] === 'helder' ? 4 : 3; } L.l.push(o);
-      if (slot === 'sieraad') { o.userData.oor0 = o.matrix.clone(); L.oor = o; }
+      var o = vast(q[0], m, q[2] || 'Head'); if (/teken|helder|gloed|licht|fonkel/.test(q[1])) { o.castShadow = false; o.renderOrder = q[1] === 'helder' ? 4 : q[1] === 'fonkel' ? 6 : 3; } L.l.push(o);
+      if (q[3] && q[3][av.hair]) o.matrix.multiply(new T.Matrix4().makeTranslation(0, q[3][av.hair], 0));   /* oren boven een dikke bos haar uit */
+      if (slot === 'sieraad' && !q[2]) { o.userData.oor0 = o.matrix.clone(); (L.oor = L.oor || []).push(o); }
     });
     (r.vel || []).forEach(function (q) {
       var n = q[1], kleur = sc; if (n.indexOf('sok_') === 0) kleur = SOKKL[n.slice(4)] || sc; else if (n === 'polsstof') kleur = id === 'polsbandwit' ? KLEUR.wit : id === 'polsbandzwart' ? KLEUR.zwart : sc; else if (n === 'armstof') kleur = '#1b1d22'; else if (n === 'onderstof') kleur = '#f1f2f3';
-      var m = maak(n, kleur); L.l.push(q[2] ? vast(q[0], m, 'LeftForeArm') : vel(q[0], m));
+      var m = maak(n, kleur), o = q[2] ? vast(q[0], m, 'LeftForeArm') : vel(q[0], m); if (/^(vizier|licht)$/.test(n)) { o.castShadow = false; o.renderOrder = 4; } L.l.push(o);
     });
+    if (r.mantel) { if (!r.mantel.geo) r.mantel.geo = mantelGeo(k, r.mantel); L.mantel = { m: vast(r.mantel.geo, mantelStof(), 'Spine2') }; L.l.push(L.mantel.m); }
   });
+  /* een kostuum komt in de plaats van shirt en broek */
+  var ko = !!(H.los.kostuum && H.los.kostuum.r); if (H.los.ko !== ko) {
+    H.los.ko = ko; if (!H.los.stofM) { var mk = H.cat.shirt.concat(H.cat.boord, H.cat.bottom, H.cat.band); H.los.stofM = []; H.model.traverse(function (o) { if (o.isMesh && !o.userData.hideAlways && [].concat(o.material).some(function (m) { return mk.indexOf(m) >= 0; })) H.los.stofM.push(o); }); }
+    H.los.stofM.forEach(function (o) { o.visible = !ko; });
+  }
+  if (H.decals) H.decals.forEach(function (d) { if (ko) d.mesh.visible = false; });
   /* oren onder het haar: de oorbellen iets naar buiten, zodat je ze ziet */
-  var so = H.los.sieraad && H.los.sieraad.oor; if (so) so.matrix.copy(so.userData.oor0).multiply(new T.Matrix4().makeScale(oorUit(H, k, av), 1, 1));
+  var so = H.los.sieraad && H.los.sieraad.oor; if (so) so.forEach(function (o) { o.matrix.copy(o.userData.oor0).multiply(new T.Matrix4().makeScale(oorUit(H, k, av), 1, 1)); });
   if (!H.los.zool) { H.los.zool = { l: [] }; ['zool', 'onder'].forEach(function (n) { k.zolen[n].forEach(function (g) { var m = vel(g, new T.MeshStandardMaterial({ roughness: 0.75, side: T.DoubleSide })); m.userData.zool = n; H.los.zool.l.push(m); }); }); H.model.traverse(function (o) { if (o.isMesh && !o.userData.zool && /midsole|outsole/i.test(o.material.name || '')) { o.visible = false; o.userData.hideAlways = true; } }); }
   /* haar onder de hoed weg */
-  var r = H.los.extra && H.los.extra.r, hoedje = !!(r && r.R); (H.cat.hair || []).concat((H.extraMeshes || []).filter(function (m) { return !m.userData.baard; }).map(function (m) { m.material.userData.rust = m.userData.rust; return m.material; })).forEach(function (m) { K.haar(m); var u = m.userData.klh; if (m.userData.rust) { u.uRust.value.copy(m.userData.rust); u.uTerug.value.copy(m.userData.rust).invert(); } if (hoedje) { u.uVlak.value.set(r.R.U.x, r.R.U.y, r.R.U.z, r.R.d); u.uWeg.value.set(r.weg[0], r.weg[1]); u.uStaart.value = k.g === 'v' && (!av.hair || av.hair === 'eigen') ? r.R.c.z - r.R.diep - 0.014 : -9; u.uMid.value.copy(r.R.c); u.uVoor.value.copy(r.R.F); u.uStraal.value.set(r.R.op(PI / 2, 0, 0.002).sub(r.R.c).length(), r.R.diep + 0.002, av.hair && av.hair !== 'eigen' ? 1 : 0); } else { u.uWeg.value.set(9, 9); u.uStraal.value.z = 0; } });
+  var r = H.los.extra && H.los.extra.r; if (!(r && r.R)) r = H.los.bril && H.los.bril.r; var hoedje = !!(r && r.R); (H.cat.hair || []).concat((H.extraMeshes || []).filter(function (m) { return !m.userData.baard; }).map(function (m) { m.material.userData.rust = m.userData.rust; return m.material; })).forEach(function (m) { K.haar(m); var u = m.userData.klh; if (m.userData.rust) { u.uRust.value.copy(m.userData.rust); u.uTerug.value.copy(m.userData.rust).invert(); } if (hoedje) { u.uVlak.value.set(r.R.U.x, r.R.U.y, r.R.U.z, r.R.d); u.uWeg.value.set(r.weg[0], r.weg[1]); u.uLaag.value = r.R.laag == null ? -9 : r.R.laag; u.uStaart.value = r.voor != null ? r.voor : k.g === 'v' && (!av.hair || av.hair === 'eigen') ? r.R.c.z - r.R.diep - 0.014 : -9; u.uMid.value.copy(r.R.c); u.uVoor.value.copy(r.R.F); u.uStraal.value.set(r.R.op(PI / 2, 0, 0.002).sub(r.R.c).length(), r.R.diep + 0.002, av.hair && av.hair !== 'eigen' ? 1 : 0); } else { u.uWeg.value.set(9, 9); u.uStraal.value.z = 0; } });
   (H.cat.hairMesh || []).concat(H.extraMeshes || []).forEach(function (o) { o.castShadow = !hoedje; });
 };
 K.zool = function (H, a, b) { if (H.los && H.los.zool) H.los.zool.l.forEach(function (m) { m.material.color.set(m.userData.zool === 'zool' ? a : b); }); };

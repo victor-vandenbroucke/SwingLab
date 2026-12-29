@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=269"></script>
+<script src="taal.js?v=270"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#E9EEF3" media="(prefers-color-scheme: light)" id="themeLight">
 <meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)" id="themeDark">
@@ -2672,7 +2672,16 @@ img,a{-webkit-user-drag:none}
   .spl-kl{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.32)}
   #avatarSheet .avstage:has(#avRkPrev:not([hidden])){background:linear-gradient(#61718c,#3a4962)}
 }
+/* ===== VERSIE 270: kostuums en de groep Exclusief in Jouw speler ===== */
+.spl-rij.kost{grid-template-columns:repeat(3,1fr)}
+.spl-rij.kost img{aspect-ratio:3/4}
+/* een lange naam in de koopbalk mag over twee regels in plaats van puntjes */
+.spl-bar b{white-space:normal;line-height:1.15}
+/* wat exclusief is, ligt op donker fluweel met een gouden rand */
+.spl .excl>img.spl-kleed{background:radial-gradient(110% 80% at 50% 26%,#46527a,#1a2136 74%);box-sizing:border-box;border:1.5px solid #d8ab4b}
+@media (min-width:600px){.spl-rij.kost{grid-template-columns:repeat(4,1fr)}}
 </style>
+
 <script>/* versie 238: een oudere Safari (iOS 15) kent de gemengde kleuren niet; oud.js rekent ze om voor er iets getekend is */
 if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blue)')))document.write('<script src="oud.js"><\/script>')</script>
 </head>
@@ -2776,7 +2785,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 269</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 270</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -3349,7 +3358,7 @@ var DEFAULTS = {
 /* Bewaarde waarden winnen altijd; standaardwaarden vullen alleen aan wat ontbreekt. */
 function defaultAvatar() {
   // altijd de eerste keuze van elk onderdeel
-  return { gender: 'm', skin: 's0', hair: 'eigen', beard: 'geen', hairCol: 'zwart', shirt: 'sport', shorts: 'zwart', shoes: 'wit', sokken: 'laag', extra: 'geen', bril: 'geen', sieraad: 'geen', pols: 'geen', racket: {} };
+  return { gender: 'm', skin: 's0', hair: 'eigen', beard: 'geen', hairCol: 'zwart', shirt: 'sport', shorts: 'zwart', shoes: 'wit', sokken: 'laag', extra: 'geen', bril: 'geen', sieraad: 'geen', pols: 'geen', kostuum: 'geen', racket: {} };
 }
 function mergeDefaults(def, saved) {
   if (!isObj(saved)) return clone(def);
@@ -6537,10 +6546,12 @@ var AV = {
     ['sport', 'Sportkleur', 5000], ['tweekleur', 'Twee kleuren', 8000], ['retro', 'Retro', 9000], ['zilver', 'Zilver', 35000, '#c3cad2'], ['galaxy', 'Galaxy', 40000]],
   sokken: [['laag', 'Kort wit', 0], ['laagzwart', 'Kort zwart', 0], ['hoog', 'Hoog wit', 1500], ['hoogzwart', 'Hoog zwart', 1500], ['sport', 'Sportkleur', 2000], ['strepen', 'Strepen', 3000], ['retro', 'Retro', 4000], ['knie', 'Kniekous', 5000]],
   /* versie 146: hoofd, bril, sieraad en pols kun je samen dragen. In de winkel heten ze allemaal extra:<id>, zodat oude aankopen blijven gelden (avKlef) */
-  extra: [['geen', 'Niets', 0], ['zweetband', 'Zweetband', 6000], ['zweetbandwit', 'Zweetband wit', 6000], ['zweetbandzwart', 'Zweetband zwart', 6000], ['haarband', 'Haarband', 5000], ['zonneklep', 'Zonneklep', 8000], ['muts', 'Muts', 9000], ['pet', 'Pet', 10000], ['petwit', 'Pet wit', 10000], ['petzwart', 'Pet zwart', 10000], ['petachter', 'Pet achterom', 12000], ['kerstmuts', 'Kerstmuts', 12000], ['vissershoedje', 'Hoedje', 14000], ['lauwerkrans', 'Lauwerkrans', 45000], ['kroon', 'Kroon', 0, null, null, null, 'legende']],
-  bril: [['geen', 'Niets', 0], ['bril', 'Bril', 5000], ['rond', 'Ronde bril', 6000], ['sportbril', 'Sportbril', 15000], ['zonnebril', 'Zonnebril', 20000], ['piloot', 'Pilotenbril', 25000]],
-  sieraad: [['geen', 'Niets', 0], ['oorstekers', 'Oorstekers', 3000], ['oorbellen', 'Oorbellen', 4000], ['ketting', 'Ketting', 18000]],
-  pols: [['geen', 'Niets', 0], ['polsband', 'Polsband', 3000], ['polsbandwit', 'Polsband wit', 3000], ['polsbandzwart', 'Polsband zwart', 3000], ['armsleeve', 'Armsleeve', 8000], ['ondershirt', 'Ondershirt', 9000], ['horloge', 'Horloge', 22000]]
+  extra: [['geen', 'Niets', 0], ['zweetband', 'Zweetband', 6000], ['zweetbandwit', 'Zweetband wit', 6000], ['zweetbandzwart', 'Zweetband zwart', 6000], ['haarband', 'Haarband', 5000], ['bandana', 'Bandana', 7000], ['zonneklep', 'Zonneklep', 8000], ['muts', 'Muts', 9000], ['pet', 'Pet', 10000], ['petwit', 'Pet wit', 10000], ['petzwart', 'Pet zwart', 10000], ['petachter', 'Pet achterom', 12000], ['kerstmuts', 'Kerstmuts', 12000], ['kattenoren', 'Kattenoren', 13000], ['vissershoedje', 'Hoedje', 14000], ['cowboyhoed', 'Cowboyhoed', 16000], ['koptelefoon', 'Koptelefoon', 20000], ['hogehoed', 'Hoge hoed', 26000], ['vikinghelm', 'Vikinghelm', 36000], ['tiara', 'Tiara', 42000], ['lauwerkrans', 'Lauwerkrans', 45000], ['aureool', 'Aureool', 70000], ['ijskroon', 'IJskroon', 80000], ['kroon', 'Kroon', 0, null, null, null, 'legende']],
+  bril: [['geen', 'Niets', 0], ['bril', 'Bril', 5000], ['rond', 'Ronde bril', 6000], ['sportbril', 'Sportbril', 15000], ['hartbril', 'Hartjesbril', 17000], ['zonnebril', 'Zonnebril', 20000], ['piloot', 'Pilotenbril', 25000], ['skibril', 'Skibril', 28000], ['pixelbril', 'Pixelbril', 30000], ['diamantbril', 'Diamanten bril', 65000]],
+  sieraad: [['geen', 'Niets', 0], ['oorstekers', 'Oorstekers', 3000], ['oorbellen', 'Oorbellen', 4000], ['oorhangers', 'Oorhangers', 8000], ['ketting', 'Ketting', 18000], ['racketketting', 'Hanger', 20000], ['parelketting', 'Parels', 25000], ['schakelketting', 'Gouden schakels', 40000], ['diamantketting', 'Diamanten ketting', 75000]],
+  pols: [['geen', 'Niets', 0], ['polsband', 'Polsband', 3000], ['polsbandwit', 'Polsband wit', 3000], ['polsbandzwart', 'Polsband zwart', 3000], ['vriendenbandjes', 'Bandjes', 3000], ['armsleeve', 'Armsleeve', 8000], ['ondershirt', 'Ondershirt', 9000], ['horloge', 'Horloge', 22000], ['armband', 'Armband', 26000], ['goudhorloge', 'Gouden horloge', 60000]],
+  /* versie 270: een kostuum gaat over al je kleren heen (zie kostuumDekt). In de winkel: kostuum:<id> */
+  kostuum: [['geen', 'Gewone kleren', 0], ['eenhoorn', 'Eenhoorn', 26000], ['dino', 'Dino', 28000], ['kikker', 'Kikker', 30000], ['banaan', 'Banaan', 30000], ['kip', 'Kip', 32000], ['haai', 'Haai', 34000], ['superheld', 'Superheld', 40000], ['astronaut', 'Astronaut', 85000]]
 };
 /* racketontwerp per sport: vorm en vier kleuren */
 var RK = {
@@ -6568,6 +6579,9 @@ function myAv() {
   return a;
 }
 var avCat = 'gender';   /* waar de camera op let, zie sendFocus */
+/* versie 270: wat zie je niet met dit kostuum aan? Kies je zoiets, dan gaat het kostuum uit. Bij de superheld blijft je kapsel gewoon zichtbaar */
+function kostuumDekt(kostuum, cat) { return !!kostuum && kostuum !== 'geen' && ['shirt', 'shorts', 'shoes', 'sokken', 'extra', 'bril', 'sieraad', 'pols'].concat(kostuum === 'superheld' ? [] : ['hair', 'hairCol']).indexOf(cat) >= 0; }
+var EXCLUSIEF = 50000;   /* vanaf deze prijs staat iets in de groep Exclusief */
 function avItem(cat, id) { var l = AV[cat]; for (var i = 0; i < l.length; i++) if (l[i][0] === id) return l[i]; return l[0]; }
 function divReached(id) { var i = DIVS.map(function (d) { return d[0]; }).indexOf(id); return divIndexFor(mySP()) >= i || ['padel', 'tennis', 'pickleball'].some(function (sp) { var c = data.settings.career[sp]; return c && c.div != null && c.div >= i && c.ranked; }) || data.settings.owned.indexOf('div:' + id) >= 0; }
 function avOwned(cat, it) {
@@ -7067,13 +7081,14 @@ window.addEventListener('message', function (e) { if (e.origin === location.orig
    Vier duidelijke tabs met een naam, foto's van het echte 3D-model (speler/*.webp), eerst passen en dan pas kopen.
    SPL.pas = wat je past maar nog niet hebt { cat, id }; cat is een lijst uit AV, of rk:shape, rk:frame, rk:face, rk:grip, rk:strings. */
 var SPL = { part: 'karakter', tab: { karakter: 'lichaam', racket: 'rk:shape' }, sub: { hoofd: 'hair', kleding: 'shirt', extra: 'extra', 'rk:face': 'rk:face', 'rk:grip': 'rk:grip' }, pas: null, terug: [], bezig: false, hint: 0 };
-var SPL_TABS = { karakter: [['lichaam', 'Lichaam'], ['hoofd', 'Hoofd'], ['kleding', 'Kleding'], ['extra', 'Extra']], racket: [['rk:shape', 'Vorm'], ['rk:frame', 'Frame'], ['rk:face', 'Blad'], ['rk:grip', 'Grip'], ['rk:strings', 'Snaren']] };
+var SPL_TABS = { karakter: [['lichaam', 'Lichaam'], ['hoofd', 'Hoofd'], ['kleding', 'Kleding'], ['extra', 'Extra'], ['kostuum', 'Kostuum']], racket: [['rk:shape', 'Vorm'], ['rk:frame', 'Frame'], ['rk:face', 'Blad'], ['rk:grip', 'Grip'], ['rk:strings', 'Snaren']] };
 var SPL_SUB = { hoofd: [['hair', 'Kapsel'], ['hairCol', 'Haarkleur'], ['beard', 'Baard']], kleding: [['shirt', 'Shirt'], ['shorts', 'Broek'], ['shoes', 'Schoenen'], ['sokken', 'Sokken']], extra: [['extra', 'Hoofd'], ['bril', 'Bril'], ['sieraad', 'Sieraad'], ['pols', 'Pols']], 'rk:face': [['rk:face', 'Kleur'], ['rk:print', 'Patroon']], 'rk:grip': [['rk:grip', 'Kleur'], ['rk:wrap', 'Wikkeling']] };
 var SPL_IC = {
   lichaam: '<circle cx="12" cy="7.500" r="4"/><path d="M4.500 20.500c.8-4.300 3.700-6.700 7.500-6.700s6.700 2.400 7.500 6.700"/>',
   hoofd: '<path d="M6.300 12.500v1.200a5.700 5.700 0 0 0 11.400 0v-1.200"/><path d="M5.700 12.800C4.800 7.300 7.600 3.500 12 3.500s7.200 3.800 6.300 9.300c-1-2.200-2.300-3.400-4-4-2 1.500-5 2.200-8.600 4z" fill="currentColor"/>',
   kleding: '<path d="M8.500 3.500 3 6l2 5 2.200-.8V20.500h9.600V10.200L19 11l2-5-5.500-2.500a3.600 3.600 0 0 1-7 0z"/>',
   extra: '<path d="M4 14.500a8 8 0 0 1 16 0"/><path d="M2.500 14.500H16c2.400 0 4.200.9 5.500 2.700H2.500z"/>',
+  kostuum: '<path d="M3.200 7.600c2.800-1.700 6-1.500 8.800.6 2.800-2.100 6-2.300 8.800-.6.5 5.400-1.400 9.300-5 9.300-1.900 0-2.900-1-3.800-2.500-.9 1.500-1.900 2.500-3.800 2.500-3.600 0-5.500-3.900-5-9.300z"/><path d="M6.700 11.300c1.100-.9 2.300-.9 3.200.2M14.100 11.500c.9-1.100 2.100-1.100 3.200-.2"/>',
   'rk:shape': '<ellipse cx="12" cy="8.800" rx="5.600" ry="6.300"/><path d="M10.700 15v5.700h2.600V15"/>',
   'rk:frame': '<ellipse cx="12" cy="8.800" rx="5.200" ry="5.900" stroke-width="3.400"/><path d="M10.900 16v4.700h2.200V16" opacity=".45"/>',
   'rk:face': '<ellipse cx="12" cy="8.800" rx="5.600" ry="6.300" fill="currentColor"/><path d="M10.900 15.500v5.200h2.200v-5.200" opacity=".45"/>',
@@ -7103,7 +7118,7 @@ function splItem(cat, id) {
     own: rk ? (div ? divReached(div) : !it[2] || data.settings.owned.indexOf(key) >= 0) : avOwned(cat, it) };
 }
 function splNu(cat, av) { return cat.indexOf('rk:') === 0 ? av.racket[data.settings.sport][cat.slice(3)] : av[cat]; }
-function splZet(av, cat, id) { if (cat.indexOf('rk:') === 0) av.racket[data.settings.sport][cat.slice(3)] = id; else av[cat] = id; return av; }
+function splZet(av, cat, id) { if (cat.indexOf('rk:') === 0) av.racket[data.settings.sport][cat.slice(3)] = id; else { av[cat] = id; if (kostuumDekt(av.kostuum, cat)) av.kostuum = 'geen'; } return av; }
 /* je speler zoals je hem nu ziet: met wat je past erbij */
 function splAv() { var av = JSON.parse(JSON.stringify(myAv())); return SPL.pas ? splZet(av, SPL.pas.cat, SPL.pas.id) : av; }
 /* versie 150: vorm, patroon en wikkeling tonen een foto van het echte 3D-racket */
@@ -7116,23 +7131,27 @@ function splBeeld(x, av) {
   var g = c === 'gender' ? x.id : av.gender, h = av.skin === 's3' || av.skin === 's4' ? 'd' : 'l';
   /* versie 152: man of vrouw is een teken, geen foto (vraag van Victor) */
   if (c === 'gender') return '<span class="spl-sexe ' + x.id + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (x.id === 'v' ? '<circle cx="12" cy="8.500" r="5.500"/><path d="M12 14v8M8.500 18.500h7"/>' : '<circle cx="9.750" cy="14.250" r="5.750"/><path d="M14 10l6.500-6.500M15 3.500h5.500V9"/>') + '</svg></span>';
+  if (c === 'kostuum') return '<img class="spl-kleed" loading="lazy" alt="" width="216" height="288" decoding="async" src="speler/kostuum-' + g + h + '-' + x.id + '.webp">';
   return '<img class="spl-kleed" loading="lazy" alt="" width="144" height="144" decoding="async" src="speler/' + c + '-' + g + h + '-' + x.id + '.webp?3">';
 }
 function splKnop(x, av) {
   var duur = !x.own && !x.div && (data.settings.points || 0) < x.prijs, onder = x.own ? '' : x.div ? '<small class="spl-div">' + divEmblemSVG(DIV_COL[x.div]) + splDiv(x.div) + '</small>' : '<small class="spl-pr">' + fmtPts(x.prijs) + '</small>';
-  return '<button type="button" data-cat="' + x.cat + '" data-id="' + x.id + '" class="' + (x.own ? '' : 'slot') + (duur ? ' duur' : '') + '" aria-label="' + esc(x.naam + (x.own ? '' : x.div ? ', divisie ' + splDiv(x.div) : ', ' + fmtPts(x.prijs) + ' punten')) + '">' +
+  return '<button type="button" data-cat="' + x.cat + '" data-id="' + x.id + '" class="' + (x.own ? '' : 'slot') + (duur ? ' duur' : '') + (splExcl(x) ? ' excl' : '') + '" aria-label="' + esc(x.naam + (x.own ? '' : x.div ? ', divisie ' + splDiv(x.div) : ', ' + fmtPts(x.prijs) + ' punten')) + '">' +
     splBeeld(x, av) + (x.own || !x.div || splDiv(x.div) !== x.naam ? '<b>' + esc(x.naam) + '</b>' : '') + onder + '<em aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12.500 4 4 8-9"/></svg></em></button>';
 }
+function splExcl(x) { return x.prijs >= EXCLUSIEF && !x.div && ['extra', 'bril', 'sieraad', 'pols', 'kostuum'].indexOf(x.cat) >= 0; }
 function splTekenItems(av) {
   var cats = splCats(), html = '', el = $('avItems');
   cats.forEach(function (cat) {
-    var xs = splLijst(cat).map(function (it) { return splItem(cat, it[0]); }), foto = ['gender', 'hair', 'beard', 'extra', 'bril', 'sieraad', 'pols'].indexOf(cat) >= 0;
+    var xs = splLijst(cat).map(function (it) { return splItem(cat, it[0]); }), foto = ['gender', 'hair', 'beard', 'extra', 'bril', 'sieraad', 'pols', 'kostuum'].indexOf(cat) >= 0, ex = xs.filter(function (x) { return !x.own && splExcl(x); }).sort(function (a, b) { return a.prijs - b.prijs; });
+    xs = xs.filter(function (x) { return ex.indexOf(x) < 0; });
     var gr = [['Van jou', xs.filter(function (x) { return x.own; })], ['Te koop', xs.filter(function (x) { return !x.own && !x.div; }).sort(function (a, b) { return a.prijs - b.prijs; })], ['Win je in de ranking', xs.filter(function (x) { return !x.own && x.div; })]].filter(function (g) { return g[1].length; });
     /* weinig vormen, of alleen "geen" van jou: gewoon alles naast elkaar, zonder kopjes */
     if (splRkFoto(cat) || (gr.length > 1 && gr[0][0] === 'Van jou' && gr[0][1].length === 1)) gr = [['', gr.reduce(function (a, g) { return a.concat(g[1]); }, [])]];
+    if (ex.length) gr.push(['Exclusief', ex]);
     gr.forEach(function (g) {
       var kop = cats.length > 1 ? (cat === 'gender' ? '' : 'Huidskleur') : gr.length > 1 ? g[0] : '';
-      html += (kop ? '<h3>' + kop + '</h3>' : '') + '<div class="spl-rij ' + (foto ? 'foto' : SPL_SPORT[cat] ? 'foto kleed' : splRkFoto(cat) ? 'foto vorm' : 'kleur') + (cat === 'gender' ? ' twee' : cat === 'skin' ? ' zes' : '') + '">' + g[1].map(function (x) { return splKnop(x, av); }).join('') + '</div>';
+      html += (kop ? '<h3>' + kop + '</h3>' : '') + '<div class="spl-rij ' + (foto ? 'foto' : SPL_SPORT[cat] ? 'foto kleed' : splRkFoto(cat) ? 'foto vorm' : 'kleur') + (cat === 'gender' ? ' twee' : cat === 'skin' ? ' zes' : cat === 'kostuum' ? ' kost' : '') + '">' + g[1].map(function (x) { return splKnop(x, av); }).join('') + '</div>';
     });
   });
   var h = html.replace(/rk[a-z0-9]{5}(face|grip|tube|carb|in|sh|cl)\b/g, '$1'), waar = cats.join();
@@ -7185,7 +7204,7 @@ function splKies(cat, id) {
   var x = splItem(cat, id); if (!x || SPL.bezig) return;
   if (!x.own) { SPL.pas = { cat: cat, id: id }; renderAvatarSheet(); var b = document.querySelector('#avItems .past'); if (b) b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   SPL.pas = null;
-  if (splNu(cat, myAv()) === id) { renderAvatarSheet(); return; }
+  if (splNu(cat, myAv()) === id && !kostuumDekt(myAv().kostuum, cat)) { renderAvatarSheet(); return; }
   splOnthoud(); splZet(myAv(), cat, id); lookChanged();
 }
 function splKoop() {
@@ -8240,7 +8259,7 @@ function adDiv(sp) { var d = DIVS[divIndexFor(sp)]; return '<i>' + divEmblemSVG(
 function adWinkel() {
   if (AD.winkel) return AD.winkel;
   var uit = [], gehad = {}, bij = function (key, soort, naam) { if (!gehad[key]) { gehad[key] = 1; uit.push({ key: key, soort: soort, naam: naam.replace(' (divisie)', '') }); } };
-  [['shirt', 'Shirt'], ['shorts', 'Broek'], ['shoes', 'Schoenen'], ['sokken', 'Sokken'], ['hair', 'Kapsel'], ['hairCol', 'Haarkleur'], ['beard', 'Baard'], ['extra', 'Hoofd'], ['bril', 'Bril'], ['sieraad', 'Sieraad'], ['pols', 'Pols']].forEach(function (c) { AV[c[0]].forEach(function (it) { if (it[2]) bij(avKlef(c[0]) + ':' + it[0], c[1], it[1]); }); });
+  [['shirt', 'Shirt'], ['shorts', 'Broek'], ['shoes', 'Schoenen'], ['sokken', 'Sokken'], ['hair', 'Kapsel'], ['hairCol', 'Haarkleur'], ['beard', 'Baard'], ['extra', 'Hoofd'], ['bril', 'Bril'], ['sieraad', 'Sieraad'], ['pols', 'Pols'], ['kostuum', 'Kostuum']].forEach(function (c) { AV[c[0]].forEach(function (it) { if (it[2]) bij(avKlef(c[0]) + ':' + it[0], c[1], it[1]); }); });
   [['padel', 'Padelracket'], ['tennis', 'Tennisracket'], ['pickleball', 'Pickleballracket']].forEach(function (s) { RK.shape[s[0]].forEach(function (it) { if (it[2]) bij('rkshape:' + s[0] + ':' + it[0], s[1], it[1]); }); });
   RK.col.forEach(function (it) { if (it[2]) bij('rkcol:' + it[0], 'Racketkleur', it[1]); });
   RK.print.blad.concat(RK.print.tennis).forEach(function (it) { if (it[2]) bij('rkprint:' + it[0], 'Racketpatroon', it[1]); });
@@ -9790,7 +9809,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { if (!document.body.classList.contains('gated')) { renderHome(); $('trainSheet').hidden = false; } meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);   /* versie 265: met de knop erbij */
 })();
-$('versionLine').textContent = 'SwingLab versie 269, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 270, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

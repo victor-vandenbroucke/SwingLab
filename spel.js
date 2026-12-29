@@ -1521,7 +1521,7 @@ function escTv(t) { return String(t || '').replace(/[&<>"']/g, function (c) { re
 /* ---------- jouw speler in 3D op de telefoon (in een venster van de app) ---------- */
 function soloAv(a) {
   a = a || {}; var g = a.gender === 'v' ? 'v' : 'm';
-  return { racket: a.racket || null, beard: a.beard || 'geen', gender: g, skin: a.skin || 's0', hair: a.hair || 'eigen', hairCol: a.hairCol || 'zwart', shirt: a.shirt || 'sport', shorts: a.shorts || 'zwart', shoes: a.shoes || 'wit', extra: a.extra || 'geen', bril: a.bril || 'geen', sieraad: a.sieraad || 'geen', pols: a.pols || 'geen', sokken: a.sokken || 'laag', rok: false, body: JSON.parse(JSON.stringify(BODY[g])) };
+  return { racket: a.racket || null, beard: a.beard || 'geen', gender: g, skin: a.skin || 's0', hair: a.hair || 'eigen', hairCol: a.hairCol || 'zwart', shirt: a.shirt || 'sport', shorts: a.shorts || 'zwart', shoes: a.shoes || 'wit', extra: a.extra || 'geen', bril: a.bril || 'geen', sieraad: a.sieraad || 'geen', pols: a.pols || 'geen', kostuum: a.kostuum || 'geen', sokken: a.sokken || 'laag', rok: false, body: JSON.parse(JSON.stringify(BODY[g])) };
 }
 function startSolo() {
   document.body.classList.add('solo');
@@ -3364,7 +3364,7 @@ function kledij(av, sport) {
   var BR = { sport: { k: [sc] }, camo: { p: 'camo', k: ['#5b6b3d', '#38452a', '#8a8a5c'] }, zijstreep: { p: 'zijstreep', k: [z, sc, w] }, wit_streep: { p: 'zijstreep', k: [w, sc, z] }, zoom: { p: 'zoom', k: ['#1d2a4a', '#c43b3b', w] }, verloop: { p: 'verloop', k: [z, sc] }, galaxy: { p: 'galaxy', k: ['#1a1036'] } };
   var SC = { wit: { k: ['#f4f4f4'], onder: '#b9b4aa', veter: '#ffffff', zool: '#dfe2e6' }, zwart: { k: ['#17181b'], veter: '#e9e9e9' }, neon: { k: ['#c6ff3a'], veter: '#16181d', onder: '#16181d' }, goud: { k: ['#e2ab2c'], metaal: 0.55, veter: '#8f6412' }, zilver: { k: ['#c3cad2'], metaal: 0.55, veter: '#6d757f' },
     sport: { k: [sc], veter: '#ffffff' }, tweekleur: { p: 'tweekleur', k: [w, sc], veter: sc, onder: sc }, retro: { p: 'retroschoen', k: ['#f5efdf', '#d9572b', '#2f7d4a'], veter: '#f5efdf', zool: '#efe3c6', onder: '#a9713a' }, galaxy: { p: 'galaxy', k: ['#1a1036'], veter: '#e9b8ff', onder: '#5a22b5' } };
-  return { shirt: SH[av.shirt] || { k: [EF[av.shirt] || sc] }, broek: BR[av.shorts] || { k: [AVC.shorts[av.shorts] || '#16181c'] }, schoen: SC[av.shoes] || { k: [AVC.shoes[av.shoes] || '#f4f4f4'], veter: '#ffffff' } };
+  return { shirt: SH[av.shirt] || { k: [EF[av.shirt] || sc] }, broek: BR[av.shorts] || { k: [AVC.shorts[av.shorts] || '#16181c'] }, schoen: SC[av.shoes] || SwingKleding.SCHOEN[av.shoes] || { k: [AVC.shoes[av.shoes] || '#f4f4f4'], veter: '#ffffff' } };
 }
 function realLook(H3, av, sport) {
 
@@ -3535,7 +3535,7 @@ function dressFor(av) {
   return o;
 }
 function tintRig(H3, av, sport) {
-  if (!STUDIO) av = dressFor(av);
+  if (!STUDIO) av = dressFor(av); if (av.kostuum && av.kostuum !== 'geen' && H3.kl) av = SwingKleding.verkleed(av);
   applyAvatar3D(H3.cloth, av, sport);                                 // kapsel en accessoires
   var P = H3.cloth.P; P.hairCap.visible = false;
   if (P.skirt) { P.skirt.visible = !!av.rok && !H3.real; P.earring.forEach(function (m) { m.visible = av.sieraad === 'oorbellen' || av.extra === 'oorbellen'; }); }

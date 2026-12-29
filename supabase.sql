@@ -1241,6 +1241,42 @@ end $$;
 revoke all on function public.admin_update_profile(uuid, jsonb) from public, anon;
 grant execute on function public.admin_update_profile(uuid, jsonb) to authenticated;
 
+-- =====================================================================
+--  VERSIE 270: NIEUWE EXTRA'S, EXCLUSIEVE STUKKEN EN KOSTUUMS (29 stuks)
+--  Hoofd, bril, sieraad en pols heten allemaal extra:<id>, een kostuum heet kostuum:<id>.
+-- =====================================================================
+insert into public.shop_items (id, price) values
+  ('extra:bandana', 7000),
+  ('extra:kattenoren', 13000),
+  ('extra:cowboyhoed', 16000),
+  ('extra:koptelefoon', 20000),
+  ('extra:hogehoed', 26000),
+  ('extra:vikinghelm', 36000),
+  ('extra:tiara', 42000),
+  ('extra:aureool', 70000),
+  ('extra:ijskroon', 80000),
+  ('extra:hartbril', 17000),
+  ('extra:skibril', 28000),
+  ('extra:pixelbril', 30000),
+  ('extra:diamantbril', 65000),
+  ('extra:oorhangers', 8000),
+  ('extra:racketketting', 20000),
+  ('extra:parelketting', 25000),
+  ('extra:schakelketting', 40000),
+  ('extra:diamantketting', 75000),
+  ('extra:vriendenbandjes', 3000),
+  ('extra:armband', 26000),
+  ('extra:goudhorloge', 60000),
+  ('kostuum:eenhoorn', 26000),
+  ('kostuum:dino', 28000),
+  ('kostuum:kikker', 30000),
+  ('kostuum:banaan', 30000),
+  ('kostuum:kip', 32000),
+  ('kostuum:haai', 34000),
+  ('kostuum:superheld', 40000),
+  ('kostuum:astronaut', 85000)
+on conflict (id) do update set price = excluded.price;
+
 -- ---------- 7. Jezelf beheerder maken (één keer, in de SQL-editor) ----------
 -- Vervang 'Victor' door je eigen spelersnaam in de app:
 -- update public.profiles set is_admin = true where username = 'Victor';

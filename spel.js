@@ -17,10 +17,16 @@ var NA_MIN = 250, REIK = 1.8, NET_WACHT = 600;
 function nogRaakbaar(b, t) {
   if (t <= b.tContact + (b.dr && b.dr.type === 'serveown' ? 450 : NA_MIN)) return true;
   if (!b.baan) return false;
-  var s = (t - b.t0) / 1000, tc = (b.tContact - b.t0) / 1000, k = b.baan.bounceTimes, eind = b.baan.pts.length * b.baan.dt;
+  var s = (t - b.t0 - balRem(b, t)) / 1000, tc = (b.tContact - b.t0) / 1000, k = b.baan.bounceTimes, eind = b.baan.pts.length * b.baan.dt;
   for (var i = 0; i < k.length; i++) if (k[i] > tc || i > 0) { eind = Math.min(eind, i > 0 ? k[i] : (k[i + 1] || eind)); break; }
   if (b.volley || s >= eind) return false;
   var p = langs(b.baan, s); return Math.hypot(p[0] - b.c[0], p[1] - b.c[1]) <= REIK && p[2] <= 2.6;
+}
+/* versie 276: wie een tikje te laat zwaait, sloeg een bal die al meters voorbij zijn speler was. Daarom vliegt een bal naar een speler met een gsm vanaf het raakmoment heel even trager
+   (na 0,04 s nog 15 % van zijn snelheid, na 0,2 tot 0,3 s weer gewoon), zodat het racket hem nog raakt. balRem = hoeveel ms hij op tijdstip t al achterligt (hooguit 196). Alles wat met de vlucht van zo'n bal rekent, moet dit eraf trekken */
+function balRem(b, t) {
+  if (!b.rem) return 0; var x = Math.min(300, t - b.tContact); if (x <= 0) return 0;
+  return 0.85 * (x < 40 ? x * x / 80 : x < 200 ? x - 20 : x - 20 - (x - 200) * (x - 200) / 200);
 }
 /* het laatste moment waarop de bal nog te raken is (een keer berekend per bal) */
 function laatsteKans(b) {
@@ -367,7 +373,7 @@ function makeIncoming(pl, now) {
   /* waar je de bal raakt: op armlengte van waar je speler al staat. Elke bal een klein beetje anders, zoals bij een echte trainer */
   var doel = [pl.x + side * Math.abs(q[0]) + los(0.13), pl.y + q[1] + los(0.08), slagHoogte(pl.slag)];
   function klaar(o) {
-    o.kind = 'in'; o.dr = dr; o.side = side; o.anySide = dr.type === 'serveown' || dr.type === 'overhead'; o.t0 = now; o.evIdx = 1; o.fromTrainer = !!fo; o.tContact = now + o.Tf * 1000; o.judged = o.wrong = false; o.cand = null;
+    o.kind = 'in'; o.dr = dr; o.side = side; o.anySide = dr.type === 'serveown' || dr.type === 'overhead'; o.rem = dr.type !== 'serveown'; o.t0 = now; o.evIdx = 1; o.fromTrainer = !!fo; o.tContact = now + o.Tf * 1000; o.judged = o.wrong = false; o.cand = null;
     o.plan = pl; o.slag = pl.slag; o.sta = [o.c[0] - side * Math.abs(q[0]), o.c[1] - q[1]]; return o;
   }
   if (dr.type === 'serveown') {
@@ -506,8 +512,8 @@ function ballPos(b, now) {
 function balPlek(b, now) {
   if (b.tossT0) return tossPos(b, now);
   if (b.kind === 'in') {
-    if (b.baan) return langs(b.baan, (now - b.t0) / 1000);
-    var t = (now - b.t0) / 1000, w = b.wps, i = 0;
+    if (b.baan) return langs(b.baan, (now - b.t0 - balRem(b, now)) / 1000);
+    var t = (now - b.t0 - balRem(b, now)) / 1000, w = b.wps, i = 0;
     while (i < w.length - 2 && t > w[i + 1].t) i++;
     var a = w[i], e = w[i + 1], T = e.t - a.t, u = t - a.t;
     var x = a.p[0] + (e.p[0] - a.p[0]) * u / T, y = a.p[1] + (e.p[1] - a.p[1]) * u / T;
@@ -525,7 +531,7 @@ function balPlek(b, now) {
   }
   // terugslag: volg de vooraf berekende baan
   // het beeld kan een fractie vroeger getekend worden dan het moment van de slag: nooit vóór het begin van de baan
-  var pts = b.sim.pts, f = Math.max(0, (now - b.tr) / 1000 / b.sim.dt), i = Math.floor(f);
+  var pts = b.sim.pts, f = Math.max(0, (now - b.tr - balRem(b, now)) / 1000 / b.sim.dt), i = Math.floor(f);
   if (i >= pts.length - 1) return pts[pts.length - 1].slice();
   var a = pts[i], c = pts[i + 1], u3 = f - i;
   return [a[0] + (c[0] - a[0]) * u3, a[1] + (c[1] - a[1]) * u3, a[2] + (c[2] - a[2]) * u3];
@@ -659,6 +665,16 @@ function mikLob(p, az, ty, el, rpm) {
   }
   return schiet(p, v, el, az, rpm || 0);
 }
+/* versie 276: van dichtbij en van laag haalt een gewone baan het net niet (heel zachte slagen gingen zo in het net). Dan een boogje: zo laag als kan, zo hoog als moet */
+function mikBoog(p, az, ty, rpm) {
+  var F = fys(), nY = court().L / 2, ca = Math.cos(az * Math.PI / 180), sN = (nY - p[1]) / ca, sT = (ty - p[1]) / ca, hoog = netTop(p[0] + Math.tan(az * Math.PI / 180) * (nY - p[1])) + F.r + 0.12, s = null;
+  for (var el = 36; el <= 84; el += 4) {
+    var lo = 1, hi = 40; for (var i = 0; i < 16; i++) { var v = (lo + hi) / 2; if (kort(p[2], v, el, sN, rpm, F).s < sT) lo = v; else hi = v; }
+    if (sN > 0 && !(kort(p[2], hi, el, sN, rpm, F).zNet >= hoog)) continue;
+    s = schiet(p, hi, el, az, rpm); if (s.outcome === 'in') return s;
+  }
+  return s;
+}
 /* Jouw slag, in een wedstrijd en in training: hoe harder je zwaait, hoe sneller en dieper; hoger zwaaien wordt een lob, omlaag zwaaien een vlakke bal of slice.
    De spelhulp kiest een baan die echt kan: een bal die te hard is om binnen te vallen, krijgt topspin of wordt iets getemperd. */
 function slagVan(p, kmh, lift, az, o) {
@@ -670,7 +686,9 @@ function slagVan(p, kmh, lift, az, o) {
   var v = o.blok ? clamp((o.vin || 40) * 0.4 + 14, 26, 48) : ballSpeed(kmh, o.dr) * 3.6;
   if (over && S.sport !== 'pickleball') v *= 1.1;
   if (o.kort) v = Math.min(v, S.sport === 'pickleball' ? 30 : 42);
-  return mikZij(p, binnen(az, ty), ty, v * (o.k || 1), { rpm: o.blok ? -200 : spin, zij: o.zij, vrij: S.sport === 'tennis' ? 0.4 : 0.25 });
+  var s = mikZij(p, binnen(az, ty), ty, v * (o.k || 1), { rpm: o.blok ? -200 : spin, zij: o.zij, vrij: S.sport === 'tennis' ? 0.4 : 0.25 }), bg;
+  if (s.outcome !== 'in' && p[1] < nY) { bg = mikBoog(p, binnen(az, ty), ty, clamp(spin, -300, 300)); if (bg && bg.outcome === 'in') s = bg; }
+  return s;
 }
 /* versie 261: een smash is echt hard, en niets houdt de bal tegen na de stuit (vraag van Victor). Hoe harder je zwaait, hoe sneller; hoe meer je naar beneden slaat, hoe korter achter het net hij stuit.
    Waar hij dan heen gaat, volgt gewoon uit de vlucht: recht naar beneden springt hij over het hek, schuiner gaat hij via het glas over de zijkant, over het achterglas of terug over het net.
@@ -734,8 +752,8 @@ function baanPunten(sim, tc) {
 function continueBall(b, now) {
   if (!b || b.kind !== 'in' || b.cont) return;
   var hier = ballPos(b, now); b.cont = true; b.kind = 'out';
-  if (b.baan) { var t = (now - b.t0) / 1000, voor = function (q) { return (q.t != null ? q.t : q) <= t; }; b.sim = b.baan; b.tr = b.t0; b.bounceIdx = b.baan.bounceTimes.filter(voor).length; b.wallIdx = b.baan.wallHits.filter(voor).length; return; }
-  var tt = (now - b.t0) / 1000, w = b.wps, i = 0; while (i < w.length - 2 && tt > w[i + 1].t) i++;
+  if (b.baan) { var t = (now - b.t0 - balRem(b, now)) / 1000, voor = function (q) { return (q.t != null ? q.t : q) <= t; }; b.sim = b.baan; b.tr = b.t0; b.bounceIdx = b.baan.bounceTimes.filter(voor).length; b.wallIdx = b.baan.wallHits.filter(voor).length; return; }
+  var tt = (now - b.t0 - balRem(b, now)) / 1000, w = b.wps, i = 0; b.rem = false; while (i < w.length - 2 && tt > w[i + 1].t) i++;
   var a = w[i], e = w[i + 1], T = e.t - a.t;
   b.sim = vlucht(hier, [(e.p[0] - a.p[0]) / T, (e.p[1] - a.p[1]) / T, a.vz - G * (tt - a.t)], [0, 0, 0], 3, false); b.tr = now; b.bounceIdx = 0; b.wallIdx = 0;
 }
@@ -770,7 +788,7 @@ function launchAngle(el0, lift) {
 function hitBall(b, d, speed, lift, now, otherSide, faceAz, chosenSide) {
   var c = court(), perfect = !b.block && !otherSide && Math.abs(d) <= winPFor(b), nY = c.L / 2;
   var p = ballPos(b, now);
-  b.judged = true; b.kind = 'out'; b.tr = now; b.bounceIdx = 0;
+  b.judged = true; b.kind = 'out'; b.tr = now; b.bounceIdx = 0; b.rem = false;
   var hasLift = typeof lift === 'number' && isFinite(lift);
   if (hasLift && b.dr.liftOffset && p[2] > 1.9) lift += b.dr.liftOffset; // alleen als de bal nog boven je is (versie 244: anders werd een late smash een lob). Een smash gaat van nature omlaag: dat is hier neutraal
   // vroeg = cross, laat = langs de lijn
@@ -1139,14 +1157,14 @@ function streepPunten(b, now, p) {
 function volgBal(b, now) {
   var p = ballPos(b, now); balSpoor(b, now, p);
   if (b.kind === 'out' && b.sim && b.sim.wallHits && b.sim.wallHits.length) {
-    var tt2 = (now - b.tr) / 1000; b.wallIdx = b.wallIdx || 0;
+    var tt2 = (now - b.tr - balRem(b, now)) / 1000; b.wallIdx = b.wallIdx || 0;
     while (b.wallIdx < b.sim.wallHits.length && tt2 >= b.sim.wallHits[b.wallIdx].t) {
       var wh = b.sim.wallHits[b.wallIdx]; b.wallIdx++;
       if (wh.glass) { playGlass(); flashes.push({ p: wh.p.slice(), t: now }); } else playBounce(0.3);
     }
   }
   if (b.kind === 'in') {
-    var tt = (now - b.t0) / 1000;
+    var tt = (now - b.t0 - balRem(b, now)) / 1000;
     while (b.evIdx < b.wps.length - 1 && tt >= b.wps[b.evIdx].t) {
       var ev = b.wps[b.evIdx]; b.evIdx++;
       if (ev.kind === 'ground') playBounce(0.6);
@@ -1154,7 +1172,7 @@ function volgBal(b, now) {
     }
   }
   if (b.kind === 'out' && b.sim) {
-    var tt = Math.max(0, (now - b.tr) / 1000);
+    var tt = Math.max(0, (now - b.tr - balRem(b, now)) / 1000);
     while (b.bounceIdx < b.sim.bounceTimes.length && tt >= b.sim.bounceTimes[b.bounceIdx]) { b.bounceIdx++; playBounce(b.bounceIdx === 1 ? 0.45 : 0.2); }
   }
   b.p3 = p; return p;
@@ -2100,7 +2118,7 @@ function launchShot(hitter, baan, recv, now, kind) {
   if (b.nietTeHalen) { var kd = dist2([recv.x, recv.y], [recv.tx, recv.ty]); if (kd > 1.2) { recv.tx -= (recv.tx - recv.x) / kd * 0.7; recv.ty -= (recv.ty - recv.y) / kd * 0.7; } }   /* hij komt er net niet bij */
   b.expDir = recv.sk === 'bh' ? 'bh' : 'fh';
   if (recv.kind === 'human') {
-    b.cands = shotChoices(b, recv, twoBounce, kind);
+    b.cands = shotChoices(b, recv, twoBounce, kind); b.rem = true;
     if (!MS.blokHint) { MS.blokHint = true; showShot(recv.name + ': zwaai, of houd je racket stil voor je'); }
     else if (b.cands.length > 1 && !MS.choiceHint) { MS.choiceHint = true; showShot(recv.name + ': jij kiest: volley, na de bots' + (glass ? ' of via het glas' : '') + '. Je timing beslist'); }
   }
@@ -2634,7 +2652,7 @@ function onMatchSwing(pl, m) {
   }
   now = Math.max(now, kan);
   /* versie 194: de hoogte en de stuit op het echte raakmoment bepalen welke slag het is */
-  var pb = ballPos(b, now), uitL = !b.baan || !b.baan.bounceTimes.length || now < b.t0 + b.baan.bounceTimes[0] * 1000;
+  var pb = ballPos(b, now), uitL = !b.baan || !b.baan.bounceTimes.length || now - balRem(b, now) < b.t0 + b.baan.bounceTimes[0] * 1000;
   b.overhead = pb[2] > 1.9 - 0.45 * clamp((+m.h || 0) / 60, 0, 1); b.volley = uitL;   /* versie 258: wie boven het hoofd zwaait, smasht ook een bal vanaf 1,45 m */ b.chosen = uitL ? (b.overhead ? 'over' : 'volley') : cand.kind === 'glass' ? 'glass' : 'bounce'; b.tContact = cand.t;
   b.judged = true; w.swingT = now;
   var C = court(), L = C.L, perfect = !m.block && Math.abs(d) <= winPFor(b);
@@ -7052,7 +7070,7 @@ function meeBal(b) {
   if (a) { o.Tf = mm(b.Tf); o.c = b.c.map(mm); o.sh = b.shot; o.nh = b.nietTeHalen ? 1 : 0; }
   return Object.assign(o, meeBalKlein(b));
 }
-function meeBalKlein(b) { return { i: b._bid, j: b.judged ? 1 : 0, tt: mt(b.tossT0), ta: mt(b.tossAt), na: b.naar ? b.naar.map(mm) : 0, tc: mt(b.tContact), vo: b.volley ? 1 : 0, ov: b.overhead ? 1 : 0, gl: b.viaGlass ? 1 : 0 }; }
+function meeBalKlein(b) { return { i: b._bid, j: b.judged ? 1 : 0, tt: mt(b.tossT0), ta: mt(b.tossAt), na: b.naar ? b.naar.map(mm) : 0, tc: mt(b.tContact), vo: b.volley ? 1 : 0, ov: b.overhead ? 1 : 0, gl: b.viaGlass ? 1 : 0, rm: b.rem ? 1 : 0 }; }
 function meeSpeler(w) {
   return { k: w.kind === 'human' ? 1 : 0, n: w.name, f: w.first || w.p && w.p.first || '', h: w.hand, tx: mm(w.tx), ty: mm(w.ty != null ? w.ty : w.y0), cT: mt(w.cT), sT: mt(w.swingT), sk: w.sk || '', sl: w.slag || '', v: Math.round(w.voor || 0), r: w.raak ? w.raak.map(mm) : 0, z: w.zone, ch: w.cheer ? 1 : 0 };
 }
@@ -7212,7 +7230,7 @@ function volgBal1(q, weg, now) {
   balls.push(b);
 }
 function volgBalKlein(q) {
-  var b = VOLG.b[q.i]; if (!b) return; b.judged = !!q.j; b.tossT0 = vT(q.tt); b.tossAt = vT(q.ta); b.naar = q.na ? vP(q.na) : null; b.tContact = vT(q.tc); b.volley = !!q.vo; b.overhead = !!q.ov; b.viaGlass = !!q.gl; if (b.judged) { b.wachtOp = 0; if (R && R.inc === b) R.inc = null; }
+  var b = VOLG.b[q.i]; if (!b) return; b.judged = !!q.j; b.tossT0 = vT(q.tt); b.tossAt = vT(q.ta); b.naar = q.na ? vP(q.na) : null; b.tContact = vT(q.tc); b.volley = !!q.vo; b.overhead = !!q.ov; b.viaGlass = !!q.gl; b.rem = !!q.rm; if (b.judged) { b.wachtOp = 0; if (R && R.inc === b) R.inc = null; }
 }
 function volgWeg(l) { if (!Array.isArray(l) || !l.length) return; balls = balls.filter(function (b) { return l.indexOf(b._bid) < 0; }); l.forEach(function (i) { delete VOLG.b[i]; }); }
 function volgEinde(q) {

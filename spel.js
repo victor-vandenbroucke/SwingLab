@@ -25,8 +25,27 @@ function nogRaakbaar(b, t) {
 /* versie 276: wie een tikje te laat zwaait, sloeg een bal die al meters voorbij zijn speler was. Daarom vliegt een bal naar een speler met een gsm vanaf het raakmoment heel even trager
    (na 0,04 s nog 15 % van zijn snelheid, na 0,2 tot 0,3 s weer gewoon), zodat het racket hem nog raakt. balRem = hoeveel ms hij op tijdstip t al achterligt (hooguit 196). Alles wat met de vlucht van zo'n bal rekent, moet dit eraf trekken */
 function balRem(b, t) {
-  if (!b.rem) return 0; var x = Math.min(300, t - b.tContact); if (x <= 0) return 0;
-  return 0.85 * (x < 40 ? x * x / 80 : x < 200 ? x - 20 : x - 20 - (x - 200) * (x - 200) / 200);
+  var q = b.vlug, vr = q ? (q.D - q.T) * clamp((t - q.t) / q.D, 0, 1) : 0;
+  if (!b.rem) return vr; var x = Math.min(300, t - b.tContact); if (x <= 0) return vr;
+  return vr + 0.85 * (x < 40 ? x * x / 80 : x < 200 ? x - 20 : x - 20 - (x - 200) * (x - 200) / 200);
+}
+/* versie 278 (vraag van Victor: geen vertraging als je slaat): zwaai je te vroeg, dan wachtte je slag vroeger op de bal, tot een halve seconde. Nu komt de bal naar je racket: hij vliegt het laatste stukje van zijn eigen baan (stuit en net inbegrepen) in enkele beelden.
+   b.vlug = { t: vanaf wanneer, T: hoeveel ms vlucht er nog over was, D: in hoeveel ms hij die nu doet }. Zit in balRem, dus alles wat daarmee rekent klopt vanzelf. Enkel tussen je zwaai en het raken, de gewone vlucht blijft altijd echt */
+function haalTijd(T) { return T <= 450 ? 0.2 * T : 90 + 0.45 * (T - 450); }
+/* waar en wanneer raak je de bal het vlugst? t = moment op de gewone vlucht, D = hoeveel ms dat nu duurt. Je speler moet er ook geraken (0,6 m reiken en glijden, de rest lopen) */
+function vlugRaak(b, mir, now, w, van) {
+  var L = court().L, nY = L / 2, t1 = w && S.sport === 'pickleball' && b.baan && b.baan.bounceTimes.length ? b.t0 + b.baan.bounceTimes[0] * 1000 : 0, best = null, eind = Math.max(now, b.tContact);
+  if (!w && b.dr && b.dr.type === 'serveown') van = Math.max(van || 0, b.tContact - (S.sport === 'tennis' ? 250 : 200));
+  for (var t = now; ; t = Math.min(eind, t + 15)) {
+    var p = ballPos(b, t), D = haalTijd(t - now), kan = t >= eind || !(t < (van || 0) || (mir ? L - p[1] : p[1]) > nY - (t < t1 ? 1.9 : 0.8) || p[2] > (w ? 2.7 : 3) || (w && p[2] < 0.3));
+    if (best && D >= best.D) break;
+    if (kan) {
+      var lo = w ? Math.max(0, (loopNog(w, p) - 0.6) / 0.0065) : 0;   /* zoveel ms moet je speler nog lopen */
+      if (lo <= t - now || t >= eind) { D = Math.min(t - now, Math.max(D, lo)); if (!best || D < best.D - 1) best = { t: t, D: D }; }
+    }
+    if (t >= eind) break;
+  }
+  return best;
 }
 /* het laatste moment waarop de bal nog te raken is (een keer berekend per bal) */
 function laatsteKans(b) {
@@ -488,7 +507,7 @@ function launchBall(now) {
 var OPDRAAG = 0.25;
 function opgooi(t, T, z1) { var u0 = T - OPDRAAG, v = (z1 - 1.25 + G / 2 * u0 * u0) / (OPDRAAG / 2 + u0), u = t - OPDRAAG; return t <= 0 ? 1.25 : u < 0 ? 1.25 + v * t * t / (2 * OPDRAAG) : 1.25 + v * OPDRAAG / 2 + v * u - G / 2 * u * u; }
 function tossPos(b, now) {
-  var t = (now - b.tossT0) / 1000, p0 = b.sim.pts[0];
+  var t = (now - b.tossT0 - balRem(b, now)) / 1000, p0 = b.sim.pts[0];
   /* versie 194: slaat de computer op, dan gaat de bal opzij naar de plek waar het racket hem raakt */
   var px = p0[0], py = p0[1], nr = b.naar; if (nr) { var kn = clamp(t * 1000 / TOSS[S.sport].ideal, 0, 1); px += (nr[0] - px) * kn; py += (nr[1] - py) * kn; }
   if (S.sport === 'tennis') { var z = opgooi(t, TOSS.tennis.ideal / 1000, 2.55); return [px, py, Math.max(0.03, z)]; }   /* versie 194: omhoog tot 2,85 m, en op het slagmoment op 2,55 m. Vroeger was hij dan al gezakt tot 1,7 m en sprong hij omhoog */
@@ -753,7 +772,7 @@ function continueBall(b, now) {
   if (!b || b.kind !== 'in' || b.cont) return;
   var hier = ballPos(b, now); b.cont = true; b.kind = 'out';
   if (b.baan) { var t = (now - b.t0 - balRem(b, now)) / 1000, voor = function (q) { return (q.t != null ? q.t : q) <= t; }; b.sim = b.baan; b.tr = b.t0; b.bounceIdx = b.baan.bounceTimes.filter(voor).length; b.wallIdx = b.baan.wallHits.filter(voor).length; return; }
-  var tt = (now - b.t0 - balRem(b, now)) / 1000, w = b.wps, i = 0; b.rem = false; while (i < w.length - 2 && tt > w[i + 1].t) i++;
+  var tt = (now - b.t0 - balRem(b, now)) / 1000, w = b.wps, i = 0; b.rem = false; b.vlug = null; while (i < w.length - 2 && tt > w[i + 1].t) i++;
   var a = w[i], e = w[i + 1], T = e.t - a.t;
   b.sim = vlucht(hier, [(e.p[0] - a.p[0]) / T, (e.p[1] - a.p[1]) / T, a.vz - G * (tt - a.t)], [0, 0, 0], 3, false); b.tr = now; b.bounceIdx = 0; b.wallIdx = 0;
 }
@@ -788,7 +807,7 @@ function launchAngle(el0, lift) {
 function hitBall(b, d, speed, lift, now, otherSide, faceAz, chosenSide) {
   var c = court(), perfect = !b.block && !otherSide && Math.abs(d) <= winPFor(b), nY = c.L / 2;
   var p = ballPos(b, now);
-  b.judged = true; b.kind = 'out'; b.tr = now; b.bounceIdx = 0; b.rem = false;
+  b.judged = true; b.kind = 'out'; b.tr = now; b.bounceIdx = 0; b.rem = false; b.vlug = null;
   var hasLift = typeof lift === 'number' && isFinite(lift);
   if (hasLift && b.dr.liftOffset && p[2] > 1.9) lift += b.dr.liftOffset; // alleen als de bal nog boven je is (versie 244: anders werd een late smash een lob). Een smash gaat van nature omlaag: dat is hier neutraal
   // vroeg = cross, laat = langs de lijn
@@ -955,6 +974,7 @@ function onSwing(side, speed, lagMs, lift, az) {
   if (Math.abs(d) < winFor(b) + 500) {
     var kan = raakbaarVanaf(b, false, tHit);
     if (kan > now + 20) {
+      var vr = vlugRaak(b, false, now); kan = now + Math.max(12, vr.D); if (vr.t - now > 12) b.vlug = { t: now, T: vr.t - now, D: Math.max(12, vr.D) };
       b.wacht = { v: speed, lift: lift, az: az, side: side };
       setTimeout(function () { var q = b.wacht; if (R && R.inc === b && !b.judged && S.phase === 'play') hitBall(b, clamp(d, -winFor(b), winFor(b)), q.v, q.lift, performance.now(), false, q.az, q.side); }, kan - now);
       return;
@@ -1144,10 +1164,10 @@ function balSpoor(b, now, p) {
 }
 /* van de bal naar achter: [{ p, u }], u = 0 bij de bal en 1 in de punt. Leeg als hij te traag gaat */
 function streepPunten(b, now, p) {
-  var l = b.spoor || [], uit = [{ p: p, s: 0 }], som = 0, eind = now - STREEP.ms, vT = now, vP = p, i, q, d, f;
+  var l = b.spoor || [], uit = [{ p: p, s: 0 }], som = 0, eind = now - STREEP.ms, vT = now, vP = p, i, q, d, f, max = b.vlug ? 2.2 : STREEP.max;   /* versie 278: komt de bal vlug naar je racket, dan geen dikke streep */
   for (i = l.length - 1; i >= 0 && uit.length < 44; i--) {
     q = l[i]; d = balAfstand(vP, q.p); if (d < 0.01) { vT = q.t; continue; }
-    f = Math.min(1, (STREEP.max - som) / d, vT > q.t ? (vT - eind) / (vT - q.t) : 1); if (f <= 0) break;
+    f = Math.min(1, (max - som) / d, vT > q.t ? (vT - eind) / (vT - q.t) : 1); if (f <= 0) break;
     som += d * f; uit.push({ p: [vP[0] + (q.p[0] - vP[0]) * f, vP[1] + (q.p[1] - vP[1]) * f, vP[2] + (q.p[2] - vP[2]) * f], s: som }); if (f < 1) break;
     vT = q.t; vP = q.p;
   }
@@ -2323,7 +2343,7 @@ function pauseTimer(now) {
 }
 /* versie 116: de bal is niet geraakt. Bij tennis gaat hij vanzelf opnieuw omhoog; bij padel en pickleball krijg je hem terug in je hand */
 function opnieuwOpgooien(hb, now) {
-  hb.tossT0 = 0; hb.terug = now;
+  hb.tossT0 = 0; hb.vlug = null; hb.terug = now;
   if (S.sport === 'tennis') { hb.tossAt = now + 1200; return; }
   var w = MS.srvInfo && MS.srvInfo.w; if (w && w.p) sendTo(w.p, { type: 'serveTurn', second: !!MS.srvFault, again: true });
 }
@@ -2637,14 +2657,15 @@ function naarBal(w, p, sk, t, slag) {
 }
 /* versie 258: een zwaai is altijd een opslag. Ligt de bal nog in je hand, dan gaat hij eerst omhoog (tennis) of laat je speler hem stuiten, en raakt hij hem vanzelf op het juiste moment.
    Zwaai je te vroeg, dan wacht de slag op de bal. Zelf eerst de bal loslaten en dan slaan kan nog altijd, dan telt je timing */
-var OPVAN = { tennis: 560, padel: 570, pickleball: 570 };   /* zoveel ms na het loslaten is de bal voor het eerst op slaghoogte */
+var OPVLUG = 0.3, OPVAN = { tennis: 560, padel: 570, pickleball: 570 };   /* zoveel ms na het loslaten is de bal voor het eerst op slaghoogte */
 function opslagZwaai(info, m) {
   var tz = TOSS[S.sport], hb = MS.heldBall, now = performance.now(), w = info.w, tp = S.swingAt != null ? S.swingAt : now - clamp(+m.lag || 0, 0, 400), van = OPVAN[S.sport]; if (!hb) return;   /* versie 181: het echte slagmoment, ook op traag wifi */
   if (hb.sla) { if ((+m.speed || 0) > (+hb.sla.m.speed || 0)) hb.sla.m = m; return; }   /* de vorige was nog de uithaal: de snelste telt */
   if (hb.tossT0 && tp >= hb.tossT0 + van && tp <= hb.tossT0 + tz.ideal + tz.win * 1.5) { humanServe(info, m, clamp(1 - Math.abs(tp - hb.tossT0 - tz.ideal) / tz.win * 0.8, 0, 1)); return; }
   var T = slagVanW(w), v = w.voor || T.v, al = hb.tossT0 ? clamp((now - (hb.tossT0 + tz.ideal - v)) / v, 0, 0.9) : 0;
-  if (!hb.tossT0 || tp > hb.tossT0 + van) { if (!info.begin || now - info.begin < 350) return; hb.tossT0 = now; hb.tossAt = 0; info.t0 = now; al = 0; }
-  hb.sla = { m: m, t: Math.max(now, hb.tossT0 + van) }; w.voor = clamp((hb.sla.t - now) / (1 - al), 120, T.v); w.cT = hb.sla.t;
+  if (!hb.tossT0 || tp > hb.tossT0 + van) { if (!info.begin || now - info.begin < 350) return; hb.tossT0 = now; hb.tossAt = 0; hb.vlug = null; info.t0 = now; al = 0; }
+  var nog = Math.max(0, hb.tossT0 + van - now), vl = OPVLUG * nog; if (nog > 40) hb.vlug = { t: now, T: nog, D: vl }; else vl = nog;   /* versie 278: opgooien of stuiten gaat vlugger als je al zwaait */
+  hb.sla = { m: m, t: now + vl }; w.voor = clamp((hb.sla.t - now) / (1 - al), 120, T.v); w.cT = hb.sla.t;
 }
 /* een speler raakt de bal met zijn telefoon */
 function onMatchSwing(pl, m) {
@@ -2663,9 +2684,10 @@ function onMatchSwing(pl, m) {
   var d = m.block ? 0 : m.uitgesteld ? m.dd : (best === 1e9 ? tp - b.tContact : best);
   if (Math.abs(d) > winFor(b)) { b.volley = wasVolley; return; }  // te vroeg of te laat: telt niet
   var kan = m.block || m.uitgesteld ? now : raakbaarVanaf(b, w.team === 1, now, w);   /* versie 194: wie gewacht heeft, slaat nu; niet nog eens zoeken */
-  if (b.moetStuiten && !m.block && !m.uitgesteld) kan = Math.max(kan, Math.min(b.tContact, b.t0 + (b.baan.bounceTimes[0] || 0) * 1000 + 70));   /* versie 181: een opslag (en bij pickleball ook de return en de derde bal) mag je pas na de stuit slaan */
-  if (kan > now0 + 20 && !m.uitgesteld) {   /* de bal is nog bij de tegenstander: even wachten en dan slaan */
-    b.volley = wasVolley; b.wacht = m; var pk = ballPos(b, kan), kz = m.dir === 'bh' ? 'bh' : 'fh'; if (loopNog(w, pk, kz) > 0.4 + 6.5 * (kan - now0) / 1000) kz = kz === 'bh' ? 'fh' : 'bh';   /* te ver om naar jouw kant te lopen: dan de andere kant */
+  var naSt = b.moetStuiten && !m.block && !m.uitgesteld ? Math.min(b.tContact, b.t0 + (b.baan.bounceTimes[0] || 0) * 1000 + 70) : 0; kan = Math.max(kan, naSt);   /* versie 181: een opslag (en bij pickleball ook de return en de derde bal) mag je pas na de stuit slaan */
+  if (kan > now0 + 20 && !m.uitgesteld && !m.block) { var vr = vlugRaak(b, w.team === 1, now0, w, naSt); if (vr.D < 12 && vr.t < now0 + 20) kan = vr.t; }   /* versie 278: net binnen bereik, dan meteen */
+  if (kan > now0 + 20 && !m.uitgesteld) {   /* de bal is nog onderweg: hij komt nu in enkele beelden naar je racket (vlugRaak) */
+    b.volley = wasVolley; b.wacht = m; var pk = ballPos(b, vr ? vr.t : kan), kz = m.dir === 'bh' ? 'bh' : 'fh'; if (vr) { kan = now0 + Math.max(12, vr.D); if (vr.t - now0 > 12) b.vlug = { t: now0, T: vr.t - now0, D: Math.max(12, vr.D) }; } if (loopNog(w, pk, kz) > 0.6 + 6.5 * (kan - now0) / 1000) kz = kz === 'bh' ? 'fh' : 'bh';   /* te ver om naar jouw kant te lopen: dan de andere kant */
     naarBal(w, pk, kz, kan); later(function () { if (MS.ball === b && !b.judged) { S.swingAt = performance.now(); onMatchSwing(pl, Object.assign({}, b.wacht, { uitgesteld: true, dd: d, lag: 0 })); S.swingAt = null; } }, kan - now0);
     return;
   }
@@ -4809,7 +4831,7 @@ function neemHouding(H3, w, now, dt, live, spd) {
 
   /* de bal vasthouden voor de opslag */
   var hb = MS && (MS.state === 'serveWait' || MS.state === 'botServe') && MS.srvInfo && MS.srvInfo.w === w && MS.heldBall && !STUDIO ? MS.heldBall : null;
-  h.bal = hb && !hb.tossT0 ? hb.sim.pts[0] : hb && S.sport === 'tennis' && now - hb.tossT0 < OPDRAAG * 1000 ? tossPos(hb, now + 50) : STUDIO ? null : w.bal || w.rand || null; h.rand = !!h.bal && h.bal === w.rand;   /* versie 240: rand = de hand rust op iets (de mand, je zak), met de handpalm naar beneden */
+  h.bal = hb && !hb.tossT0 ? hb.sim.pts[0] : hb && S.sport === 'tennis' && now - hb.tossT0 - balRem(hb, now) < OPDRAAG * 1000 ? tossPos(hb, now + 50) : STUDIO ? null : w.bal || w.rand || null; h.rand = !!h.bal && h.bal === w.rand;   /* versie 240: rand = de hand rust op iets (de mand, je zak), met de handpalm naar beneden */
 
   /* zijwaarts of achteruit lopen: heupen naar waar je heen gaat, borst naar het net */
   var a = 0, rev = 1;
@@ -6670,7 +6692,7 @@ function zorgBallen(n) {
   while (G3.balls.length < Math.max(2, n)) { var m = new THREE.Mesh(G3.geo.sph, ballMat(S.sport)); m.castShadow = true; m.renderOrder = 10; m.visible = false; G3.scene.add(m); G3.balls.push({ m: m, st: maakStreep() }); }
 }
 /* versie 240: een vliegende bal is groter getekend, zodat je hem goed ziet. In een hand is hij bijna zo klein als echt, en hij groeit zodra hij vertrekt */
-function balGroot(b, now, br) { var t = b.held ? (b.tossT0 ? now - b.tossT0 : 0) : b.plan ? now - b.t0 : 1e3; if (b.opgooi || (b.held && S.sport === 'tennis')) t -= OPDRAAG * 1000; return 0.05 + (br - 0.05) * smooth01(t / 380); }
+function balGroot(b, now, br) { var t = b.held ? (b.tossT0 ? now - b.tossT0 - balRem(b, now) : 0) : b.plan ? now - b.t0 : 1e3; if (b.opgooi || (b.held && S.sport === 'tennis')) t -= OPDRAAG * 1000; return 0.05 + (br - 0.05) * smooth01(t / 380); }
 function zetStreep(st, b, now, br) {
   var l = b ? streepPunten(b, now, b.p3) : [], n = l.length, pos = st.g.attributes.position, uv = st.g.attributes.uv, i, a, c, q, k, d, z, vz = null, w, u;
   st.vol.visible = st.door.visible = n > 2; if (n < 3) return;
@@ -7089,7 +7111,7 @@ function meeBal(b) {
   if (a) { o.Tf = mm(b.Tf); o.c = b.c.map(mm); o.sh = b.shot; o.nh = b.nietTeHalen ? 1 : 0; }
   return Object.assign(o, meeBalKlein(b));
 }
-function meeBalKlein(b) { return { i: b._bid, j: b.judged ? 1 : 0, tt: mt(b.tossT0), ta: mt(b.tossAt), na: b.naar ? b.naar.map(mm) : 0, tc: mt(b.tContact), vo: b.volley ? 1 : 0, ov: b.overhead ? 1 : 0, gl: b.viaGlass ? 1 : 0, rm: b.rem ? 1 : 0 }; }
+function meeBalKlein(b) { return { i: b._bid, j: b.judged ? 1 : 0, tt: mt(b.tossT0), ta: mt(b.tossAt), na: b.naar ? b.naar.map(mm) : 0, tc: mt(b.tContact), vo: b.volley ? 1 : 0, ov: b.overhead ? 1 : 0, gl: b.viaGlass ? 1 : 0, rm: b.rem ? 1 : 0, vl: b.vlug ? [mt(b.vlug.t), Math.round(b.vlug.T), Math.round(b.vlug.D)] : 0 }; }
 function meeSpeler(w) {
   return { k: w.kind === 'human' ? 1 : 0, n: w.name, f: w.first || w.p && w.p.first || '', h: w.hand, tx: mm(w.tx), ty: mm(w.ty != null ? w.ty : w.y0), cT: mt(w.cT), sT: mt(w.swingT), sk: w.sk || '', sl: w.slag || '', v: Math.round(w.voor || 0), r: w.raak ? w.raak.map(mm) : 0, z: w.zone, ch: w.cheer ? 1 : 0 };
 }
@@ -7249,7 +7271,7 @@ function volgBal1(q, weg, now) {
   balls.push(b);
 }
 function volgBalKlein(q) {
-  var b = VOLG.b[q.i]; if (!b) return; b.judged = !!q.j; b.tossT0 = vT(q.tt); b.tossAt = vT(q.ta); b.naar = q.na ? vP(q.na) : null; b.tContact = vT(q.tc); b.volley = !!q.vo; b.overhead = !!q.ov; b.viaGlass = !!q.gl; b.rem = !!q.rm; if (b.judged) { b.wachtOp = 0; if (R && R.inc === b) R.inc = null; }
+  var b = VOLG.b[q.i]; if (!b) return; b.judged = !!q.j; b.tossT0 = vT(q.tt); b.tossAt = vT(q.ta); b.naar = q.na ? vP(q.na) : null; b.tContact = vT(q.tc); b.volley = !!q.vo; b.overhead = !!q.ov; b.viaGlass = !!q.gl; b.rem = !!q.rm; b.vlug = Array.isArray(q.vl) ? { t: vT(q.vl[0]), T: vN(q.vl[1]), D: Math.max(1, vN(q.vl[2])) } : null; if (b.judged) { b.wachtOp = 0; if (R && R.inc === b) R.inc = null; }
 }
 function volgWeg(l) { if (!Array.isArray(l) || !l.length) return; balls = balls.filter(function (b) { return l.indexOf(b._bid) < 0; }); l.forEach(function (i) { delete VOLG.b[i]; }); }
 function volgEinde(q) {

@@ -3245,7 +3245,7 @@ function makeRigged(av) {
     o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
     var list = [].concat(o.material).map(function (m0) {
       var m = m0.clone(), n = m.name || ''; m.userData.map0 = m.map; m.userData.r0 = m.roughness; mats.push(m);
-      if (/jersey number/i.test(n) || (id === 'm_donker' && /^skin details$/i.test(n)) || /drawstring|elastic waistband|gathered stitching/i.test(n)) { o.visible = false; o.userData.hideAlways = true; }   /* versie 144: dat laagje maakte het haar van de donkere man wit */
+      if (/jersey number/i.test(n) || /^skin details$/i.test(n) || /drawstring|elastic waistband|gathered stitching/i.test(n)) { o.visible = false; o.userData.hideAlways = true; }   /* versie 144: dat laagje maakte het haar van de donkere man wit. Versie 280: bij iedereen weg, het tekende een zwart haakje in de mondhoek */
       else if (/collar|cuffs/i.test(n)) cat.boord.push(m);
       else if (/waistband|gathered/i.test(n)) cat.band.push(m);
       else if (/midsole|outsole|laces/i.test(n)) cat.zool.push(m);

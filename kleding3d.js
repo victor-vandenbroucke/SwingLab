@@ -133,7 +133,8 @@ K.meet = function (M) {
     if (!sk) sk = o.skeleton; var d = lees(o); (k.D[nm] || (k.D[nm] = [])).push(d);
   });
   sk.bones.forEach(function (b, j) { var n = kort(b); k.nr[n] = j; k.inv[n] = sk.boneInverses[j]; k.bot[n] = new T.Vector3().setFromMatrixPosition(sk.boneInverses[j].clone().invert()); });
-  var H = k.huid = k.D.Skin[0], b = k.bot; nekschuin(k); if (!window.GEENSLB) { schoudergordel(k); gladBot(H, 8, gordel); } H.zoek = rooster(H.P, H.n);
+  var H = k.huid = k.D.Skin[0], b = k.bot; if (window.SwingGezicht && !window.GEENGEZICHT) try { SwingGezicht.vorm(k, M); } catch (e) { if (window.console) console.warn('SwingLab gezicht', e); }   /* versie 279 */
+  nekschuin(k); if (!window.GEENSLB) { schoudergordel(k); gladBot(H, 8, gordel); } H.zoek = rooster(H.P, H.n);
   function gordel(x, y) { x = Math.abs(x); return trap(b.LeftArm.y - 0.2, b.LeftArm.y - 0.12, y) * trap(0.02, 0.06, x) * (1 - trap(b.LeftArm.x + 0.03, b.LeftArm.x + 0.07, x)) * (1 - trap(b.Neck.y - 0.05, b.Neck.y, y)); }   /* tussen nek en schouderkop, voor en achter */
   function elk(re, f) { Object.keys(k.D).forEach(function (n) { if (re.test(n)) k.D[n].forEach(f); }); }
   /* pasvorm: dichter bij de schouder, bandjes en tailleband tegen het lichaam */

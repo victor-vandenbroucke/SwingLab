@@ -1332,7 +1332,8 @@ function studioSetup() {
   if (!G3.studio) {
   var sc = new THREE.Scene(); sc.background = new THREE.Color('#141922');
   var hemi = new THREE.HemisphereLight(0xe8f0ff, 0x2a2e36, 0.8); sc.add(hemi);
-  var key = new THREE.DirectionalLight(0xffffff, 1.35); key.position.set(2.5, 6, -5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+  var vul = new THREE.DirectionalLight(0xfff3e8, 0.24); vul.position.set(-3, 2.4, -5); sc.add(vul);   /* versie 279: zacht licht op de andere kant, anders ligt het halve gezicht in de schaduw */
+  var key = new THREE.DirectionalLight(0xffffff, 1.06); key.position.set(2.5, 5, -5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
   var kc = key.shadow.camera; kc.left = -3; kc.right = 3; kc.top = 3; kc.bottom = -1; kc.near = 1; kc.far = 20; key.shadow.bias = -0.0005; sc.add(key);
   var rim = new THREE.DirectionalLight(0x9fc4ff, 0.9); rim.position.set(-4, 3, 5); sc.add(rim);
   var floor = new THREE.Mesh(new THREE.CircleGeometry(3.2, 72), new THREE.MeshStandardMaterial({ color: 0x14181f, roughness: 0.85 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
@@ -3258,7 +3259,9 @@ function makeRigged(av) {
     o.material = Array.isArray(o.material) ? list : list[0];
   });
   cat.shirt.concat(cat.boord, cat.bottom).forEach(function (m) { m.side = THREE.DoubleSide; m.shadowSide = cat.bottom.indexOf(m) < 0 ? THREE.BackSide : THREE.DoubleSide; });   /* stof heeft ook een binnenkant: anders kijk je door de hals of de mouw heen */
+  if (window.SwingGezicht && !window.GEENGEZICHT) model.traverse(function (o) { if (o.isSkinnedMesh && /^eyes$/i.test([].concat(o.material)[0].name)) SwingGezicht.oog([].concat(o.material)[0], id); });   /* versie 279: heldere ogen */
   if (M.kl) { cat.shirt.forEach(function (m) { SwingKleding.stof(m, M.kl, 'shirt'); }); cat.boord.forEach(function (m) { SwingKleding.stof(m, M.kl, 'boord'); }); cat.bottom.forEach(function (m) { SwingKleding.stof(m, M.kl, 'broek'); }); cat.shoes.forEach(function (m) { SwingKleding.stof(m, M.kl, 'schoen'); }); cat.hair.forEach(function (m) { SwingKleding.haar(m); }); if (M.kl.g === 'v') cat.skin.forEach(function (m) { SwingKleding.broekje(m, M.kl); }); }
+  if (window.SwingGezicht && !window.GEENGEZICHT) cat.skin.forEach(function (m) { SwingGezicht.huid(m, id); });
   var B = {}; Object.keys(BONE).forEach(function (k) { B[k] = findBone(model, BONE[k]); });
   var base = {}; ['lArm', 'rArm', 'lUp', 'rUp'].forEach(function (k) { if (B[k]) base[k] = B[k].position.clone(); });
   // vingers per hand, met hun rusthouding (om elk beeld opnieuw te kunnen sluiten)
@@ -3367,6 +3370,7 @@ function syncHairExtras(H3, av) {
       m.bind(sk, o.bindMatrix.clone()); m.frustumCulled = false; m.castShadow = true; m.userData.baard = /beard|goatee/i.test(e.naam || '');
       /* van de maten van dit bestand naar die van het lichaam (nodig om haar onder een hoed weg te laten) */
       if (H3.kl) bs.forEach(function (b, j) { if (b === H3.B.head) m.userData.rust = H3.kl.inv.Head.clone().invert().multiply(sk.boneInverses[j]).multiply(o.bindMatrix); });
+      if (m.userData.baard && m.userData.rust && window.SwingGezicht) m.geometry = SwingGezicht.mee(H3.kl, o.geometry, m.userData.rust);   /* versie 279: de baard volgt de kin en de mond */
       if (hs && m.userData.rust) m.geometry = SwingKapsel.pony(H3.kl, hs, o.geometry, m.userData.rust);   /* versie 234: de pony van de vlecht hing voor een oog */
       (parent || H3.model).add(m); H3.extraMeshes.push(m);
     });
@@ -3449,8 +3453,8 @@ function realLook(H3, av, sport) {
   C.hairMesh.forEach(function (o) { o.visible = av.hair === 'eigen'; });
   var tint = SKIN_TINT[PLAYERS3D[H3.modelId].dark ? 'donker' : 'licht'][av.skin] || '#ffffff';
   var kaal = av.hair === 'kaal' && PLAYERS3D[H3.modelId].dark;
-  var helder = STUDIO && STUDIO.solo && PLAYERS3D[H3.modelId].dark ? 1.9 : 1;   /* in Jouw speler: enkel de huid lichter, niet de kleren en het haar */
-  C.skin.forEach(function (m) { m.color.set(tint).multiplyScalar(helder); if (PLAYERS3D[H3.modelId].dark) { var hm = kaal ? kaleHuid(m.userData.map0) : m.userData.map0; if (m.map !== hm) { m.map = hm; m.needsUpdate = true; } } });
+  var helder = STUDIO && STUDIO.solo && PLAYERS3D[H3.modelId].dark ? 1.6 : 1;   /* in Jouw speler: enkel de huid lichter, niet de kleren en het haar */
+  C.skin.forEach(function (m) { m.color.set(tint).multiplyScalar(helder); if (PLAYERS3D[H3.modelId].dark) { var hm = kaal ? kaleHuid(m.userData.map0) : m.userData.map0; if (m.map !== hm) { m.map = hm; m.needsUpdate = true; if (m.userData.gez) SwingGezicht.wissel(m, H3.modelId); } } });
 }
 /* versie 144: bij een donkere huid is kort haar op de hoofdhuid getekend. Voor "Kaal" wordt dat deel van de textuur huidkleur */
 function kaleHuid(tex) {
@@ -4176,16 +4180,16 @@ function oogleden(H3, dicht, neer) {
   if (!L) {
     H3.lid = 0; var huid = null, oog = null, G = H3.gw; H3.model.traverse(function (o) { if (o.isSkinnedMesh) { var n = [].concat(o.material)[0].name; if (/^skin$/i.test(n) && !huid) huid = o; if (/^eyes$/i.test(n)) oog = o; } }); if (!huid || !oog || !G || !G.oog || G.oog.length < 2 || !huid.geometry.attributes.uv) return;
     var lees = function (o, kop, c) { var i = o.skeleton.bones.indexOf(kop), m = new THREE.Matrix4().multiplyMatrices(o.skeleton.boneInverses[i], o.bindMatrix), p = o.geometry.attributes.position, uit = [], v = new THREE.Vector3(); if (i < 0) return uit; for (var j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j).applyMatrix4(m).sub(c); uit.push([v.length(), v.x, v.y, v.z, j]); } return uit; };
-    L = G.oog.map(function (b) {
+    var L0 = [].concat(huid.material)[0]; L = G.oog.map(function (b) {
       var c = b.position, sc = b.parent.getWorldScale(new THREE.Vector3()).x, bol = lees(oog, b.parent, c).filter(function (q) { return q[0] < 0.03 / sc && q[3] > 0; }); if (!bol.length) return null;
       var r = bol.reduce(function (a, q) { return Math.max(a, q[0]); }, 0) + 0.0007 / sc, best = null; lees(huid, b.parent, c).forEach(function (q) { var el = Math.atan2(q[2], q[3]), az = Math.atan2(q[1], q[3]); if (q[3] > 0 && el > 0.12 && el < 0.35 && Math.abs(az) < 0.3 && q[0] < 0.03 / sc && (!best || q[0] > best[0])) best = q; }); if (!best) return null;
-      var uv = huid.geometry.attributes.uv, u0 = uv.getX(best[4]), v0 = uv.getY(best[4]), pos = [], nor = [], uvs = [], ix = [], A = 14, E = 6;
-      for (var i = 0; i <= A; i++) for (var j = 0; j <= E; j++) { var a = (i / A * 2 - 1) * 1.4, e = j / E * 0.95, n = [Math.sin(a), Math.cos(a) * Math.sin(e), Math.cos(a) * Math.cos(e)]; pos.push(n[0] * r, n[1] * r, n[2] * r); nor.push(n[0], n[1], n[2]); uvs.push(u0, v0); if (i < A && j < E) { var k = i * (E + 1) + j; ix.push(k, k + E + 1, k + 1, k + 1, k + E + 1, k + E + 2); } }
-      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(ix);
-      var m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide })); m.position.copy(c); m.frustumCulled = false; m.receiveShadow = true; b.parent.add(m); return m;
+      var uv = huid.geometry.attributes.uv, lk = window.SwingGezicht && L0.userData.gez && SwingGezicht.lid(1), u0 = lk ? lk[0] : uv.getX(best[4]), v0 = lk ? lk[1] : uv.getY(best[4]), pos = [], nor = [], uvs = [], kl = [], ix = [], A = 18, RIJ = [0, 0.05, 0.11, 0.3, 0.5, 0.72, 0.95], E = RIJ.length - 1;   /* versie 279: onderaan loopt het lid rond, met een donker wimperrandje */
+      for (var i = 0; i <= A; i++) for (var j = 0; j <= E; j++) { var a = (i / A * 2 - 1) * 1.4, e = RIJ[j] - 0.13 * Math.cos(a * 1.1) * (1 - RIJ[j]), n = [Math.sin(a), Math.cos(a) * Math.sin(e), Math.cos(a) * Math.cos(e)], dk = j === 0 ? 0.1 : j === 1 ? 0.3 : 1; kl.push(dk, dk, dk); pos.push(n[0] * r, n[1] * r, n[2] * r); nor.push(n[0], n[1], n[2]); uvs.push(u0, v0); if (i < A && j < E) { var k = i * (E + 1) + j; ix.push(k, k + E + 1, k + 1, k + 1, k + E + 1, k + E + 2); } }
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(kl, 3)); g.setIndex(ix);
+      var m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, vertexColors: true })); m.position.copy(c); m.frustumCulled = false; m.receiveShadow = true; b.parent.add(m); return m;
     }).filter(Boolean); L.huid = [].concat(huid.material)[0]; H3.lid = L;
   }
-  L.forEach(function (m) { var a = m.material, b = L.huid; m.visible = dicht > 0.02 || neer > 0.03; if (!m.visible) return; if (a.map !== b.map) { a.map = b.map; a.needsUpdate = true; } a.color.copy(b.color).multiplyScalar(0.86); a.roughness = b.roughness; a.metalness = b.metalness; m.rotation.set(-0.16 + 0.6 * dicht + Math.min(0.3, neer) * 0.7 * (1 - dicht), 0, 0); });
+  L.forEach(function (m) { var a = m.material, b = L.huid; m.visible = dicht > 0.02 || neer > 0.03; if (!m.visible) return; if (a.map !== b.map) { a.map = b.map; a.needsUpdate = true; if (b.userData.gez) { SwingGezicht.huid(a, H3.modelId); SwingGezicht.wissel(a, H3.modelId); } } a.color.copy(b.color).multiplyScalar(0.9); a.roughness = b.roughness; a.metalness = b.metalness; m.rotation.set(-0.32 + 0.72 * dicht + Math.min(0.3, neer) * 0.9 * (1 - dicht), 0, 0); });
 }
 /* alle botten terug naar hun rusthouding voor de animatie: zo kunnen kleine draaiingen (ademen, kijken) zich niet opstapelen */
 function restPose(H3) {

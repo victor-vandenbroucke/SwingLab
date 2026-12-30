@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<script src="taal.js?v=276"></script>
+<script src="taal.js?v=277"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#E9EEF3" media="(prefers-color-scheme: light)" id="themeLight">
 <meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)" id="themeDark">
@@ -2819,7 +2819,7 @@ if(!(window.CSS&&CSS.supports&&CSS.supports('color','color-mix(in srgb, red, blu
   <section class="gcard st-hulp"><button type="button" id="btnHulp"><span class="sm-ic"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.100 9a3 3 0 0 1 5.800 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="sm-t">Hulp<small>Vragen en antwoorden</small></span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></section>
   <section class="gcard"><h3 class="gh">Over SwingLab</h3>
     <ul class="pts"><li>Je slagen en instellingen blijven bij je account bewaard.</li><li>Vrienden zien je scores.</li><li>In de ranglijst staan je naam en SwingPoints.</li></ul>
-    <p class="foot"><span id="versionLine">SwingLab versie 276</span></p>
+    <p class="foot"><span id="versionLine">SwingLab versie 277</span></p>
     <button type="button" class="st-wis" id="btnReset">Slagen en records wissen</button>
   </section>
 </main>
@@ -5993,6 +5993,31 @@ function tvOnMotion(e) {
   tossCheck(e, Math.sqrt(wx * wx + wy * wy + wz * wz), now);
   var vs = strokeSpeed(wx, wy, wz, TVS.radius);
   tvFeed(vs < 0 ? vs : Math.min(vs, linCap()), now, vec, Math.sqrt(wx * wx + wz * wz) * dt);
+  zachtKijk(vs, Math.sqrt(wx * wx + wz * wz), Math.abs(wy), now, vec);
+}
+/* versie 277: kleine en trage zwaaien (volley, dink, rustig meezwaaien). De gewone herkenning hierboven blijft zoals ze was; dit kijkt ernaast naar bewegingen die daar te zacht voor zijn.
+   Voorzichtig: de gsm meldt het niet als slag maar als twijfel ('zacht'), en de laptop gebruikt dat enkel als er net een bal bij je is (zachteSlag in spel.js). Een twijfel moet naar het net gaan, uit de arm komen,
+   en mag niet het begin zijn van iets harders: daarom wacht hij even, en komt er later toch iets harders, dan trekt de gsm de twijfel in (weg: 1).
+   Nooit bij de opslag, nooit vlak na een slag, en nooit als dezelfde beweging zich herhaalt (wandelen met een zwaaiende arm). */
+var ZACHT = { van: 4, top: 5, arm: 0.3, weg: 0.4, wacht: 110, lang: 1100, rust: 1300 }, ZG = null, ZP = null, ZS = null, ZL = -1e9;   /* ZG = beweging bezig, ZP = wacht nog even, ZS = verstuurd, ZL = laatste keer dat er een twijfel was */
+function zachtWeg() { ZG = ZP = null; if (ZS && TVS) { if (performance.now() - ZS.op < 700) tvSend({ type: 'zacht', weg: 1 }); ZS = null; } }
+function zachtKijk(v, w, wy, now, vec) {
+  if (!TVS || TVS.step !== 'play' || TVS.mode !== 'ready' || TVS.yaw == null || SERVE_MODE || !LIN.ok || v < 0 || (TVS.blockUntil && now < TVS.blockUntil)) { zachtWeg(); return; }
+  var l = linV(), q = ZG;
+  if (ZS && v > Math.max(8, ZS.peak * 1.2)) { var zg = ZG; zachtWeg(); q = ZG = zg; }
+  if (ZP) {
+    if (v > ZP.peak * 1.2) ZP = null;   /* er komt iets harders achter: dit was maar het begin */
+    else if (now - ZP.op >= ZACHT.wacht) { var p = ZP, her = now - ZL < ZACHT.rust, lag = TVS.oriLag, ja; ZP = null; ja = tvSwing(p, her) === 'zacht'; TVS.oriLag = lag; if (ja) { ZL = now; if (!her) ZS = { op: now, peak: p.peak }; } }   /* de vertraging van de sensor leren we enkel uit echte slagen */
+  }
+  if (!q) { if (v >= ZACHT.van) ZG = { van: now, peak: v, tPeak: now, vec: vec, l: l, w: w, wy: wy, dal: v }; return; }
+  if (v > q.peak) { q.peak = v; q.tPeak = now; q.vec = vec; q.w = w; q.wy = wy; }
+  q.l = Math.max(q.l, l);
+  if (!q.klaar && v < q.peak * 0.75) {
+    q.klaar = 1; q.dal = v;
+    if (q.peak >= ZACHT.top && q.l >= ZACHT.weg && armDeel(q.w) >= ZACHT.arm && q.wy < 2.5 * q.w && now - q.van < ZACHT.lang && !(ZP && ZP.peak > q.peak)) ZP = { klein: 1, peak: q.peak, vec: q.vec, tPeak: q.tPeak, van: q.van, op: now };
+  }
+  if (q.klaar) { q.dal = Math.min(q.dal, v); if (v > q.dal * 1.25 + 1) { ZG = { van: now, peak: v, tPeak: now, vec: vec, l: l, w: w, wy: wy, dal: v }; return; } }
+  if (v < ZACHT.van * 0.7) ZG = null;
 }
 /* Draairichting van dit toestel leren: vergelijk de gyroscoop met hoe de stand echt verandert */
 function tvLearnSigma(wx, wy, wz) {
@@ -6046,6 +6071,7 @@ function tvFeed(v, t, vec, dTurn) {
   if (TVS.blockUntil && t < TVS.blockUntil) return;
   var ev = tvDet.push(v, t, 'power', TV_TH, vec, dTurn, Math.sqrt(vec[0] * vec[0] + vec[2] * vec[2]));
   if (!ev) return;
+  if (ev.peak >= 11) zachtWeg();   /* versie 277: een gewone slag of uithaal gaat voor op een twijfel */
   if (SERVE_MODE && performance.now() - TOSS.op < 350 && ev.peak < 26) { tvDet.verder(); return; }   /* het opgooien zelf is geen slag, een echte zwaai vlak erna wel */
   /* versie 258: was dit de uithaal, dan blijft de herkenning kijken naar de slag die erop volgt. Bij je opslag laat de uithaal ook de bal vertrekken, zoals in het echt */
   if (tvSwing(ev) === false) { tvDet.verder(); if (SERVE_MODE && ev.peak >= 14 && TOSS.armed && !TOSS.done) doToss(); } else SERVE_MODE = false;
@@ -6094,13 +6120,14 @@ function tvWees(t) {
 function tvHoogst(a, b) {
   var m = -1, d = TVS.oriLag || 0; (TVS.oriHist || []).forEach(function (h) { if (h.t >= a + d && h.t <= b + d && h.R[7] > m) m = h.R[7]; }); return m;
 }
-function tvSwing(ev) {
+function tvSwing(ev, stil) {   /* stil = wel nakijken, niet versturen */
   if (!TVS || !ev.vec) return;
   ev.at = performance.now();
   /* ook een kort volleytikje telt. Versie 266: vanaf 11 km/u, een heel zachte dink of volley werd vaak gemist. Bij de opslag en vlak na een slag blijft het 14, daar is een traag stuk meestal de uithaal */
-  if (ev.peak < (SERVE_MODE || TVS.step !== 'play' || TVS.slag && ev.at - TVS.slag.t < 950 ? 14 : 11)) return TVS.step === 'play' ? false : undefined;
+  if (ev.klein) { if (TVS.slag && ev.at - TVS.slag.t < 950) return false; }
+  else if (ev.peak < (SERVE_MODE || TVS.step !== 'play' || TVS.slag && ev.at - TVS.slag.t < 950 ? 14 : 11)) return TVS.step === 'play' ? false : undefined;
   /* versie 258: vlak na een slag het racket terug naar de wachthouding brengen is geen nieuwe slag (dat gaat altijd veel trager) */
-  if (TVS.slag && TVS.step === 'play' && ev.at - TVS.slag.t < 950 && ev.peak < TVS.slag.v * 0.55) return false;
+  if (!ev.klein && TVS.slag && TVS.step === 'play' && ev.at - TVS.slag.t < 950 && ev.peak < TVS.slag.v * 0.55) return false;
   if (TVS.step === 'calib') {
     // binnen 0,7 s telt alleen de snelste zwaai: zo valt de uithaal weg
     var p = TVS.pend;
@@ -6124,6 +6151,10 @@ function tvSwing(ev) {
       var hs = data.settings.hand === 'left' ? -1 : 1, yc = toCourt([Rp[1], Rp[4], Rp[7]], TVS.yaw), score = hs * yc[0];
       // Kwam het racket in deze zwaai van achter naar voor, dan is het een slag, ook als de kop op het snelste moment al opzij of omhoog gaat (forehand, onderhandse opslag, lob)
       var y0 = tvWees(ev.van), kwam = !!y0 && yc[1] > 0.2 && yc[1] - y0[1] > 0.35;
+      if (ev.klein) {   /* versie 277: een kleine zwaai telt enkel als de kop echt naar het net gaat, en het racket daarna nog opzij van je is. Breng je het gewoon terug voor je (na een uithaal, een blik op je gsm, zweet afvegen), dan wijst het recht vooruit. Recht omhoog (juichen) of omlaag (wandelen) telt ook niet */
+        var yn = TVS.R ? toCourt([TVS.R[1], TVS.R[4], TVS.R[7]], TVS.yaw) : null;
+        if (!(vc && y0 && yn && vc[1] > 0.65 && yc[1] - y0[1] > 0.04 && Math.abs(yn[0]) > 0.35 && yn[2] > -0.7 && yn[2] < 0.75)) return false;
+      }
       if (vc && !(kwam || vc[1] > 0.25 || (vc[2] < -0.6 && yc[1] > 0 && (!y0 || yc[1] - y0[1] > -0.1)))) return false;
       if (vc && y0 && y0[1] > 0.35 && Math.abs(vc[0]) > 0.65 && vc[1] < 0.6) return false;   /* vanuit de wachthouding opzij: ook uithaal */
       // forehand of backhand: aan welke kant van je lichaam de racketkop is op het moment van de slag
@@ -6150,13 +6181,13 @@ function tvSwing(ev) {
       if (lift != null && TVS.liftCal != null) rel = Math.round(lift - TVS.liftCal);
     }
     var msg = { type: 'swing', speed: Math.round(ev.peak), dir: dir, lag: Math.round(ev.at - ev.tPeak), tp: Math.round(ev.tPeak * 10) / 10 };
-    TVS.slag = { t: ev.at, v: ev.peak };
+    if (ev.klein) msg.type = 'zacht'; else TVS.slag = { t: ev.at, v: ev.peak };
     if (rel != null) msg.lift = rel;
     if (az != null) msg.az = Math.round(az);
     // effect: sterk omhoog = lob, licht omhoog = topspin, omlaag of open blad = slice, anders vlak
     msg.spin = effect || (rel == null ? 'vlak' : rel >= 28 ? 'lob' : rel >= 8 ? 'topspin' : rel <= -6 ? 'slice' : 'vlak');
     if (hoog) msg.h = hoog;
-    tvSend(msg);
+    if (!stil) tvSend(msg); if (ev.klein) return 'zacht';
     $('tvSub').textContent = Math.round(ev.peak) + ' km/u, ' + (hoog >= 60 ? 'boven je hoofd' : dir === 'fh' ? 'forehand' : 'backhand') + (rel != null && rel >= 20 ? ', omhoog' : '') + '. Terug naar de wachthouding.';
   }
 }
@@ -9855,7 +9886,7 @@ sbInit();
   if (r === 'tv') setTimeout(function () { openTv(); }, 50);
   if (r === 'train') setTimeout(function () { if (!document.body.classList.contains('gated')) { renderHome(); $('trainSheet').hidden = false; } meld('goed', 'Klaar', 'Tik nog eens op Start training.'); }, 300);   /* versie 265: met de knop erbij */
 })();
-$('versionLine').textContent = 'SwingLab versie 276, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
+$('versionLine').textContent = 'SwingLab versie 277, geopend ' + (isStandalone() ? 'als app op je beginscherm' : 'in de browser');
 try { maatVolg(); } catch (e) {}
 renderHome(); trMerk();
 if (TERUG.tab) showView(TERUG.tab);

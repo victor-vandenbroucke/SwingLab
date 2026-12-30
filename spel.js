@@ -1626,6 +1626,23 @@ function addWatcher(c) {
     showShot('Iemand kijkt online mee (' + WATCHERS.length + ')');
   } catch (e) {}
 }
+/* versie 277: de gsm zag een heel kleine of trage zwaai en is niet zeker. Die telt enkel als er op dat moment een bal bij jou is (rond het raakmoment), en nooit als opslag.
+   We wachten tot net na het raakmoment (zo lang duurt het ook voor een gewone slag van de gsm hier is): komt er intussen een gewone slag of trekt de gsm hem in, dan telt de twijfel niet */
+var ZACHT_VOOR = 300, ZACHT_NA = 250, ZACHT_WACHT = 170;
+function zachteBal(pl) {
+  if (S.phase !== 'play') return null; var b = MS ? MS.ball : R && R.inc;
+  if (!b || b.judged || b.wacht || (MS ? MS.state !== 'rally' || !MS.receiver || MS.receiver.kind !== 'human' || MS.receiver.p !== pl : !pl.host || b.dr && b.dr.type === 'serveown')) return null;
+  return b;
+}
+function zachteSlag(pl, m) {
+  var b = zachteBal(pl), nu = performance.now(), tp = swingTvTime(pl, m, nu); if (!b) return;
+  if (m.weg) { b.zacht = null; return; }
+  if (!(+m.speed > 0 && +m.speed <= 40) || tp < b.tContact - ZACHT_VOOR || tp > b.tContact + ZACHT_NA) return;
+  var z = b.zacht = { t: Math.max(tp, b.tContact) };
+  setTimeout(function () {
+    if (b.zacht !== z || zachteBal(pl) !== b) return; var q = Object.assign({}, m, { type: 'swing', lag: performance.now() - z.t - NET_MS }); delete q.tp; handleData(q, pl);
+  }, Math.max(0, b.tContact + ZACHT_WACHT - nu));
+}
 function onData(m, pl) {
   try { handleData(m, pl || hostPlayer() || { host: true, name: 'Speler', hand: S.hand }); if (m && (m.type === 'swing' || m.type === 'toss')) meeTik(performance.now()); } catch (err) { if (window.console) console.error('SwingLab tv bericht:', err); }
 }
@@ -1695,6 +1712,8 @@ function handleData(m, pl) {
     pl.telt = { n: clamp(m.n | 0, 0, 99999), w: clamp(m.w | 0, 0, 99999), net: m.net !== false, vol: !!m.vol, uit: !!m.uit }; toonTelt();
   } else if (m.type === 'clock') {
     if (pl && typeof m.off === 'number' && (+m.rtt || 0) < 600) { pl.clockOff = m.off; pl.rtt = +m.rtt || 0; }
+  } else if (m.type === 'zacht') {
+    zachteSlag(pl, m);
   } else if (m.type === 'swing') {
     window.__lastSwing = m; // alleen voor tests
     var nowSw = performance.now(); S.swingAt = swingTvTime(pl, m, nowSw); diagSwing(pl, m, nowSw);
